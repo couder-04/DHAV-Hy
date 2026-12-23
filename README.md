@@ -15,13 +15,13 @@
 
 [Policy package](submission/README.md) · [Deploy contract](submission/deploy.yaml) · [Technical report](docs/reports/5709-technical-report.pdf) · [Benchmark kit](evaluation/ops-kit/README.md) · [Hardware-in-the-loop](evaluation/ops-kit/hil/README.md)
 
-![DHAV-Hy galloping on a flat track in simulation](media/images/robot/dash-100m-poster.jpg)
-
 **Policy movie**
 
 https://github.com/user-attachments/assets/8e98621c-a9a2-4c7d-afd3-e38b40e4adf6
 
 The policy movie shows the four experts in simulation. The same clip is also in [`media/videos/demos/policy-showcase.mp4`](media/videos/demos/policy-showcase.mp4).
+
+![DHAV-Hy galloping on a flat track in simulation](media/images/robot/dash-100m-poster.jpg)
 
 DHAV-Hy is a 22.9 kg wheeled quadruped with 16 joints. Each of its four legs has a hip, a thigh, a calf and a wheel. This repository holds the controller built for the xTerra high-speed locomotion challenge at Inter IIT Tech Meet 15.0, together with the training code, evaluation harnesses and records behind it.
 
