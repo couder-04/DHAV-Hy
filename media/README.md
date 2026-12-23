@@ -22,5 +22,7 @@ The demo clips are web-sized H.264 encodes. The original exports are kept locall
 | [`videos/demos/payload-10kg-100m.mp4`](videos/demos/payload-10kg-100m.mp4) | 10 kg payload |
 | [`videos/demos/push-recovery.mp4`](videos/demos/push-recovery.mp4) | Push recovery |
 | [`videos/demos/policy-showcase.mp4`](videos/demos/policy-showcase.mp4) | Policy movie |
+| [`videos/demos/sprint-7ms-sim.mp4`](videos/demos/sprint-7ms-sim.mp4) | Sprint at 7 m/s in simulation |
+| [`videos/demos/real-hardware-deployment.mp4`](videos/demos/real-hardware-deployment.mp4) | Real hardware deployment |
 
 Several clips were recorded with ideal physics (`s2r off`). Use the measured evaluation results in the [root README](../README.md#evaluation) for performance numbers.

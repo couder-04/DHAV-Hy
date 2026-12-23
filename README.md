@@ -15,11 +15,19 @@
 
 [Policy package](submission/README.md) · [Deploy contract](submission/deploy.yaml) · [Technical report](docs/reports/5709-technical-report.pdf) · [Benchmark kit](evaluation/ops-kit/README.md) · [Hardware-in-the-loop](evaluation/ops-kit/hil/README.md)
 
+**Sprint at 7 m/s in simulation**
+
+https://github.com/user-attachments/assets/14644624-01d4-437e-9519-20cb0f755ab4
+
 **Policy movie**
 
 https://github.com/user-attachments/assets/8e98621c-a9a2-4c7d-afd3-e38b40e4adf6
 
 The policy movie shows the four experts in simulation. The same clip is also in [`media/videos/demos/policy-showcase.mp4`](media/videos/demos/policy-showcase.mp4).
+
+**Real hardware deployment**
+
+https://github.com/user-attachments/assets/f27a6395-557b-4e8e-8b62-895c73575746
 
 ![DHAV-Hy galloping on a flat track in simulation](media/images/robot/dash-100m-poster.jpg)
 
