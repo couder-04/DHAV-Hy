@@ -1,0 +1,5 @@
+bili: started proxy at http://127.0.0.1:18787 (MITM domains: defaults) (HTTP /bili/ rewrites: 1)
+bili: proxy log: /tmp/bili-proxy-18787.log
+snap-confine is packaged without necessary permissions and cannot continue
+required permitted capability cap_dac_override not found in current capabilities:
+  =

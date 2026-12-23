@@ -1,0 +1,395 @@
+[
+ {
+  "findings": [
+   {
+    "title": "H1 parameter count and where the weights sit",
+    "kind": "design",
+    "impact": "high",
+    "verdict": "confirmed",
+    "evidence": "Arithmetic on experiments.py:29-30 (hidden 256,128; h2_filters 8; h5_summary 16) and guesser.py:106-118: input 1,218 (60x10 + 60x8 + 60x2 + 18 mask, sense.py:162) + 184 conv outputs. First Linear 1,402->256 = 359,168 weights, 83 % of the 433,389 total (411,207 without the training-only decoder; ctx says ~413k). Heads 128->95 = 2x42 gauss + 11 bern (targets.py:41-47). No LayerNorm, dropout or residual anywhere: guesser.py:56-62, 112. With ~108k round-1 samples that is ~4 weights per sample in one layer, consistent with best val at epoch 2-5 and train 1.1 vs val 1.85.",
+    "fix": "Keep H1 as the agreed baseline, but give every candidate the same regularisation options (dropout, LayerNorm, weight decay sweep) so architecture runs compare inductive bias, not regularisation. The learning curve in ctx (2.26 -> 2.03 -> 1.86 as data doubles) says data size is a main cause; the reports' claim that architecture is the cause is not shown by the logged numbers.",
+    "sources": "b_agy_arch.out section 0.1; guesser.py:56-62,106-118; experiments.py:29-30; ctx round 1b/1c"
+   },
+   {
+    "title": "Loss is dominated by 16 use_* terms and allows sigma down to e^-7",
+    "kind": "design",
+    "impact": "high",
+    "verdict": "confirmed",
+    "evidence": "guesser.py:22 LOG_SIG = (-7.0, 5.0); guesser.py:349 parts['nll'] = (nll*ok).sum()/ok.sum() so every finite element weighs the same: 16 of 42 gauss terms (38 %) are use_* (targets.py:28). The 1/sigma^2 gradient scaling on mu is standard NLL behaviour. The size of the effect claimed (10^2-10^5x, 'hard targets fall back to prior') is NOT in the logged numbers: per-guess R2 from round 1c are not in ctx.",
+    "fix": "Test as switches on H1 before new backbones: (a) beta-NLL with beta 0.5, (b) tighter clamp e.g. (-3.5, 2.5) in standardised units, (c) per-group averaging (use_* weight 1/4). Log per-guess R2/NLL each epoch to check the 'collapse' claim instead of assuming it.",
+    "sources": "b_agy_arch.out 'Mandatory shared fixes'; guesser.py:22,339-349; targets.py:28"
+   },
+   {
+    "title": "Early stop and LR schedule still use the TOTAL val loss",
+    "kind": "protocol",
+    "impact": "high",
+    "verdict": "confirmed",
+    "evidence": "train.py:166 sched.step(lv) with ReduceLROnPlateau (train.py:118); train.py:171 'if lv < best - 1e-4'. lv = NLL + CE + 0.5 next-frame MSE (guesser.py:362). The user DECIDED a per-guess normalised early stop (ctx 23 Nov), not yet in code.",
+    "fix": "Implement the decided stop: mean over guesses of NLL_k / NLL_prior_k (and CE_k / CE_prior_k), H5 term excluded from the stop criterion. Save the per-guess val curve.",
+    "sources": "both reports; train.py:118,166,171"
+   },
+   {
+    "title": "Sequence path puts f12 (1,080 floats per step) on the GPU for every step",
+    "kind": "design",
+    "impact": "high",
+    "verdict": "confirmed",
+    "evidence": "dataset.py:239-240 builds f12 per step; train.py:120-122 pads train AND val to GPU. Arithmetic: 20,480 train eps x 600 x 1,080 x 4 B = 53 GB, + val 5,120 eps = 13 GB, + y/nxt/act ~5 GB: does not fit two runs per 80 GB GPU, barely one. Raw ch alone = 20,480 x 600 x 60 x 4 B = 2.95 GB (report's number checks out).",
+    "fix": "Before H3 / fade C / any recurrent candidate on 32k data: build F1/F2 windows on the GPU from ch by index gather (no stored f12), or keep data on CPU pinned memory and stream batches. Raise seq_batch from 8 (train.py:31).",
+    "sources": "b_agy_arch.out 0.4; dataset.py:239-249; train.py:31,120-122,227-241"
+   },
+   {
+    "title": "Sequence path drops the mask; sequence loss averaged per batch",
+    "kind": "bug",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "dataset.py:239 calls history_features(..., (1.0,), False, fill) without use_mask, so sequence models see the random fill rows with no mask (D23 says fill must always pair with mask). train.py:158 'count + 1' averages per batch, feature path weights by samples (train.py:141). Sequence val also scores all 600 steps vs every 4th step in the feature path (ctx already notes fades_C not comparable).",
+    "fix": "Pass use_mask in sequences(); weight sequence loss by valid-step count; score sequence models on the same stride-4 indices as the feature path for val/test and the win rule.",
+    "sources": "c_agy_eval_features.out (1) bug 1; b_agy_arch.out 0.4; dataset.py:239; train.py:141,158"
+   },
+   {
+    "title": "Random start fill feeds the H2 convs with no mask",
+    "kind": "design",
+    "impact": "low",
+    "verdict": "confirmed",
+    "evidence": "guesser.py:125-127 convs run on the F1 slice of xn, filled rows included; the mask is only part of the trunk input (guesser.py:186-193). Only frames with age >= n are fake: F1 is fake for t < 0.18 s, i.e. ~3 of ~110 stride-4 samples per episode, so this cannot explain the overall val gap; it matters for the first_second slice.",
+    "fix": "Either multiply F1 rows by the mask after normalising before the convs, or append the mask as an extra conv channel. Judge on the first_second slice (evaluate.py:38). D23 (random + mask) is the user's decision; this is a small change inside it, user to approve.",
+    "sources": "both reports; guesser.py:125-127,186-193; sense.py:156-157"
+   },
+   {
+    "title": "H5 next-frame target includes the fall/blow-up frame",
+    "kind": "bug",
+    "impact": "low",
+    "verdict": "confirmed",
+    "evidence": "dataset.py:202 keep < fell[0] keeps step fell[0]-1; dataset.py:205-207 has[-1]=False only, so nxt[fell[0]-1] = fr[fell[0]]. Same in sequences: has = valid.copy() (dataset.py:247). ~43 % of new episodes fall, so one such sample per falling episode; a blow-up frame can have huge qdot.",
+    "fix": "Set has[fell[0]-1] = False (both paths).",
+    "sources": "c_agy_eval_features.out (1) bug 3; dataset.py:200-208,241-248"
+   },
+   {
+    "title": "Feature building peak RAM on 32k episodes is far above the per-run estimate",
+    "kind": "design",
+    "impact": "high",
+    "verdict": "confirmed",
+    "evidence": "history_features and frame_channels are float64 (sense.py:95,179); dataset.py:208 appends F[keep] in float64, then np.concatenate (211) and Xc[:, keep_cols] (219) make two more float64 copies before astype(float32). Train split ~20,480 eps x ~112 samples = 2.3M x 1,218: 22 GB per float64 copy, so transient peak ~60-70 GB, final 11 GB. Report C's '25+ GB' is too low. The start gate in train.sbatch waits only for 25 GB free.",
+    "fix": "Build in float32 per episode, select keep_cols per episode, preallocate the output array; build once via S2_FEATURE_CACHE before launching parallel runs.",
+    "sources": "c_agy_eval_features.out (1) bug 6; dataset.py:195-219; sense.py:95,179"
+   },
+   {
+    "title": "Win rule judges amounts by R2 only and ignores yes/no guesses",
+    "kind": "protocol",
+    "impact": "high",
+    "verdict": "confirmed",
+    "evidence": "evaluate.py:151-163 compare() loops only over kind == 'gauss' and uses R2 difference > 2 SE. sigma quality (NLL, coverage after c_k) and all 11 bern guesses cannot win or lose. Since Stage 3 reads mu AND sigma (ctx 23 Nov decision), a model with bad sigma can tie.",
+    "fix": "Per-guess paired episode bootstrap on R2 and NLL (or CRPS) for amounts, and PR-AUC/ROC-AUC for yes/no; a calibration check after c_k as a gate, not a win. User decides the exact rule.",
+    "sources": "c_agy_eval_features.out (2) item 2; evaluate.py:151-163"
+   },
+   {
+    "title": "Class weights make p miscalibrated, so logloss/ECE/Brier judge a biased output",
+    "kind": "protocol",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "train.py:116 pos_weight = clip((1-base)/base, 1, 50) shifts the learned logit by about log(pos_weight) for rare events; metrics.binary reports logloss, Brier, ECE with 10 uniform bins (metrics.py:94-125). Report C asks for logloss skill and quantile ECE but does not note that the weighting itself breaks calibration. (Reviewer-added point.)",
+    "fix": "Either subtract log(pos_weight) from the logit at predict time (prior correction) or fit a per-guess temperature/offset on val like c_k; then report logloss/ECE (quantile bins for rare events). Rank-based AUC is unaffected.",
+    "sources": "train.py:116; metrics.py:94-125; c_agy_eval_features.out (2) item 6"
+   },
+   {
+    "title": "settle_time threshold uses the model's own RMSE; jump test fires on gait motion",
+    "kind": "bug",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "evaluate.py:59 eps = max(0.1*std, rmse): a worse model gets a looser threshold and settles sooner. metrics.py:216 jumps = |diff(y)| > 0.1 std, which triggers on normal vx oscillation, not only patch changes.",
+    "fix": "Fixed eps (e.g. 0.25 std of the train label), and trigger only on world events (grip patch, payload change, cmd step) from the truth columns.",
+    "sources": "c_agy_eval_features.out (2) item 1; evaluate.py:58-60; metrics.py:211-224"
+   },
+   {
+    "title": "mixing() looks up the world per SAMPLE: will stall on the 32k test split",
+    "kind": "bug",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "evaluate.py:78 calls DS.world_of(data, e) per sample; world_of does np.flatnonzero(data.world_epi == e) (dataset.py:257). ~6,400 test eps x ~112 = ~720k samples x 32k world rows ~ 2e10 compares, 7 times (one per column). slice_masks already uses a per-episode dict (evaluate.py:21). Also mixing drops a row if ANY guess error is NaN (metrics.py:153).",
+    "fix": "Build {episode: world row} once; drop NaN per column pair, not per row.",
+    "sources": "c_agy_eval_features.out (2) item 4; evaluate.py:21,78; dataset.py:255-258; metrics.py:153"
+   },
+   {
+    "title": "Missing slices for the new data",
+    "kind": "protocol",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "evaluate.py:31-41 has no k_hard, driver, standing/moving, or action-step-seen slice, although events[:,2] = event_action_step is loaded (dataset.py:187). Report C's claim that errors_on 'no longer separates' is partly refuted: delays left the switch, but errors_on still marks the sensor-error switch (ctx: switches soil/errors/deck).",
+    "fix": "Add k_hard tiers (0, 1-8, 9-16), per-driver, standing (|vx|,|vy| < 0.15), action_step_seen/not_seen. Keep errors_on but read it as sensor errors only.",
+    "sources": "c_agy_eval_features.out (2) item 5; evaluate.py:19-41; dataset.py:187"
+   },
+   {
+    "title": "memory() hardcodes the config",
+    "kind": "bug",
+    "impact": "low",
+    "verdict": "refuted",
+    "evidence": "train.py:208 passes fc.n_ch(), fc.n_raw, fc.n_thin, fc.fades_s. Only thin_every is not passed to sense.ages (evaluate.py:133), so ages are wrong only if thin_every != 5.",
+    "fix": "Pass fc.thin_every; nothing else needed.",
+    "sources": "c_agy_eval_features.out (2) item 7; train.py:208; evaluate.py:121-141"
+   },
+   {
+    "title": "lag in ticks, not seconds; AP tie order",
+    "kind": "bug",
+    "impact": "low",
+    "verdict": "confirmed",
+    "evidence": "metrics.py:243-257 returns median_ticks; feature path ticks are 80 ms (stride 4), sequence path 20 ms. metrics.py:19-23 stable argsort keeps data order on ties, so constant p gives an order-dependent AP.",
+    "fix": "Return seconds (DT*stride); average precision over tie groups.",
+    "sources": "c_agy_eval_features.out (2) item 6; metrics.py:19-23,243-257"
+   },
+   {
+    "title": "fades.tstar includes fall/blow-up rows and mixes yes/no guesses",
+    "kind": "bug",
+    "impact": "low",
+    "verdict": "confirmed",
+    "evidence": "fades.py:21-29 uses every step, no DS._bad filter; D is not subsampled with X, Y (fades.py:30-32, D only feeds r so that is harmless); guesses passed include bern kinds, and constants go to T_MAX = 10 s, which pulls fade_set's k-means (fades.py:43,48-55).",
+    "fix": "Filter _bad rows, use gauss guesses only, report T* groups. Only matters for fade method A.",
+    "sources": "c_agy_eval_features.out (1) bug 4; fades.py:17-55"
+   },
+   {
+    "title": "H4 channel count in the reports is wrong",
+    "kind": "design",
+    "impact": "low",
+    "verdict": "refuted",
+    "evidence": "Report B says C ~84 with H4. sense.py:69 N_PHYS = 14 and n_channels = 60 + 14 = 74 (sense.py:102-103). Hip/thigh torques, headroom and running max of slip are not in physics_channels (sense.py:72-86); E13's grip running max is also absent, which ctx confirms.",
+    "fix": "Size candidates for 60 or 74 channels. Adding hip/thigh PD torques and running-max/event channels is a new H4 variant for the user to decide, and it must keep batch == streaming (tests/test_sense.py).",
+    "sources": "b_agy_arch.out section 1; c_agy_eval_features.out (1) bug 5; sense.py:66-103"
+   },
+   {
+    "title": "Training-time estimates in the test plan are optimistic",
+    "kind": "protocol",
+    "impact": "medium",
+    "verdict": "unclear",
+    "evidence": "Round 1: ~0.5 s/epoch on ~108k samples (ctx). New train split ~2.3M samples, ~21x more: ~6-10 s/epoch, 50 epochs ~5-8 min, plus feature build (~35 s for 2k eps scales to ~9 min for 32k) and report/bootstrap (mixing stall above). Report B's 'H1 ~2 min/run' and 'Phase 1 ~2.5 h' are not supported.",
+    "fix": "Time one H1 run on the new data first (Phase 0), then plan the rest from the measured numbers.",
+    "sources": "b_agy_arch.out section 4; ctx round 1/1b"
+   }
+  ],
+  "architectures": [
+   {
+    "name": "H1 (agreed baseline, as coded)",
+    "summary": "Flat 1,218 features (F1 10 + F2 8 + F3 2 fades + 18 mask) plus H2 convs (k 2,3,5 x 8 filters on F1) -> 256 -> 128 ELU -> one linear head (95 outputs); H5 summary 16 + decoder 128 -> 38.",
+    "params": "Checked: 433,389 with decoder, 411,207 deployed; first layer 359,168 (83 %).",
+    "latency": "~0.41M MACs per tick. Pi-4 time not measured; ~1 ms is plausible but numpy feature build per tick (vstack, sense.py:136) adds overhead.",
+    "why": "Agreed by the user; all others must beat it on the same split.",
+    "risks": "Most weights in one unregularised layer; overfits small data (round 1). Feature RAM peak on 32k episodes (see findings).",
+    "test": "Phase 0: H1 as coded vs H1 + loss fixes (beta-NLL, clamp, group weights, per-guess stop, dropout) on the new data, 3 seeds."
+   },
+   {
+    "name": "A: TCN-DualHead",
+    "summary": "31 contiguous raw frames -> stem 60->96 -> 4 causal dilated conv blocks (k3, d 1,2,4,8, RF 31) + k3 derivative conv; 4 EMAs (0.25-5 s) + log age -> small MLP; fusion 224->192; three grouped heads (fast 61, delays/events 8, slow 13-target 2-MDN 78); summary 32.",
+    "params": "Checked by arithmetic: stem 6,048; blocks 4 x 37,248 = 148,992; deriv 5,792; slow 44,034; fusion 43,584; heads 49,213 + 21,192 + 47,310 (with LayerNorms). Total ~372k as claimed. Group sizes 26+3+13 gauss and 9+2 bern match targets.py.",
+    "latency": "~365k MACs per tick with per-layer ring buffers: plausible ~1-1.5 ms, not measured. Needs a new streaming runtime (cached dilated convs), not sense.LayeredHistory.",
+    "why": "Weight sharing across time replaces the 359k first layer; grouped heads stop use_* swamping slow guesses.",
+    "risks": "Not runnable on current data shapes: dataset gives F1 = 10 frames, so a 31-frame window needs n_raw=31, n_thin=0 (exists as a config, experiments.py:77-78) or GPU windowing. Stored as features it is 2.3M x ~2,100 x 4 B = ~19 GB, not the ~11 GB in the report table. 4 EMAs differ from the fade study's choices; the fade study should pick them.",
+    "test": "Same split and seeds as H1; win rule per guess (R2 + NLL, AUC); slices first_second, k_hard, driver."
+   },
+   {
+    "name": "B: MT-GRU (report's rank 1)",
+    "summary": "Raw stream x_t (60) + age -> stem 96 -> k5 causal conv -> merge 128 -> fast GRU 128 -> slow GRU 128 (input [feat, h_fast]) -> fast head (69) and slow 2-MDN head (78); summary 32.",
+    "params": "Checked by arithmetic: 419,027 deployed exactly (stem 6,144; conv 46,368; merge 24,960; fast GRU 99,456; slow GRU 148,608; heads 42,053 + 43,214; summary 8,224).",
+    "latency": "~415k MACs, 1.67 MB fp32 weights (> Pi-4's 1 MB L2, so read from DRAM each tick). ~1-2 ms is plausible, not measured. Ctx has one real data point: Parth's policy p50 0.556 ms on 1 thread.",
+    "why": "A gated state can hold a brief slip/saturation cue longer than a linear fade; removes f12 so GPU memory drops to ~3 GB of inputs.",
+    "risks": "Needs a new model class: current SequenceGuesser (guesser.py:289-323) always takes f12 + ch. 'Chrono init b_z ~ -log U(5,500)' has the wrong sign for PyTorch's GRU (h = (1-z) n + z h_prev): long memory needs b_z = +log(T-1); as written it forgets fast. Grip has patches, so 'latch for the rest of the episode' is wrong when the surface changes. The evaluator never resets the policy (sense.py:237-241), so the state reset depends on episode_started(); if it misfires the state carries across rollouts. Trains on all 600 steps; must be scored on the same stride-4 indices.",
+    "test": "Against H1 and H1+H3 (the agreed GRU switch): post-event slice (t > event + 3 s) for grip/motor, settle time after grip patch changes, self-clear test across two back-to-back episodes without reset, streaming == batch parity."
+   },
+   {
+    "name": "C: RG-LRU-Dist",
+    "summary": "Raw stream -> stem 112 -> 3 residual RG-LRU blocks (gated diagonal recurrence + k4 depthwise conv + FFN 168) -> fast head (69) from h1+h3; slow head HL-Gauss 24 bins x 13 targets (312); summary 32.",
+    "params": "Checked: ~404.9k by my count vs 405,221 claimed (difference 336 = small norm terms). Plausible.",
+    "latency": "~400k MACs, plausible ~1-2 ms, not measured.",
+    "why": "Diagonal recurrence is the learned-fade idea (fade C) made input-gated; HL-Gauss gives bounded gradients and can show one-sided (censored) beliefs for grip/motor.",
+    "risks": "No stock PyTorch op for the scan; a Python loop over 600 steps like LearnedEMA (guesser.py:282) is slow; custom code adds risk. HL-Gauss bins of 0.29 sd limit sigma resolution; c_k still applies. Same reset and patch issues as B.",
+    "test": "Head swap is the cleaner test: put HL-Gauss on the winning backbone vs 1-Gauss vs MDN-2 (rival_mdn3 exists, experiments.py:75); judge slow guesses by NLL/CRPS/coverage and the M2 lower-bound violation rate."
+   },
+   {
+    "name": "D: PhysTok-XFormer",
+    "summary": "22 tokens (10 F1 after a k3 conv, 8 F2, 4 EMA) -> 2 self-attention layers d96 -> 8 group queries cross-attention -> 1 inter-group self-attention -> 7 group heads + summary.",
+    "params": "Encoder layer checked: 74,784 each, 2 x = 149,568 as claimed; total ~387k plausible.",
+    "latency": "~5M MACs per tick (non-streaming): ~3.5-5.5 ms on Pi-4 plausible, not measured; the tightest of the four.",
+    "why": "Fits the current layered features best (tokens = existing F1/F2/F3 rows and mask, like the existing Attention rival, guesser.py:222-262); inter-group attention targets payload|slope mixing.",
+    "risks": "Highest latency; still linear fades for long memory; F3 with 4 EMAs needs a feature change.",
+    "test": "Partial correlation of payload error vs slope (metrics.mixing) on high-slope slices, vs H1 and the existing attention rival."
+   }
+  ],
+  "standard_stage": "Proposed standard protocol for every Stage 2 network, from the reports after checking. User decides.\nStage 0, fix the pipeline: per-guess normalised early stop (decided, not coded: train.py:171); mask on the sequence path; float32 feature build; per-episode world lookup in evaluate; H5 fall-frame fix; win rule extended to NLL and yes/no; class-weight offset removed before calibration metrics; time one H1 run on the new data.\nStage 1, baselines on the 32k split: train-prior dummy, ridge, kinematic vx (old R2 0.41), standing knee-torque payload (old R2 0.008), all re-run on the new data and the same test episodes.\nStage 2, screen: H1 as coded vs H1 + loss fixes, then candidates, 3 seeds each (seed spread ~0.03), on a fixed nested subset, same val/test.\nStage 3, promote: winners at 100 % train x 3 seeds plus learning-curve points; hold out one driver (driver column exists, dataset.py:261-263) as a second test.\nStage 4, gates: per-guess paired episode bootstrap (R2 + NLL for amounts, AUC for yes/no, >2 SE); slices first_second, slip/saturation seen, action step seen, k_hard tiers, driver, standing; post-event and patch-change settle tests for recurrent models; self-clear test across episodes without a reset; streaming == batch parity; measured Pi-4 p50/p99 latency of guesser + policy under 20 ms.",
+  "summary": "I checked both reports against the code. The parameter counts are right. H1 has 433,389 weights, or 411,207 without the decoder that only runs in training. 83 % of them sit in one first layer of 1,402 -> 256, with no dropout or normalisation. Candidates A, B, C and D come to about 372k, 419k (exact), 405k and 387k, so all four are the same size as H1.\n\nThe Pi-4 latency numbers are estimates, not measurements. A, B and C need about 0.4M multiply-adds per tick; D needs about 5M. So 1-2 ms for A-C and 3.5-5.5 ms for D are believable. The only real number in ctx is Parth's policy at 0.556 ms.\n\nThe logged results do not show that architecture caused round 1's weak result. The learning curve keeps improving with more data. The round-1 data also had leaks. So data size and the loss setup are the first suspects.\n\nCode facts I confirmed:\n- 16 of the 42 amount guesses are use_* terms, and every term weighs the same in the loss.\n- The spread is allowed down to e^-7.\n- Early stopping still uses the total val loss. The user's decided per-guess stop is not coded.\n- The sequence path (H3 GRU, learned fades) has no mask.\n- That path also stores 1,080 history numbers per step on the GPU, about 53 GB for the 32k training episodes.\n- Building features for the new data in float64 can peak at about 60-70 GB of RAM.\n- The win rule ignores sigma and all yes/no guesses.\n- Class weights up to 50 make the yes/no probabilities miscalibrated. Neither report noticed this.\n- The settle-time test uses the model's own RMSE as its threshold.\n- The per-sample world lookup in mixing() will stall on 32k episodes.\n\nReport claims that are wrong:\n- memory() is not hardcoded; train.py passes the config. Only thin_every is missing.\n- H4 adds 74 channels, not 84.\n- The errors_on slice still means sensor errors.\n\nHow the candidates fit the code:\n- A needs a 31-frame window. Stored as features that is about 19 GB, not 11 GB.\n- B and C need a new streaming model class.\n- B's Chrono gate setup has the wrong sign for PyTorch's GRU: as written it would forget quickly instead of remembering.\n- \"Latching\" grip for the whole episode is wrong when the grip patch changes.\n- The evaluator never resets the policy, so recurrent models need a self-clear test across episodes.\n\nThe reports' rankings and run-time guesses (2 min per run, 2.5 h for Phase 1) are not backed by data. My estimate is 5-8 min per H1 run before evaluation. Phase 0 should fix the pipeline and time one H1 run on the new data. After that, the user picks which candidates to test."
+ },
+ {
+  "findings": [
+   {
+    "title": "Round 1 overfits early because there are only ~1,309 independent training worlds",
+    "kind": "cause",
+    "impact": "high",
+    "verdict": "confirmed",
+    "evidence": "design/experiments/s2_round1c_analysis/summary.json: the best epoch is 1-5 in all 21 feature runs. train_at_best is 1.33-1.52 and best_val is 1.81-1.87. last_train is about 1.08. The learning curve goes 2.26 / 2.03 / 1.86 at 25 / 50 / 100 %. The MLP has no dropout (guesser.py:56-62 mlp() adds only Linear+act), and wd is 1e-4 (train.py:31). Stride 4 (dataset.py:30) with n_raw 10 (dataset.py:20) means neighbouring samples share 6 of 10 F1 frames. Static labels (payload, grip, motor) take only 1,309 distinct values. Note: the ctx line 'train ~1.1 vs val ~1.85' compares last-epoch train with best val. At the best epoch the gap is 0.35-0.5. The train number is also a running average taken while the weights change (train.py:141).",
+    "fix": "Use the 32k data first. Draw batches across many episodes, and cap or weight samples per episode for static heads. Score train with an end-of-epoch pass on the same code path as val. Then do a small sweep of dropout, weight decay and width on a fixed nested subset before the factorial.",
+    "sources": "codex #2; summary.json; ctx learning curve"
+   },
+   {
+    "title": "About 12 of 42 amount heads never leave the prior, and more data does not move them",
+    "kind": "cause",
+    "impact": "high",
+    "verdict": "confirmed",
+    "evidence": "summary.json test R2 at 25 / 50 / 100 %: motor -0.07/-0.08/-0.09; rolling -0.10/-0.09/-0.03; sinkage 0.02/0.03/0.00; stickiness -0.03; air_drag -0.05; tick_s -0.04; resistance -0.04; battery_r -0.06; obs_delay 0.005; cmd_delay 0.08; payload_z 0.11; grip 0.21. Learnable heads rise with data and beat the blind baselines: vx 0.67->0.81 (blind 0.41), payload 0.34->0.45 (blind 0.008), slip 0.3->0.65, use_* 0.4-0.7. So 'did not respond' is true per head, not for the whole network. The ctx fit L = Linf + a N^-alpha pools both groups, so the predicted gain from more data applies mainly to the fast heads.",
+    "fix": "Report every head against its prior and baseline. Fit the learning curve per head family, not only on the total. For heads that sit at the prior, test evidence-gated slices (saturation_seen, action_step_seen) and the M2/M3 labels before spending data on them. Let the user decide whether unobservable heads stay in the loss.",
+    "sources": "own check of summary.json; agrees with codex #4"
+   },
+   {
+    "title": "Early stop and LR schedule use the pooled total loss including H5; the per-guess early stop the user decided is not built",
+    "kind": "design",
+    "impact": "high",
+    "verdict": "confirmed",
+    "evidence": "train.py:166 'sched.step(lv)' and train.py:171 'if lv < best - 1e-4'. lv is the sum of the parts (guesser.py:362). NLL pools all 42 gauss entries in one mean (guesser.py:349 '(nll * ok).sum() / ok.sum()'), so the 16 use_* heads carry 38 % of the NLL weight. CE is pooled the same way with pos_weight up to 50 (guesser.py:356, train.py:116), and H5 adds 0.5*MSE (guesser.py:361). ctx says that on 23 Nov the user decided 'per-guess normalised early stop'. The code does not do this.",
+    "fix": "Reduce each head over its own valid rows first. Select on the mean of per-head skill against a train-fit prior: 1-NLL/NLL0 (or CRPS) for amounts and 1-logloss/logloss0 for yes/no. Leave H5 out of the selection score. Log the nll / ce / next parts and per-head losses every epoch, and fail if no finite best_state exists (train.py:178 would crash on None).",
+    "sources": "codex #3, agy Stage A; ctx decision 23 Nov"
+   },
+   {
+    "title": "Weighted BCE makes the reported probabilities biased",
+    "kind": "bug",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "train.py:116 pos_weight = clip((1-base)/base, 1, 50). guesser.py:219 'p: torch.sigmoid(o[\"logit\"])' with no correction. Under pos_weight w, sigmoid estimates the odds of w*p/(1-p). ROC-AUC and PR-AUC are unchanged. Brier, logloss and ECE, plus the 0.5-threshold precision, recall, F1 and detection_delay (metrics.py:108-127, 226), are all biased, and Stage 3 would read inflated p.",
+    "fix": "Subtract log(w_k) from the logit before the sigmoid, or train unweighted and fit calibration on val. Fix thresholds before test.",
+    "sources": "codex step 2"
+   },
+   {
+    "title": "The sequence path (fade C, H3) drops the mask, scores every step and averages batch means, so its lower val loss is not comparable",
+    "kind": "bug",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "dataset.py:239 history_features(..., (1.0,), False, fill) leaves use_mask at its default False. dataset.py:240 keeps only F1+F2, and train.py:106 sets slices without a mask. _pad (train.py:235-237) scores every valid step at 50 Hz, not every 4th. train.py:158 'count + 1' per batch averages batch means. In summary.json, fades_C has best_val 1.71-1.75 against about 1.85 for the others. Yet test R2 is almost equal for vx (0.815 vs 0.814) and payload (0.436 vs 0.450). There are real gains on vy (+0.10) and some use_hip/thigh heads (+0.03-0.10).",
+    "fix": "Pass the mask into the sequence path. Update state at 50 Hz but compute loss and metrics on the same stride-4 timestamps as the feature path. Weight val by sample. Judge fades with the per-guess rule only.",
+    "sources": "agy (1).1, codex #7"
+   },
+   {
+    "title": "The H5 next-frame target can be the fall or blow-up frame; its scaler includes placeholders and is not clipped",
+    "kind": "bug",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "dataset.py:202 'keep = keep[keep < fell[0]]' keeps step fell[0]-1. dataset.py:205-207 set nxt[fell[0]-1] = fr[fell[0]] with has=True. Scalers.fit uses all bt.nxt rows, including has_nxt=False zeros (guesser.py:155-157, train.py:97). The target is not clamped (guesser.py:358). This hits about 1 in 4 falling or blown-up episodes (stride 4), and a blow-up frame can be huge. The decoder also takes the un-detached mu (guesser.py:134), so H5 gradients move the guesses.",
+    "fix": "Set has_nxt False at fell[0]-1 (has &= ~shift(_bad)). Fit the nx scalers on has_nxt rows only. Report H5 skill against persistence (next = newest frame). Test H5 with detached mu as one variant.",
+    "sources": "agy (1).3, codex #5"
+   },
+   {
+    "title": "Random-fill statistics include post-fall and blow-up frames",
+    "kind": "bug",
+    "impact": "medium",
+    "verdict": "unclear",
+    "evidence": "dataset.py:165-168 fill_stats uses every training row ('rows = np.isin(data.epi, ids)'), not only the rows kept before the cut. If a training episode blew up (one test episode has vx 4.6e6 in raw truth, per ctx), a channel std could be huge. The fill noise in old F1/F2 slots (about 10 % of samples for the age-45 slot) would then inflate x_s and shrink the real signal in those columns. Whether this happened in round 1 is not known.",
+    "fix": "Compute fill_stats on the kept rows only (before the cut, |v| < 20). Check the saved checkpoint 'fill_stats' std against the clean-frame std.",
+    "sources": "codex #7; own check"
+   },
+   {
+    "title": "Fill noise reaches the H2 convolutions and the MLP without gating",
+    "kind": "design",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "guesser.py:124-127: the convs run on xn F1 rows whatever the mask says. guesser.py:186-193: the mask is only appended, and the learned_fill gate is off by default (Cfg learned_fill False; the H1 base experiments.py:29-30 does not set it). So in the first 0.18 s the convs see white-noise differences.",
+    "fix": "Zero masked rows after normalisation (or turn learned_fill on) before the MLP and H2, and pass the mask as a conv channel. Judge on the first_second slice over several fill seeds.",
+    "sources": "agy (1).2, codex #7"
+   },
+   {
+    "title": "Memory: features are built in float64 and the sequence path pads everything onto the GPU; neither fits at 32k episodes",
+    "kind": "bug",
+    "impact": "high",
+    "verdict": "confirmed",
+    "evidence": "sense.py:95 and :179 cast to float64. dataset.py:208 stores float64 F[keep] per episode, dataset.py:211 concatenates in float64, and :219 'Xc[:, keep_cols]' makes another float64 copy before astype. Arithmetic at 32k x 600 steps x 0.75 / 4 x 1,218 inputs: the train split is about 11 GB in float32, but the build peaks near 3 x 22 GB float64 + 11 GB, about 70-80 GB. Sequence path: _pad (train.py:227-241) puts F1+F2 for train+val on the device: 0.8 x 32k x 600 x 1,080 x 4 B = 66 GB, before ch, y and nxt. codex's 17.5 GB (all splits, float32) and 66 GB match. agy's 8.3 GB / 25 GB undercount.",
+    "fix": "Build features in float32 and write them per episode into a preallocated memmap. Skip the keep_cols copy when all layers are kept. Load sequence batches from a CPU or memmap store with length buckets. Keep the shared feature cache, and lower per-run concurrency until memory is measured.",
+    "sources": "agy (1).6, codex step 3; own arithmetic"
+   },
+   {
+    "title": "settle_time uses the model's own RMSE as the tolerance, so a bad model looks fast",
+    "kind": "bug",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "evaluate.py:59 'eps = max(0.1 * np.nanstd(y), res[\"slices\"][\"all\"].get(\"rmse\", 0.0))'. evaluate.py:58 jump = 0.1 sd, which fires on ordinary gait changes for dynamic heads (metrics.py:217).",
+    "fix": "Use a fixed tolerance per guess (for example 0.25 train sd). Trigger only on true step changes (world patches, command steps).",
+    "sources": "agy (2).1"
+   },
+   {
+    "title": "The win rule compares only amount R2; yes/no heads, NLL and calibration are ignored",
+    "kind": "design",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "evaluate.py:153 'g = [i ... if k == \"gauss\"]' and :157 bootstraps only the r2 difference. experiments.py:135-137 and :149 set kinds to gauss only. The report has no train-prior or baselines.py score (evaluate.py:44-81). R2 uses test variance (metrics.py:54-59).",
+    "fix": "Use a paired episode bootstrap of per-head skill: R2 and NLL/CRPS for amounts, PR-AUC and logloss for yes/no, plus a calibration check. Add the prior, ridge and the blind baselines (refit on the new train split) to every report.",
+    "sources": "agy (2).2-3, codex step 5"
+   },
+   {
+    "title": "Smaller metric bugs: AP depends on tie order, F1 is None instead of 0, lag is in ticks",
+    "kind": "bug",
+    "impact": "low",
+    "verdict": "confirmed",
+    "evidence": "metrics.py:21 argsort(-p, kind='stable') leaves ties in data order, so constant p does not give AP = base rate. metrics.py:121 'if prec and rec' returns None when precision is 0.0. metrics.py:255 reports median_ticks, which means 80 ms on the stride-4 path and 20 ms on the sequence path. metrics.py:137 mixing drops a row if any of the 42 errors is NaN (use_* NaN, height misses).",
+    "fix": "Tie-aware AP; F1 = 0 when tp = 0; lag in seconds (dt x stride); mixing per column pair or dropping mostly-NaN columns first.",
+    "sources": "agy (2).4, (2).6; codex step 5"
+   },
+   {
+    "title": "The report is missing slices for delay, difficulty, driver and standing",
+    "kind": "design",
+    "impact": "low",
+    "verdict": "confirmed",
+    "evidence": "evaluate.py:31-41 has no action_step slice, though bundle.events[:,2] is built (dataset.py:187). It has no k_hard, driver or standing slices. errors_on still exists (worlds.py:101) but now marks sensor errors only.",
+    "fix": "Add action_step_seen/not_seen, k_hard bands, per-driver and standing/moving slices.",
+    "sources": "agy (2).5"
+   },
+   {
+    "title": "The random episode split has no held-out driver or world family",
+    "kind": "design",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "dataset.py:103-109 shuffles episode ids only. Drivers are assigned round robin (worlds.py:252). Stage 4's policy will move differently from the drivers (ctx 23 Nov), so a leave-one-driver-out score is the best transfer check available.",
+    "fix": "Add a leave-one-driver-out test (and optionally a world-family holdout) next to the main split. Save the split manifests.",
+    "sources": "codex #6, agy Stage A"
+   },
+   {
+    "title": "F3 fades forget short slip and saturation evidence; the E13 grip running max was not carried over",
+    "kind": "design",
+    "impact": "medium",
+    "verdict": "confirmed",
+    "evidence": "sense.py:139-146 is linear EMAs only. A slip at t=1 s is weighted e^-3 = 0.05 by t=10 s with the 3 s fade. ctx says E13 had a grip running max, and sense.py has none. F2 point-samples every 5th frame (sense.py:152, :185) with no averaging. grip R2 is 0.21 and motor R2 is -0.09 (summary.json).",
+    "fix": "Make a running max / latch channel (slip proxy, torque saturation) and a bin-averaged F2 option into switches to test. This is a hypothesis for the user's study list, not a settled fix.",
+    "sources": "agy (1)"
+   },
+   {
+    "title": "fades.py: T* uses fall and blow-up rows and binary heads; t_eff is one global number",
+    "kind": "bug",
+    "impact": "low",
+    "verdict": "confirmed",
+    "evidence": "fades.py:262-270 does not filter DS._bad, so a 4.6e6 m/s blow-up drives r and T* -> T_MIN. Binary and constant heads go into fade_set (fades.py:277-292). fades.py:299-304 sums the whole first-layer weight, giving one T_eff, not one per guess. Refuted: agy's 'breaks under H2' (the convs are appended after xn, guesser.py:128-129, so the column offset still holds), and 'D not subsampled' (D is only used for its RMS).",
+    "fix": "Filter _bad rows. Use only continuous, varying targets for fade_set. Compute T_eff per guess from the input gradient (as memory() does).",
+    "sources": "agy (1).4"
+   },
+   {
+    "title": "The data digest hashes only the first MiB of each part, so a fix that changes only truth can serve a stale feature cache",
+    "kind": "bug",
+    "impact": "low",
+    "verdict": "confirmed",
+    "evidence": "dataset.py:73 'h.update(Path(p).read_bytes()[:1 << 20])'. 'seen' is written first in the npz (collect.py:733), and the cache key uses data.digest (train.py:62).",
+    "fix": "Hash whole files, or file size plus a full hash, and add a preprocessing version to the cache key.",
+    "sources": "codex step 1"
+   },
+   {
+    "title": "The log-sigma floor allows extreme confidence, and c_k only rescales sigma",
+    "kind": "design",
+    "impact": "low",
+    "verdict": "unclear",
+    "evidence": "guesser.py:22 LOG_SIG = (-7, 5), so sigma can reach 0.0009 train sd. train.py:186-191 c_k = sqrt(mean z^2) touches sigma only. After c_k, z_var is close to 1 for most heads (summary.json: vx 1.02, payload 1.16, grip 0.70, obs_delay 1.67), so overall calibration is roughly fine. Whether training sigma collapse drives the early val rise is not measured. M2 as a point label (dataset.py:122-125) is not the default.",
+    "fix": "Log floor hits and sigma quantiles per head. Try a short mean-only warm-up as one variant.",
+    "sources": "codex #4"
+   },
+   {
+    "title": "Refuted: memory() hardcoded and a mixing() 'hang'",
+    "kind": "bug",
+    "impact": "low",
+    "verdict": "refuted",
+    "evidence": "train.py:208 calls EV.memory(model, bte, fc.n_ch(), fc.n_raw, fc.n_thin, fc.fades_s), so the values come from the config. Only the age labels ignore thin_every (evaluate.py:133). mixing: one world_of call takes about 9 us over 32k worlds (timed), so about 720k test samples take about 15 s. That is slow, not a hang. A dict lookup is still a cheap fix.",
+    "fix": "Optional: build an {episode: world} map once.",
+    "sources": "agy (2).4, (2).7"
+   }
+  ],
+  "architectures": [],
+  "standard_stage": "One standard S2 stage for every network, built from the confirmed parts of both reports. Nothing in it is decided yet; the user chooses.\n1. Data gate: freeze manifests (train / val / calibration / test, plus a leave-one-driver-out test) with a full-file hash and a preprocessing version. Fit scalers, fill stats, priors and H5 pairs only on kept rows (before the cut, |v| < 20, has_nxt). Log per-head support, NaN and clip counts.\n2. Memory: build features in float32 into a memmap. Stream sequence batches with length buckets. Measure RAM and VRAM before running many jobs at once.\n3. Loss and selection: reduce each head over its own valid rows. Select and schedule on mean per-head skill against a train prior (1-NLL/NLL0 or CRPS for amounts, 1-logloss/logloss0 for yes/no), with H5 left out. Correct weighted-BCE logits by -log w before calibration. Use an end-of-epoch train pass for the gap.\n4. Same scoring for every path: feature and sequence models are scored on the same stride-4 timestamps, with the mask present in both.\n5. Screening: 3 paired seeds on a fixed nested subset. Prior, ridge and blind baselines run first. A small regularisation sweep (dropout, weight decay, width) before the fades and H2-H5 factorial. Learning curve per head family.\n6. Win rule: paired episode bootstrap per head, using R2 plus NLL/CRPS for amounts and PR-AUC plus logloss for yes/no, a calibration check, and key slices (first_second, slip/saturation/action_step seen, k_hard, driver).\n7. Checkpoint: save best and latest atomically, with optimizer and RNG state, scalers, c_k, fill stats and the manifest. Save every test prediction with episode id. Measure p50/p99 latency against the 20 ms Pi 4 budget for guesser plus policy.",
+  "summary": "Round 1 learns real things. Test R2 is vx 0.81 (the blind baseline is 0.41), payload 0.45 (baseline 0.008), slip about 0.65 and torque use 0.4-0.7. So \"the network did not respond\" is true for some heads, not for the network as a whole.\n\nTwo causes explain most of the poor val loss:\n- **Overfitting to few worlds.** There are only about 1,309 independent training worlds. The best epoch is 1-5 in every run, the MLP has no dropout, and neighbouring samples share 6 of 10 raw frames.\n- **About 12 of 42 amount heads stay at their prior.** These are motor, rolling, sinkage, stickiness, air drag, tick, resistance, battery, both delays and payload_z, with grip weak at 0.21. Their R2 stays flat from 25 % to 100 % of the data. More data will mainly help the fast heads.\n\nThe total val loss hides this split. It pools all heads (16 of the 42 amount heads are torque use) and adds the H5 next-frame term. Training also stops early on this total, not on the per-guess rule the user decided on 23 Nov.\n\n**Confirmed bugs to fix:**\n- Weighted cross-entropy (positive weight up to 50) makes the yes/no probabilities biased.\n- The sequence path drops the mask, scores every step and averages batch means. So the fade C val loss (1.71 vs about 1.85) is not comparable, and its test R2 matches the layered model on most heads.\n- The H5 next-frame target can be the fall or blow-up frame.\n- Fill noise reaches the H2 convolutions with no gating.\n- Fill stats may include blow-up frames. Whether this actually hurt round 1 is unclear.\n- settle_time uses the model's own RMSE as its tolerance, so a bad model looks fast.\n- The win rule compares only amount R2.\n- Smaller ones: AP depends on tie order, lag is in ticks, and the data digest hashes only the first MiB of each part.\n\n**Memory:** at 32k episodes, the float64 feature build peaks near 70-80 GB for the train split. The padded sequence path needs about 66 GB on the GPU. Both need fixing before the new runs.\n\n**Refuted:**\n- agy's mixing() \"hang\": it is about 15 s, not a hang.\n- memory() hardcoded: it gets its values from the config.\n- t_eff breaking under H2: the column offset still holds.\n\nAll numbers come from design/experiments/s2_round1c_analysis/summary.json and the code. Nothing was edited or run, apart from small numpy timings and arithmetic."
+ }
+]

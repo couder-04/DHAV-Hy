@@ -1,0 +1,110 @@
+
+== val_score ==
+air_drag         R2 med +0.00 best +0.01 (tcn_store_W8)  rmse~0.0483 (std 0.0484)  cov1s 0.91
+battery_r        R2 med +0.00 best +0.01 (lru_W8)  rmse~0.00514 (std 0.00515)  cov1s 0.92
+bus_sag          R2 med +0.78 best +0.79 (tcn_W8)  rmse~0.00181 (std 0.00387)  cov1s 0.85
+cmd_delay_ms     R2 med +0.34 best +0.87 (tcn_store_W3)  rmse~14.6 (std 18)  cov1s 0.64
+contact_FL       PR-AUC med 0.88 best 0.89 (tcn_store_W3)
+contact_FR       PR-AUC med 0.89 best 0.90 (tcn_store_W3)
+contact_RL       PR-AUC med 0.87 best 0.88 (tcn_store_W3)
+contact_RR       PR-AUC med 0.86 best 0.86 (tcn_store_W3)
+drop_recent      PR-AUC med 0.13 best 0.31 (tcn_store_W3)
+grip             R2 med +0.60 best +0.69 (tcn_store_W3)  rmse~0.102 (std 0.162)  cov1s 0.94
+height           R2 med +0.91 best +0.93 (tcn_W6)  rmse~0.017 (std 0.0577)  cov1s 0.77
+motor            R2 med +0.09 best +0.35 (lru_W5a)  rmse~0.0765 (std 0.0802)  cov1s 0.89
+obs_delay_ms     R2 med +0.20 best +0.99 (tcn_store_W3)  rmse~12.5 (std 14)  cov1s 0.59
+payload          R2 med +0.06 best +0.87 (tcn_store_W3)  rmse~3.31 (std 3.42)  cov1s 0.98
+payload_z        R2 med +0.43 best +0.59 (lru_base)  rmse~0.0227 (std 0.03)  cov1s 0.97
+push_recent      PR-AUC med 0.65 best 0.68 (tcn_store_W5a)
+resistance       R2 med +0.36 best +0.48 (lru_W1)  rmse~0.0332 (std 0.0414)  cov1s 0.90
+rolling          R2 med +0.36 best +0.48 (lru_W1)  rmse~0.0332 (std 0.0414)  cov1s 0.90
+saturated        PR-AUC med 0.99 best 0.99 (tcn_store_base)
+side_slope       R2 med +0.01 best +0.85 (lru_W8)  rmse~2.23 (std 2.24)  cov1s 0.88
+sinkage          R2 med +0.16 best +0.25 (lru_W6)  rmse~0.00429 (std 0.00469)  cov1s 0.89
+slip_FL          R2 med +0.81 best +0.84 (lru_W5b)  rmse~0.549 (std 1.25)  cov1s 0.74
+slip_FR          R2 med +0.80 best +0.85 (lru_W5b)  rmse~0.552 (std 1.24)  cov1s 0.74
+slip_RL          R2 med +0.83 best +0.86 (lru_W5b)  rmse~0.472 (std 1.14)  cov1s 0.74
+slip_RR          R2 med +0.84 best +0.88 (lru_W5b)  rmse~0.508 (std 1.27)  cov1s 0.74
+slip_flag_FL     PR-AUC med 0.55 best 0.58 (lru_W1)
+slip_flag_FR     PR-AUC med 0.55 best 0.59 (lru_W1)
+slip_flag_RL     PR-AUC med 0.54 best 0.55 (lru_W5b)
+slip_flag_RR     PR-AUC med 0.54 best 0.56 (lru_W5b)
+slope            R2 med +0.00 best +0.92 (lru_W8)  rmse~3.73 (std 3.74)  cov1s 0.88
+stickiness       R2 med +0.14 best +0.31 (tcn_store_W3)  rmse~1.31 (std 1.41)  cov1s 0.99
+tick_s           R2 med -0.00 best +0.01 (tcn_store_W3)  rmse~0.000473 (std 0.000473)  cov1s 0.98
+use_FL_calf      R2 med +0.54 best +0.60 (tcn_store_W4)  rmse~0.169 (std 0.249)  cov1s 0.78
+use_FL_hip       R2 med +0.78 best +0.80 (lru_W5b)  rmse~0.0555 (std 0.118)  cov1s 0.76
+use_FL_thigh     R2 med +0.84 best +0.85 (tcn_W6)  rmse~0.117 (std 0.293)  cov1s 0.74
+use_FL_wheel     R2 med +0.88 best +0.89 (tcn_W6)  rmse~0.142 (std 0.407)  cov1s 0.80
+use_FR_calf      R2 med +0.54 best +0.60 (tcn_store_base)  rmse~0.168 (std 0.248)  cov1s 0.77
+use_FR_hip       R2 med +0.80 best +0.82 (lru_W5b)  rmse~0.0498 (std 0.112)  cov1s 0.75
+use_FR_thigh     R2 med +0.83 best +0.85 (tcn_W6)  rmse~0.119 (std 0.293)  cov1s 0.73
+use_FR_wheel     R2 med +0.88 best +0.90 (tcn_store_W5a)  rmse~0.139 (std 0.405)  cov1s 0.80
+use_RL_calf      R2 med +0.63 best +0.66 (tcn_W6)  rmse~0.157 (std 0.257)  cov1s 0.77
+use_RL_hip       R2 med +0.80 best +0.81 (lru_W5b)  rmse~0.0524 (std 0.118)  cov1s 0.76
+use_RL_thigh     R2 med +0.81 best +0.84 (tcn_W6)  rmse~0.106 (std 0.246)  cov1s 0.74
+use_RL_wheel     R2 med +0.87 best +0.90 (tcn_store_W3)  rmse~0.146 (std 0.404)  cov1s 0.79
+use_RR_calf      R2 med +0.65 best +0.69 (tcn_store_W6)  rmse~0.168 (std 0.284)  cov1s 0.76
+use_RR_hip       R2 med +0.79 best +0.81 (lru_W5b)  rmse~0.0595 (std 0.131)  cov1s 0.75
+use_RR_thigh     R2 med +0.83 best +0.85 (tcn_W6)  rmse~0.111 (std 0.274)  cov1s 0.74
+use_RR_wheel     R2 med +0.85 best +0.89 (tcn_base)  rmse~0.155 (std 0.403)  cov1s 0.78
+vx               R2 med +0.98 best +0.98 (lru_base)  rmse~0.23 (std 1.46)  cov1s 0.74
+vx_com           R2 med +0.98 best +0.99 (lru_base)  rmse~0.213 (std 1.45)  cov1s 0.74
+vy               R2 med +0.80 best +0.83 (lru_W1)  rmse~0.161 (std 0.356)  cov1s 0.74
+vy_com           R2 med +0.80 best +0.83 (lru_W1)  rmse~0.154 (std 0.346)  cov1s 0.74
+vz               R2 med +0.72 best +0.74 (tcn_store_W6)  rmse~0.169 (std 0.319)  cov1s 0.71
+
+== val_heldout ==
+air_drag         R2 med -0.01 best +0.00 (tcn_W6)  rmse~0.0487 (std 0.0484)  cov1s 0.92
+battery_r        R2 med -0.00 best +0.00 (tcn_store_W9)  rmse~0.00516 (std 0.00515)  cov1s 0.93
+bus_sag          R2 med +0.70 best +0.73 (tcn_store_base)  rmse~0.0021 (std 0.00387)  cov1s 0.93
+cmd_delay_ms     R2 med +0.11 best +0.30 (tcn_store_W3)  rmse~17 (std 18)  cov1s 0.60
+contact_FL       PR-AUC med 0.97 best 0.97 (tcn_W5b)
+contact_FR       PR-AUC med 0.97 best 0.98 (tcn_W6)
+contact_RL       PR-AUC med 0.96 best 0.97 (tcn_W5a)
+contact_RR       PR-AUC med 0.96 best 0.97 (tcn_W6)
+drop_recent      PR-AUC med 0.01 best 0.01 (lru_W6)
+grip             R2 med -1.00 best +0.09 (tcn_store_W8)  rmse~0.23 (std 0.162)  cov1s 0.87
+height           R2 med +0.75 best +0.81 (tcn_store_W6)  rmse~0.0287 (std 0.0577)  cov1s 0.54
+motor            R2 med -0.02 best +0.00 (tcn_store_W8)  rmse~0.0809 (std 0.0802)  cov1s 0.87
+obs_delay_ms     R2 med +0.05 best +0.97 (tcn_store_W3)  rmse~13.6 (std 14)  cov1s 0.57
+payload          R2 med +0.03 best +0.76 (lru_W1)  rmse~3.37 (std 3.42)  cov1s 0.98
+payload_z        R2 med +0.44 best +0.49 (tcn_store_W8)  rmse~0.0225 (std 0.03)  cov1s 0.97
+push_recent      PR-AUC med 0.34 best 0.43 (tcn_W7)
+resistance       R2 med -0.09 best -0.00 (lru_W7)  rmse~0.0433 (std 0.0414)  cov1s 0.89
+rolling          R2 med -0.09 best -0.00 (lru_W7)  rmse~0.0433 (std 0.0414)  cov1s 0.89
+saturated        PR-AUC med 0.75 best 0.77 (tcn_W5a)
+side_slope       R2 med +0.00 best +0.82 (lru_W8)  rmse~2.23 (std 2.24)  cov1s 0.88
+sinkage          R2 med +0.09 best +0.13 (tcn_W6)  rmse~0.00447 (std 0.00469)  cov1s 0.91
+slip_FL          R2 med +0.66 best +0.69 (tcn_store_W6)  rmse~0.73 (std 1.25)  cov1s 0.69
+slip_FR          R2 med +0.66 best +0.70 (tcn_W6)  rmse~0.722 (std 1.24)  cov1s 0.70
+slip_RL          R2 med +0.66 best +0.70 (tcn_W6)  rmse~0.661 (std 1.14)  cov1s 0.70
+slip_RR          R2 med +0.67 best +0.70 (lru_W6)  rmse~0.737 (std 1.27)  cov1s 0.71
+slip_flag_FL     PR-AUC med 0.35 best 0.42 (tcn_W9)
+slip_flag_FR     PR-AUC med 0.33 best 0.44 (tcn_base)
+slip_flag_RL     PR-AUC med 0.27 best 0.33 (tcn_W5a)
+slip_flag_RR     PR-AUC med 0.26 best 0.31 (tcn_W5b)
+slope            R2 med -0.00 best +0.91 (lru_W6)  rmse~3.74 (std 3.74)  cov1s 0.87
+stickiness       R2 med -0.09 best -0.00 (lru_W7)  rmse~1.47 (std 1.41)  cov1s 0.96
+tick_s           R2 med -0.01 best +0.00 (tcn_store_W9)  rmse~0.000474 (std 0.000473)  cov1s 0.98
+use_FL_calf      R2 med +0.50 best +0.56 (tcn_W5a)  rmse~0.176 (std 0.249)  cov1s 0.79
+use_FL_hip       R2 med +0.83 best +0.86 (tcn_W6)  rmse~0.0483 (std 0.118)  cov1s 0.71
+use_FL_thigh     R2 med +0.81 best +0.83 (tcn_W5b)  rmse~0.128 (std 0.293)  cov1s 0.72
+use_FL_wheel     R2 med +0.43 best +0.57 (tcn_W5b)  rmse~0.307 (std 0.407)  cov1s 0.69
+use_FR_calf      R2 med +0.50 best +0.55 (tcn_base)  rmse~0.176 (std 0.248)  cov1s 0.78
+use_FR_hip       R2 med +0.83 best +0.85 (tcn_W5a)  rmse~0.0466 (std 0.112)  cov1s 0.68
+use_FR_thigh     R2 med +0.82 best +0.84 (tcn_W6)  rmse~0.124 (std 0.293)  cov1s 0.69
+use_FR_wheel     R2 med +0.44 best +0.61 (tcn_store_W1)  rmse~0.302 (std 0.405)  cov1s 0.71
+use_RL_calf      R2 med +0.63 best +0.68 (tcn_W6)  rmse~0.157 (std 0.257)  cov1s 0.74
+use_RL_hip       R2 med +0.84 best +0.86 (tcn_W8)  rmse~0.0465 (std 0.118)  cov1s 0.71
+use_RL_thigh     R2 med +0.80 best +0.82 (lru_W5b)  rmse~0.111 (std 0.246)  cov1s 0.71
+use_RL_wheel     R2 med +0.41 best +0.58 (tcn_W6)  rmse~0.311 (std 0.404)  cov1s 0.73
+use_RR_calf      R2 med +0.62 best +0.66 (tcn_store_W6)  rmse~0.174 (std 0.284)  cov1s 0.75
+use_RR_hip       R2 med +0.84 best +0.86 (tcn_store_W4)  rmse~0.0526 (std 0.131)  cov1s 0.69
+use_RR_thigh     R2 med +0.79 best +0.82 (tcn_W6)  rmse~0.124 (std 0.274)  cov1s 0.71
+use_RR_wheel     R2 med +0.41 best +0.56 (tcn_W5a)  rmse~0.308 (std 0.403)  cov1s 0.72
+vx               R2 med +0.90 best +0.92 (tcn_base)  rmse~0.456 (std 1.46)  cov1s 0.59
+vx_com           R2 med +0.91 best +0.93 (tcn_base)  rmse~0.43 (std 1.45)  cov1s 0.58
+vy               R2 med +0.69 best +0.72 (tcn_store_W6)  rmse~0.198 (std 0.356)  cov1s 0.58
+vy_com           R2 med +0.67 best +0.70 (tcn_store_W5b)  rmse~0.197 (std 0.346)  cov1s 0.57
+vz               R2 med +0.44 best +0.52 (tcn_store_W6)  rmse~0.239 (std 0.319)  cov1s 0.65

@@ -1,0 +1,10 @@
+MODE=eval on PARAM Rudra, SLURM job 800067, node rpcn033, 2026-11-07 01:14:57 to 01:17:40 IST (CPU only, GL backend glfw)
+
+policy                  100 m s (3 seeds)      mean m/s  peak m/s  torque run s  drift m  falls  self s
+g4_clock                [17.16, 17.18, 17.26]      5.81      6.52        0.08      1.22      0    0.00
+
+suite=v1.2.2 score=74.849 falls=0 mean_rmse_vx=1.3892 mean_cot=0.6512
+gate=pass dash_100m=17.2 hw=1.4485 simple_sum=2.0
+
+Remote results: ~/h100_bundle/sprint/h100/out/grade_g4_clock/results.json
+Note: run_h100.sh on Rudra was patched to fall back to MUJOCO_GL=glfw when libEGL is missing (original kept as run_h100.sh.orig).

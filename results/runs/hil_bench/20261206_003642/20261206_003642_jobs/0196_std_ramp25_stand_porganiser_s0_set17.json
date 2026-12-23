@@ -1,0 +1,77 @@
+{
+  "case": {
+    "id": "std/ramp25_stand",
+    "catalog": "std",
+    "backend": "drive",
+    "scorer": "bench_std",
+    "spec": {
+      "track": 6,
+      "secs": 12,
+      "cmd": "0:0,0",
+      "steer": true,
+      "kind": "hold",
+      "v": 0.0,
+      "t_cmd": 0.0,
+      "ramp_deg": 25.0
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "off",
+  "batch": 2,
+  "set_id": 17,
+  "set_name": "hw_drop",
+  "factors": {
+    "frame_drop": 0.02,
+    "action_filter": 0.2,
+    "act_lag_ms": 6.0,
+    "realism": "off"
+  },
+  "plan": {
+    "flag": {
+      "act_lag_ms": 6.0
+    },
+    "s2r": {
+      "obs_dropout": 0.02
+    },
+    "rz": {
+      "action_lpf": 0.2
+    },
+    "es": {},
+    "event": {},
+    "pi": {}
+  },
+  "not_applied": {},
+  "pinned": [
+    "act_lag_ms",
+    "action_filter",
+    "frame_drop"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "10.42.0.2",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "7b07433f99f59b2cca7e381c625f741b710743f36549d2c6a3d0bc12a44a3c3e",
+    "deploy_sha": "137ed5b703e997c150ea5eb1acdfb213db9e2d79cda78d5261853376e31e6818",
+    "threads": 1
+  },
+  "policy": "../../light-matter/FINAL_V3_ORIG_STAIR_V2_BUNDLE/policy/final.pt",
+  "stress": [],
+  "ideal": ""
+}

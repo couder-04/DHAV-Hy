@@ -1,0 +1,111 @@
+# Evaluation run. Scenarios expand `sweep` lists into one episode each ($vx, $mu, $crr, $push, $slope are substituted).
+policy:
+  path: assets/final.pt                  # stateful TorchScript (run with PyTorch, not ONNX)
+  deploy: assets/deploy.yaml
+  device: cpu                            # cpu is enough (one 360-vector at 50 Hz); cuda is also fine
+seed: 0
+seeds_per_scenario: 3                    # nominal profile draws a new hardware realisation per seed
+profiles: [ideal, nominal]               # reported separately
+physics: {dt: 0.001, decimation: 20}     # must match deploy.yaml (checked by scripts/validate_configs.py)
+fall: {tilt_deg: 60.0, min_height_m: 0.15}
+obs_delay_quantisation: none             # none = physical (delay applied at 1 ms resolution) | policy_step = like sim2real-bench (0-10 ms rounds to 0)
+standstill_s: 3.0                        # policy needs >= 2 s still at start (IMU calibration, payload detection)
+
+ground_models:                           # all OFF in the baseline so each can be ablated
+  compliant_contact: false
+  viscous_drag: false
+  suction: false
+  sinkage: false
+
+record:
+  flag_file: /workspace/record.flag      # `echo "10 chase" > /workspace/record.flag` or use record_control.py
+  http: {enabled: false, port: 8765}     # tiny localhost endpoint, reach it through an SSH tunnel
+  seconds: 10
+  after_fall_s: 5.0                      # a recording never stops at the moment of a fall: keep going this long (user's rule)
+  stop_timeout_s: 40.0                   # after the finish line: command a stop and keep recording until at rest (only a safety cap against never stopping)
+  stop_speed_mps: 0.15                   # 'at rest' = ground speed below this for stop_hold_s
+  stop_hold_s: 1.0
+  fps: 30
+  camera: chase                          # chase | side | top
+  cameras:
+    chase: {offset: [-1.5, -3.5, 1.3], look_at_offset: [0.0, 0.0, 0.35]}   # rear three-quarter, kept in FRONT of the goal line (the dash starts 2.5 m from it; a camera behind it sits inside the goal)
+    side:  {offset: [0.0, -5.0, 1.2],  look_at_offset: [0.0, 0.0, 0.3]}
+    top:   {offset: [0.0, 0.0, 12.0],  look_at_offset: [0.0, 0.0, 0.0]}
+    dbg_front: {offset: [4.0, 0.0, 1.0],  look_at_offset: [-1.0, 0.0, 0.3]}
+    dbg_right: {offset: [0.0, 5.0, 1.2],  look_at_offset: [0.0, 0.0, 0.3]}
+    dbg_left:  {offset: [-4.0, 2.0, 1.6], look_at_offset: [1.0, 0.0, 0.3]}
+    dbg_high:  {offset: [-4.0, 0.0, 3.0], look_at_offset: [1.0, 0.0, 0.3]}
+    dbg_close: {offset: [-2.0, 0.0, 1.0], look_at_offset: [1.0, 0.0, 0.3]}
+  quality: preview                       # fast | preview | high (see field.yaml visual.quality_presets)
+  out_dir: results/videos
+
+scenarios:
+  - name: flat_speed_sweep
+    surface: {material: baseline}
+    sweep: {vx: [1, 2, 3, 5, 6, 8, 9, 10, 11]}
+    schedule: [{stand: 3.0}, {cmd: [$vx, 0, 0], dur: 10.0}, {stand: 2.0}]
+  - name: reverse_lateral_yaw
+    surface: {material: baseline}
+    cases:
+      - {label: reverse_-1.0,   cmd: [-1.0, 0, 0]}
+      - {label: reverse_-1.5,   cmd: [-1.5, 0, 0]}
+      - {label: lateral_+0.5,   cmd: [0, 0.5, 0]}
+      - {label: lateral_-0.5,   cmd: [0, -0.5, 0]}
+      - {label: yaw_+0.5,       cmd: [0, 0, 0.5]}
+      - {label: yaw_-0.5,       cmd: [0, 0, -0.5]}
+      - {label: turn_vx3_wz0.5, cmd: [3, 0, 0.5]}
+    schedule: [{stand: 3.0}, {cmd: $cmd, dur: 8.0}, {stand: 2.0}]
+  - name: stop_start
+    surface: {material: baseline}
+    schedule: [{stand: 3.0}, {cmd: [5, 0, 0], dur: 6.0}, {cmd: [0, 0, 0], dur: 4.0}, {cmd: [5, 0, 0], dur: 6.0},
+               {stand: 3.0}]
+  - name: push_standing
+    surface: {material: baseline}
+    sweep: {push: [0.75, 1.1, 1.5, 2.0]}                  # lateral velocity impulse, m/s
+    schedule: [{stand: 3.0}, {push: [0, $push, 0], at: 0.0}, {stand: 4.0}]
+  - name: push_rolling
+    surface: {material: baseline}
+    sweep: {push: [0.75, 1.1, 1.5]}
+    schedule: [{stand: 3.0}, {cmd: [2, 0, 0], dur: 3.0}, {push: [0, $push, 0], at: 0.0}, {cmd: [2, 0, 0], dur: 4.0}]
+  - name: friction_sweep                                  # wheel-ground mu, baseline 0.6
+    surface: {material: baseline, overrides: {static_friction: $mu}}
+    sweep: {mu: from_field_sweeps.mu, vx: [2, 5]}
+    schedule: [{stand: 3.0}, {cmd: [$vx, 0, 0], dur: 8.0}, {stand: 2.0}]
+  - name: rolling_resistance_sweep                        # separate sweep at baseline mu; values in metres (MuJoCo unit)
+    surface: {material: baseline, overrides: {rolling_resistance_m: $rr_m}}
+    sweep: {rr_m: from_field_sweeps.rolling_resistance_m, vx: [2, 5]}
+    schedule: [{stand: 3.0}, {cmd: [$vx, 0, 0], dur: 8.0}, {stand: 2.0}]
+  - name: rolling_presets                                 # training_conditions (0 m) vs bench_assumption (0.01 m)
+    surface: {material: $preset}
+    sweep: {preset: from_field_rolling_presets, vx: [2, 5, 8]}
+    schedule: [{stand: 3.0}, {cmd: [$vx, 0, 0], dur: 8.0}, {stand: 2.0}]
+  - name: surface_presets                                 # marble-dry, marble-wet, grass-dry, grass-wet, mud
+    surface: {material: $preset}
+    sweep: {preset: from_field_presets, vx: [2, 5, 8]}
+    schedule: [{stand: 3.0}, {cmd: [$vx, 0, 0], dur: 8.0}, {stand: 2.0}]
+  - name: slopes
+    surface: {material: baseline}
+    sweep: {slope: [5, 10, 15, 20, 25], vx: [0, 2, 6]}
+    ground_slope_deg: $slope
+    schedule: [{stand: 3.0}, {cmd: [$vx, 0, 0], dur: 6.0}, {stand: 2.0}]
+  - name: mud_ablation                                    # turn the soft-ground approximations on one at a time
+    surface: {material: mud}
+    sweep: {model: [none, compliant_contact, viscous_drag, suction, sinkage, all], vx: [2, 5]}
+    ground_models: $model
+    schedule: [{stand: 3.0}, {cmd: [$vx, 0, 0], dur: 8.0}, {stand: 2.0}]
+  - name: factor_probe                                    # short runs at three speed regimes, used by scripts/factor_sweep.py
+    surface: {material: grass_dry}
+    sweep: {vx: [2, 5, 9]}
+    schedule: [{stand: 3.0}, {cmd: [$vx, 0, 0], dur: 10.0}, {stand: 2.0}]
+  - name: eval_speeds                                     # 5, 7, 9 m/s command sweep (25 s drive = 30 s total)
+    surface: {material: grass_dry}
+    sweep: {vx: [5, 7, 9]}
+    schedule: [{stand: 3.0}, {cmd: [$vx, 0, 0], dur: 25.0}, {stand: 2.0}]
+  - name: dash_100m
+    surface: {material: baseline}
+    dash: true                                            # start behind the start line, end at the finish line
+    schedule: [{stand: 3.0}, {cmd: [11, 0, 0], dur: 30.0, until_finish: true}]
+  - name: speed_probe                                     # one flat run per commanded speed: 3 s stand, 12 s drive, 2 s stop
+    surface: {material: grass_dry}
+    sweep: {vx: [4, 5, 6, 7, 8]}
+    schedule: [{stand: 3.0}, {cmd: [$vx, 0, 0], dur: 12.0}, {stand: 2.0}]

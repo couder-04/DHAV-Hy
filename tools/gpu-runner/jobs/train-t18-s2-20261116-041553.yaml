@@ -1,0 +1,12 @@
+goal: Train t18-node
+submitter: team
+code: release-src/train-t18-s2-20261116-041553
+command: python train_job.py t18-s2
+est_hours: 0.26
+bots: 4096
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 2
+cpus: 8
+server: rudra
+gpu_mode: parallel

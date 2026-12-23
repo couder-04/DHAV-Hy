@@ -1,0 +1,30 @@
+{
+ "name": "c2_strong",
+ "notes": "hard no-crossing: self-coll w6, cross-term at 0.15 m, track-width w60 @0.28 m, term pen 3, lateral mix; 800 it, lr 1.5e-4; from c1 final",
+ "env": {
+  "R7_COUNT_FALLS": "1",
+  "R7_STAND": "0.20",
+  "R7_STAND_HIP_W": "3.0",
+  "R7_TERM_W": "3.0",
+  "R7_TORQUE_W": "0.2",
+  "R9_FWD": "0.0",
+  "R9_ATCAP": "0.10",
+  "R9_HEADING": "0.15",
+  "R9_LOW": "0.30",
+  "R9_VY": "1.2",
+  "R9_WZ": "1.5",
+  "R9_SELF_W": "6.0",
+  "R9_SELF_TERM": "1",
+  "XT_ACTOR_HISTORY_LEN": "25",
+  "R9_TRACK_W": "60",
+  "R9_TRACK_SEP": "0.28",
+  "R9_CROSS_SEP": "0.15"
+ },
+ "warm": "checkpoints/c1_selfcoll_model_1499.pt",
+ "iters1": 800,
+ "envs1": 2048,
+ "lr": 0.00015,
+ "ent": 0.003,
+ "iters2": 300,
+ "envs2": 512
+}

@@ -1,0 +1,28 @@
+{
+ "name": "c1_selfcoll",
+ "notes": "RMA9: self-collision sensor+cost+termination, lateral/yaw mix, standing 0.2; warm rma4_2000",
+ "env": {
+  "R7_COUNT_FALLS": "1",
+  "R7_STAND": "0.20",
+  "R7_STAND_HIP_W": "3.0",
+  "R7_TERM_W": "2.0",
+  "R7_TORQUE_W": "0.2",
+  "R9_FWD": "0.05",
+  "R9_ATCAP": "0.15",
+  "R9_HEADING": "0.25",
+  "R9_LOW": "0.25",
+  "R9_VY": "1.0",
+  "R9_WZ": "1.5",
+  "R9_SELF_W": "2.0",
+  "R9_SELF_TERM": "1",
+  "XT_ACTOR_HISTORY_LEN": "25"
+ },
+ "iters1": 1500,
+ "envs1": 2048,
+ "warm": "rma4-training/logs/him_rsl_rl/mjlab/rma4/rma4/2026-11-04_05-39-04_rma4_stability_2000/model_1999.pt",
+ "lr": 0.0003,
+ "ent": 0.003,
+ "iters2": 300,
+ "envs2": 512,
+ "vx_max": 3.5
+}

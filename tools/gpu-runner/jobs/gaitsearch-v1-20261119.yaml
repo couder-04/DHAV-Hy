@@ -1,0 +1,12 @@
+goal: "stride generator parameter search in the training physics (separable CMA-ES, 24 candidates x 16 robots, 60 generations, bound then searched leg timing) on speedv7b base; fitness = mean speed + 0.3 peak, minus falls, tilt and drift; best params feed speedv11 hybrid"
+submitter: team
+code: release-src/train-speedv9-20261116-060104
+setup: "bash setup.sh"
+command: GS_GENS=60 bash run_gait_search.sh
+est_hours: 3
+bots: 384
+vram_base_gib: 1.0
+vram_per_bot_mib: 2.6
+gpus: 1
+cpus: 8
+server: rudra

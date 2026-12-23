@@ -1,0 +1,10 @@
+goal: "sai: unified-v2c: v2b plus every robustness range ramped over three stages to the brief: payload to 10 kg, COM +-7 cm x/y and +14 cm z, side pushes to 250 N, friction 0.3-1.2, loop delay to 60 ms, sharp 0-11 cm random-lattice rough ground; trained gait blend and yaw gain 8 kept for top speed; 9 h training then judge and farm score"
+submitter: sai
+code: release-src/unified-v2c
+setup: "uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126 && uv pip install -q --python .venv/bin/python jax==0.12.0.1 jaxlib==0.12.0.1 jax-cuda12-plugin==0.12.0.1 jax-cuda12-pjrt==0.12.0.1 mujoco>=4.0.0 mujoco-mjx>=4.0.0 numpy==2.5.4 PyYAML cma imageio imageio-ffmpeg pillow scipy matplotlib"
+command: ITERS=6000 BUDGET_H=9 ENVS=8192 STAGES=1:1000,2:1000,3:4000 SKIP_FARM=0 bash run_job.sh
+est_hours: 12
+est_vram_gib: 18
+gpus: 1
+cpus: 16
+server: rudra

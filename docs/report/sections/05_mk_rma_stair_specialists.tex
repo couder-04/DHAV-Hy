@@ -1,0 +1,58 @@
+% =============================================================================
+% SECTION 5: Specialist Networks & Sim-to-Real Gate Lineages (Gen 4 & Gen 5)
+% =============================================================================
+\section{Domain Specialists \& Deployability-Gate Lineages (RMA, Stairs, MK6--MK9, Beta6)}
+\label{sec:specialists}
+
+While sprint-focused CPG policies pushed straight-line velocity, the November review meet (\texttt{XTerra Robotics Review Meet.pdf}) established strict hardware deployability gates: upright stance near $z_0 = 0.44\text{ m}$, zero hip splay ($q_{\text{hip}} \approx 0$), zero self-collision with safety margin, lateral/in-place yaw agility at high friction, zero standstill creep, 250\,N push recovery (including hip pushes), and motor torque below $80\%$ derating. Four dedicated specialist tracks addressed these requirements.
+
+\subsection{Two-Phase Rapid Motor Adaptation \& Lateral/Spin Specialist (\texttt{RMA}, \texttt{auto8} / \texttt{lowb8})}
+
+High-speed forward policies naturally suppress hip abduction to prevent roll instability, rendering them unable to strafe laterally ($v_y = 0.00\text{ m/s}$ on pure \texttt{fast} MLP) or spin cleanly on high-friction turf where skid-steering requires $1.3\text{--}3.8$ wheel action units just to break tire scrub. In \texttt{RMA}, \texttt{sim2real-policy}, and \texttt{thou\_shall\_move\_laterally} (\texttt{auto8\_it1200} / \texttt{lowb8}), we trained a two-phase RMA specialist (Kumar et al., RSS 2021):
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Phase 1 (Privileged Teacher PPO):} A privileged encoder $\mu_\phi : \mathbb{R}^{10} \to \mathbb{R}^{16}$ compresses environment extrinsics $\mathbf{e}_t \in \mathbb{R}^{10}$ (payload mass, 3D CoM shift, trunk inertia scale, normalized friction $\mu/1.5$, motor strength/gain deviation) into latent $\mathbf{z}_t = \mu_\phi(\mathbf{e}_t)$, concatenated with the single-step proprioception $\mathbf{o}_t \in \mathbb{R}^{60}$ into actor MLP \texttt{[512, 256, 128, 16]} ELU. Curriculum chain: \texttt{rma4\_2000} $\to$ \texttt{c1\_selfcoll} (1500 it) $\to$ \texttt{c2\_strong} (800 it) $\to$ \texttt{c4\_lateral} (1000 it) $\to$ \texttt{auto8} (checkpoint $1200$ of $2250$ iters, $2048$ envs, \texttt{R9\_VY\_W=3.0}, \texttt{R9\_WZ\_W=2.5}, \texttt{R9\_SELF\_W=6.0}, track-width reward \texttt{R9\_TRACK\_W=60} at $0.28\text{ m}$ separation, hard leg-crossing termination at $0.15\text{ m}$).
+  \item \textbf{Phase 2 (25-Frame Proprioceptive Adaptation CNN):} Freezing the actor, a strided 1D Convolutional adaptation module $h_\psi : \mathbb{R}^{25 \times 60} \to \mathbb{R}^{16}$ (\texttt{Conv1d(60->32, k=5, s=2)} $\times 2$ + MLP, $300$ adaptation iterations) minimizes $\|\hat{\mathbf{z}}_t - \mu_\phi(\mathbf{e}_t)\|_2^2$ from $0.50\text{ s}$ ($1500$-D) proprioceptive history alone.
+\end{enumerate}
+\textbf{Measured Result:} Across the 63-case low-speed gate ($\le 3.5\text{ m/s}$), \texttt{auto8\_it1200} achieved \textbf{0/63 failures}, clean $\pm 0.5\text{ m/s}$ lateral tracking ($+0.47/-0.45\text{ m/s}$ inside composite), and $0.99$ in-place spin ratio with $\le 0.12\text{ m}$ drift when paired with a $1.6\times$ yaw gain and bilateral mirror averaging.
+
+\subsection{Blind Stair-Climbing Specialists (\texttt{r10\_crawl k3900} \& \texttt{exp\_s8\_3698})}
+
+Standard rolling/trotting policies stall or pitch over when front wheels strike vertical risers $\ge 10\text{ cm}$. We developed two blind stair specialists:
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{\texttt{thou-shall-climb} (\texttt{dhav-r10-crawl}, \texttt{model\_3900.pt}, Job \texttt{xterra\_1104}):} Trained for $32.9\text{ h}$ on an A100 ($4096\text{ envs} \times 16{,}000\text{ iters}$) with an asymmetric privileged critic reading a yaw-aligned $1.6\text{ m} \times 1.0\text{ m}$ terrain height scan ($0.1\text{ m}$ grid) while the deployed $360$-D actor remains $100\%$ blind. Climbed $6\text{ cm}$ ($9.9\text{ m}$ in $25\text{ s}$) and $10\text{ cm}$ risers with zero falls in standalone MuJoCo.
+  \item \textbf{Multi-Riser Blind Stair Specialist (\texttt{exp\_s8\_3698} / \texttt{stair\_s8}):} Trained from scratch for $2300$ PPO iterations on $2048$ envs over climbing/descending stairs ($2\text{--}16\text{ cm}$ risers, $0.20/0.30\text{ m}$ treads), rough grids, $\mu \in [0.4, 1.2]$, and $-1..10\text{ kg}$ payload, adding an actor mirror-symmetry loss at iteration $2000$ to eliminate sideways drift off $2\text{ m}$ staircases. Achieved \textbf{24/24 zero-fall climbs} across $8, 10, 12\text{ cm}$ risers at $0\text{ and }10\text{ kg}$ alone, and \textbf{105.15\,m on \texttt{temple\_1} / 89.17\,m on \texttt{temple\_2}} inside \texttt{sf28\_full} after analytical passive-damping compensation (\S\ref{sec:sf28}).
+\end{itemize}
+
+\subsection{Gate-Aligned Reward Rewrite: \texttt{MK6/MK7} $\to$ \texttt{MK8} $\to$ \texttt{MK9} $\to$ \texttt{merged\_v3} (\texttt{stable\_mk7})}
+
+In \texttt{stable\_mk7}, we translated every item from the organisers' review meet into a **314-check deployability gate** across 5 hardware corners (nominal, weak legs + 40\,ms delay, 60\,ms delay, fast motors, derated motors) and executed a systematic four-generation reward rewrite (\texttt{reward\_final.md}):
+
+\begingroup
+\footnotesize
+\rowcolors{2}{xRowAlt}{white}
+\begin{table}[H]
+\centering
+\caption{\textbf{Evolution of the \texttt{MK6 $\to$ MK9} Stack Against the 314-Check Hardware Deployability Gate.}}
+\label{tab:mk_evolution}
+\begin{tabularx}{\textwidth}{@{}L{2.25cm}L{4.35cm}C{2.1cm}Y@{}}
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Generation}} & {\color{white}\textbf{Core Reward \& Structural Change}} & {\color{white}\textbf{Best Result}} & {\color{white}\textbf{Diagnosed Failure Mode \& Next Fix}} \\
+\midrule
+\textbf{MK6 / 1103} & \texttt{speed} $+6$, \texttt{heading\_drift} $-16$, \texttt{yaw\_rate\_zero} $-10$, \texttt{wheel\_target\_diff} $-2$ & $5.9\text{ m/s}$ dash & Penalties $=75\%$ of gradient $\to$ $0.08\text{ rad/s}$ turn; $4\text{ m/s}$ cmd overshoots to $5.8\text{ m/s}$. \\
+\textbf{MK7} (\texttt{it1875}) & Context-gated $(1-\alpha)(1-\text{brake})$ wheel diff; \texttt{brake\_pitch} $-10$; 10\,kg + pushes & \textbf{18.29\,s} 100\,m; crosses \textbf{10\,cm stairs} @ speed & Legs $>80\%$ torque $93\%$ of steps; crouch $0.30\text{ m}$ (knees $1.5\text{ cm}$ off ground); hip push topples. \\
+\textbf{MK8} (Gate Base) & Removed \texttt{yaw\_rate\_zero} \& \texttt{abad\_mirror} (replaced by exact \textbf{mirror averaging}); Huber \texttt{base\_height} $-1$; \texttt{torque\_sat} $-5$ above \textbf{60\% speed-derated torque}; 3 clearance barriers $-10$; multi-site torque pushes $\mathbf{r}\times\mathbf{F}$ & \textbf{283 / 314} gate checks & Uncapped wheel exploration $\sigma$ blew up ($0.2 \to 4.0$); slow recovery after bursts. \\
+\textbf{MK9 Base} (\texttt{adapt7/8}) & Wheel $\sigma$ cap; \texttt{progress} reward; gate-matched height target; \texttt{rear\_behind} \& \texttt{hip\_abd} guards & \textbf{300 / 314} gate (\texttt{adapt7}); \textbf{299} w/ 10\,kg & Over-weighting posture ($\times 10$ in \texttt{adapt5}) hurt push recovery; picked earliest clean ckpt. \\
+\textbf{MK9 Sprint + \texttt{merged\_v3}} & Distilled gallop + rolling-start resets + stall term + router (\texttt{lead} + payload block + PI yaw) & \textbf{0 / 243} in-spec falls; \textbf{299 / 314} gate; $5.0\text{ m/s}$ & Post-v3 \texttt{sprint\_jerk}/\texttt{xtrack} collapsed gallop back to rolling (\emph{logged: keep specialist pure, govern outside}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\endgroup
+
+\subsection{\texttt{sim2real-or-real2sim} (\texttt{beta6}): Solving High-Speed Handoff \& Braking Topples}
+
+In parallel, \texttt{sim2real-or-real2sim} (\texttt{beta6}, Nov 27, built atop Round-C \texttt{C\_full\_s2} + a 19-parameter rhythmic dash generator) isolated why composite policies fell during transitions:
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Root Cause of \texttt{beta5} Falls:} A fast $0.3\text{ s}$ crossfade at $4.6\text{ m/s}$ pitched the trunk violently over the front axle. Extending bidirectional crossfade to \textbf{1.5\,s} eliminated transition falls completely.
+  \item \textbf{Physics-Bounded Stopping (\texttt{beta6}):} With CoM lever $l_f = 0.244\text{ m}$ and height $h = 0.358\text{ m}$, rigid front-wheel pitch-over occurs at $a_{\text{pitch}} = g\, l_f / h = \mathbf{6.68\text{ m/s}^2}$. Capping wheel braking torque at \textbf{2.5\,N$\cdot$m} and scaling stand-hold stiffness with speed yielded \textbf{\badgepass{Gate PASS} (63.29 score, 17.2\,s 100\,m dash, 0 self-collisions)} and $2.2\text{ ms}$ mean / $3.8\text{ ms}$ p99 single-core CPU latency (\texttt{final\_fast.pt}).
+\end{itemize}

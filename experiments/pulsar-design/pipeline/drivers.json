@@ -1,0 +1,53 @@
+{
+ "note": "Stage 2 data drivers, chosen by the user on 23 Nov 2026 (8-driver shortlist; superspeed added the same day; submission_2026_11_08 dropped the same day after the fall test: 15 of 19 falls on a plain world). Pinned commits; fetched on PARAM by param/fetch.sh, on Kaggle by kaggle_collect/run.py, on garuda by mech/fetch_drivers_tar.sh.",
+ "drivers": [
+  {
+   "name": "dark_submission",
+   "repo": "energy-dust/dark",
+   "commit": "f1597e36dda04a8b0565b9ccad94d8eb0840864b",
+   "path": "submission"
+  },
+  {
+   "name": "parttrain_C_full_s2",
+   "repo": "energy-dust/part_train",
+   "commit": "7c07bebcde4cbb338f091b1d747e85f437207f90",
+   "path": "candidates/C_full_s2"
+  },
+  {
+   "name": "shall_not_fall",
+   "repo": "energy-dust/thou-shall-not-fall",
+   "commit": "269f115d3f68b171ba00cbf5511830bf3f99ef61",
+   "path": "policy/export"
+  },
+  {
+   "name": "auxppo_v2_hard_speed",
+   "repo": "energy-dust/Aux-PPO",
+   "commit": "a6274e2f14309f9710994d7f6ddf2001b333f353",
+   "path": "release/v2_hard_speed"
+  },
+  {
+   "name": "lateral_auto8",
+   "repo": "energy-dust/thou_shall_move_laterally",
+   "commit": "2a27469c6aa45c2c9e519cae3de3e6c10e7e0778",
+   "path": "policy/auto8_it1200"
+  },
+  {
+   "name": "deepak_him_ppo",
+   "repo": "energy-dust/deepak_HIM-PPO",
+   "commit": "d763af69821c92f1f952c2de940f0d87342f5e65",
+   "path": "submission"
+  },
+  {
+   "name": "dark_stair",
+   "repo": "energy-dust/dark",
+   "commit": "f1597e36dda04a8b0565b9ccad94d8eb0840864b",
+   "path": "hybrid_gait/policies/stair"
+  },
+  {
+   "name": "superspeed",
+   "repo": "energy-dust/hybrid_gait",
+   "commit": "cade18f82f21f13112a1c37246a2e7f90e8cf412",
+   "path": "superspeed/submission"
+  }
+ ]
+}

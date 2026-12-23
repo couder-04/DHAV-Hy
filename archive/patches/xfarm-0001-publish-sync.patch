@@ -1,0 +1,334 @@
+From 783487f9824a378a0d911a9aebac02638dcdf9ee Mon Sep 17 00:00:00 2001
+From: xfarm <xfarm@localhost>
+Date: Wed, 4 Nov 2026 03:43:53 +0530
+Subject: [PATCH 1/2] publish: sync with origin before copying; retry rejected
+ pushes (never force)
+
+---
+ tests/test_publish_sync.py | 137 +++++++++++++++++++++++++++++++++++++
+ xfarm/publish.py           | 112 +++++++++++++++++++++++++-----
+ 2 files changed, 230 insertions(+), 19 deletions(-)
+ create mode 100644 tests/test_publish_sync.py
+
+diff --git a/tests/test_publish_sync.py b/tests/test_publish_sync.py
+new file mode 100644
+index 0000000..b395239
+--- /dev/null
++++ b/tests/test_publish_sync.py
+@@ -0,0 +1,137 @@
++"""Concurrent publishers: two clones of one bare benchmarks remote."""
++import json
++import subprocess
++
++import pytest
++
++from xfarm import publish as pub
++from xfarm.config import load_config
++from xfarm.publish import PublishError, publish
++
++from .conftest import make_run
++
++
++def _g(cwd, *a):
++    return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
++
++
++@pytest.fixture
++def two_clones(repo, tmp_path, bare_remote):
++    seed = tmp_path / "seed"
++    _g(tmp_path, "clone", "-q", bare_remote, str(seed))
++    _g(seed, "checkout", "-q", "-b", "main")
++    (seed / "README.md").write_text("bench\n")
++    _g(seed, "add", ".")
++    _g(seed, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-qm", "init")
++    _g(seed, "push", "-q", "origin", "main")
++    _g(bare_remote, "symbolic-ref", "HEAD", "refs/heads/main")
++    out = []
++    for name in ("a", "b"):
++        c = tmp_path / f"bench_{name}"
++        _g(tmp_path, "clone", "-q", bare_remote, str(c))
++        _g(c, "config", "user.email", f"{name}@example.com")
++        _g(c, "config", "user.name", name)
++        cfg = load_config(root=repo.root, env={"XFARM_BENCHMARKS": str(c),
++                                               "XFARM_PATHS__RUNS_DIR": str(tmp_path / f"runs_{name}"),
++                                               "XFARM_DRIVE__FOLDER_LINK": "https://drive.example/folder"})
++        out.append((cfg, c))
++    return out, bare_remote
++
++
++def _remote_files(bare, path):
++    return _g(bare, "show", f"main:{path}")
++
++
++def test_stale_clone_syncs_before_publishing(two_clones):
++    (ca, a), (cb, b) = two_clones[0]
++    make_run(ca.runs_dir, "exp-a", "ra", 50.0)
++    make_run(cb.runs_dir, "exp-b", "rb", 60.0)
++    assert publish(ca, "exp-a/ra", push=True)["pushed"]
++    out = publish(cb, "exp-b/rb", push=True)            # b never pulled: publish fetches first
++    assert out["pushed"] and out["push_attempts"] == 1
++    lb = _remote_files(two_clones[1], "LEADERBOARD.md")
++    assert "exp-a" in lb and "exp-b" in lb and lb.index("exp-b") < lb.index("exp-a")
++    csv = _remote_files(two_clones[1], "LEADERBOARD.csv")
++    assert len(csv.splitlines()) == 3                   # header + both runs
++    log = _g(two_clones[1], "log", "--format=%s", "main")
++    assert log.count("results:") == 2 and "Merge" not in log
++
++
++def test_rejected_push_is_retried_on_top_of_origin(two_clones, monkeypatch):
++    (ca, a), (cb, b) = two_clones[0]
++    bare = two_clones[1]
++    make_run(ca.runs_dir, "exp-a", "ra", 50.0)
++    make_run(cb.runs_dir, "exp-b", "rb", 60.0)
++    real_push, calls = pub._push, []
++
++    def racing_push(bench):                             # a publishes between b's fetch and b's push
++        calls.append(bench)
++        if len(calls) == 1:
++            assert publish(ca, "exp-a/ra", push=True)["pushed"]
++        return real_push(bench)
++
++    monkeypatch.setattr(pub, "_push", lambda bench: racing_push(bench) if bench == b else real_push(bench))
++    out = publish(cb, "exp-b/rb", push=True)
++    assert out["pushed"] and out["push_attempts"] == 2
++    files = _g(bare, "ls-tree", "-r", "--name-only", "main")
++    assert "runs/exp-a/ra/results.json" in files and "runs/exp-b/rb/results.json" in files
++    lb = _remote_files(bare, "LEADERBOARD.md")
++    assert "exp-a" in lb and "exp-b" in lb             # regenerated after the retry, not a's stale board
++    log = _g(bare, "log", "--format=%s", "main").splitlines()
++    assert log[0].startswith("results: exp-b/rb") and log[1].startswith("results: exp-a/ra")
++    assert _g(b, "status", "--porcelain") == ""
++
++
++def test_gives_up_after_retries_without_forcing(two_clones, monkeypatch):
++    (ca, a), (cb, b) = two_clones[0]
++    bare = two_clones[1]
++    make_run(cb.runs_dir, "exp-b", "rb", 60.0)
++    n = {"i": 0}
++    real_push = pub._push
++
++    def always_beaten(bench):                           # someone else wins every race
++        n["i"] += 1
++        (a / f"other{n['i']}.txt").write_text("x\n")
++        _g(a, "pull", "-q", "--ff-only")
++        _g(a, "add", ".")
++        _g(a, "commit", "-qm", f"other {n['i']}")
++        _g(a, "push", "-q", "origin", "main")
++        return real_push(bench)
++
++    monkeypatch.setattr(pub, "_push", always_beaten)
++    with pytest.raises(PublishError, match="rejected 4 times"):
++        publish(cb, "exp-b/rb", push=True)
++    assert n["i"] == pub.PUSH_RETRIES + 1
++    assert _g(bare, "log", "-1", "--format=%s", "main") == "other 4"   # remote history untouched
++    assert _g(b, "log", "-1", "--format=%s").startswith("results: exp-b/rb")  # kept locally
++
++
++def test_local_unpushed_commit_is_rebased(two_clones):
++    (ca, a), (cb, b) = two_clones[0]
++    bare = two_clones[1]
++    make_run(ca.runs_dir, "exp-a", "ra", 50.0)
++    make_run(cb.runs_dir, "exp-b", "rb", 60.0)
++    make_run(cb.runs_dir, "exp-c", "rc", 55.0)
++    publish(cb, "exp-c/rc")                             # committed, not pushed (touches LEADERBOARD.*)
++    assert publish(ca, "exp-a/ra", push=True)["pushed"]
++    assert publish(cb, "exp-b/rb", push=True)["pushed"]  # rebases rc over ra, regenerates, pushes both
++    csv = _remote_files(bare, "LEADERBOARD.csv").splitlines()
++    assert [r.split(",")[1] for r in csv[1:]] == ["exp-b", "exp-c", "exp-a"]
++    res = json.loads(_remote_files(bare, "runs/exp-c/rc/results.json"))
++    assert res["aggregate"]["score"] == 55.0
++
++
++def test_auth_failure_is_not_retried(two_clones, monkeypatch):
++    (cb, b) = two_clones[0][1]
++    make_run(cb.runs_dir, "exp-b", "rb", 60.0)
++    calls = []
++
++    def denied(*a, **k):
++        calls.append(a)
++        raise pub.gitutil.GitError("git push failed (128): Permission denied")
++
++    real = pub.gitutil.git
++    monkeypatch.setattr(pub.gitutil, "git", lambda *a, **k: denied(*a, **k) if a[0] == "push" else real(*a, **k))
++    with pytest.raises(PublishError, match="push failed"):
++        publish(cb, "exp-b/rb", push=True)
++    assert len(calls) == 1
+diff --git a/xfarm/publish.py b/xfarm/publish.py
+index 37ad69c..e1ca63a 100644
+--- a/xfarm/publish.py
++++ b/xfarm/publish.py
+@@ -1,5 +1,10 @@
+ """``xfarm publish <run>``: copy results.json + meta.json into the benchmarks clone,
+-regenerate LEADERBOARD.md/.csv and commit locally. Pushes only with ``--push``."""
++regenerate LEADERBOARD.md/.csv and commit locally. Pushes only with ``--push``.
++
++Concurrent publishers: the clone is synced with origin (fetch + fast-forward/rebase) before
++the run is copied, so the leaderboard is always regenerated from everyone's runs. If the
++push is still rejected (someone pushed in between), the local commit is dropped and the
++sync/copy/regenerate/commit/push cycle is retried up to ``PUSH_RETRIES`` times. Never forces."""
+ 
+ from __future__ import annotations
+ 
+@@ -19,6 +24,73 @@ class PublishError(RuntimeError):
+     pass
+ 
+ 
++PUSH_RETRIES = 3
++GENERATED = ("LEADERBOARD.md", "LEADERBOARD.csv")
++_REJECTED = ("rejected", "non-fast-forward", "fetch first", "failed to update ref", "stale info",
++             "cannot lock ref")
++
++
++def _branch(bench: Path) -> str | None:
++    b = gitutil.git("rev-parse", "--abbrev-ref", "HEAD", cwd=bench)
++    return None if b == "HEAD" else b
++
++
++def sync_with_origin(bench: Path) -> bool:
++    """Fetch origin and bring the local branch on top of ``origin/<branch>`` (fast-forward,
++    else rebase; local unpushed commits are kept, conflicts in the generated leaderboard files
++    do not matter because they are regenerated right after). False if there is no origin or
++    no remote branch yet (nothing to sync)."""
++    if not (bench / ".git").exists() or not gitutil.origin_url(bench):
++        return False
++    br = _branch(bench)
++    if br is None:
++        raise PublishError(f"{bench} is on a detached HEAD; check out the main branch first")
++    try:
++        gitutil.git("fetch", "-q", "origin", cwd=bench)
++    except gitutil.GitError as e:
++        raise PublishError(f"cannot fetch the benchmarks repo: {e}") from e
++    ref = f"origin/{br}"
++    if not gitutil.ok("rev-parse", "--verify", "-q", ref, cwd=bench):
++        return False  # empty remote: first publish
++    if gitutil.ok("merge", "--ff-only", "-q", ref, cwd=bench):
++        return True
++    try:  # local unpushed commits: replay them on top of origin
++        gitutil.git("rebase", "-q", "--autostash", "-X", "theirs", ref, cwd=bench)
++    except gitutil.GitError as e:
++        gitutil.ok("rebase", "--abort", cwd=bench)
++        raise PublishError(f"cannot rebase {bench} onto {ref}; resolve it by hand ({e})") from e
++    return True
++
++
++def _write_and_commit(bench: Path, dest: Path, res: dict, meta: dict, msg: str) -> bool:
++    """Copy the run, regenerate LEADERBOARD.md/.csv from every run in the clone, commit."""
++    from .results import load_entries
++    dest.mkdir(parents=True, exist_ok=True)
++    (dest / "results.json").write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
++    (dest / "meta.json").write_text(json.dumps(meta, indent=2, default=str) + "\n", encoding="utf-8")
++    ents = load_entries(bench)
++    (bench / "LEADERBOARD.md").write_text(render_leaderboard(ents), encoding="utf-8")
++    (bench / "LEADERBOARD.csv").write_text(leaderboard_csv(ents), encoding="utf-8")
++    for f in dest.iterdir():
++        if f.stat().st_size > MAX_GIT_BYTES:
++            raise PublishError(f"{f} > 50 MB; refusing to commit")
++    if not (bench / ".git").exists():
++        return False
++    return gitutil.commit_all(bench, msg, paths=[dest.relative_to(bench).as_posix(), *GENERATED])
++
++
++def _push(bench: Path) -> str | None:
++    """Push HEAD to origin (never forced). None on success, the error text on a rejection
++    (someone else pushed first); other failures (auth, network) raise."""
++    try:
++        gitutil.git("push", "-q", "origin", "HEAD", cwd=bench)
++        return None
++    except gitutil.GitError as e:
++        if any(w in str(e).lower() for w in _REJECTED):
++            return str(e)
++        raise PublishError(f"push failed: {e}") from e
++
++
+ def bench_dir(cfg: Config) -> Path:
+     p = cfg.get_path("paths", "benchmarks_clone")
+     if not p or not p.is_dir():
+@@ -67,7 +139,6 @@ def publish(cfg: Config, run: str, push: bool = False, allow_partial: bool = Fal
+     exp, run_id = jr["experiment"], run_dir.name
+     bench = bench_dir(cfg)
+     dest = bench / "runs" / exp / run_id
+-    dest.mkdir(parents=True, exist_ok=True)
+     exp_cfg = {}
+     cp = run_dir / "experiment" / "config.yaml"
+     if cp.is_file():
+@@ -85,20 +156,23 @@ def publish(cfg: Config, run: str, push: bool = False, allow_partial: bool = Fal
+                            colab_dir=(job.get("remote") or {}).get("drive_dir_rel")),
+         "published": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+     }
+-    (dest / "results.json").write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
+-    (dest / "meta.json").write_text(json.dumps(meta, indent=2, default=str) + "\n", encoding="utf-8")
+-    from .results import load_entries
+-    ents = load_entries(bench)
+-    (bench / "LEADERBOARD.md").write_text(render_leaderboard(ents), encoding="utf-8")
+-    (bench / "LEADERBOARD.csv").write_text(leaderboard_csv(ents), encoding="utf-8")
+-    for f in dest.iterdir():
+-        if f.stat().st_size > MAX_GIT_BYTES:
+-            raise PublishError(f"{f} > 50 MB; refusing to commit")
+-    committed = False
+-    if (bench / ".git").exists():
+-        committed = gitutil.commit_all(bench, f"results: {exp}/{run_id} score={res['aggregate']['score']}",
+-                                       paths=[f"runs/{exp}/{run_id}", "LEADERBOARD.md", "LEADERBOARD.csv"])
+-        if push:
+-            gitutil.git("push", "-q", "origin", "HEAD", cwd=bench)
+-    return {"dest": str(dest), "committed": committed, "pushed": bool(push and committed),
+-            "score": res["aggregate"]["score"]}
++    msg = f"results: {exp}/{run_id} score={res['aggregate']['score']}"
++    sync_with_origin(bench)
++    committed = _write_and_commit(bench, dest, res, meta, msg)
++    pushed, attempts = False, 0
++    if push and (bench / ".git").exists():
++        for attempt in range(PUSH_RETRIES + 1):
++            attempts = attempt + 1
++            err = _push(bench)
++            if err is None:
++                pushed = True
++                break
++            if attempt == PUSH_RETRIES:
++                raise PublishError(f"push rejected {attempts} times (busy leaderboard?); the commit is kept "
++                                   f"locally, rerun `xfarm publish {exp}/{run_id} --push` ({err})")
++            if committed:  # drop our commit, take origin's, redo it on top
++                gitutil.git("reset", "-q", "--keep", "HEAD~1", cwd=bench)
++            sync_with_origin(bench)
++            committed = _write_and_commit(bench, dest, res, meta, msg) or committed
++    return {"dest": str(dest), "committed": committed, "pushed": bool(pushed and committed),
++            "push_attempts": attempts, "score": res["aggregate"]["score"]}
+-- 
+2.47.3
+
+
+From 342c099339c72ef61b18472207d1fd88e6eb0d62 Mon Sep 17 00:00:00 2001
+From: xfarm <xfarm@localhost>
+Date: Wed, 4 Nov 2026 03:43:53 +0530
+Subject: [PATCH 2/2] docs: policy lifecycle overview in README
+
+---
+ README.md | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/README.md b/README.md
+index 15a72f2..1df3ec3 100644
+--- a/README.md
++++ b/README.md
+@@ -30,6 +30,19 @@ source .venv/bin/activate                 # Windows: .venv\Scripts\activate
+ 
+ Teammates: start with [docs/TEAM.md](docs/TEAM.md) (setup and new-policy prompts for your AI agent).
+ 
++## Policy lifecycle
++
++1. `xfarm new <name> --from baseline` scaffolds `experiments/<name>/` (`config.yaml` + `policy.py`).
++2. Change the policy: YAML in `config.yaml`; `configure_env` / `configure_agent` hooks or your own `train(env, exp, log_dir, device) -> torch.nn.Module` in `policy.py`; extra pip packages in `requirements: [...]`.
++3. The contract: one PyTorch actor, obs → 16 joint targets at 50 Hz, exportable to TorchScript (`final.pt`), with its own obs normalisation.
++4. `xfarm smoke <name>` runs a ~1 min local check (2 CPU iterations + 2 eval scenarios).
++5. Commit and push `experiments/<name>`, then `xfarm submit <name>` queues the job on the `queue` branch.
++6. A worker laptop (`xfarm worker`, or `xfarm worker --once` for one tick) claims it and runs it on Kaggle or Colab within the session limit (12 h on Kaggle). Videos and checkpoints go to the shared artifacts folder.
++7. The run is scored on the frozen suite v1.2.1: 21 scenarios × seeds 0, 1, 2. Stress extras and the starter-kit sweep (`orgcheck`) are reported but unscored.
++8. `xfarm results <name>` compares it with the leaderboard.
++9. `xfarm publish <run> --push` (or worker auto-publish) adds it to the benchmarks repo. It syncs with origin first and retries a rejected push up to 3 times, never forcing.
++10. The leaderboard website redeploys on that push. `xfarm promote <name>` sends a run that passes the gate and ranks first to a full HPC run.
++
+ ## One-time setup
+ 
+ | Who | Steps |
+-- 
+2.47.3
+

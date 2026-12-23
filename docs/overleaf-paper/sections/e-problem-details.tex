@@ -1,0 +1,44 @@
+\section{Platform, observation and rulings}\label{sec:app-problem}
+Organiser-specified platform details for Section~\ref{sec:problem}.
+
+\subsection{Observation frame}
+Every $20$~ms ($50$~Hz) the policy receives a $60$-channel proprioceptive and command frame $o_t \in \mathbb{R}^{60}$:
+\begin{itemize}
+\item \textbf{Velocity command ($3$~channels):} $(v_x^{\mathrm{cmd}}, v_y^{\mathrm{cmd}})$ and $\omega_z^{\mathrm{cmd}}$ from a radio transmitter~\cite{guidelines}.
+\item \textbf{Body angular rate ($3$~channels):} $\boldsymbol{\omega}_b \in \mathbb{R}^3$ from the onboard IMU.
+\item \textbf{Projected gravity ($3$~channels):} Unit gravity vector $\mathbf{g}_b$ in base frame.
+\item \textbf{Relative joint positions ($16$~channels):} Angles relative to nominal stance, $(q - q^0) \in \mathbb{R}^{16}$.
+\item \textbf{Joint velocities ($16$~channels):} Joint and wheel rates $\dot{q} \in \mathbb{R}^{16}$.
+\item \textbf{Previous action ($16$~channels):} Normalised action $a_{t-1}$ from the previous step.
+\item \textbf{Pose command ($3$~channels):} Target posture.
+\end{itemize}
+The organiser template stacks six frames (360 inputs); the submitted policy uses ten (Table~\ref{tab:descriptor}). The controller is blind: there are no exteroceptive sensors, and privileged states (true root linear velocity $\mathbf{v}_b$, foot-ground contact forces, friction coefficients, terrain slope, payload mass and centre-of-mass (CoM) offset, actuator health) are hidden from the deployed policy~\cite{guidelines}.
+
+\subsection{Rulings after the brief}
+Later rulings settled numbers the written brief left open (Table~\ref{tab:rulings}). The braking curve, wheel torque--speed curve and any Pi memory or policy size limit were never provided. We take the pessimistic reading: braking equal to the motoring curve, and the measured wheel speed of Equation~\eqref{eq:wheel-limit} \cite{organiser-rulings,review-meet}.
+
+\begin{table*}[!tp]
+\centering\small
+\caption{Organiser rulings after the written brief, and their effect \cite{organiser-rulings,review-meet}.}\label{tab:rulings}
+\begin{tabularx}{\linewidth}{@{}L{0.13\linewidth}YY@{}}
+\toprule
+Date & Ruling & Effect \\
+\midrule
+4 Nov & The policy file is TorchScript; stairs are out of scope (sprint and short uneven sections only) & Single exported file; stairs as unscored stress tests \\
+10 Nov & One fall or one self-collision fails the run; position gain falls near joint limits & Falls and self-contact are hard limits \\
+18 Nov & Anything inside the TorchScript is allowed; outputs unclipped, hardware derates; actuator block, effort limits, wheel clip and \texttt{policy\_dt} locked; $K_p=40$, $K_d=1$; Pi~4B, 20~ms per step & Output guard S5 in the network (Section~\ref{sec:s5}); gains are not tuned \\
+21 Nov & Leg torque--speed curve published; 60-channel observation; no privileged inputs & P50 envelope of Section~\ref{sec:actuator-envelope-p50}; frame of Section~\ref{sec:problem} \\
+22 Nov & Review meet: deployability gate, then speed and battery $\mathrm{CoT}$; no stairs or FPV & Gate-first selection (Section~\ref{sec:deployability}) \\
+29 Nov & Evaluation uses the leg curve; braking is the flipped motoring curve & \texttt{mirror} braking is the default plant \\
+2 Dec & No wheel model or braking curve will be shared & Pessimistic braking kept \\
+3--4 Dec & Real wheel reaches 33--35~rad/s; re-evaluation with \texttt{condim}~6 at 35~rad/s & Rolling ceiling of Equation~\eqref{eq:wheel-limit} \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Validity of the stride speed budget}\label{sec:app-stride-validity}
+The kinematic decomposition of Equation~\eqref{eq:stride-budget} is dimensionally consistent: for stride length $S(\alpha)$ (m), frequency $f(\alpha)$ (Hz) and dimensionless duty factor $D\in(0,1]$, each wheel spends $T_{\mathrm{stance}}=D/f(\alpha)$ seconds on the ground, yielding an average stance sweep speed $u(\alpha)=S(\alpha)/T_{\mathrm{stance}}=S(\alpha)f(\alpha)/D$ ($\mathrm{m\,s^{-1}}$). The formulation is mathematically valid on $\alpha\in[0,1]$ provided $D>0$ and $f\geq f_{\mathrm{low}}\geq 0$:
+\begin{itemize}
+\item \textbf{Boundary behaviour:} At $\alpha=0$ (pure rolling), $S(0)=0$ gives $u(0)=0$ without singularity, recovering the rolling-only bound $v\simeq \omega_w R$ of Equation~\eqref{eq:wheel-limit}. At $\alpha=1$ (full stride), $S(1)=S$ and $f(1)=f$ recover $u(1)=Sf/D$ ($4.37~\mathrm{m\,s^{-1}}$ for $S=0.202$~m, $f=4.86$~Hz, $D=0.225$).
+\item \textbf{Physical approximations ($\simeq$):} Equation~\eqref{eq:stride-budget} assumes (i) slip-free wheel--ground contact during stance, (ii) constant effective duty factor $D$ across the blend $\alpha\in[0,1]$ (whereas rolling operates near $D=1$ and bounding gaits drop below $D=0.5$), and (iii) sufficient actuator margin to track the commanded sweep. As noted in Section~\ref{sec:problem} and Appendix~\ref{sec:app-actuator-fidelity}, thigh back-EMF droop and torque limits cap the sustained body speed below the unconstrained kinematic sum.
+\end{itemize}

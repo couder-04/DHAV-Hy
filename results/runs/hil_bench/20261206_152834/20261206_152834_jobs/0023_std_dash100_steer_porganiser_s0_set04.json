@@ -1,0 +1,73 @@
+{
+  "case": {
+    "id": "std/dash100_steer",
+    "catalog": "std",
+    "backend": "drive",
+    "scorer": "bench_std",
+    "spec": {
+      "track": 6,
+      "secs": 34,
+      "cmd": "4:11,0",
+      "steer": true,
+      "kind": "dash",
+      "v": 11.0,
+      "t_cmd": 4.0,
+      "stop_x": 98.5
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "off",
+  "batch": 1,
+  "set_id": 4,
+  "set_name": "sense_light",
+  "factors": {
+    "gyro_noise": 0.02,
+    "encoder_offset": 0.002,
+    "realism": "off"
+  },
+  "plan": {
+    "flag": {
+      "encoder_zero_bias": 0.002
+    },
+    "s2r": {
+      "gyro_noise": 0.02
+    },
+    "rz": {},
+    "es": {},
+    "event": {},
+    "pi": {}
+  },
+  "not_applied": {},
+  "pinned": [
+    "encoder_offset",
+    "gyro_noise"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

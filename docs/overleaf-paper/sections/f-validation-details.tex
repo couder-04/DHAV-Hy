@@ -1,0 +1,189 @@
+\section{Validation details}\label{sec:app-validation}
+\subsection{Simulator transfer and perturbation profiles}
+
+\subsubsection{The replay of the organiser scenarios}\label{sec:replay}
+The replay runs the organiser's 30 November list of 33 scenarios with two seeds each (66 rows per checkpoint). A fall is a recorded fall flag; self-contact and leg-floor strike count rows where the field is nonzero, and the indicators can overlap \cite{training-handoff,replay}.
+
+\subsubsection{Sprint transfer bench}
+The sprint transfer bench perturbed the 50\,Hz policy interface and integrated MuJoCo at 0.5\,ms. Action and observation delays are 2--10\,ms and 1--6\,ms in the \texttt{realistic} profile and 0--30\,ms and 0--20\,ms in \texttt{hard}. F7e and F13f each had zero falls and two self-contact runs in 12 \texttt{hard} tests, and 8/12 and 9/12 falls under the later, harder team profile \texttt{delay\_x} (action delay 20--45\,ms, observation delay 10--25\,ms, each with jitter). This line's training script cannot train observation delays of 20\,ms or more \cite{composite-census}. Speeds used to select a controller must be quoted with their profile \cite{sprint-record,speed-notes}.
+
+\subsubsection{Factor benchmark and cross-engine check}
+The factor benchmark specified 30 perturbations (later 44) testing graded single-factor margins and combined draws. In an isolating MuJoCo comparison, the hybrid gait at a 5\,m/s command peaked at 5.90\,m/s with rolling and twisting contact friction (\texttt{condim=6}) and 2.26\,m/s with sliding friction only (\texttt{condim=3}), so engine comparisons must fix the contact formulation \cite{adaptation-notes}.
+
+\subsubsection{Perturbation sampling}
+The baseline succeeded (no tilt fall, no self-contact) in 18,892 of 19,161 stage-2 draws, for that sampling distribution only \cite{robustness-notes}.
+
+\subsubsection{Release gate and hardware-realistic filter}\label{sec:release-gate}
+A candidate is promoted only if it passes the same tests on six plant corners, not just the nominal one:
+\begin{itemize}[nosep]
+  \item \texttt{nominal};
+  \item \texttt{weak}: 60\% leg torque, 85\% leg speed, softer knee and wheel curves, 40~ms extra delay;
+  \item \texttt{slow\_loop}: 60~ms extra delay;
+  \item \texttt{strong}: stronger legs and a 58~rad/s wheel no-load speed;
+  \item \texttt{derated}: the dynamometer curves with 20~ms delay;
+  \item \texttt{measured}: the measured hardware profile and delay.
+\end{itemize}
+\texttt{nominal} and \texttt{measured} must pass safety and performance checks, the others safety only: a weak motor may be slow but must not fall.
+
+The official benchmark adds nine families of fixed edge cases, E1--E9 (not the organiser snapshots B1--B11 of Section~\ref{sec:history}): latency, pushes of 250~N, compound conditions, side-tilted slopes, emergency stops, yaw and spin on low grip, rough-ground regearing, a 90~s mission, and tilted or kicked starts. It also adds 100 Monte Carlo worlds.
+
+Some harsh worlds exceed any specification the robot is built for (e.g.\ 60~ms delay with 45\% leg torque), so the \texttt{--realistic} filter keeps only runs with: command plus observation delay at most 30~ms and jitter at most 10~ms; frame drops at most 3\%; leg torque times voltage at least 0.70; grip at least 0.35 and $\mu\geq1.3\tan\sqrt{\text{slope}^2+\text{side}^2}$, with slopes up to $15^\circ$ and side tilt up to $10^\circ$; obstacles at most 10~cm, payload at most 10~kg; and at most two pushes, each no stronger than 250~N. This keeps 84 of the 100 cases (24 realistic edges, 60 medium Monte Carlo worlds), the suite of Table~\ref{tab:robustness-84} \cite{deepak-report}.
+
+\subsubsection{Harness parity}\label{sec:harness-parity}
+Five harnesses produced this report's simulation results, each defining a fall, a pass and the plant differently (Table~\ref{tab:harness-parity}). The hardware trips at $70^\circ$ pitch or roll, and the organiser also fails runs on joint limits, which none of our harnesses checks. Three harnesses count falls below $70^\circ$ and so report more falls than the hardware rule would. Isaac Sim kept the 45~rad/s wheel placeholder, so its speeds are optimistic. The 6 December switch of every harness to the P50 leg law changed the plant under earlier results: an archived run reproduces only with its original actuator law, and linear-law and P50 results are never compared directly. Results in Sections~\ref{sec:transfer-validation} and~\ref{sec:results} are therefore quoted with their harness \cite{harness-register}.
+
+\begin{table*}[htbp]
+\centering\small
+\caption{Evaluation harnesses. ``P50'' is the measured leg envelope of Section~\ref{sec:actuator-envelope-p50}; ``Wheel limit'' is the top wheel speed allowed. On 3 December the organisers announced that the real robot's loaded wheels reach 33--35~rad/s; 45~rad/s, the no-load speed, is still used by harnesses written earlier and gives speeds the real robot cannot reach \cite{harness-register}.}\label{tab:harness-parity}
+\begin{tabularx}{\linewidth}{@{}L{0.17\linewidth}L{0.21\linewidth}L{0.14\linewidth}L{0.10\linewidth}Y@{}}
+\toprule
+Harness & Fall rule & Leg motor model & Wheel limit & Pass rule and score \\
+\midrule
+Organiser evaluator (MuJoCo) & Uprightness $<0.95$ (tilt $\geq64.2^\circ$) or height $<0.10$~m & P50 & deployment file & Command sweeps per terrain, 6~s each, first 2.5~s dropped; report only \\
+Official bench package (MuJoCo) & Tilt $\geq64.2^\circ$ or height $<0.12$~m & P50 $\times$ sampled scaling & 34~rad/s & Hard: fall, self-contact, knee $<0.08$~m, roll $>35^\circ$, pitch $>30^\circ$. Soft: hip splay, lane, creep, tracking, bounce. 42 edge cases, 86 with \texttt{--realistic} \\
+EnvSuite v1.2.3 & Tilt $\geq70^\circ$, trunk contact or height $<0.15$~m & P50 & 34~rad/s & Gate on fall, self-collision or torque above 80\% for over 0.1~s; then rank by robust speed, maximum reliable speed, degradation, dash time, hardware load, top speed, $\mathrm{CoT}$ \\
+Drive-world bench (MuJoCo) & Tilt $>70^\circ$ or lane exit & P50 or linear & 34 or 45~rad/s & Zero self-contact steps, 1.5~s hold, 4~s re-gear; seeds 0--2 \\
+Isaac Sim bench (PhysX or MuJoCo) & Tilt $>60^\circ$ or height $<0.15$~m & P50 or deploy & 45~rad/s & 108 episodes over 15 scenarios; fall rate $\leq5\%$ passes, $\leq20\%$ warns \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Actuator fidelity and policy sensitivity}\label{sec:app-actuator-fidelity}
+
+\subsubsection{Motor, supply and contact model used in training}
+The MK-series training environments pass the PD torque of Equation~\eqref{eq:leg-pd-form} through a speed-dependent motor model at every 5~ms physics sub-step. With stall torque $\tau_{\mathrm{sat}}$, effort limit $\tau_{\mathrm{eff}}$ and no-load speed $\dot q_{\mathrm{nl}}$, available torque falls linearly with speed, and braking torque is limited separately:
+\begin{align}
+  v_c&=\operatorname{clip}\!\big(\dot q,\ -\bar v,\ \bar v\big),\quad \bar v=\dot q_{\mathrm{nl}}\big(1+\tfrac{\tau_{\mathrm{eff}}}{\tau_{\mathrm{sat}}}\big),\\
+  \tau_{\mathrm{hi}}&=\min\!\Big(\tau_{\mathrm{sat}}\big(1-\tfrac{v_c}{\dot q_{\mathrm{nl}}}\big),\ \tau_{\mathrm{eff}}\Big),\\
+  \tau_{\mathrm{lo}}&=\max\!\Big(\tau_{\mathrm{sat}}\big(-1-\tfrac{v_c}{\dot q_{\mathrm{nl}}}\big),\ -\tau_{\mathrm{eff}}\Big),\\
+  \tau&=\operatorname{clip}(\tau_{\mathrm{des}},\tau_{\mathrm{lo}},\tau_{\mathrm{hi}}),
+  \label{eq:motor-droop}
+\end{align}
+with $\tau_{\mathrm{des}}$ the PD torque. Both $\tau_{\mathrm{sat}}$ and $\tau_{\mathrm{eff}}$ are scaled by a per-episode supply-voltage factor in $[0.70,1.02]$, and the bus voltage sags with load, $V_{\mathrm{bus}}=V_{\mathrm{nom}}-I_{\mathrm{tot}}R_{\mathrm{int}}$, with $I_{\mathrm{tot}}=\sum_i|\tau_i/K_T|$ and $R_{\mathrm{int}}\in[0.02,0.05]~\Omega$ ($[0.04,0.10]~\Omega$ in the harsher setting). Nominal limits are 40~N\,m and $19.0~\mathrm{rad\,s^{-1}}$ for hip and thigh, 80~N\,m and $9.5~\mathrm{rad\,s^{-1}}$ for the geared calf, and 14~N\,m and $45~\mathrm{rad\,s^{-1}}$ for the wheel.
+
+\paragraph{Wheel command limiter.}
+The training environment and the exported policy wrapper both bound how far the commanded wheel speed $\omega_w^*$ of Equation~\eqref{eq:wheel-vel-form} may move from the measured speed $\omega_w$ in one step:
+\begin{align}
+  \omega_w^*&\geq\omega_w-\rho_b\,\frac{\min\!\big(14(1+\omega_w/45),\,14\big)}{K_{d,w}}, \nonumber\\
+  \omega_w^*&\leq\omega_w+\rho\,\frac{\max\!\big(14(1-\omega_w/45),\,0.5\big)}{K_{d,w}},
+  \label{eq:wheel-cmd-limiter}
+\end{align}
+with drive factor $\rho=0.85$ and braking factor $\rho_b=0.2$. The braking factor caps deceleration at about $5.6~\mathrm{rad\,s^{-1}}$ per step, roughly $5.7~\mathrm{m\,s^{-2}}$. As training and deployment share the limiter, the policy learns the wheel response it will meet on the robot \cite{deepak-report}.
+
+Named release-gate plants (Section~\ref{sec:release-gate}) cover the official curve, derated curves and blends with the organiser's measured polynomial (Section~\ref{sec:actuator-envelope-p50}).
+
+\subsubsection{Leg actuator envelope}\label{sec:actuator-envelope-p50}
+The December re-audit replaced the offline MuJoCo bench's linear DC leg envelope with the mirrored P50 quadratic envelope. For hip or thigh angular velocity $\omega$ in rad/s, the torque magnitude limit in N\,m was
+\begin{align}
+  \tau_{\mathrm{hip}}(\omega)
+  &= \operatorname{clip}\bigl(53.34 - 0.9759|\omega| \nonumber\\
+  &\qquad - 0.04997\omega^2,\ 0,\ 38.71\bigr), \\
+  \tau_{\mathrm{calf}}(\omega) &= 2\tau_{\mathrm{hip}}(2\omega).
+\end{align}
+The audit scaled this envelope by the sampled torque-constant, voltage and sag factors. Its wheel model used 34\,rad/s (33--35\,rad/s in Monte Carlo), i.e.\ 2.84--3.01\,m/s in slip-free rolling at the 0.086\,m wheel radius; higher body speed needs a contribution from leg motion \cite{plant-re-audit}.
+
+No braking-side measurement exists and the organisers declined to share their evaluation braking curve (Table~\ref{tab:rulings}), so the plant offers three braking models: the default and most pessimistic \texttt{mirror} (braking equals driving), and \texttt{plateau} and \texttt{brk60}, which hold 100\% and 60\% of stall torque at any speed. At 19~rad/s they allow 16.8, 38.7 and 23.2~N\,m; this factor of 2.3 bounds the uncertainty in any stopping or descent result \cite{hil-notes}.
+
+\subsubsection{Damping sensitivity}
+The starter-kit review ran the Combined V2 and sprint baseline P3 exports under two damping descriptors. At 4.0, 6.0 and 7.9~m/s commands, Combined V2 averaged 3.52, 4.61 and 4.62~m/s with the uploaded damping and 2.40~m/s at each command with the starter-kit damping; sprint baseline P3 averaged 3.69, 3.90 and 4.82~m/s versus 2.55, 2.76 and 2.72~m/s. Flat rollouts are thus sensitive to the evaluator's actuator configuration \cite{gain-review}.
+
+\subsubsection{V3 re-audit and supervisor}
+The downloaded original V3 archive reports 46/86 full passes, 49/86 hard-safety passes, 19 falls and 18 self-contact runs. The December re-audit held V3 weights fixed and changed the plant. Legacy-law repeats passed 43 and 42 cases, the P50-leg-only run 48, and P50-leg plus derated-wheel repeats 48 and 49; the gain came from the Monte Carlo subset, consistent with the leg-curve change. Removing V3's PitchFast and HoldFast router rules raised passes to 59 and 61, but median peak speed in Monte Carlo high-command cases fell to about 2.2\,m/s. The V4 supervisor passed 56--59 cases over three repeats and completed 19/24 dash cells (V3: 15/24). Both failed the audit's proposed release gates. Offline traces point to mid-speed falls after hip pushes and high-speed self-contact when braking or on rough terrain \cite{plant-re-audit}.
+
+\subsection{Two-machine hardware-in-the-loop}
+
+\subsubsection{The rig}
+The HIL body process on a host simulates physics, motors and sensor streams. The Raspberry Pi takes the latest sensor packet, builds the policy input with its history, runs the checkpoint at 50\,Hz and returns 16 targets over UDP. Host and Ethernet delay are logged as rig overhead \cite{hil-runs,hil-notes}.
+
+\paragraph{Wire protocol and watchdogs.}
+The host sends a 173-byte sensor packet every 5~ms and the Pi replies on its own 20~ms clock with a 102-byte target packet; the newest packet wins. A handshake carries the policy file's SHA-256, and the host refuses a run with a missing or mismatched hash. Pi watchdogs mirror the robot's: 0.1~s without sensor data stops replies, and 0.5~s without a radio command gives zero velocity and a damped stance \cite{hil-notes}.
+
+\paragraph{Latency accounting.}
+Each delay in a HIL report is assigned to one of three parts:
+\begin{align}
+  T_{\mathrm{applied}} ={}& \underbrace{\max(T_{\mathrm{dwell}},T_{\mathrm{compute}})}_{\textsc{real}} \nonumber\\
+  &+ \underbrace{T_{\mathrm{CAN}} + T_{\mathrm{frame}}}_{\textsc{model}} + \underbrace{T_{\mathrm{rig}}}_{\textsc{rig}}.
+  \label{eq:latency-split}
+\end{align}
+\textsc{real} is measured on the Pi: policy compute plus Pi I/O and wake-up. \textsc{model} is assumed until calibrated on the robot: a 2~ms CAN write plus the wait for the next 5~ms motor frame, about 4.5~ms. \textsc{rig}, the Ethernet hop and host time, exists only on the bench. In the default sim-clock mode $T_{\mathrm{rig}}=0$ for the simulated robot; a report in which rig time reached the robot must be rerun. Finalist A's applied mean was 12.3~ms: 7.8~ms \textsc{real}, 4.4~ms \textsc{model} and no \textsc{rig} time in its 41 runs \cite{hil-notes,hil-runs}.
+
+\subsubsection{Deadline misses}\label{sec:pi-deadline}
+At 50\,Hz the control period is 20\,ms. The two raw performance-mode HIL runs in Table~\ref{tab:pi-latency} each record a generic executable path without a checkpoint hash. In the paced 6,000-call series, flattening the TorchScript wrappers of build F13f (Table~\ref{tab:build-names}) cut 20\,ms deadline misses from 847 to 21 (Fig.~\ref{fig:pi-flatten}); on the Pi the flattened file matched the x86 reference outputs within $3.7\times10^{-6}$ \cite{pi-timing}. A 90-second HIL hold exceeded 20\,ms on 34 compute ticks despite a p99 below 20\,ms, so timing mode and measured tail counts should accompany p99.
+
+\paragraph{Weight layout.}
+The V3, V4 and V4\_B1 composites took 32--34~ms median on the Pi, missing the deadline on every tick. Their exported layers stored weights row-major and multiplied by the transpose,, a slow path in the Pi's BLAS library: one $512\times360$ layer took 1.30~ms, against 0.16~ms with column-major weights. The bit-identical column-major rewrite cut the V4\_B1 rolling gear from 37.3~ms to 7.7~ms median (8.7~ms p99), with no tick over 20~ms in a 2,975-tick replay. The interim exact rebuild that was shipped ran at 15.1~ms median and 16.8~ms p99 \cite{pi-timing,hil-notes}. See Fig.~\ref{fig:pi-compute}.
+
+\paragraph{Latency by execution mode.}
+On the Pi (4B, 1.8~GHz performance governor), the folded \texttt{v23\_s0} network takes 0.60~ms median in single-threaded NumPy and 3.41~ms in single-threaded TorchScript; two TorchScript threads raise the maximum to 11.7~ms. Over 6,000 cycles of the 50~Hz loop no deadline was missed. We therefore run one thread.
+
+\subsubsection{Board, load and temperature}
+Table~\ref{tab:pi-budget} lists the test board and how the 20~ms period is spent. The organisers specified a Raspberry Pi~4B and a 20~ms step ``with other onboard work, not whether the budget covers inference alone or the whole step, or the mean or the tail, so we budget the whole step at p99. The team board ran at 1.8~GHz with the performance governor, above the 1.5~GHz stock clock, so our release gate multiplies the measured p99 by an assumed factor of 1.40 and requires the result to stay below 12~ms. Model cards quoting 3--5~ms on a Pi~4 for the $768\text{-}512\text{-}256$ shape are not supported: finalists of that shape took 6.0--6.2~ms median and 6.3--6.5~ms p99 with the robot's daemon load simulated \cite{pi-timing,hil-notes}.
+
+\begin{table}[htbp]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Embedded timing per tested checkpoint and load. For the two paced F13f rows the last column counts calls with more than $20\,\text{ms}$ of compute.}
+\label{tab:pi-latency}
+\begin{tabularx}{\linewidth}{@{} >{\raggedright\arraybackslash}X r r r @{}}
+\toprule
+Policy and measurement & Median (ms) & p99 (ms) & Over $20\,\text{ms}$ \\
+\midrule
+Flat cruise, archived HIL & 15.47 & 26.95 & 85/439 \\
+Terrain sweep, archived HIL & 18.79 & 27.31 & 140/331 \\
+F13f, paced Pi inference & 16.99 & 26.16 & 847/6{,}000 \\
+F13f fastpath, paced Pi inference & 7.92 & 17.90 & 20/6{,}000 \\
+\texttt{v23\_s0}, paced Pi inference & 3.90 & 4.46 & 0/6{,}000 \\
+RARL \texttt{MODEL\_A}, Pi viewer load & 11.22 & 15.17 & --- \\
+$90\,\text{s}$ HIL hold, checkpoint unresolved & --- & 18.10 & 34 ticks \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsubsection{HIL test ladder}\label{sec:hil-ladder}
+The HIL campaign is a ladder of seven stages climbed in order: smoke, core, command, plant, tracks, a gate stage and the organiser scenarios. A pre-registered funnel cut 298 candidate cases to 214, giving 2,140 jobs, about 12.3~h on one board. A run passes only if the scorer passes it, the run is valid and there is no self-collision. A stage passes when its fixed cases pass at 90\% or more and, if it has at least 16 randomised runs, the Wilson lower bound of their pass rate is at least 0.8. A rig fault, too many excluded runs or any rig time reaching the simulated robot marks a report \emph{rerun needed} \cite{hil-notes}.
+
+The only scored real-Pi ladder run was on 5 December, for the two RARL policies, on the earlier 250-case ladder with one seed (Table~\ref{tab:hil-ladder}). Both cleared the plant stage (58/62) and failed the unseen tracks, with self-collision in all 30 track runs. Applied latency was 12--14~ms. The run is incomplete evidence: realism, simulated daemon load and the gate were off, it predates the plant's current 20~ms command-to-motor floor, and for about ten minutes a second policy process shared the Pi, so the affected stages must be rerun \cite{hil-runs,hil-notes}.
+
+A later HIL evaluation of two wide-MLP finalists, using the 45\,rad/s wheel placeholder, found 31/105 and 27/105 common gate passes, 25 and 18 falls, and 12 and 5 self-contact runs. All failed the unsteered dashes by exiting the lane. No full ladder, neither the earlier 2,501-job version nor the current 2,140-job one, has yet run on a Pi \cite{hil-notes}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Real-Pi HIL ladder, 5 December, one seed. Applied latency is the mean of Equation~\eqref{eq:latency-split}; its rig part was zero in every stage.}\label{tab:hil-ladder}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+Stage & \multicolumn{2}{c}{\texttt{MODEL\_A}} & \multicolumn{2}{c}{\texttt{MODEL\_B}} \\
+ & Pass & ms & Pass & ms \\
+\midrule
+1 Smoke & 1/8 & 12.6 & 1/8 & 12.6 \\
+2 Core & 2/10 & 12.2 & 1/10 & 12.0 \\
+3 Command & 27/39 & 13.1 & 27/39 & 13.1 \\
+4 Plant & 58/62 & 12.5 & 58/62 & 12.5 \\
+5 Unseen tracks & 0/15 & 12.0 & 0/15 & 11.9 \\
+6 Gate & 11/32 & 14.4 & 14/32 & 13.5 \\
+7 Organiser & 58/77 & 13.0 & 49/77 & 13.3 \\
+\midrule
+Total & 157/243 & & 150/243 & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Isaac Sim sim-to-real benchmark and evaluation pipeline}\label{sec:isaac-sim-pipeline}
+
+\subsubsection{System architecture and perturbation profiles}
+The evaluation loop runs a $50\,\text{Hz}$ policy step over 20 physics substeps at $1\,\text{kHz}$. The Isaac Sim~5.1.0 and MuJoCo backends share one interface and read identical seeded terrain, surface fields and perturbation draws. In Isaac Sim, PD control, actuator envelopes and joint damping are computed in Python and applied as joint efforts.
+
+The \texttt{rpi4} profile isolates onboard compute latency: action delay $\mathcal{U}(5.5, 8.5)$\,ms with 1.5\,ms jitter, from Pi~4B timings of 0.939\,ms median non-policy overhead and 5.853\,ms median TorchScript inference, with all other perturbations ideal.
+
+The \texttt{nominal} profile samples one hardware realisation per episode seed from 31 parameters covering timing, IMU, encoders, actuators, contact and inertia. Examples are action delay $\mathcal{U}(0,20)$\,ms, observation delay $\mathcal{U}(0,10)$\,ms, actuator strength $\mathcal{U}(0.85,1.05)$, battery sag up to 10\% and base mass error $\pm1.5$\,kg.
+
+\subsubsection{Real-life environment models}
+Environment models cover terrain, friction with wetness and mud, rolling resistance, soil, wind, battery and thermal derating. An episode counts as a fall if tilt exceeds $60^\circ$ or base height falls below $0.15\,\text{m}$.
+
+\subsubsection{Simulator parity issues and fixes}
+Four faults broke agreement between the two benches and were fixed:
+\begin{enumerate}[leftmargin=2.2em]
+  \item \textbf{Observation delay 20 times too long.} Delay was counted in 1~ms physics steps, but the buffer of past states was filled only at the 20~ms policy rate, so a requested 5~ms delay fed the policy readings 100~ms old. The state is now stored at every 1~ms step.
+  \item \textbf{Rolling resistance, wheels in the air, and solver stability.} PhysX has no built-in rolling resistance. Applied as a torque on the whole body it also resisted sideways wheel tilt; applied on each wheel axle it reproduces only the forward rolling loss. Airborne wheels could still receive ground forces, which are now applied only when the normal force is positive.
+  \item \textbf{Actuator law, speed caps, and battery sag counted twice.} The actuator model supports both the organiser's measured leg curve (P50) and the deployment model, and includes gear backlash. The joint-speed cap was raised above the motors' no-load speed so the motor model, not the solver, limits speed. The battery torque drop, applied twice, is now applied once.
+  \item \textbf{Payload without inertia.} Payload or a mass error changed body mass but not rotational inertia; both simulators now scale inertia by the mass ratio.
+\end{enumerate}

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.egg-info/
+logs/
+stages/
+MUJOCO_LOG.TXT
+.venv/
+wandb/

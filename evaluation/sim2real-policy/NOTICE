@@ -1,0 +1,13 @@
+This repository is derived from the DHAV-Hy / xTerra locomotion training
+repository and includes code that is Apache-2.0 licensed.
+
+The DHAV-Hy robot description under
+  xterra_loco/mjlab/assets/dhav1w/
+(every file under that directory and its subdirectories, including the MJCF
+under xmls/, the STL meshes under meshes/, the URDF, and the accompanying
+constants) is NOT covered by Apache-2.0. It is made available by xTerra
+Robotics under the separate license in
+  xterra_loco/mjlab/assets/dhav1w/LICENSE
+and is included here only as part of this derived repository for non-commercial
+research/education or the associated competition, subject to that license.
+Copyright 2025-2035 xTerra Robotics. All rights reserved.

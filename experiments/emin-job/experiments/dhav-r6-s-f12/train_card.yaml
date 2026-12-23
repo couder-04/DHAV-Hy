@@ -1,0 +1,22 @@
+policy_name: DHAV-Hy round 6 s-f12
+summary: 'Round 6 ''s-f12'': CPG frequency x1.2 (duty about 0.25, 3.7 Hz: the flight-phase
+  gait the leg model needs for 6 m/s). Warm from r8 k1000.'
+papers: none
+architecture: architecture.md
+rewards: rewards.md
+losses: losses.md
+hyperparameters: hyperparameters.md
+simulator: mjlab
+entry: run_dhav.py
+bots: 16000
+iterations: 1500
+bot_distribution: {}
+target_speed_mps: 6.0
+gpu: auto
+checkpoints:
+  every_iterations: 100
+  on_saturation: false
+saturation:
+  window: 100
+  tol: 0.01
+  min_iterations: 300

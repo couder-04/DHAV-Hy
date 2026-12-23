@@ -1,0 +1,110 @@
+# ── Local-only ────────────────────────────────────────────────────────────
+# Private material (chat transcripts, recovery codes, old nested .git dirs)
+_private/
+# Local virtual environments and caches
+_local/
+.cursor/
+.claude/
+.DS_Store
+**/.DS_Store
+**/.git/
+
+# ── Python / tooling ──────────────────────────────────────────────────────
+**/.venv/
+**/venv/
+**/.mujoco-venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+**/.ipynb_checkpoints/
+**/*.pyc
+**/*.egg-info/
+**/node_modules/
+**/.vercel/
+**/MUJOCO_LOG.TXT
+
+# ── Secrets ───────────────────────────────────────────────────────────────
+**/*recovery-codes*
+**/.env
+**/.env.*
+!**/.env.example
+**/kaggle.json
+**/pool.enc
+**/*.pem
+**/id_rsa*
+
+# ── Bulk archives ─────────────────────────────────────────────────────────
+*.zip
+*.tgz
+*.tar.gz
+*.7z
+
+# ── Private team communication ────────────────────────────────────────────
+archive/whatsapp/
+archive/claude-outputs/
+docs/organizer-rulings/raw_full_text.txt
+docs/organizer-rulings/messages_by_category.json
+docs/organizer-rulings/aerofreak-messages-2026-12-05.pdf
+docs/organizer-rulings/discord-summary.pdf
+
+# ── Third-party vendored model zoo ────────────────────────────────────────
+**/mujoco_menagerie/
+**/.kaggle_staging/
+archive/early-submissions/mid-prep-go1/code/mujoco_menagerie
+experiments/pulsar-design/experiments/code_audit_2026-11-28/bin/agy
+
+# ── Large training / evaluation dumps ─────────────────────────────────────
+**/*.ckpt
+experiments/final-opt/
+experiments/light-matter/
+evaluation/ops-kit/runs/
+tools/xfarm/runs/
+tools/gpu-runner/results/
+tools/gpu-runner/release-src/
+tools/gpu-runner/paramfarm/
+results/runs/rpi3/
+results/runs/hil_farm/
+results/benchmarks/runs/
+results/h100/rudra_download/
+experiments/dark-horse/*/metrics/
+experiments/pulsar-design/experiments/s2_round2_2026-11-27/report/runs/
+experiments/emin-job/results/
+
+# ── Historical weights (final policy and candidates live in submission/ and policies/) ──
+training/**/*.pt
+training/**/*.pth
+experiments/**/*.pt
+experiments/**/*.pth
+archive/**/*.pt
+archive/**/*.pth
+evaluation/sim2real-policy/**/*.pt
+evaluation/sim2real-policy/**/*.pth
+organizer/dark-starter/**/*.pt
+organizer/dark-starter/**/*.pth
+**/*.before_noyaw
+# Candidate exports: deploy.yaml and notes stay; final.pt and the lineage stay
+submission/checkpoints/candidates/**/*.pt
+# Historical evaluation dumps
+training/part-train/results/
+training/train-fast/results/
+experiments/pulsar-design/results/
+experiments/pulsar-design/experiments/s2_round2_2026-11-27/report/
+
+# ── Duplicate copies ──────────────────────────────────────────────────────
+# organizer/dark-starter/ carries a second copy of the submission package
+organizer/dark-starter/final.pt
+organizer/dark-starter/checkpoints/
+organizer/dark-starter/logs/
+organizer/dark-starter/media/
+organizer/dark-starter/report/
+organizer/dark-starter/submission/final*.pt
+archive/hybrid-gait-showcase/videos/
+media/videos/development/
+
+# ── Generated presentation build output ───────────────────────────────────
+docs/presentation/canva-html/app/dist/
+docs/presentation/canva-html/qa/
+
+# Editor settings
+.vscode/

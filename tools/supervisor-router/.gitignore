@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+*.log
+
+# secrets never belong in this repo
+.env
+.env.*
+!.env.example
+gateway.env
+
+# harness output
+harness/results/

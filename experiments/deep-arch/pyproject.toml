@@ -1,0 +1,76 @@
+[project]
+name = "deep"
+version = "0.1.0"
+description = "Pulsar pipeline: s0 worlds, s1 sense, s2 feel the world, data, training"
+requires-python = "==3.12.*"
+dependencies = [
+    "numpy==2.4.6",
+    "scipy==1.18.0",
+    "scikit-learn==1.8.0",
+    "matplotlib==3.11.0",
+    "torch==2.13.0",
+]
+
+[project.optional-dependencies]
+# data collection in MuJoCo (deep.data.collect); not needed for training or tests
+collect = ["mujoco==3.10.0"]
+dev = ["ruff==0.17.4", "black==26.10.1", "pyright==1.1.414"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["deep*", "tests*"]
+
+[tool.setuptools.package-data]
+"deep.data" = ["drivers.json", "gait_family.json"]
+"deep.training.job" = ["rules.json"]
+"deep.jobs.vast" = ["setup_instance.sh"]
+"tests.golden" = [
+    "s0.json", "s1.json", "s2a.json", "s2b.json", "s2c.json", "data_a.json", "data_b.json",
+    "training.json", "experiments.json", "jobs.json",
+    "data_b_pack/*.json", "data_b_pack/*.npy",
+    "data_b_pack/test_sealed/*.json", "data_b_pack/test_sealed/*.npy", "s2b_ckpt/*.pt",
+    "training_ckpt/*.pt", "training_ckpt/*.json",
+]
+
+# CUDA 12.6 builds of the pinned torch (same as pulsar).
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "D", "B", "SIM", "PL", "ANN", "ICN002", "RUF100"]
+ignore = ["PLR2004"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-statements = 50
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["D", "ANN"]
+# The HTML templates of the job pages keep their lines (the page text is the output).
+"deep/jobs/report/*_page.py" = ["E501"]
+
+[tool.ruff.lint.flake8-import-conventions.banned-aliases]
+"deep.s2.features" = ["FE"]
+"deep.s2.networks" = ["GS"]
+"deep.s2.targets" = ["TG"]
+"deep.training.experiments" = ["XP"]
+"deep.training.trainer" = ["TRN"]
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]

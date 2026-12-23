@@ -1,0 +1,10 @@
+goal: "sai: unified-v4: continue job 1106 (stage0 iteration 1250) on MuJoCo Warp with the official robot model (full and self collision, cylinder wheels), plus a knee-fold constraint (calf into thigh), constraints as terminations (torque, knee, self-clearance), real stairs and debris, gyro bias, joint static friction, latency and ramped stops; training ends 15:00 IST, then judged; falls back to MJX-JAX if Warp fails early"
+submitter: sai
+code: release-src/unified-v4
+setup: "uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126 && uv pip install -q --python .venv/bin/python jax==0.12.0.1 jaxlib==0.12.0.1 jax-cuda12-plugin==0.12.0.1 jax-cuda12-pjrt==0.12.0.1 mujoco>=4.0.0 mujoco-mjx>=4.0.0 numpy==2.5.4 PyYAML warp-lang==1.19.0 cma imageio imageio-ffmpeg pillow scipy matplotlib"
+command: ITERS=6000 ENVS=8192 JAX_ENVS=16384 STAGES=1:6000 SKIP_FARM=1 PLAN=v4 PHYSICS=warp TRAIN_END="2026-11-14 15:00" bash run_job.sh
+est_hours: 8
+est_vram_gib: 40
+gpus: 1
+cpus: 16
+server: rudra

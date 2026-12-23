@@ -1,0 +1,33 @@
+\section{Discussion and limitations}\label{sec:discussion}
+
+\paragraph{Speed and safety are measured separately.}
+The fastest results in our record carry incidents: P1 reached 9.13~m/s with five falls and six self-contact cases, and P3 reached 9.18~m/s with failures on a steep ramp and with an offset payload. The only clean organiser result is the 7.28~m/s hybrid baseline P2. Within the staged-controller line, the S3-off rolling checkpoint at update~30 was free of falls and self-contact on the 66-case replay but struck the floor with a leg in 54 cases, and later checkpoints traded these indicators against each other. A single speed number hides these trade-offs, which is why we report falls, self-contact and leg-floor strikes alongside speed, and why an incident-free peak is checked against its scenario (Section~\ref{sec:results}).
+
+\paragraph{Estimator gains must survive a change of driver.}
+The held-out-driver test in S2 showed that an estimator which improved likelihood on the drivers seen in training could become worse on a new driver. Because the deployed actor itself changes the state distribution that the estimator sees, we promote individual estimator heads only with matched held-out tests, and we treat this distribution shift as the main open question for the staged design.
+
+\paragraph{Evaluation parity limits causal claims.}
+The comparison policies were trained and evaluated under different plant settings, contact models and evaluator versions, and several staged-controller checkpoints differ in more than one training factor. We therefore report each result with its protocol and avoid attributing differences to architecture alone. Controlled comparisons require a frozen policy and descriptor, scenario manifest, physics, gains, seed list and timing mode.
+
+\subsection{Path to a release candidate}
+\label{sec:release-path}
+The rolling-stage plan starts from \texttt{turbo\_v3\_s3off} update~30 for the 0--3~m/s rolling stage. Input scaling, clearance costs and termination changes address large policy KL and low-height contact behaviour. The first archived follow-up, \texttt{step1\_rolling} update~90, regressed on the 66-case replay. Update~120 exists as a training checkpoint, with no matching replay in the checked archive. The next proposed controlled comparisons are the alternate reward formulation under matched rollouts and a sprint fine-tune at the lower wheel speed limit. The decision between an explicit handover and distillation comes after both rolling and sprint branches demonstrate stable behaviour on the target plant. No cross-branch promotion is recorded in this evidence set \cite{training-handoff,training-plan,replay}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Candidate roles and the evidence required to advance them.}\label{tab:promotion}
+\begin{tabularx}{\linewidth}{@{}L{0.20\linewidth}YY@{}}
+\toprule
+Role & Frozen reference or tracked experiment & Decision evidence \\
+\midrule
+Selected candidate & P1, organiser snapshot B10 & Recover the exact evaluated export and descriptor, repeat the battery and verify target-board timing. \\
+Clean historical baseline & P2, hybrid gait & Repeat the clean result under the latest plant settings. \\
+Sprint baseline & P3, five-specialist composite & Compare sprint performance and reproduce ramp and payload failures. \\
+Compact robustness baseline & P4, single network & Reproduce wheel-corner, steep-ramp and high-speed task results. \\
+Training checkpoint & Staged rolling controller & A rolling replay with zero falls, zero self-contact and zero leg hits precedes sprint fine-tuning. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Limitations.}
+The architecture, exact executable and deployment descriptor of the selected candidate P1 are not available in the checked record, so its result cannot yet be replayed or timed on the target board. On the 66-case replay, no staged-controller checkpoint is yet both free of incidents and faster than the rolling limit of Equation~\ref{eq:wheel-limit}. All speed and incident results are from simulation: no physical 100~m dash and no physical actuator-latency measurement are available. The embedded timing results use archived checkpoints whose identity is partly unresolved.

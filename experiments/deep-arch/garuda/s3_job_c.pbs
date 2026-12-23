@@ -1,0 +1,88 @@
+#!/bin/bash
+# S3 job C (D109: official gains, the evaluator's actuator model, all cells, 2-11 m/s, slopes,
+# payload, self contact at physics rate; preset job_c_2026_11_30 in deep/jobs/s3_tests/presets.py)
+# on ONE mech_cpu (garuda) node inside the udocker container: pilot first, then the full run in
+# the walltime left minus SAFETY_S, as param/s3_tests.sbatch. Sized by the cores booked
+# (workers = NCPUS - 2; garuda has 28 free cores per node now, never assume 128).
+#   qsub -l select=1:ncpus=28:mem=100gb -l walltime=24:00:00 -v RUN_NAME=s3_job_c \
+#        pulsar_design/garuda/s3_job_c.pbs
+# Needs (as s3_tests.pbs): $ROOT/s3_policies with the exports, $ROOT/stack/scripts, the venv.
+# Optional: RUN_NAME, S3_PRESET (default job_c_2026_11_30), S3_SEED, SENSOR_NOISE (default off:
+#   job C brief 30 Nov, separates actuator from noise vs v6), LAST_PRIORITY (default 6),
+#   SAFETY_S (1800), S3_SOURCE (code folder under $ROOT),
+#   PILOT_WALL_S (30: pilot episode guard 5 x 30 s), S3_MANIFEST (default deep/s3/policies_job_c.json: the v6 policies + c787840, D109 Q12)
+#PBS -N s3_job_c
+#PBS -q workq
+#PBS -l select=1:ncpus=28:mem=100gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+set -euo pipefail
+ROOT="${PULSAR_ROOT:-$HOME/robot_interIIT}"
+SOURCE_NAME="${S3_SOURCE:-pulsar_design}"
+SOURCE="$ROOT/$SOURCE_NAME"
+export UDOCKER_DIR="$ROOT/.udocker"
+U="$ROOT/udocker-1.3.17/udocker/udocker"
+[ -x "$U" ] || { echo "udocker not found at $U: run udocker_setup.sh first"; exit 1; }
+JOB="${PBS_JOBID:?PBS job required}"
+JOB="${JOB%%.*}"
+RUN="${RUN_NAME:-s3_job_c_$JOB}"
+[[ "$RUN" =~ ^[[:alnum:]_][[:alnum:]_.-]*$ ]] || { echo "invalid RUN_NAME"; exit 2; }
+NODE="$(hostname -s)"
+WORKERS=$(( ${NCPUS:?NCPUS (cores booked) is set by PBS} - 2 ))
+(( WORKERS > 0 )) || { echo "book at least 3 cores"; exit 2; }
+WALLTIME=$(qstat -f "$PBS_JOBID" | awk -F' = ' '/Resource_List.walltime/ {print $2}')
+IFS=: read -r hours minutes seconds <<< "$WALLTIME"
+END_S=$(( $(date +%s) + 10#$hours * 3600 + 10#$minutes * 60 + 10#$seconds ))
+OUT_HOST="$ROOT/s3_runs/$RUN"
+JOB_DIR="$OUT_HOST/jobs/$JOB"
+mkdir -p "$JOB_DIR"
+(
+    cd "$SOURCE"
+    find deep garuda -type f \( -name '*.py' -o -name '*.json' -o -name '*.pbs' -o -name '*.sh' \) \
+        -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1
+) > "$JOB_DIR/CODE_HASH"
+echo "$NODE" > "$JOB_DIR/nodes"
+echo "host $NODE  cores booked $NCPUS  workers $WORKERS  walltime $WALLTIME  preset ${S3_PRESET:-job_c_2026_11_30}  start $(date +%T)" |
+    tee "$JOB_DIR/launch.txt"
+if ! "$U" run --nobanner s2py test -f /etc/debian_version; then
+    export PROOT_NO_SECCOMP=1
+    "$U" run --nobanner s2py test -f /etc/debian_version
+    echo "PROOT_NO_SECCOMP=1 on $NODE"
+fi
+"$U" run --nobanner -v "$ROOT:/work" -e WORK_DIR="/work/$SOURCE_NAME" -e OUT="/work/s3_runs/$RUN" \
+    -e JOB="$JOB" -e NODE="$NODE" -e WORKERS="$WORKERS" -e END_S="$END_S" \
+    -e SAFETY_S="${SAFETY_S:-1800}" -e PILOT_WALL_S="${PILOT_WALL_S:-30}" -e PRESET="${S3_PRESET:-job_c_2026_11_30}" \
+    -e SEED="${S3_SEED:-313}" -e MANIFEST="${S3_MANIFEST:-deep/s3/policies_job_c.json}" -e NOISE="${SENSOR_NOISE:-off}" \
+    -e LAST="${LAST_PRIORITY:-6}" -e OMP_NUM_THREADS=1 -e MKL_NUM_THREADS=1 \
+    -e OPENBLAS_NUM_THREADS=1 -e PYTHONUNBUFFERED=1 -e MUJOCO_GL=glfw -e XFARM_GL=glfw \
+    s2py bash -s <<'IN'
+set -euo pipefail
+cd "$WORK_DIR"
+PY=/work/venv312/bin/python
+JOB_DIR="$OUT/jobs/$JOB"
+run_s3() {
+    local out=$1
+    shift
+    "$PY" -m deep.jobs.s3_tests --scripts /work/stack/scripts --policies-dir /work/s3_policies \
+        --code-hash-file "$JOB_DIR/CODE_HASH" --out "$out" --nodes-file "$JOB_DIR/nodes" \
+        --job-tag "$JOB" --node "$NODE" --workers "$WORKERS" --seed "$SEED" \
+        --sensor-noise "$NOISE" --preset "$PRESET" --manifest "$MANIFEST" "$@"
+}
+echo "$(date +%T) pilot"
+# Job C pilots "fail" whenever a policy falls (expected here: that is what job C measures), so
+# only exceptions or a zero rate stop the job. Job C episodes are longer than v6 ones (~18 s
+# simulated, ~65 s wall on garuda), hence the pilot's own episode guard of 5 x PILOT_WALL_S.
+run_s3 "$OUT/pilot" --pilot --budget-hours 1 --started-at-s "$(date +%s)" \
+    --expected-wall-s "$PILOT_WALL_S" || echo "$(date +%T) pilot status failed; checking for exceptions"
+"$PY" -c "import json, sys; r = json.load(open(sys.argv[1])); \
+sys.exit(0 if r['exceptions'] == 0 and r['episodes_per_minute'] > 0 else \
+f'pilot: {r[\"exceptions\"]} exceptions, {r[\"episodes_per_minute\"]} episodes/min')" \
+    "$OUT/pilot/pilot_report.json"
+expected_wall_s=$("$PY" -c "import json, sys; r = json.load(open(sys.argv[1])); \
+print(60 * int(sys.argv[2]) / r['episodes_per_minute'])" "$OUT/pilot/pilot_report.json" "$WORKERS")
+budget_hours=$("$PY" -c "import time; print(max(0.1, ($END_S - time.time() - $SAFETY_S) / 3600))")
+echo "$(date +%T) full run: budget ${budget_hours} h, expected ${expected_wall_s} s per episode"
+run_s3 "$OUT/full" --budget-hours "$budget_hours" --started-at-s "$(date +%s)" \
+    --expected-wall-s "$expected_wall_s" --last-priority "$LAST"
+echo "$(date +%T) done"
+IN

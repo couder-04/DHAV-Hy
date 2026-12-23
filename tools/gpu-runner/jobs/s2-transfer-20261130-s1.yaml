@@ -1,0 +1,9 @@
+goal: "S2 transfer study, seed 1: TCN vs GRU vs LRU (+ t-head, random-window, prior mixture), 9 leave-one-driver-out rotations, oracle and driver-diversity controls; data collected in-job (9 drivers x 160 worlds x 20 s)"
+submitter: sai
+code: release-src/s2-transfer-20261130
+command: "cd stage2/runs/s2_recurrent_fix && S2FIX_WORKERS=5 S2FIX_CPUS=15 OMP_NUM_THREADS=1 python job.py --seeds 1"
+est_hours: 8
+est_vram_gib: 6
+gpus: 1
+cpus: 16
+server: a100

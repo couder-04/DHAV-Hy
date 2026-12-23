@@ -1,0 +1,9 @@
+goal: Measure VRAM and speed on the H100, once a slice has room
+submitter: gpu-runner-check
+code: examples/measure-defaults
+command: python run.py
+est_hours: 0.5
+est_vram_gib: 8
+gpus: 1
+cpus: 8
+server: h100

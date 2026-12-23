@@ -1,0 +1,116 @@
+/Users/par_04/code_playground/interiit_26/xTerra/dark/scripts/sim2sim_mujoco_dhav1w.py:696: UserWarning: 'torch.load' received a zip file that looks like a TorchScript archive dispatching to 'torch.jit.load' (call 'torch.jit.load' directly to silence this warning)
+  ckpt = torch.load(policy_path, map_location="cpu", weights_only=False)
+/Users/par_04/code_playground/interiit_26/xTerra/.mujoco-venv/lib/python3.12/site-packages/torch/jit/_serialization.py:176: FutureWarning: `torch.jit.load` is deprecated. Please switch to `torch.export`.
+  warnings.warn(
+[INFO] Reading deploy descriptor: /Users/par_04/code_playground/interiit_26/xTerra/dark/submission/deploy.yaml
+[INFO] Raw action clip: ±100 (training wrapper contract)
+[INFO] policy history layout: term_major_oldest_first
+[INFO] Loaded TorchScript policy: /Users/par_04/code_playground/interiit_26/xTerra/dark/submission/final.pt
+[INFO] 6-D command policy: pose command (height, pitch, roll) = (0.00 m, 0.00 rad, 0.00 rad)
+[orgm] payload 10 kg at base-frame (+0.050, +0.050, +0.100) m
+[INFO] Actuator model: DC motor torque-speed curve (deploy.yaml); per-joint JOINT-side parameters:
+         hip/thigh x8         tau_lim= 40.0 N.m  sat= 40.0  v_nl= 19.03 rad/s  v_corner= 38.06  [deploy.yaml]
+         calf x4              tau_lim= 80.0 N.m  sat= 80.0  v_nl=  9.52 rad/s  v_corner= 19.03  [deploy.yaml]
+         wheel x4             tau_lim= 14.0 N.m  sat= 14.0  v_nl= 45.00 rad/s  v_corner= 90.00  [deploy.yaml]
+[INFO] Analytics enabled -> runs/submission-final-1201-2107/cases/om_pay10_vx+0/an
+[INFO] Spawn: base xyz=(0.00, 0.00, 0.4500) m, default_joint_pos[0:4]=[0.0, 0.6499999761581421, -1.440000057220459, 0.0]
+[INFO] sim_dt=0.0005s, policy_dt=0.02s, decimation=40
+[INFO] leg_scale[hip,thigh,calf]=0.125/0.250/0.250, wheel_scale=5.000
+[INFO] leg PD kp=40.0, kd=1.15, effort=40.0 N·m  |  wheel kd=0.90, effort=14.0 N·m
+[INFO] cmd_vel=[0.0, 0.0, 0.0], duration=12.0s
+
+[sim2sim DUMP tick=1] ----- raw inputs -----
+  cmd_vel = [0. 0. 0.]
+  quat    = [0. 0. 0. 1.]  (x,y,z,w)
+  gyro    = [0. 0. 0.]  (rad/s, body — rot.T @ cvel[:3])
+  q       = [ 0.      0.65   -1.44    0.      0.      0.65   -1.44    0.      0.      0.87   -1.3753  0.      0.      0.87   -1.3753  0.    ]
+  dq      = [0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.]
+  last_in = [0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0. 0.]
+[sim2sim DUMP tick=1] ----- obs vector (newest at front, 60-d step) -----
+  step    = [ 0.  0.  0.  0.  0.  0.  0.  0. -1.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.
+  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.  0.]
+[sim2sim DUMP tick=1] ----- policy output -----
+  action  = [-0.316  -0.0984  0.7977 -0.0426  0.316  -0.0984  0.7977 -0.0426 -0.2425 -0.2317  0.5732  0.2381  0.2425 -0.2317  0.5732  0.2381]
+
+[sim2sim DUMP tick=2] ----- raw inputs -----
+  cmd_vel = [0. 0. 0.]
+  quat    = [-0.0007  0.0001 -0.0001  1.    ]  (x,y,z,w)
+  gyro    = [-0.1124  0.0113 -0.0136]  (rad/s, body — rot.T @ cvel[:3])
+  q       = [ 0.0028  0.6367 -1.4008 -0.0016 -0.0001  0.6363 -1.4003 -0.0016  0.0021  0.8566 -1.3437  0.0085 -0.      0.856  -1.343   0.0085]
+  dq      = [ 0.2286 -1.247   3.7294 -0.1185 -0.0048 -1.2812  3.7759 -0.1191  0.1729 -1.2434  2.9809  0.6753 -0.0006 -1.2953  3.0433  0.6749]
+  last_in = [-0.316  -0.0984  0.7977 -0.0426  0.316  -0.0984  0.7977 -0.0426 -0.2425 -0.2317  0.5732  0.2381  0.2425 -0.2317  0.5732  0.2381]
+[sim2sim DUMP tick=2] ----- obs vector (newest at front, 60-d step) -----
+  step    = [ 0.      0.      0.     -0.0281  0.0028 -0.0034  0.0002  0.0013 -1.      0.0028 -0.0133  0.0392  0.     -0.0001 -0.0137  0.0397  0.      0.0021 -0.0134  0.0316  0.     -0.     -0.014   0.0323
+  0.      0.0114 -0.0624  0.1865 -0.0059 -0.0002 -0.0641  0.1888 -0.006   0.0086 -0.0622  0.149   0.0338 -0.     -0.0648  0.1522  0.0337 -0.316  -0.0984  0.7977 -0.0426  0.316  -0.0984  0.7977
+ -0.0426 -0.2425 -0.2317  0.5732  0.2381  0.2425 -0.2317  0.5732  0.2381  0.      0.      0.    ]
+[sim2sim DUMP tick=2] ----- policy output -----
+  action  = [-0.6246  0.0273  0.4933 -0.0897  0.6314  0.0499  0.4222 -0.0847 -0.3622 -0.3578  0.1139  0.2654  0.3616 -0.3402  0.0641  0.269 ]
+
+[sim2sim DUMP tick=3] ----- raw inputs -----
+  cmd_vel = [0. 0. 0.]
+  quat    = [-0.0017 -0.     -0.0001  1.    ]  (x,y,z,w)
+  gyro    = [-0.1089  0.0371 -0.0017]  (rad/s, body — rot.T @ cvel[:3])
+  q       = [ 0.0058  0.6301 -1.3734  0.0046  0.0013  0.629  -1.3716  0.0041  0.0043  0.844  -1.3127  0.0263  0.0014  0.8422 -1.3107  0.0268]
+  dq      = [ 0.1253  0.6549 -1.2683  0.7747  0.0992  0.6247 -1.1938  0.718   0.1088  0.415  -0.7794  1.0946  0.1034  0.3457 -0.6934  1.1558]
+  last_in = [-0.6246  0.0273  0.4933 -0.0897  0.6314  0.0499  0.4222 -0.0847 -0.3622 -0.3578  0.1139  0.2654  0.3616 -0.3402  0.0641  0.269 ]
+[sim2sim DUMP tick=3] ----- obs vector (newest at front, 60-d step) -----
+  step    = [ 0.      0.      0.     -0.0272  0.0093 -0.0004 -0.      0.0035 -1.      0.0058 -0.0199  0.0666  0.      0.0013 -0.021   0.0684  0.      0.0043 -0.026   0.0626  0.      0.0014 -0.0278  0.0646
+  0.      0.0063  0.0327 -0.0634  0.0387  0.005   0.0312 -0.0597  0.0359  0.0054  0.0208 -0.039   0.0547  0.0052  0.0173 -0.0347  0.0578 -0.6246  0.0273  0.4933 -0.0897  0.6314  0.0499  0.4222
+ -0.0847 -0.3622 -0.3578  0.1139  0.2654  0.3616 -0.3402  0.0641  0.269   0.      0.      0.    ]
+[sim2sim DUMP tick=3] ----- policy output -----
+  action  = [-0.5681 -0.1312  1.1237  0.0249  0.5524 -0.1227  1.0493  0.0111 -0.3588 -0.2845  0.8051  0.3132  0.3677 -0.2724  0.7642  0.3207]
+
+[sim2sim DUMP tick=4] ----- raw inputs -----
+  cmd_vel = [0. 0. 0.]
+  quat    = [-0.0035  0.001  -0.0002  1.    ]  (x,y,z,w)
+  gyro    = [-0.2308  0.1586  0.0002]  (rad/s, body — rot.T @ cvel[:3])
+  q       = [ 0.0096  0.6471 -1.4138  0.0267  0.0048  0.6452 -1.4097  0.0242  0.008   0.8583 -1.3428  0.0464  0.005   0.8549 -1.3381  0.0467]
+  dq      = [ 0.2407  0.9228 -2.3984  1.2536  0.2323  0.8656 -2.2469  1.1144  0.2361  0.8188 -1.8303  0.9488  0.2336  0.7213 -1.6594  0.8868]
+  last_in = [-0.5681 -0.1312  1.1237  0.0249  0.5524 -0.1227  1.0493  0.0111 -0.3588 -0.2845  0.8051  0.3132  0.3677 -0.2724  0.7642  0.3207]
+[sim2sim DUMP tick=4] ----- obs vector (newest at front, 60-d step) -----
+  step    = [ 0.      0.      0.     -0.0577  0.0397  0.      0.002   0.007  -1.      0.0096 -0.0029  0.0262  0.      0.0048 -0.0048  0.0303  0.      0.008  -0.0117  0.0325  0.      0.005  -0.0151  0.0372
+  0.      0.012   0.0461 -0.1199  0.0627  0.0116  0.0433 -0.1123  0.0557  0.0118  0.0409 -0.0915  0.0474  0.0117  0.0361 -0.083   0.0443 -0.5681 -0.1312  1.1237  0.0249  0.5524 -0.1227  1.0493
+  0.0111 -0.3588 -0.2845  0.8051  0.3132  0.3677 -0.2724  0.7642  0.3207  0.      0.      0.    ]
+[sim2sim DUMP tick=4] ----- policy output -----
+  action  = [-0.4509 -0.0854  1.2959  0.0837  0.4467 -0.0713  1.1098  0.0596 -0.4566 -0.2077  1.0329  0.2789  0.4493 -0.1919  0.9053  0.2847]
+
+[sim2sim DUMP tick=5] ----- raw inputs -----
+  cmd_vel = [0. 0. 0.]
+  quat    = [-0.0061  0.0031 -0.0002  1.    ]  (x,y,z,w)
+  gyro    = [-0.2725  0.2649  0.0025]  (rad/s, body — rot.T @ cvel[:3])
+  q       = [ 0.0149  0.6633 -1.4603  0.0521  0.01    0.6601 -1.4529  0.0469  0.0132  0.8718 -1.3762  0.0628  0.0102  0.8664 -1.3679  0.0616]
+  dq      = [ 0.279   0.6745 -2.1809  1.2278  0.274   0.6027 -2.009   1.1158  0.2768  0.4802 -1.4185  0.6833  0.2748  0.3772 -1.2323  0.6041]
+  last_in = [-0.4509 -0.0854  1.2959  0.0837  0.4467 -0.0713  1.1098  0.0596 -0.4566 -0.2077  1.0329  0.2789  0.4493 -0.1919  0.9053  0.2847]
+[sim2sim DUMP tick=5] ----- obs vector (newest at front, 60-d step) -----
+  step    = [ 0.      0.      0.     -0.0681  0.0662  0.0006  0.0062  0.0122 -0.9999  0.0149  0.0133 -0.0203  0.      0.01    0.0101 -0.0129  0.      0.0132  0.0018 -0.0009  0.      0.0102 -0.0036  0.0074
+  0.      0.0139  0.0337 -0.109   0.0614  0.0137  0.0301 -0.1005  0.0558  0.0138  0.024  -0.0709  0.0342  0.0137  0.0189 -0.0616  0.0302 -0.4509 -0.0854  1.2959  0.0837  0.4467 -0.0713  1.1098
+  0.0596 -0.4566 -0.2077  1.0329  0.2789  0.4493 -0.1919  0.9053  0.2847  0.      0.      0.    ]
+[sim2sim DUMP tick=5] ----- policy output -----
+  action  = [-0.4167 -0.0805  1.2041  0.0976  0.3817 -0.0712  0.9848  0.0516 -0.4402 -0.1152  0.9988  0.2511  0.4485 -0.0991  0.8398  0.2543]
+ps=25 t=0.48 h=0.435 vel=[-0.00,-0.00] yaw_rate=0.00 wheel|w|=0.01 act=[-0.44,1.06]
+ps=50 t=0.98 h=0.434 vel=[0.00,-0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.47,1.05]
+ps=75 t=1.48 h=0.434 vel=[0.00,-0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.47,1.05]
+ps=100 t=1.98 h=0.434 vel=[0.00,-0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.47,1.05]
+ps=125 t=2.48 h=0.434 vel=[0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.47,1.05]
+ps=150 t=2.98 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.47,1.05]
+ps=175 t=3.48 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.47,1.05]
+ps=200 t=3.98 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.47,1.05]
+ps=225 t=4.48 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.47,1.05]
+ps=250 t=4.98 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=275 t=5.48 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=300 t=5.98 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=325 t=6.48 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=350 t=6.98 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=375 t=7.48 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=400 t=7.98 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=425 t=8.48 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=450 t=8.98 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=475 t=9.48 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=500 t=9.98 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=525 t=10.48 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=550 t=10.98 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=575 t=11.48 h=0.434 vel=[-0.00,0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+ps=600 t=11.98 h=0.434 vel=[-0.00,-0.00] yaw_rate=0.00 wheel|w|=0.00 act=[-0.46,1.05]
+[INFO] Trace written: runs/submission-final-1201-2107/cases/om_pay10_vx+0/trace.csv (600 rows)
+[INFO] Analysis written: runs/submission-final-1201-2107/cases/om_pay10_vx+0/an/  (summary.md, metrics.json, report.pdf, plots/)
+[INFO] Final: t=12.00s, base_height=0.434m, displacement=(-0.00, -0.00)m, mean v=(-0.00, -0.00) m/s

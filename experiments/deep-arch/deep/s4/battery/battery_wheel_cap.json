@@ -1,0 +1,87 @@
+{
+  "timing": {
+    "stand_s": 0.5,
+    "stop_ramp_m_s2": 4.0,
+    "standstill_s": 0.5,
+    "command_ramp_m_s2": null,
+    "speed_window_skip_s": 2.5,
+    "measure_each_segment": true
+  },
+  "world": {
+    "grip": 0.8,
+    "delay_level": "nominal",
+    "sensor_noise": "envsuite",
+    "is_command_clipped": false,
+    "wheel_speed_cap_rad_s": null,
+    "wheel_cap_model": "clip"
+  },
+  "d77": {
+    "band_commands_m_s": [0.5, 2.0, 4.0, 6.5, 8.5, 10.0],
+    "high_command_step_m_s": 0.5,
+    "command_duration_s": 6.0,
+    "long_run_pattern": [
+      {"duration_s": 20.0, "vx_m_s": 6.0},
+      {"duration_s": 10.0, "vx_m_s": 0.0}
+    ]
+  },
+  "organiser": {
+    "command_duration_s": 6.0,
+    "near_miss_clearance_m": 0.03,
+    "count_harness_falls": true,
+    "add_both_pushes_run": true,
+    "both_pushes_gap_s": 2.0,
+    "fall_rule": {
+      "discard_s": 2.5,
+      "upright_fraction_min": 0.95,
+      "mean_height_min_m": 0.1
+    },
+    "pushes": [
+      {
+        "force_n": 150.0,
+        "direction": "forward",
+        "start_after_command_s": 2.0,
+        "duration_s": 0.2
+      },
+      {
+        "force_n": 150.0,
+        "direction": "sideways",
+        "start_after_command_s": 2.0,
+        "duration_s": 0.2
+      }
+    ]
+  },
+  "wheel_cap": {
+    "caps_rad_s": [33.0, 34.0, 35.0, 45.0],
+    "stress_cap_rad_s": 33.0,
+    "reference_cap_rad_s": 45.0,
+    "band_commands_m_s": [0.5, 2.0, 3.0, 4.0, 6.5, 8.5, 10.0],
+    "dash_command_m_s": 11.0,
+    "dash_duration_s": 20.0,
+    "command_duration_s": 6.0,
+    "include_downhill_forward": false,
+    "include_long_run": false,
+    "wheel_cap_model": "clip"
+  },
+  "score": {
+    "tilt_limit_rad": 1.0,
+    "is_self_contact_gated": true,
+    "are_lines_gated": false,
+    "is_wheel_speed_gated": true,
+    "wheel_speed_gate_rad_s": null,
+    "wheel_speed_gate_tolerance_rad_s": 0.0,
+    "wheel_speed_gate_metric": "actual",
+    "is_organiser_fall_gated": true,
+    "band_vx_error_max_m_s": {},
+    "metric_max": {},
+    "score_order": "mean_speed_then_top_speed"
+  },
+  "compare": {
+    "bootstrap_count": 1000,
+    "bootstrap_seed": 313,
+    "win_rule": "per_seed_bootstrap"
+  },
+  "scenario_sets": ["wheel_cap"],
+  "save_trace_kinds": ["cap_dash", "cap_launch_brake", "cap_slope", "cap_turn"],
+  "episode_seed_count": 2,
+  "line_seed_count": 0
+}

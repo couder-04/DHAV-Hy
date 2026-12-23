@@ -1,0 +1,202 @@
+{
+  "torque_headroom_margin": null,
+  "governor_rate_deadband_m_s2": null,
+  "mirror": {
+    "xml": "/home/noblehalogen/InterIIT26/deep_work/garuda_stage/stack/robot_loco/mjlab/assets/dhav1w/xmls/dhav1w.xml",
+    "seed": 7,
+    "ticks": 8,
+    "period_s": 0.02,
+    "xml_sha256": "bf8c277906ab0d9710fb5b4d85e9466d24ad0eb38d5b3861e52f892baa1e5d40",
+    "mujoco": "3.10.0",
+    "method": "CPU MuJoCo reflected initial state and actuator trajectory; physical signs from MJCF axial-vector reflection",
+    "joint_sign_errors": 0,
+    "joints": {
+      "FL_hip": {
+        "partner": "FR_hip",
+        "expected_sign": -1,
+        "table_sign": -1,
+        "sign_error": false,
+        "max_position_error_rad": 5.9298913792943386e-05,
+        "max_velocity_error_rad_s": 0.0005915361647141305,
+        "max_action_error": 0.0
+      },
+      "FL_thigh": {
+        "partner": "FR_thigh",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 7.36128807488079e-06,
+        "max_velocity_error_rad_s": 7.48613625147776e-05,
+        "max_action_error": 0.0
+      },
+      "FL_calf": {
+        "partner": "FR_calf",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 1.8219658357576662e-06,
+        "max_velocity_error_rad_s": 4.574053780892484e-05,
+        "max_action_error": 0.0
+      },
+      "FL_wheel": {
+        "partner": "FR_wheel",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 3.0381453121341995e-07,
+        "max_velocity_error_rad_s": 5.441466502498216e-06,
+        "max_action_error": 0.0
+      },
+      "FR_hip": {
+        "partner": "FL_hip",
+        "expected_sign": -1,
+        "table_sign": -1,
+        "sign_error": false,
+        "max_position_error_rad": 5.761008446207756e-05,
+        "max_velocity_error_rad_s": 0.0005809547782794355,
+        "max_action_error": 0.0
+      },
+      "FR_thigh": {
+        "partner": "FL_thigh",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 5.068939470997957e-06,
+        "max_velocity_error_rad_s": 5.2296734639689646e-05,
+        "max_action_error": 0.0
+      },
+      "FR_calf": {
+        "partner": "FL_calf",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 2.850124429798484e-06,
+        "max_velocity_error_rad_s": 7.10001019692541e-05,
+        "max_action_error": 0.0
+      },
+      "FR_wheel": {
+        "partner": "FL_wheel",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 1.987931587607572e-07,
+        "max_velocity_error_rad_s": 3.813849979716899e-06,
+        "max_action_error": 0.0
+      },
+      "RL_hip": {
+        "partner": "RR_hip",
+        "expected_sign": -1,
+        "table_sign": -1,
+        "sign_error": false,
+        "max_position_error_rad": 8.145229658335779e-05,
+        "max_velocity_error_rad_s": 0.0007096224454659628,
+        "max_action_error": 0.0
+      },
+      "RL_thigh": {
+        "partner": "RR_thigh",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 7.604246242243207e-06,
+        "max_velocity_error_rad_s": 9.742082496311255e-05,
+        "max_action_error": 0.0
+      },
+      "RL_calf": {
+        "partner": "RR_calf",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 4.4631365794245426e-06,
+        "max_velocity_error_rad_s": 7.087574898800852e-05,
+        "max_action_error": 0.0
+      },
+      "RL_wheel": {
+        "partner": "RR_wheel",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 9.79355259615039e-08,
+        "max_velocity_error_rad_s": 2.643736065816027e-06,
+        "max_action_error": 0.0
+      },
+      "RR_hip": {
+        "partner": "RL_hip",
+        "expected_sign": -1,
+        "table_sign": -1,
+        "sign_error": false,
+        "max_position_error_rad": 8.189498195101952e-05,
+        "max_velocity_error_rad_s": 0.0007108450293321078,
+        "max_action_error": 0.0
+      },
+      "RR_thigh": {
+        "partner": "RL_thigh",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 4.673327415383177e-06,
+        "max_velocity_error_rad_s": 6.17384676282473e-05,
+        "max_action_error": 0.0
+      },
+      "RR_calf": {
+        "partner": "RL_calf",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 3.0857248054516617e-06,
+        "max_velocity_error_rad_s": 6.544249699214078e-05,
+        "max_action_error": 0.0
+      },
+      "RR_wheel": {
+        "partner": "RL_wheel",
+        "expected_sign": 1,
+        "table_sign": 1,
+        "sign_error": false,
+        "max_position_error_rad": 1.888783491832413e-07,
+        "max_velocity_error_rad_s": 2.8208396087858745e-06,
+        "max_action_error": 0.0
+      }
+    }
+  },
+  "provenance": {
+    "sources": [
+      {
+        "path": "/home/noblehalogen/InterIIT26/deep_work/data/s3_summary/episodes.csv",
+        "exists": false,
+        "new_headroom_episodes": 0,
+        "trace_files": 0,
+        "steady_governor_ticks": 0
+      },
+      {
+        "path": "/home/noblehalogen/InterIIT26/pulsar-design-wt/design/experiments/s3_garuda_v6_2026-11-30/run",
+        "exists": true,
+        "new_headroom_episodes": 0,
+        "trace_files": 0,
+        "steady_governor_ticks": 0
+      }
+    ],
+    "Q17": {
+      "rule": "Q05 (lower rank) of clean episode minima of 1 - nominal torque ratio over test ticks and joints. The lower tail estimates available reserve with a conservative rank. The supported margin is nonnegative.",
+      "episodes": 0,
+      "quantile": 0.05,
+      "unclipped_value": null,
+      "status": "unavailable"
+    },
+    "Q26": {
+      "rule": "Q99 (upper rank) of |delta governed vx| / delta seconds in TEST after 0.5 s of constant governor target, retaining 99% of steady rate noise.",
+      "ticks": 0,
+      "status": "unavailable",
+      "quantile": 0.99,
+      "settle_s": 0.5,
+      "required_trace_fields": [
+        "time_s",
+        "governed_vx_m_s",
+        "governor_target_vx_m_s"
+      ]
+    },
+    "round3_labels": {
+      "path": "/home/noblehalogen/InterIIT26/pulsar-design-wt/design/experiments/s2_round3_2026-11-29/job/report/label_stats.csv",
+      "rows": [],
+      "status": "unavailable"
+    }
+  }
+}

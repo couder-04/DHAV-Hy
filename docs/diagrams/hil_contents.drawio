@@ -1,0 +1,122 @@
+<mxfile host="app.diagrams.net" agent="xTerra HIL architecture" version="24.0.0">
+  <diagram name="HIL parts" id="hil-contents">
+    <mxGraphModel dx="1100" dy="520" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="480" background="#FFFFFF" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="runner" value="Test runner" style="swimlane;startSize=32;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="30" width="200" height="400" as="geometry"/>
+        </mxCell>
+        <mxCell id="r1" value="Test commands" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="runner">
+          <mxGeometry x="16" y="48" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r2" value="Policy on the Pi" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="runner">
+          <mxGeometry x="16" y="104" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r3" value="Mac body" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="runner">
+          <mxGeometry x="16" y="160" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r4" value="Live driving" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="runner">
+          <mxGeometry x="16" y="216" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r5" value="Network messages" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="runner">
+          <mxGeometry x="16" y="272" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="r6" value="Timing" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="runner">
+          <mxGeometry x="16" y="328" width="168" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="worlds" value="Worlds" style="swimlane;startSize=32;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="250" y="30" width="200" height="400" as="geometry"/>
+        </mxCell>
+        <mxCell id="w1" value="Drive world" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="worlds">
+          <mxGeometry x="16" y="48" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="w2" value="Environment world" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="worlds">
+          <mxGeometry x="16" y="104" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="w3" value="Official world" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="worlds">
+          <mxGeometry x="16" y="160" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="w4" value="Sensors and ground" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="worlds">
+          <mxGeometry x="16" y="216" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="w5" value="Robot limits" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="worlds">
+          <mxGeometry x="16" y="272" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="w6" value="Test cases" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="worlds">
+          <mxGeometry x="16" y="328" width="168" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="farm" value="Board farm" style="swimlane;startSize=32;whiteSpace=wrap;html=1;fillColor=#FFF6E0;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="470" y="30" width="200" height="400" as="geometry"/>
+        </mxCell>
+        <mxCell id="f1" value="Farm commands" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="farm">
+          <mxGeometry x="16" y="48" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="f2" value="Split across boards" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="farm">
+          <mxGeometry x="16" y="104" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="f3" value="Pre-run check" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="farm">
+          <mxGeometry x="16" y="160" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="f4" value="Scoring" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="farm">
+          <mxGeometry x="16" y="216" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="f5" value="Emulator" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="farm">
+          <mxGeometry x="16" y="272" width="168" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="f6" value="Raspberry Pi boards" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="farm">
+          <mxGeometry x="16" y="328" width="168" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="docs" value="Guides" style="swimlane;startSize=32;whiteSpace=wrap;html=1;fillColor=#F3EEFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="690" y="30" width="180" height="400" as="geometry"/>
+        </mxCell>
+        <mxCell id="d1" value="Overview" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="docs">
+          <mxGeometry x="16" y="48" width="148" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="d2" value="User guide" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="docs">
+          <mxGeometry x="16" y="104" width="148" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="d3" value="Setup" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="docs">
+          <mxGeometry x="16" y="160" width="148" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="d4" value="Three boards" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="docs">
+          <mxGeometry x="16" y="216" width="148" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="d5" value="Test cases" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="docs">
+          <mxGeometry x="16" y="272" width="148" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="d6" value="Physical settings" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B9A6F0;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="docs">
+          <mxGeometry x="16" y="328" width="148" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="tests" value="Tests" style="swimlane;startSize=32;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="890" y="30" width="180" height="400" as="geometry"/>
+        </mxCell>
+        <mxCell id="t1" value="Command tests" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="tests">
+          <mxGeometry x="16" y="48" width="148" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t2" value="Network tests" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="tests">
+          <mxGeometry x="16" y="104" width="148" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t3" value="Timing tests" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="tests">
+          <mxGeometry x="16" y="160" width="148" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t4" value="Sensor tests" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="tests">
+          <mxGeometry x="16" y="216" width="148" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t5" value="Score tests" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="tests">
+          <mxGeometry x="16" y="272" width="148" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="t6" value="Reference run" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="tests">
+          <mxGeometry x="16" y="328" width="148" height="44" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="runner" target="worlds"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="worlds" target="farm"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

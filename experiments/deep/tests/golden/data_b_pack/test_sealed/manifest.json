@@ -1,0 +1,300 @@
+{
+ "derived_names": [
+  "fall_h05",
+  "fall_h10",
+  "push_recent"
+ ],
+ "driver_names": [
+  "drvA",
+  "drvB",
+  "drvC",
+  "drvD"
+ ],
+ "episodes": 4,
+ "event_names": [
+  "t_since_start",
+  "slip_seen",
+  "sat_seen",
+  "t_to_fall"
+ ],
+ "files": {
+  "act": {
+   "file": "act.npy",
+   "sha256": "ccb196152aed59c72682cb75164a188b34365e45d8335e8009d5734e6261b5ac"
+  },
+  "clean": {
+   "file": "clean.npy",
+   "sha256": "23faa5495e852cbaadee65d020e82614c2d95c795b825c39a2c6a53dd4681268"
+  },
+  "derived": {
+   "file": "derived.npy",
+   "sha256": "1a31a115451a7f4b83386e6c9c8547c3482a5afe79bbe0400602e4a43876f32f"
+  },
+  "epi_driver": {
+   "file": "epi_driver.npy",
+   "sha256": "d9735d6f109f176b469ac6e27b389aa8f3effb84b1337749d9c23d1817b83b24"
+  },
+  "epi_key_sha256": {
+   "file": "epi_key_sha256.npy",
+   "sha256": "bf9de4ba172716ccf07da784797b2092a311c9b2afc4abdd0d53cb2cee3099cc"
+  },
+  "epi_offsets": {
+   "file": "epi_offsets.npy",
+   "sha256": "d16a6197518f983bbe6e7e28b6fb7f5b79d94bcd7b44645bf9d1d7b0d2916db5"
+  },
+  "epi_period": {
+   "file": "epi_period.npy",
+   "sha256": "7acaa9353f371134de5ac0c42b53459ba82dad58c4dbfc6e676de0f8849923e5"
+  },
+  "epi_seed": {
+   "file": "epi_seed.npy",
+   "sha256": "1390d4250c72a174a571b21456ece586e642f2db9d365715d638a9320cc57f27"
+  },
+  "epi_set": {
+   "file": "epi_set.npy",
+   "sha256": "30ecce881ceb6489a89aa0e73db59c5134dd54203a4ab17f28329fc1c967f584"
+  },
+  "events": {
+   "file": "events.npy",
+   "sha256": "fce8011096bf159ffb98a0aba87f686e8ea65817303b598b50f0379e02d82565"
+  },
+  "seen": {
+   "file": "seen.npy",
+   "sha256": "0d910b8cfe3ffa0a2860c8191219778fe061e8f47f2ff1f6ec047429957477c2"
+  },
+  "t": {
+   "file": "t.npy",
+   "sha256": "2faa14d158df7edc2000eeef0557b3d9f1950ad0d4d4f22c258e29761c72c82c"
+  },
+  "tick": {
+   "file": "tick.npy",
+   "sha256": "167c1af4d1ba6f0a0764c4332e0559224dcce2358caccf1894aad7e8e96f4ebc"
+  },
+  "truth": {
+   "file": "truth.npy",
+   "sha256": "43e320f9b366ad04a7986ad2c20990a0d1a10f2551da3141bd5e17fb2ce5e906"
+  },
+  "world": {
+   "file": "world.npy",
+   "sha256": "4669cc05d2e523b064e8506d6c02ec670bef35dc89198ec0f1f8845592cecf90"
+  }
+ },
+ "folder_settings": {
+  "c_alpha": {
+   "actuator": "sim",
+   "budget": 4,
+   "cmd_mode": "independent",
+   "delays_always": true,
+   "duration": 1.2,
+   "seed": 11
+  },
+  "c_beta": {
+   "actuator": "sim",
+   "budget": 4,
+   "cmd_mode": "independent",
+   "delays_always": true,
+   "duration": 1.2,
+   "seed": 12
+  }
+ },
+ "folders": {
+  "c_alpha": "310e563c4bd9c85ecabe109d4286009870760c7e00ed3f3144471d61799121f1",
+  "c_beta": "a6802f079df432ac7856368de6c9c6bd96ef6cc52144e7c1cd705fe9024b1c15"
+ },
+ "loader_version": "p1-2026-11-24",
+ "note": "sealed: job 1 never opens this folder; keys are SHA-256 of the split keys",
+ "pack_version": "dp-2026-11-25",
+ "phys": {
+  "drvA": {
+   "kd_calf": 1.0,
+   "kd_wheel": 0.5,
+   "kp_calf": 40.0,
+   "r_wheel": 0.086,
+   "scale_calf": 0.25,
+   "scale_wheel": 5.0,
+   "wheel_noload": 45.0,
+   "wheel_stall": 14.0
+  },
+  "drvB": {
+   "kd_calf": 1.0,
+   "kd_wheel": 0.5,
+   "kp_calf": 40.0,
+   "r_wheel": 0.086,
+   "scale_calf": 0.25,
+   "scale_wheel": 5.0,
+   "wheel_noload": 45.0,
+   "wheel_stall": 14.0
+  },
+  "drvC": {
+   "kd_calf": 1.0,
+   "kd_wheel": 0.5,
+   "kp_calf": 40.0,
+   "r_wheel": 0.086,
+   "scale_calf": 0.25,
+   "scale_wheel": 5.0,
+   "wheel_noload": 45.0,
+   "wheel_stall": 14.0
+  },
+  "drvD": {
+   "kd_calf": 1.0,
+   "kd_wheel": 0.5,
+   "kp_calf": 40.0,
+   "r_wheel": 0.086,
+   "scale_calf": 0.25,
+   "scale_wheel": 5.0,
+   "wheel_noload": 45.0,
+   "wheel_stall": 14.0
+  }
+ },
+ "rows": 240,
+ "shard": "test_sealed",
+ "split_hash": "859c507ae871f233f06900db9101052af22b58a1d874fd56ffe305819cb2c7e3",
+ "split_version": "sp-2026-11-25",
+ "truth_names": [
+  "vx",
+  "vy",
+  "vz",
+  "height",
+  "vx_com",
+  "vy_com",
+  "contact_FL",
+  "contact_FR",
+  "contact_RL",
+  "contact_RR",
+  "slip_FL",
+  "slip_FR",
+  "slip_RL",
+  "slip_RR",
+  "slip_flag_FL",
+  "slip_flag_FR",
+  "slip_flag_RL",
+  "slip_flag_RR",
+  "grip",
+  "payload",
+  "payload_z",
+  "slope",
+  "side_slope",
+  "motor",
+  "rolling",
+  "sinkage",
+  "stickiness",
+  "air_drag",
+  "resistance",
+  "cmd_delay_ms",
+  "obs_delay_ms",
+  "tick_s",
+  "bus_sag",
+  "battery_r",
+  "push_recent",
+  "drop_recent",
+  "saturated",
+  "use_FL_hip",
+  "use_FL_thigh",
+  "use_FL_calf",
+  "use_FL_wheel",
+  "use_FR_hip",
+  "use_FR_thigh",
+  "use_FR_calf",
+  "use_FR_wheel",
+  "use_RL_hip",
+  "use_RL_thigh",
+  "use_RL_calf",
+  "use_RL_wheel",
+  "use_RR_hip",
+  "use_RR_thigh",
+  "use_RR_calf",
+  "use_RR_wheel",
+  "mu_used_FL",
+  "mu_used_FR",
+  "mu_used_RL",
+  "mu_used_RR",
+  "grip_bound",
+  "motor_bound",
+  "grip_margin",
+  "torque_headroom",
+  "fall",
+  "leg_hit",
+  "probe_active",
+  "event_slip",
+  "event_saturation",
+  "event_action_step"
+ ],
+ "world_names": [
+  "mu",
+  "patch_count",
+  "patch_depth",
+  "patch_len_m",
+  "c_r",
+  "softness_s",
+  "air_cda",
+  "soil_on",
+  "soil_n",
+  "soil_kc",
+  "soil_kphi",
+  "soil_c_kpa",
+  "soil_phi_deg",
+  "grass",
+  "grass_mu",
+  "grass_cr",
+  "turf_bump_m",
+  "slope_deg",
+  "side_deg",
+  "bump_m",
+  "bump_spacing_m",
+  "step_m",
+  "step_tread_m",
+  "step_count",
+  "step_random",
+  "obstacle_m",
+  "obstacle_count",
+  "drop_m",
+  "drop_on",
+  "smooth_noise_m",
+  "smooth_len_m",
+  "wave_m",
+  "wave_count",
+  "wave_len_m",
+  "payload_kg",
+  "payload_x",
+  "payload_y",
+  "payload_z",
+  "link_mass",
+  "joint_friction",
+  "damping",
+  "armature",
+  "kp",
+  "kd",
+  "kt",
+  "voltage",
+  "battery_r",
+  "wheel_gain",
+  "wheel_radius",
+  "push_count",
+  "push_dv",
+  "cmd_delay_ms",
+  "obs_delay_ms",
+  "jitter_ms",
+  "drop_p",
+  "loop_rate",
+  "smoothing",
+  "errors_on",
+  "gyro_bias",
+  "grav_bias",
+  "grav_lag_s",
+  "joint_zero",
+  "rounding",
+  "play",
+  "flex",
+  "start",
+  "driver",
+  "probe_on",
+  "k_hard",
+  "surf_c_r",
+  "surf_mu",
+  "surf_sink_m",
+  "surf_stick_n",
+  "surf_turf_m",
+  "v_max",
+  "driver_local"
+ ]
+}

@@ -1,0 +1,66 @@
+#!/bin/bash
+# mech_cpu collect inside the udocker container (compute node, offline), with the decided settings: 12 s episodes,
+# driver-range commands (B), difficulty budget 16, delays always, measured leg curve. Prints speed and falls at the end.
+#   smoke (24 Nov):  cd ~/robot_interIIT && qsub -v SEED=60000 pulsar_design/garuda/udocker_collect.pbs
+#   fall-cause test: for a in p0 p1 p2 p3 p4; do qsub -N s2_$a -v ARM=$a,EPISODES=112,SEED=7000 pulsar_design/garuda/udocker_collect.pbs; done
+#   bigger:          qsub -l select=1:ncpus=28:mem=100gb -v EPISODES=4000,SEED=61000 pulsar_design/garuda/udocker_collect.pbs
+# Workers = the cores booked (NCPUS). Needs the venv from udocker_smoke.pbs, stack/ and drivers/ in ~/robot_interIIT.
+#PBS -N s2_collect
+#PBS -q workq
+#PBS -l select=1:ncpus=28:mem=100gb
+#PBS -l walltime=04:00:00
+#PBS -j oe
+set -uo pipefail
+ROOT="${PULSAR_ROOT:-$HOME/robot_interIIT}"
+export UDOCKER_DIR="$ROOT/.udocker"
+U="$ROOT/udocker-1.3.17/udocker/udocker"
+[ -x "$U" ] || { echo "udocker not found at $U: run udocker_setup.sh first"; exit 1; }
+JOB="${PBS_JOBID%%.*}"
+echo "host $(hostname)  cores booked ${NCPUS:-?}  commit $(cat $ROOT/pulsar_design/COMMIT 2>/dev/null)  start $(date +%T)"
+# node4 (24 Nov): PRoot's seccomp mode silently runs commands on the HOST (CentOS) instead of the image; without it, fine
+if ! "$U" run --nobanner s2py test -f /etc/debian_version; then
+    export PROOT_NO_SECCOMP=1
+    "$U" run --nobanner s2py test -f /etc/debian_version || { echo "not inside the image on $(hostname), even without seccomp"; exit 3; }
+    echo "PROOT_NO_SECCOMP=1 on $(hostname)"
+fi
+"$U" run --nobanner -v "$ROOT:/work" -e JOB="$JOB" -e EPISODES="${EPISODES:-196}" -e SEED="${SEED:?set SEED per job: same seed = duplicate worlds}" \
+    -e ARM="${ARM:-full}" -e WORKERS="${NCPUS:-28}" s2py bash -s <<'IN'
+set -uo pipefail
+PY=/work/venv312/bin/python
+# not [ -x ]: bin/python is a symlink into the image; the import error is shown (node4 failed silently, 24 Nov)
+$PY -c "import torch, mujoco, numpy, scipy" || { echo "venv import FAILED on $(hostname) (venv $PY)"; exit 2; }
+DRIVERS=$($PY -c "import json;print(','.join('/work/drivers/'+d['name'] for d in json.load(open('/work/pulsar_design/deep/data/drivers.json'))['drivers']))")
+OUT=/work/runs/s2_collect_${JOB}_$ARM
+mkdir -p $OUT
+cd /work/pulsar_design
+export PYTHONPATH="/work/pulsar_design${PYTHONPATH:+:$PYTHONPATH}"
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 MUJOCO_GL=glfw XFARM_GL=glfw
+# ARM (fall-cause test, 24 Nov): "full" = the decided settings; p0..p4 = plain nominal world (no soil, errors, deck),
+# command mode B, adding one change at a time: p0 fixed command + sim legs + no delays (the Kaggle fall test),
+# p1 + changing commands, p2 + measured legs, p3 + delays always, p4 all three (= an easy world of the full draw).
+PLAIN="--budget 0 --nominal-share 1 --soil-share 0 --errors-share 0 --drop-share 0"
+case $ARM in
+    full) SET="--budget 16 --delays-always --actuator measured" ;;
+    p0)   SET="$PLAIN --fixed-cmd --actuator sim" ;;
+    p1)   SET="$PLAIN --actuator sim" ;;
+    p2)   SET="$PLAIN --fixed-cmd --actuator measured" ;;
+    p3)   SET="$PLAIN --fixed-cmd --actuator sim --delays-always" ;;
+    p4)   SET="$PLAIN --actuator measured --delays-always" ;;
+    *)    echo "unknown ARM $ARM"; exit 4 ;;
+esac
+W=$(( EPISODES < WORKERS ? EPISODES : WORKERS ))
+echo "== collect arm $ARM: $SET; $EPISODES episodes, seed $SEED, $W workers, out $OUT  $(date +%T)"
+t0=$(date +%s)
+$PY -m deep.data.collect --scripts /work/stack/scripts --drivers "$DRIVERS" --out $OUT --episodes $EPISODES --workers $W \
+    --seed $SEED --duration 12 --cmd-mode driver $SET > $OUT/collect.log 2>&1
+rc=$?
+secs=$(( $(date +%s) - t0 ))
+tail -3 $OUT/collect.log
+echo "collect rc $rc, $secs s, $(grep -c dropped $OUT/collect.log) dropped lines, $(du -sh $OUT | cut -f1)"
+[ $rc -eq 0 ] || [ $rc -eq 3 ] || exit $rc            # 3 = some workers failed: their saved parts are still summarised
+$PY -m deep.data.falls_summary $OUT $secs $W
+exit $rc
+IN
+rc=$?
+echo "end $(date +%T)  rc $rc"
+exit $rc

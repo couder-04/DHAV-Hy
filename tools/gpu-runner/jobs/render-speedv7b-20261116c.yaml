@@ -1,0 +1,10 @@
+goal: "retry with the renderer fix (xterra_1167 crashed on the plane terrain): videos of speedv7b (xterra_1151, model_4599): 100 m standing-start dash then a hard stop on flat ground at stick 4.5, 5.0, 5.5 m/s with speed, drift, heading, wheel contact and torque on screen; no training"
+submitter: team
+code: release-src/train-speedv9-20261116-060104
+setup: "bash setup.sh"
+command: bash render_v7b.sh
+est_hours: 0.7
+est_vram_gib: 6
+gpus: 1
+cpus: 8
+server: rudra

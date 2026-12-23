@@ -1,0 +1,26 @@
+{
+ "name": "r10a",
+ "env": {
+  "R7_COUNT_FALLS": "1",
+  "R7_STAND": "0.20",
+  "R7_STAND_HIP_W": "3.0",
+  "R7_TERM_W": "2.0",
+  "R7_TORQUE_W": "0.2",
+  "R9_FWD": "0.20",
+  "R9_ATCAP": "0.15",
+  "R9_HEADING": "0.20",
+  "R9_LOW": "0.20",
+  "R9_VY": "1.0",
+  "R9_WZ": "1.5",
+  "R9_SELF_W": "2.0",
+  "R9_SELF_TERM": "1",
+  "R9_DR": "1",
+  "XT_ACTOR_HISTORY_LEN": "25",
+  "R10_GAIT_V0": "1.2",
+  "R10_GAIT_V1": "2.0",
+  "R10_CPG_V0": "1.2",
+  "R10_CPG_V1": "2.0",
+  "R10_STAIRS": "0.12"
+ },
+ "notes": "RMA10 from c4_lateral: trot gait gate 1.2-2.0, heading drift, torque margin 0.65, stairs+obstacles, gyro/grav bias [pinned to the values r10a/r10b were actually trained with: gait+CPG gate 1.2-2.0 m/s, stairs terrain 12%]"
+}

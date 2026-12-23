@@ -1,0 +1,11 @@
+{
+  "arm": "attn_full",
+  "seed": 0,
+  "run": "attn_full_s0",
+  "bootstrap_draws": 1000,
+  "slice_rows": 2030,
+  "scored_episodes": {
+    "val_score": 2102,
+    "val_heldout": 3755
+  }
+}

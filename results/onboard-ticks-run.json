@@ -1,0 +1,39 @@
+{
+  "policy": "dark/submission/final.pt",
+  "policy_sha256": "271feb8db788c6cade785cbdb5dbd67feaa5ec1d76ee5b9586bb1fb12591de8c",
+  "deploy_sha": "fabbe21fe1479f6e36baffd5053e1d96a541295967ac05ef455e24f59816df33",
+  "threads": 1,
+  "load_sim": "off",
+  "load_sim_kb": 256,
+  "machine": "Darwin/arm64",
+  "python": "3.12.13",
+  "torch": "2.15.0",
+  "rig": "emu",
+  "ticks": 6898,
+  "targets_sent": 2839,
+  "inject_delay_ms": 0.0,
+  "emu": {
+    "rig": "emu",
+    "mode": "declare",
+    "seed": 11,
+    "card": "/tmp/card_ticks.json",
+    "card_sha256": "c01645e62077308251864a6a317349e79b475040f488a0d79a9ee01ec9f55cef",
+    "card_age_h": 1.3271815216666667,
+    "io_card": "/tmp/card_io.json",
+    "io_card_sha256": "83e017b1155dbb954f109438c9a6975d28d7a35724263d23f50edcc6d805bad5",
+    "board": {
+      "host": "macbook",
+      "machine": "Darwin/arm64",
+      "python": "3.12.13",
+      "load_sim": "hw",
+      "torch": "2.15.0"
+    },
+    "compute_p50_ms": 0.567,
+    "ticks": 2839,
+    "too_slow_ticks": 0,
+    "worst_overshoot_ms": 0.0,
+    "max_too_slow": 0.02,
+    "stop_reason": ""
+  },
+  "created_at": "2026-12-06T20:04:50+0530"
+}

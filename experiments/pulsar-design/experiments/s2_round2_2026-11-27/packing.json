@@ -1,0 +1,90 @@
+{
+ "tcn_store": {
+  "alone_updates_per_s": 0.0,
+  "chosen_runs_per_gpu": 3,
+  "best_total_updates_per_s": 47.751,
+  "waves": [
+   {
+    "runs_per_gpu": 3,
+    "updates_per_s": [
+     18.77,
+     15.917,
+     18.546
+    ],
+    "peak_memory_mib": 19159.0,
+    "total_memory_mib": 81920.0,
+    "is_fast_enough": true,
+    "has_memory": true,
+    "has_ram": false,
+    "peak_ram_share": 0.892,
+    "ram_share": 0.27260180228662734
+   }
+  ]
+ },
+ "tcn": {
+  "alone_updates_per_s": 0.0,
+  "chosen_runs_per_gpu": 3,
+  "best_total_updates_per_s": 48.449999999999996,
+  "waves": [
+   {
+    "runs_per_gpu": 3,
+    "updates_per_s": [
+     16.15,
+     19.393,
+     16.509
+    ],
+    "peak_memory_mib": 17968.0,
+    "total_memory_mib": 81920.0,
+    "is_fast_enough": true,
+    "has_memory": true,
+    "has_ram": false,
+    "peak_ram_share": 0.892,
+    "ram_share": 0.27260180228662734
+   }
+  ]
+ },
+ "lru": {
+  "alone_updates_per_s": 0.0,
+  "chosen_runs_per_gpu": 3,
+  "best_total_updates_per_s": 29.319,
+  "waves": [
+   {
+    "runs_per_gpu": 3,
+    "updates_per_s": [
+     10.119,
+     10.112,
+     9.773
+    ],
+    "peak_memory_mib": 19285.0,
+    "total_memory_mib": 81920.0,
+    "is_fast_enough": true,
+    "has_memory": true,
+    "has_ram": false,
+    "peak_ram_share": 0.8924,
+    "ram_share": 0.2742979629270187
+   }
+  ]
+ },
+ "attn_full": {
+  "alone_updates_per_s": 0.0,
+  "chosen_runs_per_gpu": 3,
+  "best_total_updates_per_s": 30.438000000000002,
+  "waves": [
+   {
+    "runs_per_gpu": 3,
+    "updates_per_s": [
+     10.484,
+     10.146,
+     10.552
+    ],
+    "peak_memory_mib": 21454.0,
+    "total_memory_mib": 81920.0,
+    "is_fast_enough": true,
+    "has_memory": true,
+    "has_ram": false,
+    "peak_ram_share": 0.8924,
+    "ram_share": 0.2742979629270187
+   }
+  ]
+ }
+}

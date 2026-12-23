@@ -1,0 +1,122 @@
+{
+  "policy": "policies/xterra_dhavhy_submission/final.pt",
+  "policy_sha256": "60ea812115fae7b0d7e4b460f6815b9757b2e8ed8e735c69fa8807c6df160eab",
+  "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+  "created_at": "2026-12-06T16:39:46.096564+00:00",
+  "chosen": 1,
+  "note": "fastest safe (prefer threads=1 when tied)",
+  "rows": [
+    {
+      "policy": "policies/xterra_dhavhy_submission/final.pt",
+      "policy_sha256": "60ea812115fae7b0d7e4b460f6815b9757b2e8ed8e735c69fa8807c6df160eab",
+      "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+      "obs_dim": 360,
+      "threads": 1,
+      "p50_ms": 7.097180998243857,
+      "p99_ms": 7.517081001424231,
+      "max_ms": 12.299504000111483,
+      "mhz": 1800.0,
+      "compute_ms": {
+        "q": [
+          0.0,
+          0.01,
+          0.02,
+          0.05,
+          0.1,
+          0.15,
+          0.2,
+          0.25,
+          0.3,
+          0.35,
+          0.4,
+          0.45,
+          0.5,
+          0.55,
+          0.6,
+          0.65,
+          0.7,
+          0.75,
+          0.8,
+          0.85,
+          0.9,
+          0.93,
+          0.95,
+          0.97,
+          0.98,
+          0.99,
+          0.995,
+          0.999,
+          1.0
+        ],
+        "ms": [
+          6.7650569981196895,
+          6.858991521658027,
+          6.879512899176916,
+          6.914681199123152,
+          6.9539327996608336,
+          6.98121580244333,
+          7.004178399802186,
+          7.021177249043831,
+          7.036563302244758,
+          7.0491987476998474,
+          7.0649217974278145,
+          7.080480704098591,
+          7.096634497429477,
+          7.1155116507725324,
+          7.133638799132314,
+          7.154748295215541,
+          7.180104999861214,
+          7.212757998786401,
+          7.241763197816908,
+          7.281732652700157,
+          7.320312499359716,
+          7.352967460028594,
+          7.375014699573512,
+          7.413233125989791,
+          7.444064919545781,
+          7.5063741462508915,
+          8.109821559955869,
+          8.661098698859853,
+          12.299504000111483
+        ]
+      },
+      "compute_source": "tight-loop",
+      "cadence_ms": 0.0,
+      "iters": 2000,
+      "stock_scale": 1.2,
+      "board": {
+        "host": "xterra2",
+        "machine": "Linux/aarch64",
+        "python": "3.14.8",
+        "load_sim": "hw",
+        "torch": "2.15.0+cpu",
+        "mhz": 1800.0
+      },
+      "scaled_p99_ms": 9.020497201709077,
+      "verdict": "safe",
+      "predicted": {
+        "real_ms": 7.517081001424231,
+        "model_ms": 4.5,
+        "rig_ms": 0.0,
+        "note": "RIG 0.0 (not part of this check); Pi I/O not measured here"
+      },
+      "xterra_live": false,
+      "action_shape": [
+        1,
+        16
+      ],
+      "load_sim": "hw",
+      "model_parts_ms": {
+        "can_write_ms": 2.0,
+        "act_lag_ms": 0.0,
+        "act_jitter_ms": 0.0,
+        "obs_delay_ms": 0.0,
+        "motor_frame_wait_ms": 2.5
+      }
+    }
+  ],
+  "thread_list": [
+    1
+  ],
+  "load_sim": "hw"
+}

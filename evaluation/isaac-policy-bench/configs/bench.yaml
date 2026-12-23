@@ -1,0 +1,33 @@
+# Policy benchmark suite: what `scripts/bench.py` runs for ANY policy that has the 360-obs -> 16-action interface of deploy.yaml.
+# Same suite for every policy, so scorecards are comparable. All pass/fail thresholds below are ASSUMPTIONS (mine): edit them to your
+# own risk appetite. Nothing in this file tunes the simulator; physics, environment and profiles come from the other configs.
+
+environments: [amateur_pitch_dry, amateur_pitch_wet]       # presets of configs/environment.yaml (real-life ground, drag, battery, heat ...)
+
+realistic:                       # stage 1: the policy in each environment, ideal hardware vs nominal hardware
+  scenarios: [factor_probe]      # vx = 2, 5, 9 m/s; 3 s stand, 10 s drive, 2 s stop (configs/run.yaml)
+  dash: true                     # plus the 100 m dash (the record-rule run-out applies)
+  nominal_seeds: {mujoco: 12, isaac: 6}      # each seed = one hardware realisation drawn from the nominal profile
+  dash_seeds: {mujoco: 3, isaac: 3}
+
+attribution:                     # stage 2: for each nominal failure, which parameter group causes it (leave-one-out + only-this)
+  enabled: true
+  max_failures: 8                # per environment, the earliest seeds that fell
+  # groups are the keys of core/perturb.py GROUPS
+
+sweep:                           # stage 3: one knob at a time, others ideal. Smallest value that makes the policy fall = its margin.
+  enabled: true
+  keys: all                      # or a list of keys of scripts/factor_sweep.py FACTORS
+  seeds: 1
+
+hardware:                        # stage 4: things that matter on hardware but not for "did it fall"
+  enabled: true
+  # one nominal dash per environment; self-contact distance between non-adjacent parts, joint-limit use, torque saturation.
+  min_gap_mm_pass: 5.0           # ASSUMPTION: a gap below this counts as touching on hardware (collision shapes are simplified)
+
+criteria:                        # scorecard verdicts. ASSUMPTIONS.
+  nominal_fall_rate_pass: 0.05   # PASS if at most this fraction of nominal episodes fall, per environment
+  nominal_fall_rate_warn: 0.20
+  min_margin_pass: 1.5           # a knob's margin = (smallest value that falls) / (policy authors' nominal range edge); PASS needs >= this
+  min_margin_warn: 1.0
+  joint_limit_touch_warn: true   # any joint within 1 deg of its limit during the dash is a WARN

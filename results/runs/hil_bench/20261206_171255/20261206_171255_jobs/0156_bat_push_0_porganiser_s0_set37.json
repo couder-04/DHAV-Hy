@@ -1,0 +1,82 @@
+{
+  "case": {
+    "id": "bat/push_0",
+    "catalog": "bat",
+    "backend": "drive",
+    "scorer": "battery",
+    "spec": {
+      "track": 0,
+      "secs": 6,
+      "cmd": "1:0,0",
+      "ev": "3:push left",
+      "steer": false,
+      "kind": "push"
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 4,
+  "set_id": 37,
+  "set_name": "harsh_cable",
+  "factors": {
+    "cable_drag": 5.0,
+    "cable_tug": 3.0,
+    "air_drag": 0.8,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "wheel_vnl": 34.0
+    },
+    "s2r": {},
+    "rz": {
+      "cable_drag_n": 5.0,
+      "cable_tug_std_n": 3.0,
+      "drag_coeff": 0.8
+    },
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {},
+  "pinned": [
+    "air_drag",
+    "cable_drag",
+    "cable_tug",
+    "load_sim",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

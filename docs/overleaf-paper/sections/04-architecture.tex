@@ -1,0 +1,148 @@
+\section{Explored alternative: a staged controller}\label{sec:method}
+This design breaks down a single policy into its different phases of testing. It was not submitted, but its tests describe some of the reasoning behind the composite policy as well as its evaluation.
+
+\label{sec:deep-pipeline}
+
+A blind controller is tested to see if it can learn to produce fast and stable movements under different conditions of load, grip, and timing in Figure~\ref{fig:staged-control-pipeline}. This test consists of four phases which are learned off-line and executed online at 50Hz in a single TorchScript policy. The phases are S1: encoding of proprioceptive frames, S2: estimation of belief of the unobserved state and its uncertainty, S4: generation of joint and gait commands, and S5: bounding of the 16 joint command outputs. Each stage is tested independently. Thus if failure occurs, it is easy to determine if it is belief or gait. Earlier frames are only available to the actor through the estimator \cite{design-report, implementation}.
+
+\paragraph{The observation frame.}
+A single 20ms frame consists of commands for velocity (3), gyroscopes (3), projected gravity (3), relative joint positions (16) and speeds (16), previous joint commands (16), and pose commands (3). Joint velocities are scaled by 0.05 and gyroscopes by 0.25, while the wheel positions are set to 0 by the encoder \cite{design-report,implementation}.
+
+
+    \begin{figure*}[!t]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+      box/.style={draw,align=center,minimum height=1.8cm,text width=4.6cm,inner sep=3pt},
+      arr/.style={->,thick},
+      grp/.style={draw,dashed,gray}]
+    % offline row
+    \node[box] (s0) at (2.9,4.0) {\textbf{S0 World sampler}\\[1pt] randomised grip, payload,\\pushes, delay and noise};
+    \node[box] (roll) at (8.4,4.0) {\textbf{Labelled rollouts}\\[1pt] simulator truth recorded\\at every step};
+    \node[box] (crit) at (13.9,4.0) {\textbf{Privileged critic}\\[1pt] true state as input;\\13 budgeted cost heads};
+    \node[box] (cat) at (19.4,4.0) {\textbf{CaT and DAgger}\\[1pt] unsafe steps end episodes;\\teacher labels the student};
+    \draw[arr] (s0)--(roll); \draw[arr] (roll)--(crit); \draw[arr] (crit)--(cat);
+    \draw[grp] ([xshift=-3mm,yshift=3mm]s0.north west) rectangle ([xshift=3mm,yshift=-3mm]cat.south east);
+    \node[anchor=south west,font=\small\itshape] at ([xshift=-3mm,yshift=3mm]s0.north west) {Offline (training only)};
+    % online row
+    \node[box,text width=3.0cm] (in) at (2.0,0) {\textbf{Inputs}\\[1pt] joint states, IMU,\\command $(v_x,v_y,\omega_z)$};
+    \node[box,fill=gray!8] (s1) at (6.6,0) {\textbf{S1 Sense}\\[1pt] 60-value frame and\\frame history};
+    \node[box,fill=gray!8] (s2) at (11.7,0) {\textbf{S2 Belief}\\[1pt] mean and spread of speed,\\grip, load, slope (113 values)};
+    \node[box,fill=gray!8] (s4) at (16.8,0) {\textbf{S4 Actor}\\[1pt] 210 inputs, 512--256--128\\ELU network, 16 outputs};
+    \node[box,fill=gray!8] (s5) at (21.9,0) {\textbf{S5 Guard}\\[1pt] scale and clip; wheels\\within $\pm45$~rad/s};
+    \node[box,text width=1.7cm] (out) at (25.8,0) {16 joint\\targets};
+    \draw[arr] (in)--(s1); \draw[arr] (s1)--(s2); \draw[arr] (s2)--(s4); \draw[arr] (s4)--(s5); \draw[arr] (s5)--(out);
+    \draw[arr] (s1.south) -- ++(0,-0.4) -| (s4.south);
+    \node[font=\footnotesize,fill=white,inner sep=1pt] at (11.7,-1.3) {current frame};
+    \draw[grp] ([xshift=-3mm,yshift=3mm]in.north west) rectangle ([xshift=3mm,yshift=-7mm]out.south east);
+    \node[anchor=north west,font=\small\itshape] at ([xshift=-3mm,yshift=-7mm]in.south west) {Online (Raspberry Pi, 50~Hz, one TorchScript file); sensing to targets within one 20~ms step};
+    % training links
+    \draw[arr,dashed] (roll.south) -- node[right,font=\footnotesize,pos=0.3,fill=white,inner sep=1pt]{labels train S2} (roll.south |- 0,2.0) -| (s2.north);
+    \draw[arr,dashed] (crit.south) -- node[right,font=\footnotesize,pos=0.3,fill=white,inner sep=1pt]{trains S4} (crit.south |- 0,2.0) -| (s4.north);
+    \end{tikzpicture}}
+    \caption{Staged control pipeline. Offline stages sample randomised worlds, record labelled runs and train the estimator (S2) and the actor (S4) with a privileged critic. Online, S1, S2, S4 and S5 run in sequence at 50~Hz inside one TorchScript file; the actor reads both the current sensing frame and the belief. Dashed arrows show training data flow only.}
+    \label{fig:staged-control-pipeline}
+      \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+    \end{figure*}
+
+\subsection{S0 and S1. Randomisation, collection and sensing}
+
+S1 supports raw frames from the last 60 seconds as well as exponentially averaged frames with a given time constant \(\tau\) and a given initial value \(m_0 = 0\). For a frame \(x_t\) at time \(t \ge 1\), the average value \(\bar{x}_t\) is computed as follows:
+\begin{align}
+  \alpha &= \exp(-0.02/\tau), \nonumber \\
+  m_t &= \alpha m_{t-1} + (1-\alpha)x_t, \nonumber \\
+  \bar{x}_t &= m_t / (1-\alpha^t).
+  \label{eq:deep-fading}
+\end{align}
+
+\subsection{S2. Estimation under a change of driver}
+\label{sec:s2}
+
+The data used for S2 is obtained by observing the robot’s actions as driven by a different policy. All results shown here are based on the staged estimator (S1) and not the candidate P1 submitted for the evaluation.
+
+\subsubsection{Outputs and scoring}
+
+The causal encoder predicts several named quantities for each head in the Round 3 interface, i.e. 57 heads for 113 scalar predictions (32(2)+12(3)+13). The predictions are generated by Gaussian, point-mass plus Gaussian and Bernoulli heads, respectively, as described in \cite{implementation,training-handoff}. For the continuous heads, we use a masked Gaussian negative log likelihood (NLL) as loss.
+\begin{equation}
+  \label{eq:deep-nll}
+  \ell_{\mathrm{G}}(y;\mu,\sigma)
+  =\frac12\left(\frac{y-\mu}{\sigma}\right)^2
+     +\log\sigma+\frac12\log(2\pi).
+\end{equation}
+A point-mass head learns the probability of a frequent fixed value such as zero payload, plus a Gaussian for the value otherwise. Bernoulli heads give event probabilities; incomplete fall horizons are censored \cite{implementation}. A head's NLL gain is \(\overline{\ell}_{\mathrm{model}}-\overline{\ell}_{\mathrm{prior}}\) in nats per tick; negative beats a fixed guess from the training data. We also report \(R^2\), coverage and two controls.
+
+\subsubsection{Transfer to a held-out driver}
+
+Round 3 completed 18 runs including controls, with 39,206 training episodes and a held-out driver, the stair specialist (10,613 episodes) \cite{training-handoff}. We compared four estimators built on a temporal convolutional network (TCN) or a linear recurrent unit (LRU); an \emph{evidence store} is a memory slot accumulating evidence about one fixed quantity, such as grip. Relative to N1 (TCN with one evidence store per named constant), N2 (causal TCN with feature dropout) was \(+0.0245\) nats/tick on familiar drivers and \(+0.0200\) on the held-out driver; N3 (a TCN whose evidence store drops old beliefs after a surprising reading) was \(-0.0634\) and \(+0.0038\); and N4 (LRU with its age input disabled) was \(-0.1799\) and \(+0.5291\). N3 reached about 0.98 observation-delay \(R^2\) on the held-out driver.
+
+Per head (Figure~\ref{fig:s2-heads}), N4's observation-delay difference went from \(-2.29\) nats/tick on familiar drivers to \(+14.08\) on the held-out driver; N3 improved held-out observation-delay NLL by \(2.35\) nats/tick over N1 but worsened command delay by \(2.16\), so delay heads should be selected and tested individually \cite{training-handoff}.
+
+On the held-out driver, the 0.5~s and 1.0~s fall heads had mean PR-AUCs of \(0.64\) and \(0.58\); at a threshold of \(0.25\) their median warning times were \(0.25\) and \(0.38\)~s, with \(2.0\) and \(9.1\) false alarms per minute \cite{training-handoff}.
+
+\subsubsection{Where S2 stands}
+
+In Round 3, speed and payload estimates kept skill on a new driver, grip and grip margin degraded, and delay transfer depended on variant and target. In a closed-loop trace of one high-speed composite policy, the S2 speed estimate stayed at 2.7--3.2\,m\,s\(^{-1}\) while the true speed reached 8.7\,m\,s\(^{-1}\), so nothing should gate on it above its trained speeds. Our rules: prefer estimators that fall back to the prior when wrong, select heads singly, and test every promotion on a held-out driver. Round 4 held-out scores are pending \cite{training-handoff,implementation}.
+
+\graphicspath{{./}{figures/}{images/}}
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{estimator-head-deltas.pdf}
+  \caption{Round 3 head-level NLL differences against N1, mean of three seeds; negative favours the alternative. Colour uses a symmetric logarithmic scale around zero.}
+  \label{fig:s2-heads}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\subsection{S4. Actor, critic and training diagnostics}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{step1-rolling-diagnostics.pdf}
+\caption{Logged PPO divergence and base heights for the input-scaled rolling run. The dashed line marks update~90, the checkpoint evaluated in the archived replay. Source values: training log.}
+\label{fig:rolling-diagnostics}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{arch-output-guard.pdf}
+\caption{S5 output guard. Leg actions become position targets under the official PD gains and DC motor curves; wheel actions become clipped velocity targets under a damping-only loop. The export writes \texttt{deploy.yaml} only if all six contract checks pass; the two items marked PLAN are not yet built.}
+\label{fig:output-guard}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\label{sec:deep-actor}
+
+\subsubsection{Network and inputs}
+The B0 actor feeds the newest 60-channel frame, the 113-value belief and a reserved 37-value block (zero when deployed), \(210\) inputs, into a \(512\)--\(256\)--\(128\) ELU MLP. Actions are \(a_j=B_j\tanh z_j\) with \(z_j\sim\mathcal{N}(\mu_j,\sigma_j^2)\); the deterministic export uses \(B_j\tanh\mu_j\). The privileged critic has a PopArt value head per reward or cost \cite{popart}.
+
+\subsubsection{Training path}
+The actor is trained in three steps: teacher rollouts, DAgger labels \cite{dagger}, and PPO fine-tuning with an optional anchor to the teacher. Section~\ref{sec:ppo-foundation} gives the PPO objective.
+
+\subsubsection{Reward and cost terms}
+R1 scores the forward error \(e_x=v_x-c_x\) with an exponential core and linear tail, by default \(\exp[-(e_x/0.2)^2]+0.5[1-|e_x|/2]_+\) when forward tracking is active. R2 rewards progress up to the command and R3 applies the squared bonus \([\min(v_x,c_x,v_{\max})-5.5]_+^2\), where \([x]_+=\max(0,x)\). The other rewards and the costs are listed in Section~\ref{sec:training}. The C11 efficiency term is a joint-power proxy; the replay protocol measures energy and speed itself.
+
+\subsubsection{Termination incentive}
+With a negative per-tick reward and early contact termination, a shorter episode could earn a higher return. Relaxing contact termination exposed crouching and calf-floor contact. A later arm fit per-channel input scales to cut the KL tail from physical-unit belief values. At update 90 the median base height was \(0.302\,\mathrm{m}\) and the leg-hit cost held 45.1\% of the advantage share; on the replay this checkpoint had 22 falls, 55 self-contact rows and 66 leg-hit rows \cite{implementation,training-handoff}.
+
+\subsection{S5. Output guard}\label{sec:s5}
+
+S5 is a safety net, not a controller \cite{design-report,implementation}.
+
+\paragraph{From actions to targets.}
+Each leg joint targets its standing angle plus a scaled action, $q^{*}_j = q^0_j + s_j a_j$, with $s_j = 0.125$~rad per unit for the hip and $0.25$ for the thigh and calf. Each wheel gets a speed target $\dot q^{*}_w = 5\,a_w$~rad/s, clipped to its no-load top speed of $\pm45$~rad/s. Official gains turn targets into torques (Section~\ref{sec:problem}): $K_p = 40$~N\,m/rad and $K_d = 1$~N\,m\,s/rad on the legs, and damping only, $K_{d,w} = 0.5$~N\,m\,s/rad, on the wheels. Motor curves cap torque: 40~N\,m stall and 19.03~rad/s no-load for the hip and thigh, and 80~N\,m and 9.52~rad/s for the knee \cite{implementation}.
+
+\paragraph{Contract checks at export.}
+\texttt{deploy.yaml} is built from the organisers' template; export fails unless all six checks pass \cite{implementation}:
+\begin{itemize}
+\item the descriptor has exactly the template's keys;
+\item every leg joint carries the official $K_p$ and $K_d$, and every wheel the official $K_{d,w}$ with zero stiffness;
+\item every wheel velocity block is clipped to the same $\pm45$~rad/s limit (Stage 1F declares $\pm35$~rad/s);
+\item the leg actuator limits equal the evaluator's DC motor parameters;
+\item the declared full-stick speed equals the top of the declared forward-command range;
+\item the history length and layout match the exported network.
+\end{itemize}
+These checks enforce the rule that teams must not change the robot model, gains or interface \cite{guidelines}, and guard against training with one set of gains and testing with another (Section~\ref{sec:transfer-validation}).
+
+\paragraph{What S5 does not yet do.}
+Only wheels are clipped; leg targets pass unchanged. The design adds a knee soft limit at $-2.60$~rad, short of the calf--thigh contact near $-2.80$~rad \cite{collision-audit}, but the export does not apply it yet. Nor do we count guard interventions per episode, so S5 cannot be credited with preventing a self-contact.
+

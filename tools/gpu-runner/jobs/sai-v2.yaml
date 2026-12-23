@@ -1,0 +1,10 @@
+goal: "sai: Continue job 1103 (unified-v2): learn to turn at speed, track speed commands, cross stairs, kerbs, bumps and outdoor clutter at dash speed, wider physics randomization, no self-contact; 2,000 + 4,000 PPO iterations, then judge every stage end and the best saves"
+submitter: sai
+code: release-src/unified-v2
+setup: "uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126 && uv pip install -q --python .venv/bin/python jax==0.12.0.1 jaxlib==0.12.0.1 jax-cuda12-plugin==0.12.0.1 jax-cuda12-pjrt==0.12.0.1 mujoco>=4.0.0 mujoco-mjx>=4.0.0 numpy==2.5.4 PyYAML cma imageio imageio-ffmpeg pillow scipy matplotlib"
+command: ITERS=6000 BUDGET_H=20 ENVS=8192 bash run_job.sh
+est_hours: 22
+est_vram_gib: 18
+gpus: 1
+cpus: 16
+server: rudra

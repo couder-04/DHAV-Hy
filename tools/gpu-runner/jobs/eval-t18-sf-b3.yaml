@@ -1,0 +1,8 @@
+goal: Stage 3 separate v1.2.2 eval b3 (A3+A123, seeds 0..2)
+submitter: team
+code: release-src/eval-t18-sf-b3
+command: python eval_job.py
+est_hours: 0.35
+gpus: 0
+cpus: 32
+server: a100

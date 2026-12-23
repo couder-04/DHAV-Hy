@@ -1,0 +1,33 @@
+{
+ "name": "c4_lateral",
+ "notes": "sideways push: vy reward x3, general-command-heavy mix, more entropy; from c2 final",
+ "env": {
+  "R7_COUNT_FALLS": "1",
+  "R7_STAND": "0.20",
+  "R7_STAND_HIP_W": "3.0",
+  "R7_TERM_W": "3.0",
+  "R7_TORQUE_W": "0.2",
+  "R9_FWD": "0.0",
+  "R9_ATCAP": "0.05",
+  "R9_HEADING": "0.0",
+  "R9_LOW": "0.0",
+  "R9_VY": "1.0",
+  "R9_WZ": "1.5",
+  "R9_SELF_W": "6.0",
+  "R9_SELF_TERM": "1",
+  "XT_ACTOR_HISTORY_LEN": "25",
+  "R9_TRACK_W": "60",
+  "R9_TRACK_SEP": "0.28",
+  "R9_CROSS_SEP": "0.15",
+  "R9_VY_W": "3.0",
+  "R9_PROBE": "0.05"
+ },
+ "warm": "logs/him_rsl_rl/mjlab/rma4/rma9/2026-11-10_03-35-59_c2_strong/model_799.pt",
+ "iters1": 1000,
+ "envs1": 2048,
+ "lr": 0.00015,
+ "ent": 0.006,
+ "vx_max": 3.5,
+ "iters2": 300,
+ "envs2": 512
+}

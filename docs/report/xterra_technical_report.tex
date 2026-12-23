@@ -1,0 +1,297 @@
+% =============================================================================
+% INTER IIT TECH MEET 15.0 — xTerra High-Speed Locomotion Challenge
+% Comprehensive Master Technical Report (Editable Base LaTeX + PDF)
+%
+% Compile command:
+%   cd report && tectonic xterra_technical_report.tex
+%   (or pdflatex / xelatex / lualatex twice)
+%
+% Regenerate figures:
+%   ../.mujoco-venv/bin/python generate_figures.py
+% =============================================================================
+\documentclass[10pt,a4paper]{article}
+
+% --- Core Geometry & Typography ---
+\usepackage[a4paper,top=2.1cm,bottom=2.1cm,left=1.75cm,right=1.75cm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% --- Math & Symbols ---
+\usepackage{amsmath,amssymb,amsfonts,mathtools}
+\usepackage{bm}
+
+% --- Colors & Tables ---
+\usepackage[table,dvipsnames,svgnames]{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{colortbl}
+
+% --- Graphics, Floats & Diagrams ---
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc,fit,backgrounds}
+
+% --- Rich Callout Boxes, Headers & Links ---
+\usepackage[most]{tcolorbox}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+% =============================================================================
+% THEME COLOR PALETTE (Modify here to restyle the entire report)
+% =============================================================================
+\definecolor{xNavy}{RGB}{15, 23, 42}        % Primary dark header / banner
+\definecolor{xRoyal}{RGB}{29, 78, 216}      % Primary accent blue
+\definecolor{xCyan}{RGB}{8, 145, 178}       % Secondary robotics teal
+\definecolor{xEmerald}{RGB}{5, 150, 105}    % Verified pass / breakthrough green
+\definecolor{xAmber}{RGB}{217, 119, 6}      % Hardware / sim2real caution amber
+\definecolor{xRose}{RGB}{225, 29, 72}       % Bottleneck / failure mode rose
+\definecolor{xViolet}{RGB}{124, 58, 237}    % Math / theoretical violet
+\definecolor{xSlate}{RGB}{71, 85, 105}      % Muted secondary text
+
+% Soft pastel tints for boxes & alternating table rows
+\definecolor{xBlueTint}{RGB}{239, 246, 255}
+\definecolor{xCyanTint}{RGB}{236, 254, 255}
+\definecolor{xGreenTint}{RGB}{236, 253, 245}
+\definecolor{xAmberTint}{RGB}{255, 251, 235}
+\definecolor{xRoseTint}{RGB}{255, 241, 242}
+\definecolor{xVioletTint}{RGB}{245, 243, 255}
+\definecolor{xRowAlt}{RGB}{248, 250, 252}
+\definecolor{xBorder}{RGB}{203, 213, 225}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=xRoyal,
+  citecolor=xViolet,
+  urlcolor=xCyan,
+  pdftitle={Inter IIT Tech Meet 15.0 - xTerra High-Speed Wheeled-Legged Locomotion Technical Report},
+  pdfauthor={Inter IIT 15.0 Robotics Contingent}
+}
+
+% =============================================================================
+% TYPOGRAPHY, SPACING & TABLE HELPERS
+% =============================================================================
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.18}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\captionsetup{
+  font={small},
+  labelfont={bf,color=xNavy},
+  skip=5pt
+}
+
+% Inline status & epistemic badges
+\newcommand{\badgepass}[1]{{\tcbox[on line,boxsep=1.2pt,left=3pt,right=3pt,top=0.8pt,bottom=0.8pt,colback=xGreenTint,colframe=xEmerald,arc=2pt,boxrule=0.6pt]{\scriptsize\bfseries\color{xEmerald}#1}}}
+\newcommand{\badgewarn}[1]{{\tcbox[on line,boxsep=1.2pt,left=3pt,right=3pt,top=0.8pt,bottom=0.8pt,colback=xAmberTint,colframe=xAmber,arc=2pt,boxrule=0.6pt]{\scriptsize\bfseries\color{xAmber}#1}}}
+\newcommand{\badgefail}[1]{{\tcbox[on line,boxsep=1.2pt,left=3pt,right=3pt,top=0.8pt,bottom=0.8pt,colback=xRoseTint,colframe=xRose,arc=2pt,boxrule=0.6pt]{\scriptsize\bfseries\color{xRose}#1}}}
+\newcommand{\badgeinfo}[1]{{\tcbox[on line,boxsep=1.2pt,left=3pt,right=3pt,top=0.8pt,bottom=0.8pt,colback=xBlueTint,colframe=xRoyal,arc=2pt,boxrule=0.6pt]{\scriptsize\bfseries\color{xRoyal}#1}}}
+\newcommand{\badgemath}[1]{{\tcbox[on line,boxsep=1.2pt,left=3pt,right=3pt,top=0.8pt,bottom=0.8pt,colback=xVioletTint,colframe=xViolet,arc=2pt,boxrule=0.6pt]{\scriptsize\bfseries\color{xViolet}#1}}}
+
+% KPI Metric Tile helper
+\newcommand{\kpibox}[4]{%
+  \begin{tcolorbox}[
+    enhanced, colback=#4!8!white, colframe=#4,
+    boxrule=0.9pt, leftrule=3.5pt, arc=3pt,
+    left=5pt, right=5pt, top=4pt, bottom=4pt,
+    equal height group=kpigroup
+  ]
+    {\scriptsize\bfseries\color{xSlate}\MakeUppercase{#1}}\\[2pt]
+    {\Large\bfseries\color{#4}#2}\\[1pt]
+    {\scriptsize\color{xNavy}#3}
+  \end{tcolorbox}%
+}
+
+% =============================================================================
+% COLORFUL TCOLORBOX CALLOUT ENVIRONMENTS
+% =============================================================================
+\newtcolorbox{findingbox}[1]{
+  enhanced, breakable,
+  colback=xGreenTint, colframe=xEmerald,
+  colbacktitle=xEmerald, coltitle=white,
+  fonttitle=\bfseries\small,
+  title={#1},
+  arc=3pt, boxrule=0.8pt, leftrule=3.5pt,
+  left=7pt, right=7pt, top=5pt, bottom=5pt
+}
+
+\newtcolorbox{mathbox}[1]{
+  enhanced, breakable,
+  colback=xVioletTint, colframe=xViolet,
+  colbacktitle=xViolet, coltitle=white,
+  fonttitle=\bfseries\small,
+  title={#1},
+  arc=3pt, boxrule=0.8pt, leftrule=3.5pt,
+  left=7pt, right=7pt, top=5pt, bottom=5pt
+}
+
+\newtcolorbox{archbox}[1]{
+  enhanced, breakable,
+  colback=xBlueTint, colframe=xRoyal,
+  colbacktitle=xRoyal, coltitle=white,
+  fonttitle=\bfseries\small,
+  title={#1},
+  arc=3pt, boxrule=0.8pt, leftrule=3.5pt,
+  left=7pt, right=7pt, top=5pt, bottom=5pt
+}
+
+\newtcolorbox{warnbox}[1]{
+  enhanced, breakable,
+  colback=xAmberTint, colframe=xAmber,
+  colbacktitle=xAmber, coltitle=white,
+  fonttitle=\bfseries\small,
+  title={#1},
+  arc=3pt, boxrule=0.8pt, leftrule=3.5pt,
+  left=7pt, right=7pt, top=5pt, bottom=5pt
+}
+
+\newtcolorbox{failbox}[1]{
+  enhanced, breakable,
+  colback=xRoseTint, colframe=xRose,
+  colbacktitle=xRose, coltitle=white,
+  fonttitle=\bfseries\small,
+  title={#1},
+  arc=3pt, boxrule=0.8pt, leftrule=3.5pt,
+  left=7pt, right=7pt, top=5pt, bottom=5pt
+}
+
+% =============================================================================
+% SECTION HEADINGS & PAGE HEADERS/FOOTERS
+% =============================================================================
+\titleformat{\section}
+  {\Large\bfseries\color{xNavy}}
+  {\tcbox[on line,colback=xRoyal,colframe=xRoyal,colupper=white,boxsep=2pt,left=4pt,right=4pt,arc=2pt]{\thesection}}
+  {0.6em}
+  {}
+  [\vspace{2pt}{\color{xRoyal}\titlerule[1.2pt]}]
+
+\titleformat{\subsection}
+  {\large\bfseries\color{xRoyal}}
+  {\thesubsection}
+  {0.55em}
+  {}
+
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{xNavy}}
+  {\thesubsubsection}
+  {0.5em}
+  {}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\bfseries\color{xNavy}INTER IIT TECH MEET 15.0 \;\textbar\; xTerra High-Speed Locomotion}
+\fancyhead[R]{\footnotesize\color{xSlate}DHAV-Hy Blind Proprioceptive RL Technical Report}
+\fancyfoot[L]{\footnotesize\color{xSlate}Team Code: \texttt{<TEAM\_CODE>} \;\textbar\; End-Term Technical Report}
+\fancyfoot[R]{\footnotesize\bfseries\color{xRoyal}Page \thepage}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{xRoyal}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{xBorder}\leaders\hrule height \footrulewidth\hfill}}
+
+% Code listing style
+\lstdefinestyle{xcode}{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{xRowAlt},
+  frame=single,
+  rulecolor=\color{xBorder},
+  framesep=4pt,
+  breaklines=true,
+  columns=fullflexible,
+  keywordstyle=\bfseries\color{xRoyal},
+  commentstyle=\itshape\color{xSlate},
+  stringstyle=\color{xEmerald}
+}
+
+% =============================================================================
+% DOCUMENT BODY
+% =============================================================================
+\begin{document}
+
+% --- Custom Full-Width Hero Title Banner ---
+\thispagestyle{empty}
+\begin{tcolorbox}[
+  enhanced,
+  colback=xNavy,
+  colframe=xRoyal,
+  boxrule=1.5pt,
+  arc=5pt,
+  left=14pt, right=14pt, top=14pt, bottom=14pt
+]
+  {\footnotesize\bfseries\color{xCyan!60!white}INTER IIT TECH MEET 15.0 \;\textbullet\; xTERRA ROBOTICS \;\textbullet\; END-TERM TECHNICAL REPORT}\\[6pt]
+  {\huge\bfseries\color{white}High-Speed Blind Proprioceptive Locomotion for DHAV-Hy:}\\[4pt]
+  {\Large\bfseries\color{xBlueTint}From Rolling-Ceiling Diagnostics and Multi-Stage IRRL Gallop to Specialist-Governed Sim-to-Real Control}\\[8pt]
+  {\small\color{gray!25}Complete 33-Day Engineering Chronology, Policy Lineage Genealogy, Actuator \& Terramechanics Physics, Reward Forensics, Multi-Cluster Ablations (302 Jobs), and Open-Source License Registry}\\[8pt]
+  \begin{tabularx}{\linewidth}{@{}L{4.8cm}L{5.2cm}Y@{}}
+    {\scriptsize\color{xCyan!55!white}\textbf{ROBOT PLATFORM}}\\[1pt]
+    {\footnotesize\color{white}\textbf{DHAV-Hy} (16-DoF, $\sim$23 kg, 50 Hz)} &
+    {\scriptsize\color{xCyan!55!white}\textbf{DEPLOYMENT CONTRACT}}\\[1pt]
+    {\footnotesize\color{white}\texttt{final.pt} ($360 \to 16$ TorchScript, Blind)} &
+    {\scriptsize\color{xCyan!55!white}\textbf{TEAM / DATE}}\\[1pt]
+    {\footnotesize\color{white}\texttt{<TEAM\_CODE>} \;\textbar\; November 30, 2026}
+  \end{tabularx}
+\end{tcolorbox}
+
+\vspace{4pt}
+
+% --- Headline KPI Cards ---
+\noindent
+\begin{minipage}[t]{0.24\textwidth}
+  \kpibox{Peak Ideal Speed}{9.80 m/s}{9.61 m/s sustained cruise\\0 falls on 100 m flat dash}{xEmerald}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.24\textwidth}
+  \kpibox{Nominal S2R Peak}{8.53 m/s}{40/63 nominal gate passes\\0/9 driven-row falls (s0--s8)}{xRoyal}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.24\textwidth}
+  \kpibox{Payload \& Push}{10 kg @ 5.15 m/s}{9/9 load TP, 0/9 empty FP\\0 falls @ 250 N side push}{xViolet}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.24\textwidth}
+  \kpibox{Compute \& Trials}{302 GPU Jobs}{40+ repos, 8 policy gens\\$<$3.8 ms p99 ($<$20 ms budget)}{xCyan}
+\end{minipage}
+
+\vspace{4pt}
+
+% --- Executive Abstract ---
+\begin{tcolorbox}[
+  enhanced, colback=xRowAlt, colframe=xBorder,
+  boxrule=0.7pt, arc=3pt, left=9pt, right=9pt, top=6pt, bottom=6pt
+]
+  {\small\bfseries\color{xNavy}Abstract ---}
+  {\small
+  Achieving agile, high-speed blind locomotion on \textbf{DHAV-Hy}---xTerra Robotics' 16-DoF, $\sim$23\,kg wheeled-legged quadruped---requires overcoming a fundamental electromechanical regime boundary: driven wheels provide ultra-efficient low-CoT rolling up to the motor back-EMF zero-net-drag ceiling of \textbf{3.44\,m/s} ($40\text{ rad/s}$ at $R_w=0.086\text{ m}$) before encountering a severe braking cliff above \textbf{3.87\,m/s} ($45\text{ rad/s}$), forcing any faster policy to synthesize rapid backward stance-leg axle retraction ($\le -4.5\text{ m/s}$) synchronized with wheel pre-spin and ballistic aerial flight. Over a 33-day engineering campaign (\textbf{Oct 29 -- Nov 30, 2026}) spanning \textbf{302 cluster job specifications} across PARAM Rudra, A100, and H100 nodes, our team systematically explored, audited, and unified eight generations of blind proprioceptive control ($50\text{ Hz}$, $360$-D 6-frame history to $16$ joint targets, zero perceptive sensors). We trace the complete trajectory from early pure-PPO, HIMLoco contrastive estimators, DRACO CaT, Aux-PPO (Rank \#1 on \texttt{envsuite v1.2.2} at $60.34$), and multi-teacher DAgger students ($6.99\text{ m/s}$), through our forensic reward-gradient audit (exposing how two static penalties consumed $75\%$ of gradient magnitude in job \texttt{1106}), Round-C CPG-launch decoupling (\textbf{$-44.8\%$} standing-start 100\,m dash time: $32.21\text{ s} \to 17.43\text{ s}$), two-phase RMA lateral adaptation (\texttt{auto8}/\texttt{lowb8}), passive-damping-compensated blind stair climbing (\texttt{r10\_crawl} / \texttt{exp\_s8\_3698}), 314-check gate-aligned \texttt{MK6$\to$MK9} redesign, and 5-stage observable-$(q,\dot{q})$ Imitation-Relaxation RL (\texttt{t27\_gallop\_s1..s5}, breaking the $7.48\text{ m/s}$ plateau to $9.09\text{ m/s}$). We culminate in the self-contained TorchScript controller \textbf{\texttt{sf28\_full} (\texttt{dark/submission/final.pt})}, integrating five PPO specialists (\texttt{R7}, \texttt{sf\_L23}, \texttt{H15b} 25-frame TCN, \texttt{lowb8}, \texttt{exp\_s8\_3698}) inside nine deterministic proprioceptive safety, calibration, and gear-switching layers (\textbf{9.80\,m/s} peak, \textbf{9.61\,m/s} cruise, $105\text{ m}$ stair traversal, $5.15\text{ m/s}$ with $10\text{ kg}$ payload, $0$ driven falls), alongside our parallel \textbf{Pulsar S1--S4} 53-head heteroscedastic world-estimator and split-conformal CVaR safety-shield research pipeline.}
+\end{tcolorbox}
+
+\vspace{2pt}
+{\small\tableofcontents}
+\newpage
+
+% --- Modular Sections (Edit individual files in report/sections/) ---
+\input{sections/01_executive_timeline}
+\input{sections/02_hardware_physics}
+\input{sections/03_early_mid_policies}
+\input{sections/04_cpg_speed_fixes_round_c}
+\input{sections/05_mk_rma_stair_specialists}
+\input{sections/06_irrl_superspeed_gallop}
+\input{sections/07_final_sf28_architecture}
+\input{sections/08_pulsar_s1_s4_sim2real}
+\input{sections/09_experiments_ablations_forensics}
+\input{sections/10_licenses_references}
+
+\end{document}

@@ -1,0 +1,36 @@
+{
+ "training_config": "/workspace/robot_s4/results/s3off_stateless_gallop_dagger/dagger_config.json",
+ "belief_path": "/workspace/robot_s4/assets/belief.pt",
+ "limiter_values": null,
+ "conformal_k": null,
+ "measured_values": "/workspace/robot_s4/assets/s3_values.json",
+ "template_deploy_path": "/workspace/robot_s4/checkpoint_test/template_deploy.yaml",
+ "history": {
+  "history_ticks": 6,
+  "history_layout": "term_major_oldest_first",
+  "is_backfilled": true
+ },
+ "commands": {
+  "lin_vel_x": [
+   -2.0,
+   11.0
+  ],
+  "lin_vel_y": [
+   -1.5,
+   1.5
+  ],
+  "ang_vel_z": [
+   -2.0,
+   2.0
+  ],
+  "vx_max_m_s": 11.0
+ },
+ "battery_config": "/workspace/robot_s4/checkpoint_test/battery_b0v3.json",
+ "scripts_dir": "/workspace/robot_s4/assets/teachers/scripts",
+ "gains": "official",
+ "episode_timeout_s": 1800.0,
+ "arm": "s3off_stateless_gallop_dagger",
+ "training_seed": "0",
+ "actuator": "measured_mirrored",
+ "wheel_target_clip_rad_s": 35.0
+}

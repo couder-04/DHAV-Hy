@@ -1,0 +1,29 @@
+# One cell of the 1e x 2d grid: history layered, guesser on. The four cells share policy.py and the
+# training recipe; only stage2.history and stage2.guesser differ (config.yaml), so they compare fairly.
+
+policy_name: g2x2-layered-on
+summary: "Grid cell for two questions at once: does a layered 50-frame history help (vs 6 plain frames), and does a guesser that predicts body speed and wheel contact with a 'how sure' spread, fed into the same actor, help. This cell: history layered, guesser on. Idea of the guesser: a state estimator trained alongside the policy (Ji et al. 2022)."
+papers: none
+
+architecture: "One actor network. History layered: plain = the 6 given frames (360 inputs); layered = a 50-frame window turned into raw last 10 frames, every 5th older frame, two exponential averages (about 1 s and 3 s) and the largest wheel effort in the window (1201 features). Guesser on: when on, MLP [256, 128] elu outputs a mean and a log-variance per true value, fed detached with the features into the action MLP [512, 256, 128] elu. Asymmetric critic [512, 256, 128] on privileged observations."
+rewards: "The task's own reward set (config.yaml rewards: {}). The same in all four cells; the final recipe is still to be chosen."
+losses: "PPO surrogate and value (value_loss_coef 1.0), entropy 0.01. When the guesser is on: Gaussian negative log-likelihood (weight 1.0) on the simulator's true body speed and wheel contact, in its own pass before the PPO epochs, changing only the guesser."
+hyperparameters: config.yaml
+
+simulator: mjlab
+entry: ""
+
+bots: auto
+bot_distribution: {}
+
+target_speed_mps: 3.0
+gpu: auto
+
+checkpoints:
+  every_iterations: 500
+  on_saturation: true
+
+saturation:
+  window: 100
+  tol: 0.01
+  min_iterations: 300

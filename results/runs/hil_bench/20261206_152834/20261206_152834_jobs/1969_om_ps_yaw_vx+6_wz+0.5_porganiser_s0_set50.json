@@ -1,0 +1,118 @@
+{
+  "case": {
+    "id": "om/ps_yaw_vx+6_wz+0.5",
+    "catalog": "om",
+    "backend": "drive",
+    "scorer": "om",
+    "spec": {
+      "secs": 12.0,
+      "cmd": "0:6,0,0.5",
+      "steer": false,
+      "kind": "run",
+      "v": 6.0,
+      "track": 6
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 5,
+  "set_id": 50,
+  "set_name": "batch5_edge_all",
+  "factors": {
+    "act_lag_ms": 15.0,
+    "obs_delay_ms": 8.0,
+    "can_write_ms": 4.0,
+    "act_jitter_ms": 4.0,
+    "motor_strength_global": 0.8,
+    "kp_scale": 0.8,
+    "supply_voltage": 0.9,
+    "gyro_noise": 0.1,
+    "gyro_bias": 0.02,
+    "frame_drop": 0.03,
+    "action_filter": 0.4,
+    "backlash": 0.008,
+    "cable_drag": 6.0,
+    "load_sim": "hw",
+    "wheel_max_speed": 33.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "act_lag_ms": 15.0,
+      "bus_delay_ms": 4.0,
+      "act_jitter_ms": 4.0,
+      "motor_strength_global": 0.8,
+      "supply_voltage": 0.9,
+      "wheel_vnl": 33.0
+    },
+    "s2r": {
+      "obs_delay_ms": 8.0,
+      "kp_scale": 0.8,
+      "gyro_noise": 0.1,
+      "gyro_bias": 0.02,
+      "obs_dropout": 0.03
+    },
+    "rz": {
+      "action_lpf": 0.4,
+      "backlash_rad": 0.008,
+      "cable_drag_n": 6.0
+    },
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {
+    "payload": "om/ps_yaw_vx+6_wz+0.5 defines its own payload; the case keeps it",
+    "push": "om/ps_yaw_vx+6_wz+0.5 defines its own push; the case keeps it"
+  },
+  "pinned": [
+    "act_jitter_ms",
+    "act_lag_ms",
+    "action_filter",
+    "backlash",
+    "cable_drag",
+    "can_write_ms",
+    "frame_drop",
+    "gyro_bias",
+    "gyro_noise",
+    "kp_scale",
+    "load_sim",
+    "motor_strength_global",
+    "obs_delay_ms",
+    "payload",
+    "push",
+    "supply_voltage",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

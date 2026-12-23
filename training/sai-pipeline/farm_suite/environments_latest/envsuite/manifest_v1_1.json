@@ -1,0 +1,46 @@
+{
+  "suite_version": "v1.1",
+  "suite_digest": "070653f5363c66b0",
+  "envs": {
+    "flat_speed_sweep": "5e10eb5e29f90789",
+    "flat_tracking": "a933a5542aeb4e3a",
+    "rough_5cm": "3a5cf6c6cf086457",
+    "rough_10cm": "5b6c4f0843c723ec",
+    "steps_10cm": "0cc2617ad1c966ec",
+    "slopes_15deg": "d6e6f23f7ebc2e80",
+    "push_recovery": "25200179bc9d6260",
+    "payload_shift": "62ac58a69ff27d62",
+    "low_friction": "c705c4d564f3f6d7",
+    "mixed_course": "cdf7765f04d673f5",
+    "dash_100m": "b3d9f8242e69c39c",
+    "dash_100m_grass": "cd7258b5b9da68d6",
+    "dash_100m_marble": "7c2f6baf66a37dfe",
+    "stand_push_250n": "78ab291583b12b0f",
+    "slopes_25deg": "0562a325d931498c",
+    "lateral_shuffle": "ac181dc63c09ce16"
+  },
+  "physics": {
+    "hw_torque_nm": [
+      40.0,
+      40.0,
+      80.0,
+      40.0
+    ],
+    "hw_velocity_rads": [
+      19.0,
+      19.0,
+      9.5,
+      40.0
+    ],
+    "joint_order_per_leg": [
+      "hip",
+      "thigh",
+      "calf",
+      "wheel"
+    ],
+    "friction_priority": 2,
+    "policy_hz": 50.0,
+    "history_init_default": "current",
+    "leg_collision_penalty": true
+  }
+}

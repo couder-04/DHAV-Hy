@@ -1,0 +1,9 @@
+goal: "copy the kept checkpoints of job xterra_1151 (speedv7b) into this job's output so they reach the results; no training"
+submitter: team
+code: release-src/fetch-v7b-20261116-055635
+command: bash run.sh
+est_hours: 0.05
+est_vram_gib: 0.5
+gpus: 1
+cpus: 2
+server: rudra

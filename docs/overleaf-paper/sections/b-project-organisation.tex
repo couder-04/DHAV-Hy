@@ -1,0 +1,19 @@
+\section{Project organisation}\label{sec:organisation}
+\subsection{Compute and job infrastructure}\label{sec:compute}
+Training and evaluation ran on four GPU pools (Table~\ref{tab:compute}), scheduled by two in-house tools. The first queues jobs as files on a git branch; a laptop worker claims them, packages the code as Python wheels and launches them on free notebook GPUs. A finished training job starts an evaluation job. The second fits server jobs to free GPU memory using a measured per-environment cost, submits through SLURM on the cluster and recovers jobs after a dropped connection. A Raspberry Pi~4B on a direct Ethernet link was the HIL controller (Section~\ref{sec:hil-ladder}) \cite{infra-notes}.
+
+\begin{table}[!tp]
+\centering\small
+\caption{Compute used for training and evaluation, with jobs on record.}\label{tab:compute}
+\begin{tabularx}{\linewidth}{@{}L{0.25\linewidth}YL{0.13\linewidth}@{}}
+\toprule
+Pool & Hardware and limits & Jobs \\
+\midrule
+Notebook GPU pool & T4/P100, 30~GPU-h per account per week, two sessions per account, jobs capped at 11.5~h & 39 \\
+A100 server & $5\times$ A100 40~GB & 189 \\
+H100 server & H100 partitioned into 10, 20 and 40~GB slices & 21 \\
+National HPC cluster & SLURM, $2\times$ A100 80~GB per node, 4-day job limit & 105 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+

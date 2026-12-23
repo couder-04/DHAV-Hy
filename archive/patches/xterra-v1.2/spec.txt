@@ -1,0 +1,374 @@
+## HEADING_1 Policy Benchmark: Logging, Evaluation and Simulation-to-Hardware Factors
+
+## HEADING_2 1. Quantities logged during training (every iteration)
+[TABLE 14x4]
+  | Quantity
+  | Definition
+  | Healthy behaviour
+  | Informs
+  | Reward per term
+  | Sum of each reward term over an episode
+  | Tracking terms 60–80% of the positive reward; no single penalty above about 20% of tracking
+  | Reward weights
+  | Termination causes
+  | Fraction of episodes ending by time-out, trunk contact, tilt, numerical divergence or not-a-number values
+  | Falls decreasing; divergence near zero
+  | Robustness during training; simulator health
+  | Curriculum state
+  | Commanded speed ceiling, active fraction of the command grid, curriculum success rate, terrain level
+  | Rising
+  | Whether high speed and hard terrain are actually trained
+  | Achieved behaviour
+  | Forward speed reached, peak tilt, cost of transport
+  | Achieved speed follows the ceiling
+  | What the robot does, independent of reward weights
+  | Explained variance of the value function
+  | 1 − Var(return − value) / Var(return)
+  | Above 0.8
+  | Whether the critic is usable; if not, the advantages are noise
+  | Kullback–Leibler divergence, clip fraction, maximum probability ratio
+  | Kullback–Leibler divergence between the policy before and after the update; share of samples whose ratio leaves [1 − ε, 1 + ε]; largest ratio
+  | Divergence about 0.01; clip fraction 0.1–0.2
+  | Learning rate and clip range
+  | Gradient norm (actor and critic, mean and maximum)
+  | Global L2 norm before clipping
+  | About 1
+  | Stability; persistent large values mean clipping sets the step size
+  | Action standard deviation (minimum and maximum over action dimensions)
+  | Exploration noise per action
+  | Decreases slowly
+  | Entropy coefficient; early collapse stops exploration
+  | Critic error
+  | Temporal-difference error r + γ(1 − done)V(s′) − V(s); root mean square of (return − value); raw advantage spread
+  | Decreasing
+  | Critic capacity; discount and generalised-advantage-estimation λ
+  | Done rate
+  | Share of steps that end an episode
+  | Decreasing
+  | Robustness
+  | Wheel command saturation
+  | Share of wheel actions at the wheel-speed limit
+  | Below 0.05
+  | Whether the wheel envelope limits speed, so that legs are needed
+  | Auxiliary losses
+  | Estimator, contrastive, variational autoencoder and adaptation losses, depending on the method
+  | Fall, then flatten
+  | Whether the estimator or encoder learns
+  | Throughput
+  | Environment steps per second, graphics memory, minutes per 100 iterations
+  | Stable
+  | Compute planning
+## HEADING_2 2. Quantities recorded per control step during evaluation (50 Hz)
+"Observed" means the value as given to the policy, after noise, delay and scaling. "True" means simulator ground truth. One file per evaluation run, with the run's randomised parameters and joint names stored alongside.
+[TABLE 19x4]
+  | Quantity
+  | Size
+  | Unit
+  | Shows
+  | Command: forward, lateral and yaw velocity; body height, pitch and roll
+  | 3 + 3
+  | m/s, rad/s, m, rad
+  | The reference
+  | Body linear velocity, true
+  | 3
+  | m/s
+  | Tracking, lateral drift
+  | Body linear velocity, estimated by the policy
+  | 3
+  | m/s
+  | Estimator bias at high speed and under slip
+  | Latent vector of the method, if any
+  | 8–16
+  | —
+  | Response to friction, payload and terrain changes
+  | Angular velocity, projected gravity vector, roll / pitch / yaw (observed and true)
+  | 3 + 3 + 3
+  | rad/s, unit vector, rad
+  | Inertial measurement unit as seen by the policy and as it really is
+  | Body position; height above the local ground
+  | 3 + 1
+  | m
+  | Distance, drift over 100 m, sinking
+  | Whole-body centre of mass: position and velocity; distance of its ground projection from the support-polygon edge
+  | 3 + 3 + 1
+  | m, m/s
+  | Balance, effect of payload, tipping margin when turning
+  | Joint positions and velocities (observed and true); distance of each leg joint to its range limit
+  | 16 + 16 + 12
+  | rad, rad/s
+  | Posture; closeness to joint limits
+  | Joint torque; torque available from the motor torque–speed curve at the current speed
+  | 16 + 16
+  | N·m
+  | Saturation and voltage limit in use (the ratio of the two)
+  | Policy action, raw and after scaling; action rate
+  | 16 + 16
+  | —
+  | Jerkiness, chatter
+  | Mechanical power per joint (torque × joint velocity), total power, energy
+  | 16 + 1 + 1
+  | W, J
+  | Cost of transport, battery load
+  | Wheel speed; wheel slip = wheel speed × radius − ground speed of the contact point along the rolling direction
+  | 4 + 4
+  | rad/s, m/s
+  | Traction, wheel spin at the start, speed estimate under slip
+  | Wheel–ground contact force (normal and tangential); contact flag
+  | 4 × 3 + 4
+  | N
+  | Load distribution, impacts, wheel lift-off, left–right imbalance
+  | Self-collision and trunk–ground contact flags
+  | n
+  | —
+  | Illegal contacts
+  | Every reward term, per step
+  | about 30
+  | —
+  | Which term drives the behaviour at each moment
+  | Randomised parameters for the run: payload, centre-of-mass offset, friction, motor factors, gains, delays, wheel radii
+  | vector
+  | —
+  | Links behaviour to conditions
+  | Poses of the trunk, hip, thigh, calf and wheel bodies (the simulator equivalent of a transform tree)
+  | 13 bodies × 7
+  | m, quaternion
+  | Replay, visualisation, clearance over obstacles
+  | Termination step and cause
+  | 1
+  | —
+  | Failure mode
+
+[TABLE 11x1]
+  | Standard plots per run
+  | Forward velocity: commanded, true and estimated
+  | Roll and pitch, with the 70° failure line
+  | Centre of mass inside the support polygon, and its margin
+  | Torque divided by available torque (heat map, joint × time)
+  | Slip per wheel
+  | Contact force per wheel
+  | Total power and cumulative cost of transport
+  | Reward terms, stacked over time
+  | Leg joint positions with their range limits
+  | Velocity estimation error against speed and against slip
+## HEADING_2 3. Evaluation scenarios
+Evaluation seeds 0, 1 and 2 for every scenario. The first 1 s after each command change is left out of tracking metrics.
+[TABLE 9x4]
+  | Scenario
+  | Commands
+  | Duration
+  | Answers
+  | Flat command sweep
+  | 41 commands: forward, backward, lateral, turning
+  | 8 s each
+  | Tracking range
+  | Terrain sweep
+  | 17 forward commands on flat, uneven and stairs
+  | 6 s each
+  | Survival and tracking per terrain
+  | Fine top-speed sweep
+  | Forward 2.0 → 4.0 m/s in 0.1 m/s steps
+  | 10 s each
+  | Exact failure speed
+  | Standing-start dash
+  | Step from 0 to the maximum reliable speed, straight; repeated with 10 kg at +14 cm centre-of-mass height
+  | 100 m
+  | Time to speed, 100 m time, heading and lateral drift, cost of transport
+  | Turning at speed
+  | Forward at 80% of maximum; sinusoidal yaw rate of amplitude 0.5, 1.0 and 1.5 rad/s at 0.2 Hz
+  | 20 s
+  | Tipping margin, lateral load transfer
+  | Composite logged run
+  | Holds at 0.5 / 1 / 2 / 2.5 / 3 m/s → lateral push → +10 kg → low-friction patch → 10 cm obstacles
+  | about 60 s
+  | All per-step traces in section 2
+  | Stress axes
+  | Fixed command, one axis at a time (section 4)
+  | 10 s per point
+  | Robustness
+  | Second-simulator replay (MuJoCo on the processor, deployment interface)
+  | Flat command sweep and dash
+  | —
+  | Interface errors, dependence on the simulator
+## HEADING_2 4. Stress axes (one at a time, all others nominal)
+[TABLE 12x3]
+  | Axis
+  | Training randomisation range
+  | Test sweep
+  | Payload mass on top
+  | −1 to +12 kg
+  | 0, 5, 10, 15, 20 kg
+  | Payload centre-of-mass offset (at 10 kg)
+  | ±7 cm horizontal; −3 to +14 cm vertical
+  | Height 0, +7, +14, +20 cm
+  | Battery supply-voltage factor
+  | 0.85–1.05
+  | 1.0, 0.9, 0.8, 0.7
+  | Motor torque-constant factor
+  | 0.9–1.1
+  | 1.0, 0.85, 0.7
+  | Leg proportional-gain scale
+  | 0.9–1.1
+  | 1.0, 0.8, 0.6
+  | Command delay
+  | Legs 0–40 ms, wheels 0–20 ms
+  | 0, 10, 20, 40, 60 ms
+  | Observation delay
+  | 0–20 ms
+  | 0, 20, 40 ms
+  | Ground sliding friction coefficient
+  | 0.04–1.5
+  | 1.0, 0.6, 0.3, 0.15, 0.08
+  | Lateral push (every 1–1.5 s)
+  | Up to 1.2 m/s
+  | 0, 0.75, 1.1 (= 250 N for 0.1 s on 22.9 kg), 1.5, 2.0 m/s
+  | Rolling-resistance coefficient
+  | 0.006–0.058
+  | 0, 0.03, 0.06, 0.1
+  | Obstacle height; slope
+  | 2–10 cm; 0–25°
+  | 0, 5, 10, 15 cm; 0, 10, 20, 25°
+
+[TABLE 7x1]
+  | Recorded at every point
+  | Survival: no termination and tilt below 70°
+  | Mean forward speed and mean absolute speed error after settling
+  | Peak forward speed
+  | Cost of transport = Σ|torque × joint velocity| × time step / (mass × gravity × distance)
+  | Share of samples with torque at or above 95% of the available torque
+  | Peak tilt
+## HEADING_2 5. Selection criteria
+[TABLE 9x3]
+  | Order
+  | Criterion
+  | Definition
+  | 1
+  | Pass/fail gate
+  | Fails on any of: survival below 1 at any point inside the training range; any self-collision or trunk contact; tilt of 70° or more; torque above 80% of the available torque for more than a moment; any not-a-number value; an interface mismatch in the second-simulator replay. A hardware run allows no retry after a fall the policy causes.
+  | 2
+  | Robust speed
+  | Minimum, over every stress point inside the training range, of survival × mean speed: the speed that can be relied on
+  | 3
+  | Maximum reliable speed
+  | Highest command in the fine sweep at which survival is 1 and the speed error is at most 10%, with every lower command also passing
+  | 4
+  | Degradation
+  | 1 − mean over axes of the area under the retention curve (survival × speed at the point, divided by survival × speed at nominal), on points beyond the training range; lower is better
+  | 5
+  | Dash
+  | 100 m time; heading and lateral drift
+  | 6
+  | Hardware load
+  | Leg and wheel torque rate, action rate, slip, peak contact force
+  | 7
+  | Tie-break
+  | Nominal top speed, then cost of transport
+  | —
+  | Across methods
+  | Mean over 3 training seeds, with the spread reported
+## HEADING_2 6. Reward terms
+[TABLE 7x4]
+  | Group
+  | Terms (weight)
+  | Teaches
+  | Watch
+  | Tracking
+  | Forward velocity, exponential kernel (1.0) and linear (0.3); lateral velocity, exponential (1.0) and linear (0.3); 1 s average planar velocity (0.5); yaw rate (1.0); progress along the commanded direction (1.0)
+  | Go where commanded
+  | The kernel width has to grow with the command; otherwise the gradient vanishes at high speed
+  | Body stability
+  | Vertical velocity squared (−2.0); roll and pitch rate squared (−0.05); orientation error (−2.5); height error (−5.0)
+  | Steady trunk
+  | Pitch at speed; sinking under payload
+  | Effort and smoothness
+  | Leg torque squared (−2 × 10⁻⁵); leg action rate (−0.08); leg action second difference (−0.04); wheel action rate (−0.01); wheel action second difference (−0.005); mechanical power (−5 × 10⁻⁵); contact force while moving (−2 × 10⁻⁵)
+  | Efficiency, low actuator wear
+  | Torque rate, cost of transport
+  | Contact pattern
+  | Wheel airborne time (−1.0); touchdown count (−0.005); soft landing (−2 × 10⁻³)
+  | Stay on the wheels, land softly
+  | Can suppress leg-assisted propulsion when rolling alone cannot reach the commanded speed
+  | Posture and safety
+  | Hip deviation (−0.1); joint position (−0.5); stand still (−0.5); motion without a command (−5 × 10⁻³); motion off the commanded direction (−0.5); joint limits (−1.0); self-collision (−1.0); episode ends past 70° tilt
+  | Good posture
+  | Joint-limit hits, self-contact
+  | Candidates
+  | Stumble (horizontal wheel force at a step edge); foot clearance when a wheel is blocked; power above a battery limit; torque rate; symmetry
+  | Stairs and obstacles, battery limit, smoothness
+  | Add one group at a time and compare over 3 seeds
+## HEADING_2 7. Simulation-to-hardware gaps
+[TABLE 12x3]
+  | Gap
+  | Treatment in training
+  | Hardware measurement (section 8)
+  | Wheel motor torque–speed curve; battery voltage sag
+  | Randomise supply voltage (0.85–1.05), torque constant (0.9–1.1) and wheel velocity-loop gain (0.7–1.3)
+  | Wheel free spin, loaded top speed, wheel step response, battery log
+  | Speed estimate wrong under wheel slip
+  | Friction redrawn every episode; rolling and torsional friction; wheel radius ±2% per wheel; estimator heads for contact and slip
+  | Wheel radius, ground friction
+  | Latency and timing jitter
+  | Command delay (legs 0–40 ms, wheels 0–20 ms); observation delay 0–20 ms
+  | Command latency, control-loop timing
+  | Payload 10 kg, centre of mass up to +14 cm
+  | Payload and centre-of-mass randomisation
+  | Payload
+  | Pushes, 250 N for 0.1 s
+  | Lateral push up to 1.2 m/s
+  | —
+  | Leg proportional and derivative gains, joint friction, damping, rotor inertia, link masses
+  | Proportional gain ×0.9–1.1, derivative gain ×0.75–1.25; friction 0.05–0.4 N·m (calf 0.1–0.8); damping ×0.5–2; rotor inertia ×0.8–1.2; link mass ×0.9–1.1
+  | Leg response
+  | Inertial measurement unit bias and mounting tilt
+  | Gyroscope ±0.03 rad/s and gravity vector ±0.03 per episode (optional)
+  | Sensor at rest
+  | Ground: grass, rolling resistance, torsional friction
+  | Rolling-resistance coefficient 0.006–0.058; torsional friction
+  | Ground
+  | Battery current and power limit
+  | Penalty above a power cap (optional)
+  | Loaded top speed, battery log
+  | Motor heating over a run
+  | Low end of the torque-constant range
+  | Battery log (temperature)
+  | Not modelled: speed-dependent vibration of the inertial sensor, gear backlash, soft ground, payload sloshing, inference time on the onboard computer
+  | Mitigate at deployment
+  | Control-loop timing
+## HEADING_2 
+## HEADING_2 8. Measurements
+[TABLE 12x3]
+  | Measurement
+  | Procedure
+  | Gives
+  | Command latency
+  | Robot on a stand; leg-joint and wheel-speed step commands; timestamp the command and the first encoder change; at least 200 trials
+  | Latency distribution
+  | Control-loop timing
+  | Run the deployed 50 Hz loop for 60 s; log loop times, sensor data age and inference time
+  | Jitter, sensor age, compute latency
+  | Wheel free spin
+  | Wheels in the air, command 45 rad/s; steady speed at full, half and low charge
+  | No-load speed against voltage; passive losses
+  | Loaded top speed
+  | Full-command straight runs on the real ground with 0 and 10 kg; log wheel speed, inertial sensor and battery current
+  | Real rolling top speed, rolling resistance, current draw
+  | Wheel step response
+  | Wheel in the air; step 0 → 20 rad/s
+  | Wheel velocity-loop time constant and gain
+  | Leg response
+  | Base fixed; leg chirps and steps at the deployed gains
+  | Rotor inertia, damping, friction and offset per joint
+  | Battery log
+  | Battery-management log over two full-speed runs back to back
+  | Peak current, voltage sag, temperature rise
+  | Sensor at rest
+  | 60 s still on level ground
+  | Gyroscope bias and noise, gravity-vector tilt
+  | Payload
+  | Weigh the payload mount; find its centre of mass
+  | Payload mass and centre of mass
+  | Wheel radius
+  | Distance per wheel revolution under load, each wheel
+  | Effective radius and its spread across wheels
+  | Ground
+  | Spring-scale drag test and coast-down on the real ground
+  | Sliding friction and rolling-resistance coefficients

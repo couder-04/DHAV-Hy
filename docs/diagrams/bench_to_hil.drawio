@@ -1,0 +1,50 @@
+<mxfile host="app.diagrams.net" agent="xTerra HIL architecture" version="24.0.0">
+  <diagram name="Benches to HIL" id="bench-to-hil">
+    <mxGraphModel dx="1040" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1040" pageHeight="740" background="#FFFFFF" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="pol" value="Policy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="330" y="30" width="150" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="bot" value="Bot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="540" y="30" width="150" height="56" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="benches" value="Benches" style="swimlane;startSize=32;whiteSpace=wrap;html=1;fillColor=#F7F8FA;strokeColor=#D5DAE1;fontColor=#1B1F24;fontSize=15;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="960" height="250" as="geometry"/>
+        </mxCell>
+        <mxCell id="b1" value="sim2real-bench&lt;br&gt;39 cases&lt;br&gt;44 factors, margins, gates" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="benches">
+          <mxGeometry x="20" y="48" width="290" height="84" as="geometry"/>
+        </mxCell>
+        <mxCell id="b2" value="sim2real_bench&lt;br&gt;45 cases&lt;br&gt;drive tracks, gate, stairs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="benches">
+          <mxGeometry x="330" y="48" width="290" height="84" as="geometry"/>
+        </mxCell>
+        <mxCell id="b3" value="official bench package&lt;br&gt;42 cases&lt;br&gt;edge cases, random worlds, hardware filter" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="benches">
+          <mxGeometry x="640" y="48" width="300" height="84" as="geometry"/>
+        </mxCell>
+        <mxCell id="b4" value="dark scripts&lt;br&gt;31 cases&lt;br&gt;command sweep, flat, stairs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="benches">
+          <mxGeometry x="20" y="148" width="290" height="84" as="geometry"/>
+        </mxCell>
+        <mxCell id="b5" value="ops kit bench&lt;br&gt;78 cases&lt;br&gt;organiser, statement, dash" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="benches">
+          <mxGeometry x="330" y="148" width="290" height="84" as="geometry"/>
+        </mxCell>
+        <mxCell id="b6" value="isaac policy bench&lt;br&gt;108 cases&lt;br&gt;Isaac Sim, wet ground, 100 m dash" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=13;" vertex="1" parent="benches">
+          <mxGeometry x="640" y="148" width="300" height="84" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="hil" value="HIL real-time latency" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF6E0;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="370" y="450" width="280" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="res" value="Result" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="420" y="570" width="180" height="64" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="pol" target="benches"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="bot" target="benches"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="benches" target="hil"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="hil" target="res"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

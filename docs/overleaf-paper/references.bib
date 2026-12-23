@@ -1,0 +1,1893 @@
+% Shared bibliography for the technical report and any team document.
+% Cite with \cite{key}. Keys: existing short names (ppo, rma, dagger, ...) or surnameYEARfirstword (e.g. achiam2017constrained).
+% Add new entries anywhere in this file; keep keys unique.
+
+% ---- Project records and organiser documents ----
+
+@misc{guidelines,
+  note = {\textit{End-Term Submission Guidelines: xTerra High-Speed Locomotion Challenge}. Organiser technical brief.}
+}
+
+@misc{review-meet,
+  note = {\textit{xTerra Robotics Review Meet: behaviours that will not be accepted}. Organiser review notes.}
+}
+
+@misc{hybrid-planning,
+  note = {\textit{Planning and Control for Hybrid Locomotion of Wheeled-Legged Robots}, doctoral thesis, 2021. \href{https://doi.org/10.3929/ethz-b-000515694}{doi:10.3929/ethz-b-000515694}.}
+}
+
+@misc{cmdp,
+  note = {E.~Altman, \textit{Constrained Markov Decision Processes}, Chapman \& Hall/CRC, 1999.}
+}
+
+@misc{popart,
+  note = {Learning Values Across Many Orders of Magnitude, NeurIPS, 2016. \href{https://proceedings.neurips.cc/paper/2016/hash/5227b6aaf294f5f027273aebf16015f2-Abstract.html}{NeurIPS proceedings}.}
+}
+
+@misc{design-report,
+  note = {Staged controller design report and training protocol. Internal technical record.}
+}
+
+@misc{implementation,
+  note = {World sampler, observation encoder, estimator and constrained PPO implementation. Internal technical record.}
+}
+
+@misc{training-handoff,
+  note = {Estimator rounds, operating-envelope sweeps and staged controller training logs. Internal experiment record.}
+}
+
+@misc{training-plan,
+  note = {Controlled rolling-to-sprint training plan and promotion criteria. Internal experiment record.}
+}
+
+@misc{board-hybrid,
+  note = {Organiser leaderboard snapshot B4, hybrid baseline P2.}
+}
+
+@misc{board-selected,
+  note = {Organiser leaderboard snapshot B10, evaluated policy P1.}
+}
+
+@misc{board-late,
+  note = {Organiser leaderboard snapshot B11 and updated loaded wheel/contact settings.}
+}
+
+@misc{local-suite,
+  note = {Combined local evaluation implementation and archived EnvSuite v1.2.2 comparison.}
+}
+
+@misc{board-history,
+  note = {Archived organiser leaderboard snapshots used in Table~\ref{tab:board}.}
+}
+
+@misc{hybrid-evaluation,
+  note = {Historical hybrid baseline to organiser evaluation mapping. Internal evaluation record.}
+}
+
+@misc{sprint-feedback,
+  note = {Organiser incident breakdown for the sprint baseline P3, snapshot B6.}
+}
+
+@misc{hybrid-card,
+  note = {Hybrid baseline P2, combined fast, lateral and stair policy model card and deployment descriptor.}
+}
+
+@misc{gait-experiments,
+  note = {Hybrid gait development sweep and local six-run dash checks. Internal experiment record.}
+}
+
+@misc{sprint-record,
+  note = {Sprint baseline P3, training, architecture and simulator benchmark record.}
+}
+
+@misc{compact-card,
+  note = {Compact baseline P4, model card and reproduction scripts.}
+}
+
+@misc{replay,
+  note = {Local 66-case replays of an organiser scenario list. Per-case logs and exported policy records.}
+}
+
+@misc{speed-notes,
+  note = {High-speed gait development, transfer tests and paced embedded inference. Internal experiment record.}
+}
+
+@misc{collision-audit,
+  note = {Recurrent policy, contact geometry and simulator collision audit. Internal experiment record.}
+}
+
+@misc{hil-notes,
+  note = {Embedded controller, plant audit and hardware-in-the-loop test notes. Internal experiment record.}
+}
+
+@misc{reward-audit,
+  note = {Stability and speed training series, reward diagnostics and edge deployment experiments. Internal technical report.}
+}
+
+@misc{adaptation-notes,
+  note = {History-based adaptation and simulator-transfer factor experiments. Internal experiment record.}
+}
+
+@misc{robustness-notes,
+  note = {Operating-envelope sweeps and bounded adversarial training. Internal experiment record.}
+}
+
+@misc{gain-review,
+  note = {Flat simulation benchmark for the two-branch policy and sprint baseline under alternate damping descriptors. Internal experiment record.}
+}
+
+@misc{plant-re-audit,
+  note = {Actuator and wheel model re-audit, per-case rollouts and supervisory-control variants. Internal experiment record.}
+}
+
+@misc{hil-runs,
+  note = {Hardware-in-the-loop harness, timing traces and replay logs. Internal experiment record.}
+}
+
+@misc{licences,
+  note = {Starter-kit and training dependency licence inventory and notices.}
+}
+
+@misc{organiser-rulings,
+  note = {Organiser rulings and clarifications issued after the challenge brief, 1 November to 4 December 2026. Captured organiser channel messages and starter-repository commits.}
+}
+
+@misc{harness-register,
+  note = {Register of evaluation harnesses, plant models, fall rules and regression tests. Internal engineering record.}
+}
+
+@misc{infra-notes,
+  note = {Job queue, GPU scheduler and compute pool records. Internal engineering record.}
+}
+
+
+% ---- Classic references ----
+
+@article{clopper-pearson,
+  author = {C. J. Clopper and E. S. Pearson},
+  title = {{The Use of Confidence or Fiducial Limits Illustrated in the Case of the Binomial}},
+  journal = {Biometrika 26(4):404--413},
+  year = {1934}
+}
+
+@article{mgda,
+  author = {J.-A. D{\'e}sid{\'e}ri},
+  title = {{Multiple-Gradient Descent Algorithm (MGDA) for Multiobjective Optimization}},
+  journal = {Comptes Rendus Math{\'e}matique},
+  volume  = {350},
+  pages   = {313--318},
+  year = {2012}
+}
+
+@article{capture-point,
+  author = {J. Pratt and others},
+  title = {{Capture Point: A Step toward Humanoid Push Recovery}},
+  journal = {IEEE-RAS International Conference on Humanoid Robots},
+  year = {2006}
+}
+
+@article{lipm-3d,
+  author = {S. Kajita and others},
+  title = {{The 3D Linear Inverted Pendulum Mode: A Simple Modeling for a Biped Walking Pattern Generation}},
+  journal = {IEEE/RSJ IROS},
+  year = {2001}
+}
+
+@article{zmp,
+  author = {M. Vukobratovi{\'c} and B. Borovac},
+  title = {{Zero-Moment Point: Thirty Five Years of Its Life}},
+  journal = {International Journal of Humanoid Robotics 1(1):157--173},
+  year = {2004}
+}
+
+
+% ---- Papers referenced in the design and experiment records (arXiv / DOI metadata) ----
+
+@misc{achiam2017constrained,
+  author = {Joshua Achiam and David Held and Aviv Tamar and Pieter Abbeel},
+  title = {{Constrained Policy Optimization}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1705.10528}{arXiv:1705.10528}}
+}
+
+@misc{adams2007bayesian,
+  author = {Ryan Prescott Adams and David J. C. MacKay},
+  title = {{Bayesian Online Changepoint Detection}},
+  howpublished = {arXiv preprint},
+  year = {2007},
+  note = {\href{https://arxiv.org/abs/0710.3742}{arXiv:0710.3742}}
+}
+
+@misc{agarwal2021deep,
+  author = {Rishabh Agarwal and Max Schwarzer and Pablo Samuel Castro and Aaron Courville and Marc G. Bellemare},
+  title = {{Deep Reinforcement Learning at the Edge of the Statistical Precipice}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2108.13264}{arXiv:2108.13264}}
+}
+
+@article{agile-legged,
+  author = {Jemin Hwangbo and Joonho Lee and Alexey Dosovitskiy and Dario Bellicoso and Vassilios Tsounis and Vladlen Koltun and others},
+  title = {{Learning agile and dynamic motor skills for legged robots}},
+  journal = {Science Robotics},
+  volume  = {4},
+  number  = {26},
+  pages   = {eaau5872},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1901.08652}{arXiv:1901.08652}}
+}
+
+@misc{alshiekh2017safe,
+  author = {Mohammed Alshiekh and Roderick Bloem and Ruediger Ehlers and Bettina Könighofer and Scott Niekum and Ufuk Topcu},
+  title = {{Safe Reinforcement Learning via Shielding}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1708.08611}{arXiv:1708.08611}}
+}
+
+@article{ames2017control,
+  author = {Aaron D. Ames and Xiangru Xu and Jessy W. Grizzle and Paulo Tabuada},
+  title = {{Control Barrier Function Based Quadratic Programs for Safety Critical Systems}},
+  journal = {IEEE Transactions on Automatic Control},
+  year = {2017},
+  note = {\href{https://doi.org/10.1109/TAC.2016.2638961}{doi:10.1109/TAC.2016.2638961}}
+}
+
+@misc{ames2019control,
+  author = {Aaron D. Ames and Samuel Coogan and Magnus Egerstedt and Gennaro Notomista and Koushil Sreenath and Paulo Tabuada},
+  title = {{Control Barrier Functions: Theory and Applications}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1903.11199}{arXiv:1903.11199}}
+}
+
+@misc{angelopoulos2021then,
+  author = {Anastasios N. Angelopoulos and Stephen Bates and Emmanuel J. Candès and Michael I. Jordan and Lihua Lei},
+  title = {{Learn then Test: Calibrating Predictive Algorithms to Achieve Risk Control}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2110.01052}{arXiv:2110.01052}}
+}
+
+@misc{angelopoulos2022conformal,
+  author = {Anastasios N. Angelopoulos and Stephen Bates and Adam Fisch and Lihua Lei and Tal Schuster},
+  title = {{Conformal Risk Control}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2208.02814}{arXiv:2208.02814}}
+}
+
+@misc{arjovsky2019invariant,
+  author = {Martin Arjovsky and Léon Bottou and Ishaan Gulrajani and David Lopez-Paz},
+  title = {{Invariant Risk Minimization}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1907.02893}{arXiv:1907.02893}}
+}
+
+@misc{bai2026horizon,
+  author = {Chenhao Bai and Liqin Lu and Kaijun Wang and Hui Chen and Jin-Chuan Shi and Yuyang Liu and others},
+  title = {{HORIZON: Recoverability-Governed Curriculum for Physical-Domain Scaling}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2606.05143}{arXiv:2606.05143}}
+}
+
+@misc{bansal2017hamilton,
+  author = {Somil Bansal and Mo Chen and Sylvia Herbert and Claire J. Tomlin},
+  title = {{Hamilton-Jacobi Reachability: A Brief Overview and Recent Advances}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1709.07523}{arXiv:1709.07523}}
+}
+
+@misc{bansal2020deepreach,
+  author = {Somil Bansal and Claire Tomlin},
+  title = {{DeepReach: A Deep Learning Approach to High-Dimensional Reachability}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2011.02082}{arXiv:2011.02082}}
+}
+
+@misc{bellegarda2022cpg,
+  author = {Guillaume Bellegarda and Auke Ijspeert},
+  title = {{CPG-RL: Learning Central Pattern Generators for Quadruped Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2211.00458}{arXiv:2211.00458}}
+}
+
+@misc{bellegarda2022visual,
+  author = {Guillaume Bellegarda and Milad Shafiee and Auke Ijspeert},
+  title = {{Visual CPG-RL: Learning Central Pattern Generators for Visually-Guided Quadruped Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2212.14400}{arXiv:2212.14400}}
+}
+
+@article{bemporad1997nonlinear,
+  author = {A. Bemporad and A. Casavola and E. Mosca},
+  title = {{Nonlinear control of constrained linear systems via predictive reference management}},
+  journal = {IEEE Transactions on Automatic Control},
+  year = {1997},
+  note = {\href{https://doi.org/10.1109/9.557577}{doi:10.1109/9.557577}}
+}
+
+@article{berkenkamp2015safe,
+  author = {Felix Berkenkamp and Angela P. Schoellig and Andreas Krause},
+  title = {{Safe Controller Optimization for Quadrotors with Gaussian Processes}},
+  journal = {Proc. of the IEEE International Conference on Robotics and Automation (ICRA), 2016, pp. 491-496},
+  year = {2015},
+  note = {\href{https://arxiv.org/abs/1509.01066}{arXiv:1509.01066}}
+}
+
+@misc{bharadhwaj2020conservative,
+  author = {Homanga Bharadhwaj and Aviral Kumar and Nicholas Rhinehart and Sergey Levine and Florian Shkurti and Animesh Garg},
+  title = {{Conservative Safety Critics for Exploration}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2010.14497}{arXiv:2010.14497}}
+}
+
+@misc{bharthulwar2025staggered,
+  author = {Sid Bharthulwar and Stone Tao and Hao Su},
+  title = {{Staggered Environment Resets Improve Massively Parallel On-Policy Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2511.21011}{arXiv:2511.21011}}
+}
+
+@article{bjelonic2018keep,
+  author = {Marko Bjelonic and C. Dario Bellicoso and Yvain de Viragh and Dhionis Sako and F. Dante Tresoldi and Fabian Jenelten and others},
+  title = {{Keep Rollin' - Whole-Body Motion Control and Planning for Wheeled Quadrupedal Robots}},
+  journal = {IEEE Robotics and Automation Letters 2019},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1809.03557}{arXiv:1809.03557}}
+}
+
+@misc{bjelonic2019rolling,
+  author = {Marko Bjelonic and Prajish K. Sankar and C. Dario Bellicoso and Heike Vallery and Marco Hutter},
+  title = {{Rolling in the Deep -- Hybrid Locomotion for Wheeled-Legged Robots using Online Trajectory Optimization}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1909.07193}{arXiv:1909.07193}}
+}
+
+@misc{bjelonic2020whole,
+  author = {Marko Bjelonic and Ruben Grandia and Oliver Harley and Cla Galliard and Samuel Zimmermann and Marco Hutter},
+  title = {{Whole-Body MPC and Online Gait Sequence Generation for Wheeled-Legged Robots}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2010.06322}{arXiv:2010.06322}}
+}
+
+@article{bjelonic2025bridging,
+  author = {Filip Bjelonic and Fabian Tischhauser and Marco Hutter},
+  title = {{Towards bridging the gap: Systematic sim-to-real transfer for diverse legged robots}},
+  journal = {The International Journal of Robotics Research, 2026},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2509.06342}{arXiv:2509.06342}}
+}
+
+@article{blom1988interacting,
+  author = {H.A.P. Blom and Y. Bar-Shalom},
+  title = {{The interacting multiple model algorithm for systems with Markovian switching coefficients}},
+  journal = {IEEE Transactions on Automatic Control},
+  year = {1988},
+  note = {\href{https://doi.org/10.1109/9.1299}{doi:10.1109/9.1299}}
+}
+
+@misc{caluwaerts2023barkour,
+  author = {Ken Caluwaerts and Atil Iscen and J. Chase Kew and Wenhao Yu and Tingnan Zhang and Daniel Freeman and others},
+  title = {{Barkour: Benchmarking Animal-level Agility with Quadruped Robots}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2305.14654}{arXiv:2305.14654}}
+}
+
+@article{campi2008exact,
+  author = {M. C. Campi and S. Garatti},
+  title = {{The Exact Feasibility of Randomized Solutions of Uncertain Convex Programs}},
+  journal = {SIAM Journal on Optimization},
+  year = {2008},
+  note = {\href{https://doi.org/10.1137/07069821X}{doi:10.1137/07069821X}}
+}
+
+@misc{cat,
+  author = {Elliot Chane-Sane and Pierre-Alexandre Leziart and Thomas Flayols and Olivier Stasse and Philippe Souères and Nicolas Mansard},
+  title = {{CaT: Constraints as Terminations for Legged Locomotion Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2403.18765}{arXiv:2403.18765}}
+}
+
+@article{challenging-terrain,
+  author = {Joonho Lee and Jemin Hwangbo and Lorenz Wellhausen and Vladlen Koltun and Marco Hutter},
+  title = {{Learning Quadrupedal Locomotion over Challenging Terrain}},
+  journal = {Science Robotics},
+  volume  = {5},
+  number  = {47},
+  pages   = {eabc5986},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2010.11251}{arXiv:2010.11251}}
+}
+
+@misc{chamorro2024reinforcement,
+  author = {Simon Chamorro and Victor Klemm and Miguel de la Iglesia Valls and Christopher Pal and Roland Siegwart},
+  title = {{Reinforcement Learning for Blind Stair Climbing with Legged and Wheeled-Legged Robots}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2402.06143}{arXiv:2402.06143}}
+}
+
+@article{charnes1959chance,
+  author = {A. Charnes and W. W. Cooper},
+  title = {{Chance-Constrained Programming}},
+  journal = {Management Science},
+  year = {1959},
+  note = {\href{https://doi.org/10.1287/mnsc.6.1.73}{doi:10.1287/mnsc.6.1.73}}
+}
+
+@misc{chen2019by,
+  author = {Dian Chen and Brady Zhou and Vladlen Koltun and Philipp Krähenbühl},
+  title = {{Learning by Cheating}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1912.12294}{arXiv:1912.12294}}
+}
+
+@misc{chen2024slr,
+  author = {Shiyi Chen and Zeyu Wan and Shiyang Yan and Chun Zhang and Weiyi Zhang and Qiang Li and others},
+  title = {{SLR: Learning Quadruped Locomotion without Privileged Information}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2406.04835}{arXiv:2406.04835}}
+}
+
+@misc{chen2024smooth,
+  author = {Zixuan Chen and Xialin He and Yen-Jen Wang and Qiayuan Liao and Yanjie Ze and Zhongyu Li and others},
+  title = {{Learning Smooth Humanoid Locomotion through Lipschitz-Constrained Policies}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2410.11825}{arXiv:2410.11825}}
+}
+
+@misc{choi2020reinforcement,
+  author = {Jason Choi and Fernando Castañeda and Claire J. Tomlin and Koushil Sreenath},
+  title = {{Reinforcement Learning for Safety-Critical Control under Model Uncertainty, using Control Lyapunov Functions and Control Barrier Functions}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2004.07584}{arXiv:2004.07584}}
+}
+
+@article{choi2023quadrupedal,
+  author = {Suyoung Choi and Gwanghyeon Ji and Jeongsoo Park and Hyeongjun Kim and Juhyeok Mun and Jeong Hyun Lee and others},
+  title = {{Learning quadrupedal locomotion on deformable terrain}},
+  journal = {Science Robotics},
+  year = {2023},
+  note = {\href{https://doi.org/10.1126/scirobotics.ade2256}{doi:10.1126/scirobotics.ade2256}}
+}
+
+@article{concurrent-estimator,
+  author = {Gwanghyeon Ji and Juhyeok Mun and Hyeongjun Kim and Jemin Hwangbo},
+  title = {{Concurrent Training of a Control Policy and a State Estimator for Dynamic and Robust Legged Locomotion}},
+  journal = {IEEE Robotics and Automation Letters},
+  volume  = {7},
+  number  = {2},
+  month   = apr,
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2202.05481}{arXiv:2202.05481}}
+}
+
+@article{corso2020survey,
+  author = {Anthony Corso and Robert J. Moss and Mark Koren and Ritchie Lee and Mykel J. Kochenderfer},
+  title = {{A Survey of Algorithms for Black-Box Safety Validation of Cyber-Physical Systems}},
+  journal = {Journal of Artificial Intelligence Research, vol. 72, p. 377-428, 2021},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2005.02979}{arXiv:2005.02979}}
+}
+
+@misc{dagger,
+  author = {Stephane Ross and Geoffrey J. Gordon and J. Andrew Bagnell},
+  title = {{A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning}},
+  howpublished = {arXiv preprint},
+  year = {2010},
+  note = {\href{https://arxiv.org/abs/1011.0686}{arXiv:1011.0686}}
+}
+
+@misc{dalal2018safe,
+  author = {Gal Dalal and Krishnamurthy Dvijotham and Matej Vecerik and Todd Hester and Cosmin Paduraru and Yuval Tassa},
+  title = {{Safe Exploration in Continuous Action Spaces}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1801.08757}{arXiv:1801.08757}}
+}
+
+@misc{de2024griffin,
+  author = {Soham De and Samuel L. Smith and Anushan Fernando and Aleksandar Botev and George Cristian-Muraru and Albert Gu and others},
+  title = {{Griffin: Mixing Gated Linear Recurrences with Local Attention for Efficient Language Models}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2402.19427}{arXiv:2402.19427}}
+}
+
+@misc{deng2025recover,
+  author = {Boyuan Deng and Luca Rossini and Jin Wang and Weijie Wang and Dimitrios Kanoulas and Nikolaos Tsagarakis},
+  title = {{Learning to Recover: Dynamic Reward Shaping with Wheel-Leg Coordination for Fallen Robots}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2506.05516}{arXiv:2506.05516}}
+}
+
+@misc{dennis2020emergent,
+  author = {Michael Dennis and Natasha Jaques and Eugene Vinitsky and Alexandre Bayen and Stuart Russell and Andrew Critch and others},
+  title = {{Emergent Complexity and Zero-shot Transfer via Unsupervised Environment Design}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2012.02096}{arXiv:2012.02096}}
+}
+
+@misc{ding2025genpo,
+  author = {Shutong Ding and Ke Hu and Shan Zhong and Haoyang Luo and Weinan Zhang and Jingya Wang and others},
+  title = {{GenPO: Generative Diffusion Models Meet On-Policy Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2505.18763}{arXiv:2505.18763}}
+}
+
+@misc{domain-randomisation,
+  author = {Josh Tobin and Rachel Fong and Alex Ray and Jonas Schneider and Wojciech Zaremba and Pieter Abbeel},
+  title = {{Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1703.06907}{arXiv:1703.06907}}
+}
+
+@misc{dong2025marg,
+  author = {Yinzhao Dong and Ji Ma and Liu Zhao and Wanyue Li and Peng Lu},
+  title = {{MARG: MAstering Risky Gap Terrains for Legged Robots with Elevation Mapping}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2509.20036}{arXiv:2509.20036}}
+}
+
+@misc{dreamwaq,
+  author = {I Made Aswin Nahrendra and Byeongho Yu and Hyun Myung},
+  title = {{DreamWaQ: Learning Robust Quadrupedal Locomotion With Implicit Terrain Imagination via Deep Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2301.10602}{arXiv:2301.10602}}
+}
+
+@misc{eisman2026racing,
+  author = {Marla Eisman and Brian Lam and Samuel Sonnino and Francesco Borrelli},
+  title = {{Racing a Wheeled Quadruped: Active Load Transfer Mitigation via Model Predictive Control}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2606.26313}{arXiv:2606.26313}}
+}
+
+@misc{escontrela2022adversarial,
+  author = {Alejandro Escontrela and Xue Bin Peng and Wenhao Yu and Tingnan Zhang and Atil Iscen and Ken Goldberg and others},
+  title = {{Adversarial Motion Priors Make Good Substitutes for Complex Reward Functions}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2203.15103}{arXiv:2203.15103}}
+}
+
+@misc{florensa2017automatic,
+  author = {Carlos Florensa and David Held and Xinyang Geng and Pieter Abbeel},
+  title = {{Automatic Goal Generation for Reinforcement Learning Agents}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1705.06366}{arXiv:1705.06366}}
+}
+
+@article{fox1997dynamic,
+  author = {D. Fox and W. Burgard and S. Thrun},
+  title = {{The dynamic window approach to collision avoidance}},
+  journal = {IEEE Robotics \& Automation Magazine},
+  year = {1997},
+  note = {\href{https://doi.org/10.1109/100.580977}{doi:10.1109/100.580977}}
+}
+
+@misc{fu2021minimizing,
+  author = {Zipeng Fu and Ashish Kumar and Jitendra Malik and Deepak Pathak},
+  title = {{Minimizing Energy Consumption Leads to the Emergence of Gaits in Legged Robots}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2111.01674}{arXiv:2111.01674}}
+}
+
+@misc{fu2022deep,
+  author = {Zipeng Fu and Xuxin Cheng and Deepak Pathak},
+  title = {{Deep Whole-Body Control: Learning a Unified Policy for Manipulation and Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2210.10044}{arXiv:2210.10044}}
+}
+
+@misc{gae,
+  author = {John Schulman and Philipp Moritz and Sergey Levine and Michael Jordan and Pieter Abbeel},
+  title = {{High-Dimensional Continuous Control Using Generalized Advantage Estimation}},
+  howpublished = {arXiv preprint},
+  year = {2015},
+  note = {\href{https://arxiv.org/abs/1506.02438}{arXiv:1506.02438}}
+}
+
+@article{ganin2015domain,
+  author = {Yaroslav Ganin and Evgeniya Ustinova and Hana Ajakan and Pascal Germain and Hugo Larochelle and François Laviolette and others},
+  title = {{Domain-Adversarial Training of Neural Networks}},
+  journal = {Journal of Machine Learning Research 2016, vol. 17, p. 1-35},
+  year = {2015},
+  note = {\href{https://arxiv.org/abs/1505.07818}{arXiv:1505.07818}}
+}
+
+@article{garone2017reference,
+  author = {Emanuele Garone and Stefano Di Cairano and Ilya Kolmanovsky},
+  title = {{Reference and command governors for systems with constraints: A survey on theory and applications}},
+  journal = {Automatica},
+  year = {2017},
+  note = {\href{https://doi.org/10.1016/j.automatica.2016.08.013}{doi:10.1016/j.automatica.2016.08.013}}
+}
+
+@misc{gasparino2022wayfast,
+  author = {Mateus Valverde Gasparino and Arun Narenthiran Sivakumar and Yixiao Liu and Andres Eduardo Baquero Velasquez and Vitor Akihiro Hisano Higuti and John Rogers and others},
+  title = {{WayFAST: Navigation with Predictive Traversability in the Field}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2203.12071}{arXiv:2203.12071}}
+}
+
+@article{gers2000forget,
+  author = {Felix A. Gers and Jürgen Schmidhuber and Fred Cummins},
+  title = {{Learning to Forget: Continual Prediction with LSTM}},
+  journal = {Neural Computation},
+  year = {2000},
+  note = {\href{https://doi.org/10.1162/089976600300015015}{doi:10.1162/089976600300015015}}
+}
+
+@misc{gilewicz2026curriculum,
+  author = {Jakub Gilewicz and Dominik Galus and Piotr Wojdas},
+  title = {{Is It the Curriculum or Just the Easy Start? Benchmarking Unsupervised Environment Design on Quadrupeds}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2610.40364}{arXiv:2610.40364}}
+}
+
+@article{goel2020recursive,
+  author = {Ankit Goel and Adam L. Bruce and Dennis S. Bernstein},
+  title = {{Recursive Least Squares with Variable-Direction Forgetting -- Compensating for the loss of persistency}},
+  journal = {IEEE Control Systems Magazine ( Volume: 40, Issue: 4, Aug. 2020) 80-102},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2003.03523}{arXiv:2003.03523}}
+}
+
+@article{grandia2020multi,
+  author = {Ruben Grandia and Andrew J. Taylor and Aaron D. Ames and Marco Hutter},
+  title = {{Multi-Layered Safety for Legged Robots via Control Barrier Functions and Model Predictive Control}},
+  journal = {IEEE International Conference on Robotics and Automation (ICRA) 2021},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2011.00032}{arXiv:2011.00032}}
+}
+
+@misc{gu2020hippo,
+  author = {Albert Gu and Tri Dao and Stefano Ermon and Atri Rudra and Christopher Re},
+  title = {{HiPPO: Recurrent Memory with Optimal Polynomial Projections}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2008.07669}{arXiv:2008.07669}}
+}
+
+@misc{gu2021efficiently,
+  author = {Albert Gu and Karan Goel and Christopher Ré},
+  title = {{Efficiently Modeling Long Sequences with Structured State Spaces}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2111.00396}{arXiv:2111.00396}}
+}
+
+@misc{gu2023mamba,
+  author = {Albert Gu and Tri Dao},
+  title = {{Mamba: Linear-Time Sequence Modeling with Selective State Spaces}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2312.00752}{arXiv:2312.00752}}
+}
+
+@misc{gu2024advancing,
+  author = {Xinyang Gu and Yen-Jen Wang and Xiang Zhu and Chengming Shi and Yanjiang Guo and Yichen Liu and others},
+  title = {{Advancing Humanoid Locomotion: Mastering Challenging Terrains with Denoising World Model Learning}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2408.14472}{arXiv:2408.14472}}
+}
+
+@misc{gulrajani2020search,
+  author = {Ishaan Gulrajani and David Lopez-Paz},
+  title = {{In Search of Lost Domain Generalization}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2007.01434}{arXiv:2007.01434}}
+}
+
+@misc{ha2024based,
+  author = {Sehoon Ha and Joonho Lee and Michiel van de Panne and Zhaoming Xie and Wenhao Yu and Majid Khadiv},
+  title = {{Learning-based legged locomotion; state of the art and future perspectives}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2406.01152}{arXiv:2406.01152}}
+}
+
+@misc{haarnoja2018soft,
+  author = {Tuomas Haarnoja and Aurick Zhou and Pieter Abbeel and Sergey Levine},
+  title = {{Soft Actor-Critic: Off-Policy Maximum Entropy Deep Reinforcement Learning with a Stochastic Actor}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1801.01290}{arXiv:1801.01290}}
+}
+
+@article{hanley1983if,
+  author = {James A. Hanley},
+  title = {{If Nothing Goes Wrong, Is Everything All Right?}},
+  journal = {JAMA},
+  year = {1983},
+  note = {\href{https://doi.org/10.1001/jama.1983.03330370053031}{doi:10.1001/jama.1983.03330370053031}}
+}
+
+@misc{hansen2023td,
+  author = {Nicklas Hansen and Hao Su and Xiaolong Wang},
+  title = {{TD-MPC2: Scalable, Robust World Models for Continuous Control}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2310.16828}{arXiv:2310.16828}}
+}
+
+@misc{hartley2018contact,
+  author = {Ross Hartley and Maani Ghaffari Jadidi and Jessy W. Grizzle and Ryan M. Eustice},
+  title = {{Contact-Aided Invariant Extended Kalman Filtering for Legged Robot State Estimation}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1805.10410}{arXiv:1805.10410}}
+}
+
+@misc{hausknecht2015deep,
+  author = {Matthew Hausknecht and Peter Stone},
+  title = {{Deep Recurrent Q-Learning for Partially Observable MDPs}},
+  howpublished = {arXiv preprint},
+  year = {2015},
+  note = {\href{https://arxiv.org/abs/1507.06527}{arXiv:1507.06527}}
+}
+
+@misc{he2024agile,
+  author = {Tairan He and Chong Zhang and Wenli Xiao and Guanqi He and Changliu Liu and Guanya Shi},
+  title = {{Agile But Safe: Learning Collision-Free High-Speed Legged Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2401.17583}{arXiv:2401.17583}}
+}
+
+@misc{heess2017emergence,
+  author = {Nicolas Heess and Dhruva TB and Srinivasan Sriram and Jay Lemmon and Josh Merel and Greg Wayne and others},
+  title = {{Emergence of Locomotion Behaviours in Rich Environments}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1707.02286}{arXiv:1707.02286}}
+}
+
+@misc{heinrich2016deep,
+  author = {Johannes Heinrich and David Silver},
+  title = {{Deep Reinforcement Learning from Self-Play in Imperfect-Information Games}},
+  howpublished = {arXiv preprint},
+  year = {2016},
+  note = {\href{https://arxiv.org/abs/1603.01121}{arXiv:1603.01121}}
+}
+
+@misc{hewing2017cautious,
+  author = {Lukas Hewing and Juraj Kabzan and Melanie N. Zeilinger},
+  title = {{Cautious Model Predictive Control using Gaussian Process Regression}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1705.10702}{arXiv:1705.10702}}
+}
+
+@misc{him,
+  author = {Junfeng Long and Zirui Wang and Quanyi Li and Jiawei Gao and Liu Cao and Jiangmiao Pang},
+  title = {{Hybrid Internal Model: Learning Agile Legged Locomotion with Simulated Robot Response}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2312.11460}{arXiv:2312.11460}}
+}
+
+@misc{hinton2015distilling,
+  author = {Geoffrey Hinton and Oriol Vinyals and Jeff Dean},
+  title = {{Distilling the Knowledge in a Neural Network}},
+  howpublished = {arXiv preprint},
+  year = {2015},
+  note = {\href{https://arxiv.org/abs/1503.02531}{arXiv:1503.02531}}
+}
+
+@misc{hoeller2023anymal,
+  author = {David Hoeller and Nikita Rudin and Dhionis Sako and Marco Hutter},
+  title = {{ANYmal Parkour: Learning Agile Navigation for Quadrupedal Robots}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2306.14874}{arXiv:2306.14874}}
+}
+
+@misc{hsu2022sim,
+  author = {Kai-Chieh Hsu and Allen Z. Ren and Duy Phuong Nguyen and Anirudha Majumdar and Jaime F. Fisac},
+  title = {{Sim-to-Lab-to-Real: Safe Reinforcement Learning with Shielding and Generalization Guarantees}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2201.08355}{arXiv:2201.08355}}
+}
+
+@misc{huang2022robust,
+  author = {Peide Huang and Mengdi Xu and Fei Fang and Ding Zhao},
+  title = {{Robust Reinforcement Learning as a Stackelberg Game via Adaptively-Regularized Adversarial Training}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2202.09514}{arXiv:2202.09514}}
+}
+
+@misc{huang2025moe,
+  author = {Runhan Huang and Shaoting Zhu and Yilun Du and Hang Zhao},
+  title = {{MoE-Loco: Mixture of Experts for Multitask Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2503.08564}{arXiv:2503.08564}}
+}
+
+@article{iscen2019policies,
+  author = {Atil Iscen and Ken Caluwaerts and Jie Tan and Tingnan Zhang and Erwin Coumans and Vikas Sindhwani and others},
+  title = {{Policies Modulating Trajectory Generators}},
+  journal = {In Proceedings of The 2nd Conference on Robot Learning, volume 87 of Proceedings of Machine Learning Research, pages 916-926. PMLR, 29-31 Oct 2018},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1910.02812}{arXiv:1910.02812}}
+}
+
+@misc{jenelten2023dtc,
+  author = {Fabian Jenelten and Junzhe He and Farbod Farshidian and Marco Hutter},
+  title = {{DTC: Deep Tracking Control}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2309.15462}{arXiv:2309.15462}}
+}
+
+@misc{jeon2025residual,
+  author = {Se Hwan Jeon and Ho Jae Lee and Seungwoo Hong and Sangbae Kim},
+  title = {{Residual MPC: Blending Reinforcement Learning with GPU-Parallelized Model Predictive Control}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2510.12717}{arXiv:2510.12717}}
+}
+
+@misc{jiang2020prioritized,
+  author = {Minqi Jiang and Edward Grefenstette and Tim Rocktäschel},
+  title = {{Prioritized Level Replay}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2010.03934}{arXiv:2010.03934}}
+}
+
+@misc{jiang2021replay,
+  author = {Minqi Jiang and Michael Dennis and Jack Parker-Holder and Jakob Foerster and Edward Grefenstette and Tim Rocktäschel},
+  title = {{Replay-Guided Adversarial Environment Design}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2110.02439}{arXiv:2110.02439}}
+}
+
+@misc{johannink2018residual,
+  author = {Tobias Johannink and Shikhar Bahl and Ashvin Nair and Jianlan Luo and Avinash Kumar and Matthias Loskyll and others},
+  title = {{Residual Reinforcement Learning for Robot Control}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1812.03201}{arXiv:1812.03201}}
+}
+
+@misc{ju2026safe,
+  author = {Siwei Ju and Jan Peters and Oleg Arenz},
+  title = {{Safe Reinforcement Learning with Receding-Horizon Safety Critic and Differentiable Action Shields}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2610.20255}{arXiv:2610.20255}}
+}
+
+@misc{kahn2017uncertainty,
+  author = {Gregory Kahn and Adam Villaflor and Vitchyr Pong and Pieter Abbeel and Sergey Levine},
+  title = {{Uncertainty-Aware Reinforcement Learning for Collision Avoidance}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1702.01182}{arXiv:1702.01182}}
+}
+
+@article{kalabic2019reference,
+  author = {Uroš V. Kalabić and Nan I. Li and Christopher Vermillion and Ilya V. Kolmanovsky},
+  title = {{Reference governors for chance-constrained systems}},
+  journal = {Automatica},
+  year = {2019},
+  note = {\href{https://doi.org/10.1016/j.automatica.2019.108500}{doi:10.1016/j.automatica.2019.108500}}
+}
+
+@misc{kim2023not,
+  author = {Yunho Kim and Hyunsik Oh and Jeonghyun Lee and Jinhyeok Choi and Gwanghyeon Ji and Moonkyu Jung and others},
+  title = {{Not Only Rewards But Also Constraints: Applications on Legged Robot Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2308.12517}{arXiv:2308.12517}}
+}
+
+@misc{kim2024framework,
+  author = {Gijeong Kim and Yong-Hoon Lee and Hae-Won Park},
+  title = {{A Learning Framework for Diverse Legged Robot Locomotion Using Barrier-Based Style Rewards}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2409.15780}{arXiv:2409.15780}}
+}
+
+@misc{kim2026flashsac,
+  author = {Donghu Kim and Youngdo Lee and Minho Park and Kinam Kim and I Made Aswin Nahendra and Takuma Seno and others},
+  title = {{FlashSAC: Fast and Stable Off-Policy Reinforcement Learning for High-Dimensional Robot Control}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2604.04539}{arXiv:2604.04539}}
+}
+
+@misc{lai2024world,
+  author = {Hang Lai and Jiahang Cao and Jiafeng Xu and Hongtao Wu and Yunfeng Lin and Tao Kong and others},
+  title = {{World Model-based Perception for Visual Legged Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2409.16784}{arXiv:2409.16784}}
+}
+
+@misc{le2026trust,
+  author = {Huy Le and Onur Celik and Denis Blessing and Tai Hoang and Claas A Voelcker and Axel Brunnbauer and others},
+  title = {{Trust-Region Diffusion Policies for Massively Parallel On-Policy RL}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2606.15260}{arXiv:2606.15260}}
+}
+
+@misc{lee2026taming,
+  author = {Taeho Lee and Donghwan Lee},
+  title = {{Taming the Adversary: A Cost-to-Disturbance Ratio Approach to Adversarial Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2603.12110}{arXiv:2603.12110}}
+}
+
+@misc{lew2024risk,
+  author = {Thomas Lew and Marcus Greiff and Franck Djeumou and Makoto Suminaka and Michael Thompson and John Subosits},
+  title = {{Risk-Averse Model Predictive Control for Racing in Adverse Conditions}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2410.17183}{arXiv:2410.17183}}
+}
+
+@misc{li2023parallel,
+  author = {Zechu Li and Tao Chen and Zhang-Wei Hong and Anurag Ajay and Pulkit Agrawal},
+  title = {{Parallel $Q$-Learning: Scaling Off-policy Reinforcement Learning under Massively Parallel Simulation}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2307.12983}{arXiv:2307.12983}}
+}
+
+@misc{li2025ctbc,
+  author = {Rankun Li and Hao Wang and Qi Li and Zhuo Han and Yifei Chu and Linqi Ye and others},
+  title = {{CTBC: Contact-Triggered Blind Climbing for Wheeled Bipedal Robots with Instruction Learning and Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2509.02986}{arXiv:2509.02986}}
+}
+
+@misc{li2025robotic,
+  author = {Chenhao Li and Andreas Krause and Marco Hutter},
+  title = {{Robotic World Model: A Neural Network Simulator for Robust Policy Optimization in Robotics}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2501.10100}{arXiv:2501.10100}}
+}
+
+@misc{li2025uncertainty,
+  author = {Chenhao Li and Andreas Krause and Marco Hutter},
+  title = {{Uncertainty-Aware Robotic World Model Makes Offline Model-Based Reinforcement Learning Work on Real Robots}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2504.16680}{arXiv:2504.16680}}
+}
+
+@misc{li2026mujica,
+  author = {Yuqi Li and Peng Zhai and Yueqi Zhang and Xiaoyi Wei and Quancheng Qian and Zhengxu He and others},
+  title = {{MUJICA: Multi-skill Unified Joint Integration of Control Architecture for Wheeled-Legged Robots}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2605.13058}{arXiv:2605.13058}}
+}
+
+@misc{liang2026task,
+  author = {Junyang Liang and Yuxuan Liu and Yabin Chang and Junfan Lin and Junkai Ji and Hui Li and others},
+  title = {{Learning Task-Invariant Properties via Dreamer: Enabling Efficient Policy Transfer for Quadruped Robots}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2604.02911}{arXiv:2604.02911}}
+}
+
+@misc{liebel2018auxiliary,
+  author = {Lukas Liebel and Marco Körner},
+  title = {{Auxiliary Tasks in Multi-task Learning}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1805.06334}{arXiv:1805.06334}}
+}
+
+@misc{lin2021legged,
+  author = {Tzu-Yuan Lin and Ray Zhang and Justin Yu and Maani Ghaffari},
+  title = {{Legged Robot State Estimation using Invariant Kalman Filtering and Learned Contact Events}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2106.15713}{arXiv:2106.15713}}
+}
+
+@article{lindemann2022safe,
+  author = {Lars Lindemann and Matthew Cleaveland and Gihyun Shim and George J. Pappas},
+  title = {{Safe Planning in Dynamic Environments using Conformal Prediction}},
+  journal = {IEEE Robotics and Automation Letters},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2210.10254}{arXiv:2210.10254}}
+}
+
+@misc{liu2019ipo,
+  author = {Yongshuai Liu and Jiaxin Ding and Xin Liu},
+  title = {{IPO: Interior-point Policy Optimization under Constraints}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1910.09615}{arXiv:1910.09615}}
+}
+
+@misc{liu2025locoformer,
+  author = {Min Liu and Deepak Pathak and Ananye Agarwal},
+  title = {{LocoFormer: Generalist Locomotion via Long-context Adaptation}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2509.23745}{arXiv:2509.23745}}
+}
+
+@misc{long2024h,
+  author = {Junfeng Long and Wenye Yu and Quanyi Li and Zirui Wang and Dahua Lin and Jiangmiao Pang},
+  title = {{Learning H-Infinity Locomotion Control}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2404.14405}{arXiv:2404.14405}}
+}
+
+@misc{lucas2019blame,
+  author = {James Lucas and George Tucker and Roger Grosse and Mohammad Norouzi},
+  title = {{Don't Blame the ELBO! A Linear VAE Perspective on Posterior Collapse}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1911.02469}{arXiv:1911.02469}}
+}
+
+@article{luo2026mild,
+  author = {Zeren Luo and Jiahui Zhang and Zhe Xu and Wanyue Li and Xinqi Li and Xuechao Chen and others},
+  title = {{MILD: Tractable Terrain Modeling for Learning Improved Bipedal Locomotion on Deformable Surfaces}},
+  journal = {IEEE Robotics and Automation Letters (2025)},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2608.19955}{arXiv:2608.19955}}
+}
+
+@misc{majumdar2017should,
+  author = {Anirudha Majumdar and Marco Pavone},
+  title = {{How Should a Robot Assess Risk? Towards an Axiomatic Theory of Risk in Robotics}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1710.11040}{arXiv:1710.11040}}
+}
+
+@misc{majumdar2018pac,
+  author = {Anirudha Majumdar and Alec Farid and Anoopkumar Sonar},
+  title = {{PAC-Bayes Control: Learning Policies that Provably Generalize to Novel Environments}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1806.04225}{arXiv:1806.04225}}
+}
+
+@misc{makoviychuk2021isaac,
+  author = {Viktor Makoviychuk and Lukasz Wawrzyniak and Yunrong Guo and Michelle Lu and Kier Storey and Miles Macklin and others},
+  title = {{Isaac Gym: High Performance GPU-Based Physics Simulation For Robot Learning}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2108.10470}{arXiv:2108.10470}}
+}
+
+@misc{margolis2022walk,
+  author = {Gabriel B Margolis and Pulkit Agrawal},
+  title = {{Walk These Ways: Tuning Robot Control for Generalization with Multiplicity of Behavior}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2212.03238}{arXiv:2212.03238}}
+}
+
+@misc{matsuzawa2026long,
+  author = {Takaaki Matsuzawa and Kiyoshi Irie and Tomoaki Yoshida and Taro Suzuki and Yoshitaka Hara and Masahiro Tomono},
+  title = {{Long-Distance Real-World Navigation of the Legged-Wheeled Robot Go2-W Using Deep Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2606.21387}{arXiv:2606.21387}}
+}
+
+@article{mehra1970identification,
+  author = {R. Mehra},
+  title = {{On the identification of variances and adaptive Kalman filtering}},
+  journal = {IEEE Transactions on Automatic Control},
+  year = {1970},
+  note = {\href{https://doi.org/10.1109/TAC.1970.1099422}{doi:10.1109/TAC.1970.1099422}}
+}
+
+@misc{mehta2019active,
+  author = {Bhairav Mehta and Manfred Diaz and Florian Golemo and Christopher J. Pal and Liam Paull},
+  title = {{Active Domain Randomization}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1904.04762}{arXiv:1904.04762}}
+}
+
+@article{miki2022robust,
+  author = {Takahiro Miki and Joonho Lee and Jemin Hwangbo and Lorenz Wellhausen and Vladlen Koltun and Marco Hutter},
+  title = {{Learning robust perceptive locomotion for quadrupedal robots in the wild}},
+  journal = {Science Robotics, 19 Jan 2022, Vol 7, Issue 62},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2201.08117}{arXiv:2201.08117}}
+}
+
+@misc{miller2025high,
+  author = {AJ Miller and Fangzhou Yu and Michael Brauckmann and Farbod Farshidian},
+  title = {{High-Performance Reinforcement Learning on Spot: Optimizing Simulation Parameters with Distributional Measures}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2504.17857}{arXiv:2504.17857}}
+}
+
+@misc{mishra2026transcurriculum,
+  author = {Prakhar Mishra and Amir Hossain Raj and Xuesu Xiao and Dinesh Manocha},
+  title = {{TransCurriculum: Multi-Dimensional Curriculum Learning for Fast \& Stable Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2603.14156}{arXiv:2603.14156}}
+}
+
+@article{mitchell2005time,
+  author = {I.M. Mitchell and A.M. Bayen and C.J. Tomlin},
+  title = {{A time-dependent Hamilton-Jacobi formulation of reachable sets for continuous dynamic games}},
+  journal = {IEEE Transactions on Automatic Control},
+  year = {2005},
+  note = {\href{https://doi.org/10.1109/TAC.2005.851439}{doi:10.1109/TAC.2005.851439}}
+}
+
+@article{mittal2023orbit,
+  author = {Mayank Mittal and Calvin Yu and Qinxi Yu and Jingzhou Liu and Nikita Rudin and David Hoeller and others},
+  title = {{Orbit: A Unified Simulation Framework for Interactive Robot Learning Environments}},
+  journal = {IEEE Robotics and Automation Letters (Volume: 8, Issue: 6, June 2023)},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2301.04195}{arXiv:2301.04195}}
+}
+
+@misc{nvidia2025isaac,
+  author = { NVIDIA and  : and Mayank Mittal and Pascal Roth and James Tigue and Antoine Richard and others},
+  title = {{Isaac Lab: A GPU-Accelerated Simulation Framework for Multi-Modal Robot Learning}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2511.04831}{arXiv:2511.04831}}
+}
+
+@misc{okelly2018scalable,
+  author = {Matthew O'Kelly and Aman Sinha and Hongseok Namkoong and John Duchi and Russ Tedrake},
+  title = {{Scalable End-to-End Autonomous Vehicle Testing via Rare-event Simulation}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1811.00145}{arXiv:1811.00145}}
+}
+
+@misc{openai2019solving,
+  author = { OpenAI and Ilge Akkaya and Marcin Andrychowicz and Maciek Chociej and Mateusz Litwin and Bob McGrew and others},
+  title = {{Solving Rubik's Cube with a Robot Hand}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1910.07113}{arXiv:1910.07113}}
+}
+
+@misc{orvieto2023resurrecting,
+  author = {Antonio Orvieto and Samuel L Smith and Albert Gu and Anushan Fernando and Caglar Gulcehre and Razvan Pascanu and others},
+  title = {{Resurrecting Recurrent Neural Networks for Long Sequences}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2303.06349}{arXiv:2303.06349}}
+}
+
+@article{page1954continuous,
+  author = {E. S. PAGE},
+  title = {{CONTINUOUS INSPECTION SCHEMES}},
+  journal = {Biometrika},
+  year = {1954},
+  note = {\href{https://doi.org/10.1093/biomet/41.1-2.100}{doi:10.1093/biomet/41.1-2.100}}
+}
+
+@article{papadopoulos2002inductive,
+  author = {Harris Papadopoulos and Kostas Proedrou and Volodya Vovk and Alex Gammerman},
+  title = {{Inductive Confidence Machines for Regression}},
+  journal = {Lecture Notes in Computer Science},
+  year = {2002},
+  note = {\href{https://doi.org/10.1007/3-540-36755-1_29}{doi:10.1007/3-540-36755-1\_29}}
+}
+
+@misc{parallel-rl,
+  author = {Nikita Rudin and David Hoeller and Philipp Reist and Marco Hutter},
+  title = {{Learning to Walk in Minutes Using Massively Parallel Deep Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2109.11978}{arXiv:2109.11978}}
+}
+
+@article{pardo2017time,
+  author = {Fabio Pardo and Arash Tavakoli and Vitaly Levdik and Petar Kormushev},
+  title = {{Time Limits in Reinforcement Learning}},
+  journal = {PMLR 80: 4042-4051 (2018)},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1712.00378}{arXiv:1712.00378}}
+}
+
+@misc{paszke2019pytorch,
+  author = {Adam Paszke and Sam Gross and Francisco Massa and Adam Lerer and James Bradbury and Gregory Chanan and others},
+  title = {{PyTorch: An Imperative Style, High-Performance Deep Learning Library}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1912.01703}{arXiv:1912.01703}}
+}
+
+@misc{peng2017sim,
+  author = {Xue Bin Peng and Marcin Andrychowicz and Wojciech Zaremba and Pieter Abbeel},
+  title = {{Sim-to-Real Transfer of Robotic Control with Dynamics Randomization}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1710.06537}{arXiv:1710.06537}}
+}
+
+@misc{peng2021amp,
+  author = {Xue Bin Peng and Ze Ma and Pieter Abbeel and Sergey Levine and Angjoo Kanazawa},
+  title = {{AMP: Adversarial Motion Priors for Stylized Physics-Based Character Control}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2104.02180}{arXiv:2104.02180}}
+}
+
+@misc{peng2024friction,
+  author = {Bo Peng and Donghoon Baek and Qijie Wang and Joao Ramos},
+  title = {{Friction-Aware Safety Locomotion for Wheeled-legged Robots using Vision Language Models and Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2409.09845}{arXiv:2409.09845}}
+}
+
+@article{peters2016causal,
+  author = {Jonas Peters and Peter Bühlmann and Nicolai Meinshausen},
+  title = {{Causal Inference by using Invariant Prediction: Identification and Confidence Intervals}},
+  journal = {Journal of the Royal Statistical Society Series B: Statistical Methodology},
+  year = {2016},
+  note = {\href{https://doi.org/10.1111/rssb.12167}{doi:10.1111/rssb.12167}}
+}
+
+@misc{petrenko2023dexpbt,
+  author = {Aleksei Petrenko and Arthur Allshire and Gavriel State and Ankur Handa and Viktor Makoviychuk},
+  title = {{DexPBT: Scaling up Dexterous Manipulation for Hand-Arm Systems with Population Based Training}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2305.12127}{arXiv:2305.12127}}
+}
+
+@misc{pinto2017asymmetric,
+  author = {Lerrel Pinto and Marcin Andrychowicz and Peter Welinder and Wojciech Zaremba and Pieter Abbeel},
+  title = {{Asymmetric Actor Critic for Image-Based Robot Learning}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1710.06542}{arXiv:1710.06542}}
+}
+
+@misc{portelas2019teacher,
+  author = {Rémy Portelas and Cédric Colas and Katja Hofmann and Pierre-Yves Oudeyer},
+  title = {{Teacher algorithms for curriculum learning of Deep RL in continuously parameterized environments}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1910.07224}{arXiv:1910.07224}}
+}
+
+@misc{ppo,
+  author = {John Schulman and Filip Wolski and Prafulla Dhariwal and Alec Radford and Oleg Klimov},
+  title = {{Proximal Policy Optimization Algorithms}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1707.06347}{arXiv:1707.06347}}
+}
+
+@misc{press2021train,
+  author = {Ofir Press and Noah A. Smith and Mike Lewis},
+  title = {{Train Short, Test Long: Attention with Linear Biases Enables Input Length Extrapolation}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2108.12409}{arXiv:2108.12409}}
+}
+
+@misc{rajeswaran2016epopt,
+  author = {Aravind Rajeswaran and Sarvjeet Ghotra and Balaraman Ravindran and Sergey Levine},
+  title = {{EPOpt: Learning Robust Neural Network Policies Using Model Ensembles}},
+  howpublished = {arXiv preprint},
+  year = {2016},
+  note = {\href{https://arxiv.org/abs/1610.01283}{arXiv:1610.01283}}
+}
+
+@misc{rajeswaran2017complex,
+  author = {Aravind Rajeswaran and Vikash Kumar and Abhishek Gupta and Giulia Vezzani and John Schulman and Emanuel Todorov and others},
+  title = {{Learning Complex Dexterous Manipulation with Deep Reinforcement Learning and Demonstrations}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1709.10087}{arXiv:1709.10087}}
+}
+
+@misc{ramrakhya2023pirlnav,
+  author = {Ram Ramrakhya and Dhruv Batra and Erik Wijmans and Abhishek Das},
+  title = {{PIRLNav: Pretraining with Imitation and RL Finetuning for ObjectNav}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2301.07302}{arXiv:2301.07302}}
+}
+
+@misc{rapid-locomotion,
+  author = {Gabriel B Margolis and Ge Yang and Kartik Paigwar and Tao Chen and Pulkit Agrawal},
+  title = {{Rapid Locomotion via Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2205.02824}{arXiv:2205.02824}}
+}
+
+@misc{rarl,
+  author = {Lerrel Pinto and James Davidson and Rahul Sukthankar and Abhinav Gupta},
+  title = {{Robust Adversarial Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1703.02702}{arXiv:1703.02702}}
+}
+
+@misc{reddi2023robust,
+  author = {Aryaman Reddi and Maximilian Tölle and Jan Peters and Georgia Chalvatzaki and Carlo D'Eramo},
+  title = {{Robust Adversarial Reinforcement Learning via Bounded Rationality Curricula}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2311.01642}{arXiv:2311.01642}}
+}
+
+@misc{rma,
+  author = {Ashish Kumar and Zipeng Fu and Deepak Pathak and Jitendra Malik},
+  title = {{RMA: Rapid Motor Adaptation for Legged Robots}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2107.04034}{arXiv:2107.04034}}
+}
+
+@misc{rudin2025parkour,
+  author = {Nikita Rudin and Junzhe He and Joshua Aurand and Marco Hutter},
+  title = {{Parkour in the Wild: Learning a General and Extensible Agile Locomotion Policy Using Multi-expert Distillation and RL Fine-tuning}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2505.11164}{arXiv:2505.11164}}
+}
+
+@misc{rusu2015policy,
+  author = {Andrei A. Rusu and Sergio Gomez Colmenarejo and Caglar Gulcehre and Guillaume Desjardins and James Kirkpatrick and Razvan Pascanu and others},
+  title = {{Policy Distillation}},
+  howpublished = {arXiv preprint},
+  year = {2015},
+  note = {\href{https://arxiv.org/abs/1511.06295}{arXiv:1511.06295}}
+}
+
+@misc{sabatini2026bridging,
+  author = {Gianluca Sabatini and Chenhao Li and Marco Hutter},
+  title = {{Bridging the Gap: Enabling Soft Actor Critic for High Performance Legged Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2605.24975}{arXiv:2605.24975}}
+}
+
+@misc{sagawa2019distributionally,
+  author = {Shiori Sagawa and Pang Wei Koh and Tatsunori B. Hashimoto and Percy Liang},
+  title = {{Distributionally Robust Neural Networks for Group Shifts: On the Importance of Regularization for Worst-Case Generalization}},
+  howpublished = {arXiv preprint},
+  year = {2019},
+  note = {\href{https://arxiv.org/abs/1911.08731}{arXiv:1911.08731}}
+}
+
+@article{saintpierre1994approximation,
+  author = {Patrick Saint-Pierre},
+  title = {{Approximation of the viability kernel}},
+  journal = {Applied Mathematics \& Optimization},
+  year = {1994},
+  note = {\href{https://doi.org/10.1007/BF01204182}{doi:10.1007/BF01204182}}
+}
+
+@misc{salimans2017evolution,
+  author = {Tim Salimans and Jonathan Ho and Xi Chen and Szymon Sidor and Ilya Sutskever},
+  title = {{Evolution Strategies as a Scalable Alternative to Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2017},
+  note = {\href{https://arxiv.org/abs/1703.03864}{arXiv:1703.03864}}
+}
+
+@misc{schmitt2018kickstarting,
+  author = {Simon Schmitt and Jonathan J. Hudson and Augustin Zidek and Simon Osindero and Carl Doersch and Wojciech M. Czarnecki and others},
+  title = {{Kickstarting Deep Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1803.03835}{arXiv:1803.03835}}
+}
+
+@misc{schott2026reward,
+  author = {Lucas Schott and Elies Gherbi and Hatem Hajri and Sylvain Lamprier},
+  title = {{Reward-Preserving Attacks For Robust Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2601.07118}{arXiv:2601.07118}}
+}
+
+@misc{schulman2015trust,
+  author = {John Schulman and Sergey Levine and Philipp Moritz and Michael I. Jordan and Pieter Abbeel},
+  title = {{Trust Region Policy Optimization}},
+  howpublished = {arXiv preprint},
+  year = {2015},
+  note = {\href{https://arxiv.org/abs/1502.05477}{arXiv:1502.05477}}
+}
+
+@misc{seitzer2022pitfalls,
+  author = {Maximilian Seitzer and Arash Tavakoli and Dimitrije Antic and Georg Martius},
+  title = {{On the Pitfalls of Heteroscedastic Uncertainty Estimation with Probabilistic Neural Networks}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2203.09168}{arXiv:2203.09168}}
+}
+
+@misc{seo2025fasttd3,
+  author = {Younggyo Seo and Carmelo Sferrazza and Haoran Geng and Michal Nauman and Zhao-Heng Yin and Pieter Abbeel},
+  title = {{FastTD3: Simple, Fast, and Capable Reinforcement Learning for Humanoid Control}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2505.22642}{arXiv:2505.22642}}
+}
+
+@misc{seo2025sim,
+  author = {Younggyo Seo and Carmelo Sferrazza and Juyue Chen and Guanya Shi and Rocky Duan and Pieter Abbeel},
+  title = {{Learning Sim-to-Real Humanoid Locomotion in 15 Minutes}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2512.01996}{arXiv:2512.01996}}
+}
+
+@article{shenfeld2023tgrl,
+  author = {Idan Shenfeld and Zhang-Wei Hong and Aviv Tamar and Pulkit Agrawal},
+  title = {{TGRL: An Algorithm for Teacher Guided Reinforcement Learning}},
+  journal = {ICML 2023},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2307.03186}{arXiv:2307.03186}}
+}
+
+@misc{shi2024rethinking,
+  author = {Fan Shi and Chong Zhang and Takahiro Miki and Joonho Lee and Marco Hutter and Stelian Coros},
+  title = {{Rethinking Robustness Assessment: Adversarial Attacks on Learning-based Quadrupedal Locomotion Controllers}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2405.12424}{arXiv:2405.12424}}
+}
+
+@misc{shin2023actuator,
+  author = {Young-Ha Shin and Tae-Gyu Song and Gwanghyeon Ji and Hae-Won Park},
+  title = {{Actuator-Constrained Reinforcement Learning for High-Speed Quadrupedal Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2312.17507}{arXiv:2312.17507}}
+}
+
+@misc{shin2025spectral,
+  author = {Jaeyong Shin and Woohyun Cha and Donghyeon Kim and Junhyeok Cha and Jaeheung Park},
+  title = {{Spectral Normalization for Lipschitz-Constrained Policies on Learning Humanoid Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2504.08246}{arXiv:2504.08246}}
+}
+
+@misc{shirwatkar2024pip,
+  author = {Aditya Shirwatkar and Naman Saxena and Kishore Chandra and Shishir Kolathaya},
+  title = {{PIP-Loco: A Proprioceptive Infinite Horizon Planning Framework for Quadrupedal Robot Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2409.09441}{arXiv:2409.09441}}
+}
+
+@misc{siekmann2020sim,
+  author = {Jonah Siekmann and Yesh Godse and Alan Fern and Jonathan Hurst},
+  title = {{Sim-to-Real Learning of All Common Bipedal Gaits via Periodic Reward Composition}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2011.01387}{arXiv:2011.01387}}
+}
+
+@misc{siekmann2021blind,
+  author = {Jonah Siekmann and Kevin Green and John Warila and Alan Fern and Jonathan Hurst},
+  title = {{Blind Bipedal Stair Traversal via Sim-to-Real Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2105.08328}{arXiv:2105.08328}}
+}
+
+@misc{silver2018residual,
+  author = {Tom Silver and Kelsey Allen and Josh Tenenbaum and Leslie Kaelbling},
+  title = {{Residual Policy Learning}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1812.06298}{arXiv:1812.06298}}
+}
+
+@misc{singla2024sapg,
+  author = {Jayesh Singla and Ananye Agarwal and Deepak Pathak},
+  title = {{SAPG: Split and Aggregate Policy Gradients}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2407.20230}{arXiv:2407.20230}}
+}
+
+@misc{smith2022walk,
+  author = {Laura Smith and Ilya Kostrikov and Sergey Levine},
+  title = {{A Walk in the Park: Learning to Walk in 20 Minutes With Model-Free Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2208.07860}{arXiv:2208.07860}}
+}
+
+@article{song2025reconfigured,
+  author = {Zhicheng Song and Jinglan Xu and Chunxin Zheng and Yulin Li and Zhihai Bi and Jun Ma},
+  title = {{A Reconfigured Wheel-Legged Robot for Enhanced Steering and Adaptability}},
+  journal = {IEEE Robotics and Automation Letters, vol. 11, no. 6, pp. 7444-7451, June 2026},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2507.22345}{arXiv:2507.22345}}
+}
+
+@article{su2024leveraging,
+  author = {Zhi Su and Xiaoyu Huang and Daniel Ordoñez-Apraez and Yunfei Li and Zhongyu Li and Qiayuan Liao and others},
+  title = {{Leveraging Symmetry in RL-based Legged Locomotion Control}},
+  journal = {2024 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), pp. 6899-6906},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2403.17320}{arXiv:2403.17320}}
+}
+
+@article{sun2024fall,
+  author = {Hao Sun and Junjie Yang and Yinghao Jia and Chong Zhang and Xudong Yu and Changhong Wang},
+  title = {{Fall prediction, control, and recovery of quadruped robots}},
+  journal = {ISA Transactions},
+  year = {2024},
+  note = {\href{https://doi.org/10.1016/j.isatra.2024.05.039}{doi:10.1016/j.isatra.2024.05.039}}
+}
+
+@misc{sun2025atros,
+  author = {Jingyuan Sun and Hongyu Ji and Zihan Qu and Chaoran Wang and Mingyu Zhang},
+  title = {{ATRos: Learning Energy-Efficient Agile Locomotion for Wheeled-legged Robots}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2510.09980}{arXiv:2510.09980}}
+}
+
+@article{swevers1997optimal,
+  author = {J. Swevers and C. Ganseman and D.B. Tukel and J. de Schutter and H. Van Brussel},
+  title = {{Optimal robot excitation and identification}},
+  journal = {IEEE Transactions on Robotics and Automation},
+  year = {1997},
+  note = {\href{https://doi.org/10.1109/70.631234}{doi:10.1109/70.631234}}
+}
+
+@misc{tallec2018recurrent,
+  author = {Corentin Tallec and Yann Ollivier},
+  title = {{Can recurrent neural networks warp time?}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1804.11188}{arXiv:1804.11188}}
+}
+
+@article{tao2026extending,
+  author = {Yucheng Tao and Shaowen Cheng and Guorong Lan and Yanyan Yuan and Yongbin Jin and Hongtao Wang},
+  title = {{Extending the Speed Limit of Quadrupedal Locomotion via Refined Actuator Modeling and Adaptive Command Scheduling}},
+  journal = {IEEE Robotics and Automation Letters, Early Access, pp. 1-8, 2026},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2609.13289}{arXiv:2609.13289}}
+}
+
+@article{thananjeyan2020recovery,
+  author = {Brijen Thananjeyan and Ashwin Balakrishna and Suraj Nair and Michael Luo and Krishnan Srinivasan and Minho Hwang and others},
+  title = {{Recovery RL: Safe Reinforcement Learning with Learned Recovery Zones}},
+  journal = {Robotics and Automation Letters (RA-L) and International Conference on Robotics and Automation (ICRA) 2021},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2010.15920}{arXiv:2010.15920}}
+}
+
+@misc{tiboni2023domain,
+  author = {Gabriele Tiboni and Pascal Klink and Jan Peters and Tatiana Tommasi and Carlo D'Eramo and Georgia Chalvatzaki},
+  title = {{Domain Randomization via Entropy Maximization}},
+  howpublished = {arXiv preprint},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2311.01885}{arXiv:2311.01885}}
+}
+
+@misc{tommaselli2026mind,
+  author = {Felipe Tommaselli and Ricardo V. Godoy and Thiago H. Segreto and Juliano D. Negri and Marcelo Becker},
+  title = {{Mind the Phase: Effective Rank and Representation Health in Legged Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2609.06958}{arXiv:2609.06958}}
+}
+
+@article{trivedi2024chance,
+  author = {Ananya Trivedi and Sarvesh Prajapati and Mark Zolotas and Michael Everett and Taskin Padir},
+  title = {{Chance-Constrained Convex MPC for Robust Quadruped Locomotion Under Parametric and Additive Uncertainties}},
+  journal = {IEEE Robotics and Automation Letters},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2411.03481}{arXiv:2411.03481}}
+}
+
+@misc{uchendu2022jump,
+  author = {Ikechukwu Uchendu and Ted Xiao and Yao Lu and Banghua Zhu and Mengyuan Yan and Joséphine Simon and others},
+  title = {{Jump-Start Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2204.02372}{arXiv:2204.02372}}
+}
+
+@article{vaskov2023friction,
+  author = {Sean Vaskov and Rien Quirynen and Marcel Menner and Karl Berntorp},
+  title = {{Friction-Adaptive Stochastic Nonlinear Model Predictive Control for Autonomous Vehicles}},
+  journal = {Vehicle System Dynamics},
+  year = {2023},
+  note = {\href{https://arxiv.org/abs/2305.03798}{arXiv:2305.03798}}
+}
+
+@misc{vinitsky2020robust,
+  author = {Eugene Vinitsky and Yuqing Du and Kanaad Parvate and Kathy Jang and Pieter Abbeel and Alexandre Bayen},
+  title = {{Robust Reinforcement Learning using Adversarial Populations}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2008.01825}{arXiv:2008.01825}}
+}
+
+@misc{vollenweider2022advanced,
+  author = {Eric Vollenweider and Marko Bjelonic and Victor Klemm and Nikita Rudin and Joonho Lee and Marco Hutter},
+  title = {{Advanced Skills through Multiple Adversarial Motion Priors in Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2203.14912}{arXiv:2203.14912}}
+}
+
+@misc{wabersich2018predictive,
+  author = {Kim P. Wabersich and Melanie N. Zeilinger},
+  title = {{A predictive safety filter for learning-based control of constrained nonlinear dynamical systems}},
+  howpublished = {arXiv preprint},
+  year = {2018},
+  note = {\href{https://arxiv.org/abs/1812.05506}{arXiv:1812.05506}}
+}
+
+@misc{wang2016representation,
+  author = {Zhiguang Wang and Wei Song and Lu Liu and Fan Zhang and Junxiao Xue and Yangdong Ye and others},
+  title = {{Representation Learning with Deconvolution for Multivariate Time Series Classification and Visualization}},
+  howpublished = {arXiv preprint},
+  year = {2016},
+  note = {\href{https://arxiv.org/abs/1610.07258}{arXiv:1610.07258}}
+}
+
+@misc{wang2024cts,
+  author = {Hongxi Wang and Haoxiang Luo and Wei Zhang and Hua Chen},
+  title = {{CTS: Concurrent Teacher-Student Reinforcement Learning for Legged Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2405.10830}{arXiv:2405.10830}}
+}
+
+@misc{wang2024understanding,
+  author = {Zhicheng Wang and Wandi Wei and Ruiqi Yu and Jun Wu and Qiuguo Zhu},
+  title = {{Toward Understanding Key Estimation in Learning Robust Humanoid Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2403.05868}{arXiv:2403.05868}}
+}
+
+@misc{weihs2020bridging,
+  author = {Luca Weihs and Unnat Jain and Iou-Jen Liu and Jordi Salvador and Svetlana Lazebnik and Aniruddha Kembhavi and others},
+  title = {{Bridging the Imitation Gap by Adaptive Insubordination}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2007.12173}{arXiv:2007.12173}}
+}
+
+@article{wheeled-legged-nav,
+  author = {Joonho Lee and Marko Bjelonic and Alexander Reske and Lorenz Wellhausen and Takahiro Miki and Marco Hutter},
+  title = {{Learning Robust Autonomous Navigation and Locomotion for Wheeled-Legged Robots}},
+  journal = {Science Robotics},
+  volume  = {9},
+  number  = {89},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2405.01792}{arXiv:2405.01792}}
+}
+
+@article{wiewiora2011potential,
+  author = {E. Wiewiora},
+  title = {{Potential-Based Shaping and Q-Value Initialization are Equivalent}},
+  journal = {Journal Of Artificial Intelligence Research, Volume 19, pages 205-208, 2003},
+  year = {2011},
+  note = {\href{https://arxiv.org/abs/1106.5267}{arXiv:1106.5267}}
+}
+
+@misc{wu2022daydreamer,
+  author = {Philipp Wu and Alejandro Escontrela and Danijar Hafner and Ken Goldberg and Pieter Abbeel},
+  title = {{DayDreamer: World Models for Physical Robot Learning}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2206.14176}{arXiv:2206.14176}}
+}
+
+@misc{wu2026warpsac,
+  author = {Zihao Wu and Hongyao Tang and Yi Ma and Huizhong Song and Pengyi Li and Yifu Yuan and others},
+  title = {{WarpSAC: Towards the Pinnacle of Scalable Off-policy RL by Rethinking Exploration and Exploitation}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2608.24479}{arXiv:2608.24479}}
+}
+
+@article{xin2020optimization,
+  author = {Guiyang Xin and Wouter Wolfslag and Hsiu-Chin Lin and Carlo Tiseo and Michael Mistry},
+  title = {{An Optimization-Based Locomotion Controller for Quadruped Robots Leveraging Cartesian Impedance Control}},
+  journal = {Frontiers in Robotics and AI},
+  year = {2020},
+  note = {\href{https://doi.org/10.3389/frobt.2020.00048}{doi:10.3389/frobt.2020.00048}}
+}
+
+@misc{xue2024full,
+  author = {Haoru Xue and Chaoyi Pan and Zeji Yi and Guannan Qu and Guanya Shi},
+  title = {{Full-Order Sampling-Based MPC for Torque-Level Locomotion Control via Diffusion-Style Annealing}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2409.15610}{arXiv:2409.15610}}
+}
+
+@misc{yang2021fast,
+  author = {Yuxiang Yang and Tingnan Zhang and Erwin Coumans and Jie Tan and Byron Boots},
+  title = {{Fast and Efficient Locomotion via Learned Gait Transitions}},
+  howpublished = {arXiv preprint},
+  year = {2021},
+  note = {\href{https://arxiv.org/abs/2104.04644}{arXiv:2104.04644}}
+}
+
+@article{yang2022safe,
+  author = {Tsung-Yen Yang and Tingnan Zhang and Linda Luu and Sehoon Ha and Jie Tan and Wenhao Yu},
+  title = {{Safe Reinforcement Learning for Legged Locomotion}},
+  journal = {2022 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2203.02638}{arXiv:2203.02638}}
+}
+
+@article{yang2025energy,
+  author = {Xu Yang and Wei Yang and Kaibo He and Bo Yang and Yanan Sui and Yilin Mo},
+  title = {{Energy-Efficient Omnidirectional Locomotion for Wheeled Quadrupeds via Predictive Energy-Aware Nominal Gait Selection}},
+  journal = {In 2025 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS), Hangzhou, China, 2025, pp. 18919-18925},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2601.10723}{arXiv:2601.10723}}
+}
+
+@misc{yao2022improving,
+  author = {Huaxiu Yao and Yu Wang and Sai Li and Linjun Zhang and Weixin Liang and James Zou and others},
+  title = {{Improving Out-of-Distribution Robustness via Selective Augmentation}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2201.00299}{arXiv:2201.00299}}
+}
+
+@misc{yu2020gradient,
+  author = {Tianhe Yu and Saurabh Kumar and Abhishek Gupta and Sergey Levine and Karol Hausman and Chelsea Finn},
+  title = {{Gradient Surgery for Multi-Task Learning}},
+  howpublished = {arXiv preprint},
+  year = {2020},
+  note = {\href{https://arxiv.org/abs/2001.06782}{arXiv:2001.06782}}
+}
+
+@misc{yu2024state,
+  author = {Chen Yu and Yichu Yang and Tianlin Liu and Yangwei You and Mingliang Zhou and Diyun Xiang},
+  title = {{State Estimation Transformers for Agile Legged Locomotion}},
+  howpublished = {arXiv preprint},
+  year = {2024},
+  note = {\href{https://arxiv.org/abs/2410.13496}{arXiv:2410.13496}}
+}
+
+@misc{zakka2025mujoco,
+  author = {Kevin Zakka and Baruch Tabanpour and Qiayuan Liao and Mustafa Haiderbhai and Samuel Holt and Jing Yuan Luo and others},
+  title = {{MuJoCo Playground}},
+  howpublished = {arXiv preprint},
+  year = {2025},
+  note = {\href{https://arxiv.org/abs/2502.08844}{arXiv:2502.08844}}
+}
+
+@misc{zakka2026mjlab,
+  author = {Kevin Zakka and Qiayuan Liao and Brent Yi and Louis Le Lay and Koushil Sreenath and Pieter Abbeel},
+  title = {{mjlab: A Lightweight Framework for GPU-Accelerated Robot Learning}},
+  howpublished = {arXiv preprint},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2601.22074}{arXiv:2601.22074}}
+}
+
+@misc{zhang2022penalized,
+  author = {Linrui Zhang and Li Shen and Long Yang and Shixiang Chen and Bo Yuan and Xueqian Wang and others},
+  title = {{Penalized Proximal Policy Optimization for Safe Reinforcement Learning}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2205.11814}{arXiv:2205.11814}}
+}
+
+@misc{zhang2022predict,
+  author = {Wenyao Zhang and Shipeng Lv and Feng Xue and Chen Yao and Zheng Zhu and Zhenzhong Jia},
+  title = {{Predict the Rover Mobility over Soft Terrain using Articulated Wheeled Bevameter}},
+  howpublished = {arXiv preprint},
+  year = {2022},
+  note = {\href{https://arxiv.org/abs/2202.08495}{arXiv:2202.08495}}
+}
+
+@article{zhao2026unleashing,
+  author = {Yongen Zhao and Zihao Xu and Wenzhi Lu and Zhen Chu and Kailin Lyu and Hao Sun and others},
+  title = {{Unleashing the Agility of Wheeled-Legged Robots for High-Dynamic Reflexive Obstacle Evasion}},
+  journal = {IEEE Robotics and Automation Letters (RA-L) 2026},
+  year = {2026},
+  note = {\href{https://arxiv.org/abs/2604.23761}{arXiv:2604.23761}}
+}
+
+% ---- High-speed line records added 6 Dec ----
+@misc{copy-programme,
+  note = {Teacher--student copying experiments, run log, probe batteries and result cards. Internal experiment record.}
+}
+
+@misc{single-net-sprint,
+  note = {Single forward network with learned estimator, and smooth low gear with sprint gear: release notes and stress-gate results. Internal experiment record.}
+}
+
+@misc{composite-census,
+  note = {Specialist composite candidates, calibrated organiser-rule batteries, 2,592-case stress census and learned gear selector runs. Internal experiment record.}
+}
+
+@misc{supervisor-bench,
+  note = {Gait supervisor builds and their 86-case organiser-rule benchmark reports. Internal experiment record.}
+}
+
+@misc{pi-timing,
+  note = {Raspberry Pi 4B paced inference report for the wrapped and flattened composite exports, with SHA-256 of both files. Internal measurement record.}
+}
+
+@inproceedings{sener2018mtl,
+  author = {Ozan Sener and Vladlen Koltun},
+  title = {{Multi-Task Learning as Multi-Objective Optimization}},
+  booktitle = {Advances in Neural Information Processing Systems 31 (NeurIPS)},
+  year = {2018}
+}
+
+@misc{deepak-report,
+  note = {MK-series training, hybrid-gait, distillation and edge-deployment records (MK6--MK9, T22, v22--v25). Internal technical report, December 2026.}
+}
+
+@misc{release-1f,
+  note = {\textit{Stage 1F single-network release}: model card, deployment descriptor, benchmark ledger and evaluation files. Team 5709, 6 December 2026.}
+}
+
+@misc{starter-card,
+  title = {{DHAV-Hy} high-speed locomotion: organiser starter example model card},
+  howpublished = {Competition starter repository, model card for the worked example},
+  year = {2026}
+}

@@ -1,0 +1,12 @@
+goal: "recurrent wheeled-quadruped policy speedv7: continue speedv6 model_2600 for 2000 iterations on 12288 robots with lower exploration noise (wheel std 0.8, entropy 0.005) so the speed curriculum unlocks past 3.75 m/s"
+submitter: team
+code: release-src/train-speedv7-20261115-134701
+setup: "uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126 && uv pip install -q --python .venv/bin/python -r requirements.lock"
+command: bash run_job.sh
+est_hours: 9
+bots: 12288
+vram_base_gib: 1.0
+vram_per_bot_mib: 4.4
+gpus: 1
+cpus: 16
+server: rudra

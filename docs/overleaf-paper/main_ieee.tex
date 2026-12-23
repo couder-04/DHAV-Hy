@@ -1,0 +1,66 @@
+\documentclass[journal,10pt,a4paper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\linespread{1.15}
+\usepackage{microtype}
+\usepackage{amsmath,graphicx,booktabs,tabularx,array,xcolor,enumitem}
+\usepackage{newtxsf}% sans-serif maths to match the Helvetica body text
+\renewcommand{\arraystretch}{1.15}
+\usepackage{siunitx}
+\usepackage{float}% sections still use [H]; Phase 6 turns these into [t] and this line goes
+\usepackage{tikz}
+\usepackage[colorlinks=true,allcolors=reportnavy]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+\definecolor{reportnavy}{HTML}{264467}
+\definecolor{inshortpaper}{HTML}{F3F1EC}
+\definecolor{inshortoxide}{HTML}{9E3E1B}
+\newcommand{\inshort}[1]{\par\smallskip\noindent #1\par\smallskip}% section summary as a plain paragraph (no coloured box)
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\graphicspath{{figures/}}
+\title{Staged Learning for High-Speed Blind Locomotion\\of a Wheeled-Legged Quadruped}
+\author{Team 5709, xTerra High-Speed Locomotion Challenge, Inter-IIT Tech Meet 15.0}
+
+% Rulebook 3.8: no text below 10 pt (graphs excepted). Map every smaller size to the 10 pt body size.
+\renewcommand{\tiny}{\normalsize}\renewcommand{\scriptsize}{\normalsize}
+\renewcommand{\footnotesize}{\normalsize}\renewcommand{\small}{\normalsize}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \node[inner sep=0pt] at (current page.center)
+    {\includegraphics[width=\paperwidth,height=\paperheight]{cover.png}};
+\end{tikzpicture}
+\end{titlepage}
+
+\clearpage
+\thispagestyle{empty}
+\tableofcontents
+\clearpage
+
+\setcounter{page}{1}
+\maketitle
+\input{sections/00-abstract}
+\input{sections/01-introduction}
+\input{sections/02-related-work}
+\input{sections/03-problem-formulation}
+\input{sections/04a-submitted-policy}
+\input{sections/04-architecture}
+\input{sections/05-training}
+\input{sections/06-baselines}
+\input{sections/07-validation}
+\input{sections/08-results}
+\input{sections/09-discussion}
+\input{sections/10-conclusion}
+\appendices
+\input{sections/a-reproducibility}
+\input{sections/b-project-organisation}
+\input{sections/d-training-details}
+\input{sections/e-problem-details}
+\input{sections/f-validation-details}
+\input{sections/g-results-details}
+\input{sections/c-extended-figures}
+\input{sections/z-references}
+\end{document}

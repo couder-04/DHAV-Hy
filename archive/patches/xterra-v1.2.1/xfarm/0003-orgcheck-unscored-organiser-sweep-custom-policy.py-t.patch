@@ -1,0 +1,1457 @@
+From 9437d860ba54e88add37c61fe62c5578181ea80c Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Wed, 4 Nov 2026 02:19:33 +0530
+Subject: [PATCH 3/3] orgcheck: unscored organiser sweep; custom policy.py
+ train() hook; experiment requirements
+
+---
+ README.md                      |  34 +++
+ config/xfarm.example.yaml      |   6 +
+ docs/v0_3.md                   |  32 +++
+ experiments/baseline/policy.py |  39 +++-
+ tests/test_custom_train.py     | 165 +++++++++++++++
+ tests/test_eval_isolation.py   |  28 +++
+ tests/test_orgcheck.py         | 163 +++++++++++++++
+ xfarm/cli.py                   |  56 ++++-
+ xfarm/config.py                |   8 +
+ xfarm/experiment.py            |   3 +
+ xfarm/orgcheck.py              | 367 +++++++++++++++++++++++++++++++++
+ xfarm/publish.py               |   8 +-
+ xfarm/results.py               |  62 +++++-
+ xfarm/runjob.py                |  33 +++
+ xfarm/templates/config.yaml    |   3 +
+ xfarm/templates/policy.py      |  39 +++-
+ xfarm/train.py                 |  97 +++++++++
+ 17 files changed, 1131 insertions(+), 12 deletions(-)
+ create mode 100644 tests/test_custom_train.py
+ create mode 100644 tests/test_orgcheck.py
+ create mode 100644 xfarm/orgcheck.py
+
+diff --git a/README.md b/README.md
+index 739d2ee..e91de16 100644
+--- a/README.md
++++ b/README.md
+@@ -52,6 +52,7 @@ xfarm results wide-net                    # 6. score vs leaderboard; `xfarm prom
+ 
+ - `config.yaml`: PPO, network, curriculum, domain randomization, reward weights, plus `overrides` for any dotted cfg field.
+ - `policy.py`: optional `configure_env` / `configure_agent` hooks for changes that YAML can't express.
++- `policy.py` `train(env, exp, log_dir, device) -> torch.nn.Module` (optional): your own trainer (SAC, ...) instead of rsl_rl PPO. xfarm builds the env (hooks, history init, `RslRlVecEnvWrapper`), calls it, and exports the returned actor like PPO (`final.pt`/`policy.pt`, ONNX best-effort, `deploy.yaml`, `agent.yaml`). The actor maps obs `[N, obs_dim]` → actions `[N, 16]` and **must include its own obs normalisation**. Budget: `exp["algo"]["max_iterations"]` and `exp["algo"]["time_limit_min"]` (minutes or null); the trainer stops itself. `train_summary.json` records `trainer: custom` (PPO: `rsl_rl`). Extra packages: `requirements: [...]` in config.yaml, pip-installed by run-job before training.
+ 
+ ## Deployability: check, export, teleop
+ 
+@@ -98,6 +99,39 @@ limits, DC-motor clip, observation history, reset rule). Commands are stick frac
+ - **Windows / Linux:** plain `xfarm teleop`. With no display (SSH, CI) it falls back to `--headless`: a scripted
+   drive (`--script "2:0,0,0;5:0.5,0,0;3:0,0,0.5"`) that prints telemetry and can record `--video out.mp4`.
+ 
++## Unscored extras: organiser sweep and stress scenarios
++
++None of this changes `score`, `rank_key`, the gate or `promote`; it is shown next to the score.
++
++**`xfarm orgcheck <run|policy>`** runs the organiser starter kit's own eval script
++(`orgcheck.script`, relative to `paths.starter_dir`) on the TorchScript policy in a
++subprocess: forward sweep up to `vx_max` (deploy.yaml `commands.vx_max`, else 5.0), no viewer,
++no video, MUJOCO_GL tried in the same order as the suite eval, killed after `timeout_min`. The
++starter folder is only read: the script runs in a temporary shadow copy. Outputs land in
++`<run>/orgcheck/` (`flat/`, `terrain/`, `orgcheck.json`), and the `org_*` fields plus a status go
++to `job_result.json` and `eval/results.json` under `orgcheck`. It runs automatically after
++eval in `run-job` (not for the `smoke` profile) and after a full-suite `xfarm eval`
++(`--no-orgcheck` skips it). A missing script or a failure is a warning; the job continues.
++
++```yaml
++orgcheck:
++  enabled: true      # run after eval (needs paths.starter_dir)
++  terrain: false     # also run the organiser terrain pass
++  timeout_min: 30
++  vx_max: null       # null -> deploy.yaml commands.vx_max -> 5.0
++```
++
++Fields: `org_status`, `org_vx_max_cmd`, `org_vx_max_achieved`, `org_vx_err_rms`, `org_vy_err_rms`,
++`org_yaw_err_rms`, `org_track_lin_exp`, `org_cot`, `org_alive_frac`, `org_falls`, `org_runs`,
++and with `terrain: true` `org_terrain_falls`, `org_terrain_runs`, `org_terrain_alive_frac`,
++`org_terrain_vx_err_rms`. `xfarm results` shows `org`, `org_vx`, `org_falls`; the leaderboard
++CSV gets every `org_*` column and the markdown report two reported-only tables.
++
++**Stress scenarios** (envsuite v1.2.1 group `stress_unscored`): `stress_stairs` (step rise
++0 / 0.05 / 0.08 / 0.10 m) and `stress_drop` (drop 0 / 0.05 / 0.10 m in range, 0.20 / 2.0 m out of
++range). They run with the full suite and report pass, falls, `max_value_passed`, progress,
++`rmse_vx` and CoT per scenario (`<env>_<field>` leaderboard columns), but are never scored.
++
+ ## Suite v1.2.1 (xfarm 0.3.1)
+ 
+ xfarm 0.3.1 pins envsuite `v1.2.1` (suite **v1.2.1**: the v1.2 scenarios, unchanged). What changed:
+diff --git a/config/xfarm.example.yaml b/config/xfarm.example.yaml
+index fe928aa..e9ea569 100644
+--- a/config/xfarm.example.yaml
++++ b/config/xfarm.example.yaml
+@@ -75,6 +75,12 @@ gate:                            # xfarm promote
+                                  # baseline in section 5 order; `xfarm promote --force` overrides
+   baseline: leaderboard          # or a path to a results.json
+ 
++orgcheck:                        # organiser's starter-kit sweep after eval (reported, never scored)
++  enabled: true                  # needs paths.starter_dir; a missing/failing script is only a warning
++  terrain: false                 # also run their all-terrain pass (slow)
++  timeout_min: 30
++  vx_max: null                   # forward sweep top; null -> deploy.yaml commands.vx_max -> 5.0
++
+ checks:                          # xfarm smoke / xfarm check (deployability)
+   act_dim: 16                    # a single network with 16 outputs
+   policy_hz: 50                  # deploy.yaml policy_dt must be 0.02
+diff --git a/docs/v0_3.md b/docs/v0_3.md
+index e6ee56d..1f5d256 100644
+--- a/docs/v0_3.md
++++ b/docs/v0_3.md
+@@ -208,3 +208,35 @@ The starter kit is a private Kaggle dataset (`kaggle.starter_dataset: owner/slug
+ - **Bootstrap** (`xfarm/templates/bootstrap.py`, `find_starter`): if the dataset isn't mounted, the kernel stops before doing any work. It prints `[xfarm] starter dataset owner/slug not mounted; share it with Kaggle user <username> as Viewer (...)` and a two-level listing of `/kaggle/input`, then exits with code 3. It also finds the slug if Kaggle mounts it deeper under `/kaggle/input`, and stops cleanly when the kit is empty.
+ - **`xfarm pool check`**: for each enabled account, runs `kaggle datasets status <slug>` with that account's own credentials. It prints ok/FAIL/warn per account and exits 1 if any account fails. `xfarm doctor` runs the same check when `XFARM_POOL_PASSWORD` is set and the kaggle CLI is installed; otherwise it reminds you to run `xfarm pool check`.
+ - **Workers**: before claiming Kaggle jobs, the worker skips accounts that can't see the dataset and logs `[worker] kaggle: skipping accN: cannot see starter dataset owner/slug: share it with Kaggle user <username> as Viewer ...`. Results are cached per account for `kaggle.starter_check_ttl_min` (30). An inconclusive result (network or CLI error) never blocks an account. If no account can see the dataset, jobs stay queued with a note. Turn the check off with `kaggle.check_starter_access: false`.
++
++## Unscored extras: `xfarm orgcheck` and stress scenarios
++
++- **`xfarm orgcheck <run|policy>`** runs the starter kit's own sweep script (`orgcheck.script`,
++  default `scripts/eval_hs_dhav1w.sh` under `paths.starter_dir`) on `final.pt`/`policy.pt` in a
++  subprocess with a timeout. It uses no viewer and no video, and MUJOCO_GL is tried in the safe-eval order. The kit is
++  read-only: the script runs in a temporary shadow copy (scripts copied, assets symlinked,
++  generated `scene_*.xml` copied). The forward sweep goes up to `orgcheck.vx_max`, else deploy.yaml
++  `commands.vx_max`, else 5.0. Outputs go to `<run>/orgcheck/`. `org_*` fields + status go under
++  `orgcheck` in `job_result.json` and `eval/results.json`.
++- It runs automatically after eval in `run-job` (not the `smoke` profile) and after a full-suite
++  `xfarm eval` (`--no-orgcheck` to skip). Config: `orgcheck.enabled` (true), `orgcheck.terrain`
++  (false; adds the kit's all-terrain pass), `orgcheck.timeout_min` (30), `orgcheck.vx_max` (null).
++  A missing script or a failed sweep is a warning. A missing `paths.starter_dir` skips it silently.
++- Never part of `score`, `rank_key`, the gate or `promote`. `xfarm results` shows `org`, `org_vx` and
++  `org_falls`. The leaderboard CSV has all `org_*` columns, plus `<env>_<field>` columns for the unscored
++  stress scenarios `stress_stairs` / `stress_drop` (envsuite 1.2.1 group `stress_unscored`).
++  `LEADERBOARD.md` gets two reported-only tables.
++
++## Custom trainers: `policy.py` `train()`
++
++`train(env, exp, log_dir, device) -> torch.nn.Module` in an experiment's `policy.py` replaces the
++rsl_rl PPO loop. xfarm builds the env (`configure_env`, history init, `RslRlVecEnvWrapper`) and
++calls the hook. Then it exports the returned actor (obs `[N, obs_dim]` → actions `[N, 16]`, **including
++its own obs normalisation**) through `export_module`, the same way as PPO: TorchScript `policy.pt` + `final.pt`
++(script, else trace), best-effort ONNX (opset 18, `obs` → `actions`), `deploy.yaml` (written with
++the task runner module's `dump_deploy_descriptor` when it has one) and `agent.yaml`, then
++`finalize_deploy`. The budget is passed in `exp["algo"]["max_iterations"]` and
++`exp["algo"]["time_limit_min"]` (minutes, null = none), and the trainer must stop on its own.
++`train_summary.json` has `trainer: custom` (PPO runs: `rsl_rl`). There is no rsl_rl metrics file, so health
++defaults to ok. Extra packages: `requirements: [...]` in `config.yaml`, which run-job pip-installs before
++training on every target (Kaggle, Colab, PARAM, local).
+diff --git a/experiments/baseline/policy.py b/experiments/baseline/policy.py
+index de51d0d..84c08dd 100644
+--- a/experiments/baseline/policy.py
++++ b/experiments/baseline/policy.py
+@@ -1,14 +1,47 @@
+ """Hooks for experiment baseline. All functions are optional.
+ 
+-configure_env(env_cfg, exp)     -> mutate/return the mjlab env cfg (rewards, obs, terrain, ...)
+-configure_agent(agent_cfg, exp) -> mutate/return the rsl_rl runner cfg
+-make_policy()                   -> a hand-written policy (act(obs)->action) for `xfarm eval --python`
++configure_env(env_cfg, exp)      -> mutate/return the mjlab env cfg (rewards, obs, terrain, ...)
++configure_agent(agent_cfg, exp)  -> mutate/return the rsl_rl runner cfg
++make_policy()                    -> a hand-written policy (act(obs)->action) for `xfarm eval --python`
++train(env, exp, log_dir, device) -> torch.nn.Module: your own trainer instead of rsl_rl PPO
+ 
+ `exp` is this experiment's config.yaml as a dict. Keep the actor input equal to
+ envsuite.contract.OBS_DIM (or write deploy.yaml), or the exported policy will not
+ load in the evaluation suite.
++
++Custom trainer (`train`): xfarm builds the env (configure_env applied, history init
++installed, RslRlVecEnvWrapper), calls train() instead of the PPO loop and exports the
++returned module exactly like PPO (TorchScript policy.pt + final.pt, ONNX best-effort,
++deploy.yaml/agent.yaml). The module maps actor obs [N, obs_dim] -> actions [N, 16] and must
++include its own obs normalisation. Budget: exp["algo"]["max_iterations"] and
++exp["algo"]["time_limit_min"] (minutes, None = no limit); stop in time yourself. Extra pip
++packages go in config.yaml `requirements: [...]`. train_summary.json says trainer: custom.
+ """
+ 
++# A SAC-style skeleton (uncomment and fill in; rename to `train` to activate):
++#
++# import time
++# import torch
++#
++# def train(env, exp, log_dir, device):
++#     obs = env.get_observations()["actor"]                 # [N, obs_dim]
++#     obs_dim, act_dim = obs.shape[-1], env.num_actions     # act_dim = 16
++#     actor = torch.nn.Sequential(torch.nn.Linear(obs_dim, 256), torch.nn.ELU(),
++#                                 torch.nn.Linear(256, act_dim)).to(device)
++#     # critics, target nets, replay buffer, optimisers ...
++#     a = exp["algo"]
++#     t_end = time.time() + 60 * (a["time_limit_min"] or 1e9)
++#     for it in range(a["max_iterations"]):
++#         with torch.no_grad():
++#             act = actor(obs) + 0.1 * torch.randn(obs.shape[0], act_dim, device=device)
++#         obs_next, rew, dones, extras = env.step(act)
++#         obs_next = obs_next["actor"]
++#         # buffer.add(obs, act, rew, obs_next, dones); update critics / actor / alpha
++#         obs = obs_next
++#         if time.time() > t_end:
++#             break
++#     return actor   # deterministic actor incl. obs normalisation; exported as final.pt
++
+ 
+ def configure_env(env_cfg, exp):
+     # Example: add a reward term or change a weight
+diff --git a/tests/test_custom_train.py b/tests/test_custom_train.py
+new file mode 100644
+index 0000000..7e64453
+--- /dev/null
++++ b/tests/test_custom_train.py
+@@ -0,0 +1,165 @@
++"""policy.py train() hook: custom trainer replaces the rsl_rl loop; export like PPO (mocked mjlab)."""
++import json
++import sys
++import types
++from dataclasses import dataclass, field
++
++import pytest
++import torch
++import yaml
++
++from xfarm import train as T
++from xfarm.experiment import default_exp
++
++OBS, ACT = 12, 16
++
++HOOK = '''
++import torch
++
++SEEN = {}
++
++
++def train(env, exp, log_dir, device):
++    SEEN.update(obs=env.get_observations()["actor"].shape, algo=dict(exp["algo"]), device=device)
++    norm = torch.nn.Identity()  # obs normalisation lives inside the module
++    return torch.nn.Sequential(norm, torch.nn.Linear(env.obs_dim, 16))
++'''
++
++
++@dataclass
++class _Scene:
++    num_envs: int = 4
++
++
++@dataclass
++class _EnvCfg:
++    seed: int = 0
++    scene: _Scene = field(default_factory=_Scene)
++
++
++@dataclass
++class _AgentCfg:
++    seed: int = 1
++    max_iterations: int = 7
++    clip_actions: float = 100.0
++    logger: str = "x"
++    upload_model: bool = True
++
++
++class _Unwrapped:
++    def __init__(self):
++        self.observation_manager = types.SimpleNamespace(group_obs_term_dim={"actor": [(3,), (3,)]})
++        self.cfg = types.SimpleNamespace(observations={"actor": types.SimpleNamespace(history_length=2)})
++
++
++class _Env:
++    def __init__(self, cfg=None, device="cpu"):
++        self.unwrapped = _Unwrapped()
++        self.closed = False
++
++    def close(self):
++        self.closed = True
++
++
++class _Wrapper:
++    obs_dim = OBS
++
++    def __init__(self, env, clip_actions=None):
++        self.unwrapped = env.unwrapped
++        self._env = env
++
++    def get_observations(self):
++        return {"actor": torch.zeros(4, OBS)}
++
++    def close(self):
++        self._env.close()
++
++
++def _dump_deploy_descriptor(env, log_dir, num_one_step_obs=None, raw_action_clip=None):
++    from pathlib import Path
++    (Path(log_dir) / "params" / "deploy.yaml").write_text(
++        yaml.safe_dump({"num_one_step_obs": num_one_step_obs, "raw_action_clip": raw_action_clip}))
++
++
++@pytest.fixture
++def fake_mjlab(monkeypatch):
++    runner_mod = types.ModuleType("fake_task_runner")
++    runner_mod.dump_deploy_descriptor = _dump_deploy_descriptor
++    calls = {"runner": 0}
++
++    class Runner:
++        def __init__(self, *a, **k):
++            calls["runner"] += 1
++
++    Runner.__module__ = "fake_task_runner"
++    runner_mod.Runner = Runner
++    mods = {
++        "mjlab": types.ModuleType("mjlab"),
++        "mjlab.envs": types.SimpleNamespace(ManagerBasedRlEnv=_Env),
++        "mjlab.rl": types.SimpleNamespace(MjlabOnPolicyRunner=Runner, RslRlVecEnvWrapper=_Wrapper),
++        "mjlab.tasks": types.ModuleType("mjlab.tasks"),
++        "mjlab.tasks.registry": types.SimpleNamespace(load_env_cfg=lambda t: _EnvCfg(), load_rl_cfg=lambda t: _AgentCfg(),
++                                                      load_runner_cls=lambda t: Runner),
++        "mjlab.utils": types.ModuleType("mjlab.utils"),
++        "mjlab.utils.os": types.SimpleNamespace(dump_yaml=lambda p, d: p.write_text(yaml.safe_dump(d))),
++        "fake_task_runner": runner_mod,
++    }
++    for k, v in mods.items():
++        monkeypatch.setitem(sys.modules, k, v)
++    monkeypatch.setattr(T, "register_task", lambda cfg: "Fake-Task")
++    monkeypatch.setattr(T, "apply_experiment", lambda e, a, x, r=None: [])
++    import xfarm.history_init as H
++    monkeypatch.setattr(H, "install_history_init", lambda env, mode: 0)
++    return calls
++
++
++def test_custom_train_hook_exports_like_ppo(tmp_path, repo, fake_mjlab):
++    exp_dir = tmp_path / "exp"
++    exp_dir.mkdir()
++    (exp_dir / "policy.py").write_text(HOOK)
++    exp = default_exp()
++    out = tmp_path / "run"
++    s = T.train(repo, exp, exp_dir, out, device="cpu", time_limit_min=3)
++    assert fake_mjlab["runner"] == 0                       # rsl_rl runner never built
++    assert s["trainer"] == "custom" and s["obs_dim"] == OBS
++    pol = out / "policy"
++    assert (pol / "final.pt").read_bytes() == (pol / "policy.pt").read_bytes()
++    m = torch.jit.load(str(pol / "final.pt"))
++    assert tuple(m(torch.zeros(3, OBS)).shape) == (3, ACT)
++    dep = yaml.safe_load((pol / "deploy.yaml").read_text())
++    assert dep["num_one_step_obs"] == 3 and dep["raw_action_clip"] == 100.0   # (3+3) / history 2
++    assert dep["history_init"] and "commands" in dep
++    assert (pol / "agent.yaml").is_file()
++    summ = json.loads((out / "train_summary.json").read_text())
++    assert summ["trainer"] == "custom" and summ["health"]["ok"] is True
++    assert exp["algo"]["time_limit_min"] == 3 and exp["algo"]["max_iterations"] == default_exp()["algo"]["max_iterations"]
++
++
++def test_export_module_traces_unscriptable(tmp_path):
++    class Odd(torch.nn.Module):
++        def __init__(self):
++            super().__init__()
++            self.lin = torch.nn.Linear(OBS, ACT)
++
++        def forward(self, x, *rest):          # varargs: not scriptable -> traced
++            return self.lin(x)
++
++    log = tmp_path / "train"
++    (log / "params").mkdir(parents=True)
++    info = T.export_module(Odd(), log, tmp_path / "policy", OBS, exp=default_exp())
++    assert (tmp_path / "policy" / "final.pt").is_file() and info["obs_dim"] == OBS
++    assert info["deploy_yaml"] is False
++
++
++def test_requirements_validated_and_installed(monkeypatch):
++    from xfarm import runjob
++    from xfarm.experiment import validate
++    exp = default_exp()
++    assert exp["requirements"] == [] and not validate(exp)
++    exp["requirements"] = "sb3"
++    assert any("requirements" in e for e in validate(exp))
++    calls = []
++    monkeypatch.setattr("subprocess.run", lambda argv, check: calls.append(argv))
++    assert runjob.install_requirements({"requirements": ["pkg==1.0"]}) == ["pkg==1.0"]
++    assert calls[0][1:4] == ["-m", "pip", "install"] and calls[0][-1] == "pkg==1.0"
++    assert runjob.install_requirements({}) == [] and len(calls) == 1
+diff --git a/tests/test_eval_isolation.py b/tests/test_eval_isolation.py
+index eee7c5e..175fc97 100644
+--- a/tests/test_eval_isolation.py
++++ b/tests/test_eval_isolation.py
+@@ -342,3 +342,31 @@ def test_video_timeout_goes_straight_to_no_video(tmp_path, monkeypatch):
+     assert [(a["gl"], a["video"]) for a in r["attempts"]] == [("egl", True), ("egl", False)]
+     assert r["attempts"][0]["timed_out"] and not r["attempts"][0]["crashed"]
+     assert r["eval_status"] == "no_video" and r["results"] == {"aggregate": {"score": 3}}
++
++
++@pytest.mark.parametrize("org_status", ["ok", "failed"])
++def test_execute_runs_orgcheck_unscored(job_env, tmp_path, monkeypatch, org_status):
++    import xfarm.orgcheck as oc
++    from xfarm.runjob import execute
++    cfg, job = job_env
++    out = tmp_path / "out"
++    res = make_results(50.0, suite="v1.2.1")
++    monkeypatch.setattr(safe_eval, "run_isolated", lambda policy, out_dir, **kw: (
++        (out_dir.mkdir(parents=True, exist_ok=True), (out_dir / "results.json").write_text(json.dumps(res)))
++        and {"eval_status": "ok", "results": res, "video": True, "gl": "egl", "attempts": []}))
++    seen = {}
++
++    def fake_org(cfg_, target, out_dir=None, **kw):
++        seen["target"], seen["out"] = target, out_dir
++        if org_status == "ok":
++            return {"org_status": "ok", "org_vx_max_cmd": 5.0, "org_vx_max_achieved": 4.2, "org_falls": 0}
++        return {"org_status": "failed", "org_vx_max_cmd": 5.0, "error": "exit 1", "warn": True}
++    monkeypatch.setattr(oc, "run_orgcheck", fake_org)
++    execute(cfg, job, out)
++    jr = json.loads((out / "job_result.json").read_text())
++    assert seen["out"] == out / "orgcheck"
++    assert jr["status"] == "done" and jr["orgcheck"]["org_status"] == org_status
++    assert jr["aggregate"] == res["aggregate"]
++    er = json.loads((out / "eval" / "results.json").read_text())
++    assert er["orgcheck"]["org_status"] == org_status and er["aggregate"] == res["aggregate"]
++    assert any("orgcheck failed" in w for w in jr["warnings"]) == (org_status == "failed")
+diff --git a/tests/test_orgcheck.py b/tests/test_orgcheck.py
+new file mode 100644
+index 0000000..a97cc93
+--- /dev/null
++++ b/tests/test_orgcheck.py
+@@ -0,0 +1,163 @@
++"""xfarm orgcheck: organiser sweep (unscored), mocked subprocess."""
++import json
++from pathlib import Path
++
++import yaml
++
++from xfarm import orgcheck
++from xfarm.config import load_config
++
++RUNS = ("axis,cmd_vx,vx_mean,fell,vx_err_rms,vy_err_rms,alive_frac\n"
++        "forward,1.0,0.9,0,0.1,0.01,1.0\n"
++        "forward,3.5,2.8,0,0.7,0.02,1.0\n"
++        "forward,4.0,3.9,1,0.9,0.02,0.5\n"
++        "yaw,0.0,0.0,0,0.0,0.0,1.0\n")
++SUMMARY = ("terrain,vx_err_rms_mean,vy_err_rms_mean,yaw_err_rms_mean,track_lin_exp_mean,cot_mean,alive_frac_mean\n"
++           "flat,0.4,0.02,0.1,0.8,0.5,0.875\nAGG (mean),0.5,0.03,0.2,0.7,0.6,0.9\n")
++QUIET = {"log": lambda *_: None}
++
++
++def _starter(root: Path, script=True):
++    s = root
++    (s / "scripts").mkdir(parents=True)
++    (s / "assets" / "xmls").mkdir(parents=True)
++    (s / "assets" / "xmls" / "robot.xml").write_text("<mujoco/>")
++    (s / "assets" / "xmls" / "scene_flat.xml").write_text("<mujoco/>")
++    (s / "analysis").mkdir()
++    if script:
++        (s / "scripts" / "eval_hs_dhav1w.sh").write_text("#!/bin/bash\n")
++        (s / "scripts" / "eval_policy_dhav1w.py").write_text("")
++    return s
++
++
++def _run(tmp_path, vx_max=3.5):
++    run = tmp_path / "run"
++    (run / "policy").mkdir(parents=True)
++    (run / "eval").mkdir()
++    (run / "policy" / "final.pt").write_bytes(b"x")
++    (run / "policy" / "deploy.yaml").write_text(yaml.safe_dump({"commands": {"vx_max": vx_max}}))
++    (run / "job_result.json").write_text(json.dumps({"status": "done", "score": 1.0}))
++    (run / "eval" / "results.json").write_text(json.dumps({"aggregate": {"score": 1.0}}))
++    return run
++
++
++def _cfg(tmp_path, starter, **org):
++    (tmp_path / "config").mkdir(exist_ok=True)
++    (tmp_path / "config" / "xfarm.yaml").write_text(yaml.safe_dump({"orgcheck": org} if org else {}))
++    return load_config(root=tmp_path, env={"XFARM_STARTER_DIR": str(starter)} if starter else {})
++
++
++def _fake_spawn(calls, rc=0, write=True):
++    def spawn(argv, env, timeout_s, log=print, cwd=None):
++        calls.append({"argv": argv, "env": env, "timeout": timeout_s, "cwd": cwd})
++        out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path(env["OUT"]) / "flat"
++        if write:
++            out.mkdir(parents=True, exist_ok=True)
++            (out / "runs.csv").write_text(RUNS)
++            (out / "summary.csv").write_text(SUMMARY)
++        return rc, "boom\n" if rc else ""
++    return spawn
++
++
++def test_vx_list_and_resolve(tmp_path):
++    assert orgcheck.vx_list(3.0)[-1] == 3.0
++    assert orgcheck.vx_list(5.0)[-4:] == [3.5, 4.0, 4.5, 5.0]
++    run = _run(tmp_path, vx_max=4.5)
++    assert orgcheck.resolve_vx_max(run / "policy" / "final.pt") == (4.5, "deploy.yaml")
++    assert orgcheck.resolve_vx_max(run / "policy" / "final.pt", 2.0)[0] == 2.0
++    (run / "policy" / "deploy.yaml").unlink()
++    assert orgcheck.resolve_vx_max(run / "policy" / "final.pt")[0] == 5.0
++
++
++def test_settings_defaults(repo):
++    s = orgcheck.settings(repo)
++    assert s["enabled"] is True and s["terrain"] is False and s["timeout_min"] == 30 and s["vx_max"] is None
++
++
++def test_run_orgcheck_ok_records(tmp_path):
++    starter = _starter(tmp_path / "starter")
++    before = sorted(str(p.relative_to(starter)) for p in starter.rglob("*"))
++    run = _run(tmp_path)
++    calls = []
++    block = orgcheck.run_orgcheck(_cfg(tmp_path, starter, timeout_min=7), run, spawn=_fake_spawn(calls), **QUIET)
++    assert block["org_status"] == "ok"
++    assert block["org_vx_max_cmd"] == 3.5 and block["org_vx_max_achieved"] == 2.8
++    assert block["org_falls"] == 1 and block["org_runs"] == 4
++    assert block["org_vx_err_rms"] == 0.5 and block["org_alive_frac"] == 0.9   # AGG row
++    assert "org_terrain_runs" not in block and orgcheck.warning_of(block) is None
++    argv = calls[0]["argv"]
++    assert argv[0] == "bash" and argv[1].endswith("scripts/eval_hs_dhav1w.sh")
++    assert not argv[1].startswith(str(starter))           # runs in a temporary shadow copy
++    assert argv[argv.index("--vx") + 1:][-1] == "3.5"
++    env = calls[0]["env"]
++    assert "VIEWER" not in env and "DISPLAY" not in env and env["MUJOCO_GL"]
++    assert calls[0]["timeout"] == 7 * 60
++    assert (run / "orgcheck" / "orgcheck.json").is_file()
++    assert sorted(str(p.relative_to(starter)) for p in starter.rglob("*")) == before   # kit untouched
++    orgcheck.record(run, block)
++    jr = json.loads((run / "job_result.json").read_text())
++    res = json.loads((run / "eval" / "results.json").read_text())
++    assert jr["orgcheck"]["org_status"] == "ok" and res["orgcheck"]["org_vx_max_achieved"] == 2.8
++    assert jr["score"] == 1.0 and res["aggregate"] == {"score": 1.0}
++
++
++def test_run_orgcheck_terrain(tmp_path):
++    starter, run = _starter(tmp_path / "starter"), _run(tmp_path)
++    calls = []
++    block = orgcheck.run_orgcheck(_cfg(tmp_path, starter), run, terrain=True, spawn=_fake_spawn(calls), **QUIET)
++    assert len(calls) == 2 and "--terrain" in calls[1]["argv"]
++    assert block["org_terrain_runs"] == 4 and block["org_terrain_falls"] == 1
++
++
++def test_run_orgcheck_missing_script_and_failure(tmp_path):
++    run = _run(tmp_path)
++    b = orgcheck.run_orgcheck(_cfg(tmp_path, _starter(tmp_path / "s1", script=False)), run,
++                              spawn=_fake_spawn([]), **QUIET)
++    assert b["org_status"] == "skipped" and "not found" in orgcheck.warning_of(b)
++    b = orgcheck.run_orgcheck(_cfg(tmp_path, _starter(tmp_path / "s2")), run,
++                              spawn=_fake_spawn([], rc=1, write=False), **QUIET)
++    assert b["org_status"] == "failed" and orgcheck.warning_of(b)
++
++
++def test_run_orgcheck_quiet_skips(tmp_path):
++    run = _run(tmp_path)
++    b = orgcheck.run_orgcheck(_cfg(tmp_path, None), run, spawn=_fake_spawn([]), **QUIET)
++    assert b["org_status"] == "skipped" and orgcheck.warning_of(b) is None
++    (run / "policy" / "final.pt").unlink()
++    b = orgcheck.run_orgcheck(_cfg(tmp_path, _starter(tmp_path / "s")), run, spawn=_fake_spawn([]), **QUIET)
++    assert b["org_status"] == "skipped"
++
++
++def test_org_columns_never_touch_rank_or_gate():
++    from tests.conftest import make_results
++    from xfarm import results as R
++    res = make_results(0.7)
++    res2 = json.loads(json.dumps(res))
++    res2["orgcheck"] = {"org_status": "ok", "org_vx_max_achieved": 2.8, "org_falls": 0}
++    row = R.flat_row(res2)
++    assert row["org_status"] == "ok" and row["org_vx_max_achieved"] == 2.8
++    assert {k: v for k, v in row.items() if not k.startswith("org_")} == \
++        {k: v for k, v in R.flat_row(res).items() if not k.startswith("org_")}
++    assert R.rank_key(res) == R.rank_key(res2)
++    base = make_results(0.6)
++    assert R.gate(res2, base) == R.gate(res, base)
++    worse = make_results(0.9)
++    assert R.gate(res2, worse) == R.gate(res, worse)
++    md = "\n".join(R._unscored_section([{"experiment": "a", "run_id": "r", "results": res2}]))
++    assert "xfarm orgcheck" in md and "2.8" in md
++
++
++def test_cli_orgcheck(repo, tmp_path, monkeypatch, capsys):
++    from xfarm import cli
++    run = _run(tmp_path)
++    seen = {}
++
++    def fake(cfg, target, out_dir=None, **kw):
++        seen.update(kw, target=target)
++        return {"org_status": "ok", "org_vx_max_cmd": 4.0, "org_vx_max_achieved": 3.0, "org_falls": 0, "org_runs": 9,
++                "dir": str(run / "orgcheck")}
++    monkeypatch.setattr(orgcheck, "run_orgcheck", fake)
++    assert cli.main(["orgcheck", str(run), "--terrain", "--vx-max", "4", "--timeout-min", "5"]) == 0
++    assert seen["terrain"] is True and seen["vx_max"] == 4.0 and seen["timeout_min"] == 5
++    assert "orgcheck ok (unscored)" in capsys.readouterr().out
++    assert json.loads((run / "job_result.json").read_text())["orgcheck"]["org_vx_max_achieved"] == 3.0
+diff --git a/xfarm/cli.py b/xfarm/cli.py
+index 4fa6d38..54aa0e8 100644
+--- a/xfarm/cli.py
++++ b/xfarm/cli.py
+@@ -60,6 +60,17 @@ def cmd_eval(cfg, a):
+     print(summary_line(res), f"-> {out / 'results.json'}")
+     if run and out.resolve() == (run / "eval").resolve() and record_eval(run, res, video=not a.no_video):
+         print(f"updated {run / 'job_result.json'} (eval_status {'ok' if not a.no_video else 'no_video'})")
++    from .orgcheck import record, run_orgcheck, settings, summary_line, warning_of
++    if settings(cfg)["enabled"] and not a.no_orgcheck and a.scenarios is None:
++        try:
++            block = run_orgcheck(cfg, a.policy, (run / "orgcheck") if run else out / "orgcheck")
++            print(summary_line(block))
++            if warning_of(block):
++                print(f"[warn] {warning_of(block)}")
++            in_run = run and out.resolve() == (run / "eval").resolve()
++            record(run if in_run else None, block, results_path=out / "results.json")
++        except Exception as e:  # noqa: BLE001 - unscored extra
++            print(f"[warn] orgcheck failed: {type(e).__name__}: {e} (unscored; eval unaffected)")
+ 
+ 
+ def cmd_run_job(cfg, a):
+@@ -139,14 +150,40 @@ def cmd_worker(cfg, a):
+     run_worker(cfg, a.targets.split(",") if a.targets else None, once=a.once)
+ 
+ 
++def _org_cells(o: dict) -> dict:
++    """Unscored organiser-sweep cells for `xfarm results` (status, achieved/commanded vx, falls)."""
++    if not o:
++        return {"org": "", "org_vx": "", "org_falls": ""}
++    vx = (f"{o.get('org_vx_max_achieved')}/{o.get('org_vx_max_cmd')}"
++          if o.get("org_vx_max_achieved") is not None else "")
++    falls = f"{o.get('org_falls')}/{o.get('org_runs')}" if o.get("org_runs") is not None else ""
++    return {"org": o.get("org_status", ""), "org_vx": vx, "org_falls": falls}
++
++
++def cmd_orgcheck(cfg, a):
++    from .evaluate import run_dir_of
++    from .orgcheck import record, run_orgcheck, summary_line
++    run = run_dir_of(Path(a.policy))
++    block = run_orgcheck(cfg, a.policy, Path(a.out) if a.out else None, terrain=a.terrain, vx_max=a.vx_max,
++                         timeout_min=a.timeout_min)
++    print(summary_line(block))
++    if block.get("org_status") != "skipped" or (Path(block["dir"]) / "orgcheck.json").is_file():
++        print(f"-> {Path(block['dir']) / 'orgcheck.json'}")
++    for p in record(run, block):
++        print(f"updated {p} (orgcheck: unscored, never in score/rank/gate)")
++    return 0
++
++
+ def cmd_results(cfg, a):
+     from .publish import bench_dir
+     from .results import dash_time, flat_row, load_entries, local_runs, rank_key, ranked, suite_of
+     rows = [{"experiment": r["experiment"], "run": r["run_id"], "profile": r["profile"], "status": r["status"],
+              "suite": r.get("suite", "-"), "score": r["aggregate"].get("score", ""),
+-             "falls": r["aggregate"].get("falls", ""), "full": r["aggregate"].get("complete_suite", "")}
++             "falls": r["aggregate"].get("falls", ""), "full": r["aggregate"].get("complete_suite", ""),
++             **_org_cells(r.get("orgcheck") or {})}
+             for r in local_runs(cfg.runs_dir, a.name) if not a.suite or r.get("suite") == a.suite]
+-    print("local runs:\n" + _table(rows, ["experiment", "run", "profile", "status", "suite", "score", "falls", "full"]))
++    print("local runs:\n" + _table(rows, ["experiment", "run", "profile", "status", "suite", "score", "falls", "full",
++                                          "org", "org_vx", "org_falls"]))
+     try:
+         ents = load_entries(bench_dir(cfg))
+         suites = [a.suite] if a.suite else sorted({suite_of(e) or "?" for e in ents}, reverse=True)
+@@ -162,9 +199,11 @@ def cmd_results(cfg, a):
+                            "dash_100m": f"{dt:.2f}s" if dt is not None else "-",
+                            "gate": "pass" if r["gate"] else "FAIL", "robust": r["robust_speed_mps"],
+                            "mrs": r["mrs_mps"], "degr": r["degradation"], "hw": r["hardware_load"],
+-                           "simple_sum": r["simple_sum"]})
++                           "simple_sum": r["simple_sum"], **_org_cells(e["results"].get("orgcheck") or {})})
+             cols = (["#", "experiment", "run", "gate", "robust", "mrs", "degr", "dash_100m", "hw", "simple_sum"]
+                     if v12 else ["#", "experiment", "run", "score", "falls", "dash_100m"])
++            if any(x["org"] for x in lb):
++                cols += ["org", "org_vx", "org_falls"]
+             order = "section 5 rank order" if v12 else "score order"
+             print(f"\nleaderboard (suite {sv}, {order}; suites are ranked separately):\n" + _table(lb, cols))
+     except Exception as e:  # noqa: BLE001
+@@ -316,8 +355,19 @@ def build_parser() -> argparse.ArgumentParser:
+     p.add_argument("--seed", type=int, default=0); p.add_argument("--episodes", type=int, default=1)
+     p.add_argument("--no-video", action="store_true")
+     p.add_argument("--suite", help="suite version (default envsuite.suite_version in xfarm.yaml)")
++    p.add_argument("--no-orgcheck", action="store_true",
++                   help="skip the organiser starter-kit sweep that follows a full eval (orgcheck.enabled)")
+     p.set_defaults(fn=cmd_eval)
+ 
++    p = sp.add_parser("orgcheck", help="organiser starter-kit sweep on a policy (unscored extra check)")
++    p.add_argument("policy", help="run folder, policy folder or TorchScript final.pt/policy.pt")
++    p.add_argument("--out", help="output folder (default <run>/orgcheck, else orgcheck/ next to the policy)")
++    p.add_argument("--terrain", action=argparse.BooleanOptionalAction, default=None,
++                   help="also run the all-terrain pass (default orgcheck.terrain)")
++    p.add_argument("--vx-max", type=float, help="forward sweep top (default deploy.yaml commands.vx_max, else 5.0)")
++    p.add_argument("--timeout-min", type=float, help="whole check timeout (default orgcheck.timeout_min)")
++    p.set_defaults(fn=cmd_orgcheck)
++
+     p = sp.add_parser("check", help="deployability checks: one 16-output net, 50 Hz, CPU latency, action std")
+     p.add_argument("policy", help="policy.pt, its folder, or a run folder")
+     p.add_argument("--deploy"); p.add_argument("--checkpoint", help="training model_*.pt (for action std)")
+diff --git a/xfarm/config.py b/xfarm/config.py
+index 18b853e..0b2b6b6 100644
+--- a/xfarm/config.py
++++ b/xfarm/config.py
+@@ -92,6 +92,14 @@ DEFAULTS: dict[str, Any] = {
+         "require_suite_gate": True,  # suite v1.2: safety gate + rank above the baseline
+         "baseline": "leaderboard",  # or a path to a results.json
+     },
++    "orgcheck": {                    # organiser's starter-kit sweep after eval: reported, never scored
++        "enabled": True,             # run it at the end of run-job and `xfarm eval` (needs paths.starter_dir)
++        "terrain": False,            # also run their all-terrain pass (slow)
++        "timeout_min": 30,           # whole check; a timeout is a warning, never a failed job
++        "vx_max": None,              # forward sweep top; None -> deploy.yaml commands.vx_max -> 5.0
++        "script": "scripts/eval_hs_dhav1w.sh",          # relative to paths.starter_dir
++        "eval_script": "scripts/eval_policy_dhav1w.py",  # terrain pass
++    },
+     "checks": {                      # `xfarm smoke` / `xfarm check` deployability checks
+         "act_dim": 16,               # one network, 16 outputs (12 leg position + 4 wheel velocity)
+         "policy_hz": 50.0,           # organiser policy rate (deploy.yaml policy_dt = 0.02)
+diff --git a/xfarm/experiment.py b/xfarm/experiment.py
+index bbfe252..d0e693b 100644
+--- a/xfarm/experiment.py
++++ b/xfarm/experiment.py
+@@ -88,6 +88,9 @@ def validate(exp: dict) -> list[str]:
+     hi = (exp.get("obs") or {}).get("history_init", DEFAULT_HISTORY_INIT)
+     if hi not in HISTORY_INIT_MODES:
+         errs.append("obs.history_init must be 'standing', 'current' or 'zeros'")
++    req = exp.get("requirements")
++    if req is not None and not (isinstance(req, list) and all(isinstance(r, str) and r.strip() for r in req)):
++        errs.append("requirements must be a list of pip requirement strings")
+     b = (exp.get("budget") or {}).get("gpu_hours")
+     if not isinstance(b, (int, float)) or b <= 0:
+         errs.append("budget.gpu_hours must be > 0")
+diff --git a/xfarm/orgcheck.py b/xfarm/orgcheck.py
+new file mode 100644
+index 0000000..277a0ae
+--- /dev/null
++++ b/xfarm/orgcheck.py
+@@ -0,0 +1,367 @@
++"""``xfarm orgcheck <run|policy>``: the organiser's own sweep, as an extra *unscored* check.
++
++Runs the starter kit's headless sweep script (``orgcheck.script``, relative to
++``paths.starter_dir``) on a TorchScript policy in a subprocess with a timeout:
++
++* flat pass: their forward / lateral / yaw / pose battery, with the forward ``--vx``
++  list extended in 0.5 m/s steps up to ``vx_max`` (``orgcheck.vx_max``, else
++  ``deploy.yaml`` ``commands.vx_max``, else the suite default 5.0);
++* terrain pass (``orgcheck.terrain: true``): their terrain battery, every terrain.
++
++The starter kit is read-only: the scripts are copied into a temporary folder and the
++asset tree is mirrored with per-file symlinks (their scene builder writes generated
++``scene_*.xml`` next to the assets, so those land in the temporary copy). Nothing is
++copied into this repo.
++
++Outputs land in ``<run>/orgcheck/`` (``flat/`` and ``terrain/``: ``summary.csv``,
++``runs.csv``, figures) plus ``orgcheck.json``. The headline ``org_*`` numbers and
++``org_status`` (ok / failed / skipped) go into ``job_result.json`` and
++``<run>/eval/results.json`` under ``orgcheck``. They are reported only: they never enter
++the score, the rank key, the gate or promote. A missing or failing script is a warning,
++never a failed job.
++"""
++
++from __future__ import annotations
++
++import collections
++import csv
++import json
++import math
++import os
++import shutil
++import signal
++import subprocess
++import sys
++import tempfile
++import threading
++import time
++from pathlib import Path
++
++from .config import Config, is_placeholder
++
++STATUSES = ("ok", "failed", "skipped")
++BASE_VX = (-2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0)  # the script's own forward sweep
++TERRAIN_ARGS = ["--terrain", "all", "--axes", "forward", "lateral", "yaw",
++                "--vx", "-1.5", "-0.5", "0.0", "0.5", "1.0", "1.5", "2.0",
++                "--vy", "-1.0", "-0.5", "0.0", "0.5", "1.0",
++                "--wz", "-1.5", "-0.5", "0.0", "0.5", "1.5",
++                "--duration", "6", "--transient", "2.0"]
++# headline columns, in leaderboard order
++FIELDS = ("org_status", "org_vx_max_cmd", "org_vx_max_achieved", "org_vx_err_rms", "org_vy_err_rms",
++          "org_yaw_err_rms", "org_track_lin_exp", "org_cot", "org_alive_frac", "org_falls", "org_runs",
++          "org_terrain_falls", "org_terrain_runs", "org_terrain_alive_frac", "org_terrain_vx_err_rms")
++SKIP_DIRS = {".git", "__pycache__", "analysis", ".ipynb_checkpoints"}
++
++
++def settings(cfg: Config | None) -> dict:
++    o = dict((cfg.get("orgcheck") if cfg is not None else None) or {})
++    return {"enabled": bool(o.get("enabled", True)), "terrain": bool(o.get("terrain", False)),
++            "timeout_min": o.get("timeout_min", 30), "vx_max": o.get("vx_max"),
++            "script": o.get("script") or "scripts/eval_hs_dhav1w.sh",
++            "eval_script": o.get("eval_script") or "scripts/eval_policy_dhav1w.py"}
++
++
++# ----------------------------------------------------------------------------- inputs
++def vx_list(vx_max: float, step: float = 0.5) -> list[float]:
++    out = list(BASE_VX)
++    v = BASE_VX[-1] + step
++    while v <= float(vx_max) + 1e-9:
++        out.append(round(v, 3))
++        v += step
++    return out
++
++
++def resolve_vx_max(policy: Path, override=None) -> tuple[float, str]:
++    if override is not None:
++        return float(override), "orgcheck.vx_max"
++    dy = Path(policy).parent / "deploy.yaml"
++    if dy.is_file():
++        try:
++            import yaml
++            v = ((yaml.safe_load(dy.read_text(encoding="utf-8")) or {}).get("commands") or {}).get("vx_max")
++            if v:
++                return abs(float(v)), "deploy.yaml"
++        except Exception:  # noqa: BLE001
++            pass
++    try:
++        from envsuite.suites import DEFAULT_VX_MAX
++        return float(DEFAULT_VX_MAX), "suite default"
++    except Exception:  # noqa: BLE001
++        return 5.0, "suite default"
++
++
++def torchscript_policy(path: Path) -> Path | None:
++    """The TorchScript file the starter's sweep loads (final.pt / policy.pt)."""
++    path = Path(path)
++    if path.is_file():
++        return path if path.suffix == ".pt" else None
++    for d in (path, path / "policy", path / "out" / "policy"):
++        for n in ("final.pt", "policy.pt"):
++            if (d / n).is_file():
++                return d / n
++    return None
++
++
++# ----------------------------------------------------------------------------- shadow
++def shadow_starter(starter: Path, dest: Path, scripts_rel: str = "scripts") -> Path:
++    """Read-only view of the starter kit under ``dest``: ``scripts/`` copied (the scripts
++    locate assets from their own path), every other folder mirrored with per-file
++    symlinks; generated ``scene_*.xml`` are copied so rewrites never touch the kit."""
++    starter, dest = Path(starter), Path(dest)
++    dest.mkdir(parents=True, exist_ok=True)
++    for top in sorted(starter.iterdir()):
++        if top.name in SKIP_DIRS or top.name.startswith(".") or not top.is_dir():
++            continue
++        if top.name == scripts_rel:
++            shutil.copytree(top, dest / top.name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
++            continue
++        for root, dirs, files in os.walk(top):
++            dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
++            rel = Path(root).relative_to(starter)
++            (dest / rel).mkdir(parents=True, exist_ok=True)
++            for f in files:
++                src = Path(root) / f
++                if f.startswith("scene_") and f.endswith(".xml"):
++                    shutil.copy2(src, dest / rel / f)
++                else:
++                    os.symlink(src.resolve(), dest / rel / f)
++    return dest
++
++
++# ----------------------------------------------------------------------------- subprocess
++def _spawn(argv: list[str], env: dict, timeout_s: float | None = None, log=print, cwd=None) -> tuple[int, str]:
++    """Like ``safe_eval._spawn`` but kills the whole process group on timeout (bash + python)."""
++    from .safe_eval import TIMEOUT_MARK
++    tail: collections.deque[str] = collections.deque(maxlen=40)
++    p = subprocess.Popen(argv, env=env, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
++                         errors="replace", start_new_session=True)
++    fired = threading.Event()
++
++    def _kill() -> None:
++        fired.set()
++        try:
++            os.killpg(p.pid, signal.SIGKILL)
++        except OSError:
++            p.kill()
++
++    timer = threading.Timer(timeout_s, _kill) if timeout_s else None
++    if timer:
++        timer.start()
++    try:
++        for line in p.stdout:  # type: ignore[union-attr]
++            log(line.rstrip("\n"))
++            tail.append(line)
++        rc = p.wait()
++    finally:
++        if timer:
++            timer.cancel()
++    if fired.is_set():
++        tail.append(f"{TIMEOUT_MARK} after {timeout_s:.0f}s\n")
++    return rc, "".join(tail)
++
++
++def _run_with_gl(argv, base_env, timeout_s, spawn, log, cwd=None) -> tuple[int, str, str]:
++    """Try each MUJOCO_GL backend (no viewer, no rendering is asked for) until one does not crash."""
++    from .safe_eval import TIMEOUT_MARK, crashed, gl_order
++    rc, tail, gl = 1, "", None
++    for gl in gl_order(base_env):
++        env = {**base_env, "MUJOCO_GL": gl, "PYOPENGL_PLATFORM": gl}
++        rc, tail = spawn(argv, env, timeout_s, log=log, cwd=cwd)
++        if rc == 0 or not crashed(rc) or TIMEOUT_MARK in tail:
++            break
++        log(f"[orgcheck] exit {rc} with MUJOCO_GL={gl}; retrying with the next backend")
++    return rc, tail, gl
++
++
++# ----------------------------------------------------------------------------- parsing
++def _f(v):
++    try:
++        x = float(v)
++    except (TypeError, ValueError):
++        return None
++    return x if math.isfinite(x) else None
++
++
++def _truthy(v) -> bool:
++    return str(v).strip().lower() in ("1", "true", "yes")
++
++
++def _read_csv(p: Path) -> list[dict]:
++    if not p.is_file():
++        return []
++    with p.open(newline="", encoding="utf-8") as fh:
++        return list(csv.DictReader(fh))
++
++
++def _mean(xs):
++    xs = [x for x in xs if x is not None]
++    return round(sum(xs) / len(xs), 4) if xs else None
++
++
++def _summary_row(rows: list[dict]) -> dict:
++    """The AGG row of summary.csv (mean over terrains), else the only row."""
++    for r in rows:
++        if str(r.get("terrain", "")).startswith("AGG"):
++            return r
++    return rows[0] if rows else {}
++
++
++def parse_pass(d: Path) -> dict:
++    runs, summ = _read_csv(d / "runs.csv"), _summary_row(_read_csv(d / "summary.csv"))
++    fwd_ok = [r for r in runs if r.get("axis") == "forward" and not _truthy(r.get("fell"))
++              and (_f(r.get("cmd_vx")) or 0) > 0]
++    return {"runs": len(runs), "falls": sum(1 for r in runs if _truthy(r.get("fell"))),
++            "vx_max_achieved": max((_f(r.get("vx_mean")) for r in fwd_ok if _f(r.get("vx_mean")) is not None),
++                                   default=None),
++            "vx_err_rms": _f(summ.get("vx_err_rms_mean")) if summ else _mean([_f(r.get("vx_err_rms")) for r in runs]),
++            "vy_err_rms": _f(summ.get("vy_err_rms_mean")) if summ.get("vy_err_rms_mean") not in (None, "")
++            else _mean([_f(r.get("vy_err_rms")) for r in runs]),
++            "yaw_err_rms": _f(summ.get("yaw_err_rms_mean")) if summ else None,
++            "track_lin_exp": _f(summ.get("track_lin_exp_mean")) if summ else None,
++            "cot": _f(summ.get("cot_mean")) if summ else None,
++            "alive_frac": _f(summ.get("alive_frac_mean")) if summ else _mean([_f(r.get("alive_frac")) for r in runs])}
++
++
++def headline(status: str, flat: dict | None, terrain: dict | None, vx_max: float | None) -> dict:
++    out = {"org_status": status, "org_vx_max_cmd": vx_max}
++    flat = flat or {}
++    for k in ("vx_max_achieved", "vx_err_rms", "vy_err_rms", "yaw_err_rms", "track_lin_exp", "cot",
++              "alive_frac", "falls", "runs"):
++        v = flat.get(k)
++        out[f"org_{k}"] = round(v, 4) if isinstance(v, float) else v
++    if terrain:
++        for k in ("falls", "runs", "alive_frac", "vx_err_rms"):
++            v = terrain.get(k)
++            out[f"org_terrain_{k}"] = round(v, 4) if isinstance(v, float) else v
++    return out
++
++
++# ----------------------------------------------------------------------------- main
++def run_orgcheck(cfg: Config | None, target: str | Path, out_dir: Path | None = None, *, terrain: bool | None = None,
++                 vx_max: float | None = None, timeout_min: float | None = None, spawn=None, log=print) -> dict:
++    """Run the organiser sweep; never raises for a missing/failing script. Returns the
++    ``orgcheck`` block (``org_*`` fields + ``reason`` / ``error`` / ``dir``)."""
++    from .evaluate import run_dir_of
++    s = settings(cfg)
++    terrain = s["terrain"] if terrain is None else bool(terrain)
++    timeout_min = s["timeout_min"] if timeout_min is None else timeout_min
++    spawn = spawn or _spawn
++    target = Path(target)
++    run = run_dir_of(target)
++    policy = torchscript_policy(target)
++    if out_dir:
++        out_dir = Path(out_dir)
++    elif run:
++        out_dir = run / "orgcheck"
++    else:  # a policy folder/file: next to it
++        out_dir = (policy.parent if policy else (target if target.is_dir() else target.parent)) / "orgcheck"
++    t0 = time.time()
++
++    def done(status, flat=None, ter=None, vmax=None, write=True, **extra):
++        block = {**headline(status, flat, ter, vmax), **{k: v for k, v in extra.items() if v is not None},
++                 "seconds": round(time.time() - t0, 1), "dir": str(out_dir)}
++        if write:
++            out_dir.mkdir(parents=True, exist_ok=True)
++            (out_dir / "orgcheck.json").write_text(json.dumps(block, indent=2), encoding="utf-8")
++        return block
++
++    if policy is None:
++        return done("skipped", write=False, reason="no TorchScript final.pt/policy.pt")
++    starter = cfg.get_path("paths", "starter_dir") if cfg is not None else None
++    if starter is None or is_placeholder(str(starter)) or not Path(starter).is_dir():
++        return done("skipped", reason="paths.starter_dir not set (XFARM_STARTER_DIR)")
++    script, eval_script = Path(starter) / s["script"], Path(starter) / s["eval_script"]
++    if not script.is_file():
++        log(f"[xfarm][warn] orgcheck: {s['script']} not found in the starter kit; skipped")
++        return done("skipped", reason=f"{s['script']} not found in paths.starter_dir", warn=True)
++    vmax, vsrc = resolve_vx_max(policy, vx_max if vx_max is not None else s["vx_max"])
++    vxs = vx_list(vmax)
++    limit_s = float(timeout_min) * 60 if timeout_min else None
++    out_dir.mkdir(parents=True, exist_ok=True)
++    for sub in ("flat", "terrain"):
++        if (out_dir / sub).exists():
++            shutil.rmtree(out_dir / sub)
++    tmp = Path(tempfile.mkdtemp(prefix="xfarm-orgcheck-"))
++    try:
++        shadow = shadow_starter(Path(starter), tmp / "starter", Path(s["script"]).parts[0])
++        sh = shadow / s["script"]
++        base = {k: v for k, v in os.environ.items() if k not in ("VIEWER", "TERRAIN", "DISPLAY")}
++        base.update({"PY": sys.executable, "OUT": str(out_dir.resolve()), "MPLBACKEND": "Agg",
++                     "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUNBUFFERED": "1"})
++        log(f"[orgcheck] flat sweep: vx up to {vmax:g} m/s ({vsrc}), timeout {timeout_min} min")
++        argv = ["bash", str(sh), str(policy.resolve()), "--vx", *[f"{v:g}" for v in vxs]]
++        rc, tail, gl = _run_with_gl(argv, base, limit_s, spawn, log)
++        flat = parse_pass(out_dir / "flat") if (out_dir / "flat" / "runs.csv").is_file() else None
++        if rc != 0 or flat is None:
++            err = f"flat sweep exit {rc}: " + " | ".join(tail.strip().splitlines()[-3:])
++            return done("failed", flat, None, vmax, error=err[-600:], gl=gl, vx_max_source=vsrc, warn=True)
++        ter, err = None, None
++        if terrain:
++            left = (limit_s - (time.time() - t0)) if limit_s else None
++            if left is not None and left <= 0:
++                err = "terrain sweep skipped: timeout used up by the flat sweep"
++            elif not (shadow / s["eval_script"]).is_file():
++                err = f"terrain sweep skipped: {s['eval_script']} not found"
++            else:
++                log("[orgcheck] terrain sweep (all terrains)")
++                argv = [sys.executable, str(shadow / s["eval_script"]), "--policy", str(policy.resolve()),
++                        *TERRAIN_ARGS, "--out", str((out_dir / "terrain").resolve())]
++                rc, tail, _ = _run_with_gl(argv, base, left, spawn, log, cwd=str(shadow))
++                if rc == 0 and (out_dir / "terrain" / "runs.csv").is_file():
++                    ter = parse_pass(out_dir / "terrain")
++                else:
++                    err = f"terrain sweep exit {rc}: " + " | ".join(tail.strip().splitlines()[-3:])
++        return done("ok", flat, ter, vmax, gl=gl, vx_max_source=vsrc, terrain=terrain,
++                    error=err[-600:] if err else None, warn=bool(err) or None)
++    except Exception as e:  # noqa: BLE001 - never fail the caller
++        return done("failed", None, None, vmax, error=f"{type(e).__name__}: {e}", warn=True)
++    finally:
++        shutil.rmtree(tmp, ignore_errors=True)
++
++
++def warning_of(block: dict) -> str | None:
++    if not block.get("warn"):
++        return None
++    why = block.get("error") or block.get("reason") or ""
++    return f"orgcheck {block.get('org_status')}: {why} (unscored; the job is unaffected)"
++
++
++def record(run: Path | None, block: dict, results_path: Path | None = None) -> list[Path]:
++    """Store the block under ``orgcheck`` in job_result.json and eval/results.json."""
++    written = []
++    paths = []
++    if run is not None:
++        paths += [Path(run) / "job_result.json", Path(run) / "eval" / "results.json"]
++    if results_path is not None and results_path not in paths:
++        paths.append(Path(results_path))
++    for p in paths:
++        if not p.is_file():
++            continue
++        try:
++            d = json.loads(p.read_text(encoding="utf-8"))
++        except (OSError, ValueError):
++            continue
++        d["orgcheck"] = public(block)
++        p.write_text(json.dumps(d, indent=2), encoding="utf-8")
++        written.append(p)
++    return written
++
++
++def public(block: dict) -> dict:
++    """What goes into results/job_result: org_* + short status info, no paths."""
++    keep = {k: v for k, v in block.items() if k.startswith("org_")}
++    for k in ("reason", "error", "vx_max_source", "terrain", "seconds"):
++        if block.get(k) is not None:
++            keep[k] = block[k]
++    return keep
++
++
++def summary_line(block: dict) -> str:
++    st = block.get("org_status")
++    if st != "ok":
++        return f"orgcheck {st}: {block.get('error') or block.get('reason') or ''}"
++    parts = [f"vx_max {block.get('org_vx_max_achieved')}/{block.get('org_vx_max_cmd')} m/s",
++             f"vx_err {block.get('org_vx_err_rms')}", f"falls {block.get('org_falls')}/{block.get('org_runs')}"]
++    if block.get("org_terrain_runs") is not None:
++        parts.append(f"terrain falls {block.get('org_terrain_falls')}/{block.get('org_terrain_runs')}")
++    return "orgcheck ok (unscored): " + ", ".join(parts)
+diff --git a/xfarm/publish.py b/xfarm/publish.py
+index 495b9bc..37ad69c 100644
+--- a/xfarm/publish.py
++++ b/xfarm/publish.py
+@@ -46,6 +46,9 @@ def sanitize_results(res: dict) -> dict:
+     pol = res.get("policy") or {}
+     if pol.get("path"):
+         pol["path"] = Path(str(pol["path"]).replace("\\", "/")).name  # no local paths in public files
++    org = res.get("orgcheck")
++    if isinstance(org, dict):  # unscored organiser sweep: numbers only (errors can carry local paths)
++        res["orgcheck"] = {k: v for k, v in org.items() if k not in ("error", "reason")}
+     return res
+ 
+ 
+@@ -55,7 +58,10 @@ def publish(cfg: Config, run: str, push: bool = False, allow_partial: bool = Fal
+     rp = run_dir / "eval" / "results.json"
+     if jr.get("status") != "done" or not rp.is_file():
+         raise PublishError(f"{run_dir} has no successful evaluation (status={jr.get('status')})")
+-    res = sanitize_results(json.loads(rp.read_text(encoding="utf-8")))
++    res = json.loads(rp.read_text(encoding="utf-8"))
++    if "orgcheck" not in res and isinstance(jr.get("orgcheck"), dict):
++        res["orgcheck"] = jr["orgcheck"]
++    res = sanitize_results(res)
+     if not res["aggregate"].get("complete_suite", True) and not allow_partial:
+         raise PublishError("partial suite (smoke?) results are not published; use --allow-partial to force")
+     exp, run_id = jr["experiment"], run_dir.name
+diff --git a/xfarm/results.py b/xfarm/results.py
+index 98c1019..bf04d1a 100644
+--- a/xfarm/results.py
++++ b/xfarm/results.py
+@@ -110,7 +110,28 @@ def flat_row(res: dict) -> dict:
+     for k, v in (dom.get("raw") or {}).items():
+         row[f"raw_{k}"] = v
+     for k, m in sorted((res.get("scenarios") or {}).items()):
+-        row[f"s_{k}"] = m.get("score")
++        if not (m or {}).get("unscored"):
++            row[f"s_{k}"] = m.get("score")
++    row.update(unscored_columns(res))
++    return row
++
++
++UNSCORED_STRESS_FIELDS = ("pass", "falls", "runs", "max_value_passed", "progress", "rmse_vx", "cot")
++
++
++def unscored_columns(res: dict) -> dict:
++    """Reported-only columns: envsuite v1.2.1 unscored stress scenarios (``<scenario>_<field>``)
++    and the organiser's starter-kit sweep (``org_*``, from ``xfarm orgcheck``). None of these
++    enter the score, ``rank_key``, the gate or promote."""
++    from .orgcheck import FIELDS
++    row: dict = {}
++    for env, u in sorted(((res.get("selection") or {}).get("unscored_stress") or {}).items()):
++        for k in UNSCORED_STRESS_FIELDS:
++            row[f"{env}_{k}"] = u.get(k)
++    org = res.get("orgcheck")
++    if isinstance(org, dict):
++        for k in FIELDS:
++            row[k] = org.get(k)
+     return row
+ 
+ 
+@@ -215,10 +236,47 @@ def _v12_section(sv: str, es: list[dict]) -> list[str]:
+         for i, e in enumerate(es, 1):
+             sc = e["results"].get("scenarios") or {}
+             out.append(f"| {i} | `{e['run_id']}` | " + " | ".join(f((sc.get(k) or {}).get("score")) for k in scen) + " |")
++    out += _unscored_section(es)
+     out += ["", "Raw metrics, every column: `LEADERBOARD.csv`.", ""]
+     return out
+ 
+ 
++def _unscored_section(es: list[dict]) -> list[str]:
++    """Reported-only tables (never ranked): unscored stress scenarios + organiser sweep."""
++    def f(v, nd=3):
++        return _fmt(float(v), nd) if isinstance(v, (int, float)) and not isinstance(v, bool) else _fmt(v)
++    out: list[str] = []
++    envs = sorted({k for e in es for k in ((e["results"].get("selection") or {}).get("unscored_stress") or {})})
++    if envs:
++        out += ["", "Unscored stress scenarios (reported only, not in the rank or the gate): "
++                "pass / falls / largest value passed / progress:", "",
++                "| # | Run | " + " | ".join(envs) + " |", "|" + "---|" * (len(envs) + 2)]
++        for i, e in enumerate(es, 1):
++            us = (e["results"].get("selection") or {}).get("unscored_stress") or {}
++            cells = []
++            for env in envs:
++                u = us.get(env)
++                cells.append("-" if not u else
++                             f"{'pass' if u.get('pass') else 'FAIL'} / {u.get('falls')} / "
++                             f"{f(u.get('max_value_passed'), 2)} / {f(u.get('progress'), 2)}")
++            out.append(f"| {i} | `{e['run_id']}` | " + " | ".join(cells) + " |")
++    if any(isinstance(e["results"].get("orgcheck"), dict) for e in es):
++        out += ["", "Organiser starter-kit sweep (`xfarm orgcheck`, reported only, not in the rank or the gate):", "",
++                "| # | Run | Status | vx max cmd | vx max achieved | vx err RMS | vy err RMS | yaw err RMS | "
++                "Track lin exp | CoT | Alive | Falls / runs | Terrain falls / runs |",
++                "|" + "---|" * 13]
++        for i, e in enumerate(es, 1):
++            o = e["results"].get("orgcheck") or {}
++            ter = (f"{o.get('org_terrain_falls')} / {o.get('org_terrain_runs')}"
++                   if o.get("org_terrain_runs") is not None else "-")
++            out.append(f"| {i} | `{e['run_id']}` | {o.get('org_status', '-')} | {f(o.get('org_vx_max_cmd'), 2)} | "
++                       f"{f(o.get('org_vx_max_achieved'), 2)} | {f(o.get('org_vx_err_rms'))} | "
++                       f"{f(o.get('org_vy_err_rms'))} | {f(o.get('org_yaw_err_rms'))} | "
++                       f"{f(o.get('org_track_lin_exp'))} | {f(o.get('org_cot'))} | {f(o.get('org_alive_frac'))} | "
++                       f"{o.get('org_falls', '-') if o else '-'} / {o.get('org_runs', '-') if o else '-'} | {ter} |")
++    return out
++
++
+ def baseline_entry(entries: list[dict], exclude_experiment: str | None = None,
+                    suite_version: str | None = None) -> dict | None:
+     rows = [e for e in ranked(entries, suite_version) if e["experiment"] != exclude_experiment]
+@@ -278,5 +336,5 @@ def local_runs(runs_dir: Path, experiment: str | None = None) -> list[dict]:
+         jr = json.loads(p.read_text(encoding="utf-8"))
+         out.append({"experiment": p.parent.parent.name, "run_id": p.parent.name, "dir": p.parent,
+                     "status": jr.get("status"), "profile": jr.get("profile"), "aggregate": jr.get("aggregate") or {},
+-                    "suite": jr.get("suite_version") or "-"})
++                    "suite": jr.get("suite_version") or "-", "orgcheck": jr.get("orgcheck") or {}})
+     return out
+diff --git a/xfarm/runjob.py b/xfarm/runjob.py
+index 379f97e..f21f329 100644
+--- a/xfarm/runjob.py
++++ b/xfarm/runjob.py
+@@ -94,6 +94,32 @@ def _eval(cfg: Config, exp: dict, out_dir: Path, result: dict) -> None:
+         result["warnings"].append(f"eval failed: {r.get('error', '')}; the trained policy is kept")
+ 
+ 
++def _orgcheck(cfg: Config, out_dir: Path, result: dict) -> None:
++    """Organiser starter-kit sweep (unscored): org_* into job_result + eval/results.json."""
++    from .orgcheck import public, record, run_orgcheck, settings, summary_line, warning_of
++    if not settings(cfg)["enabled"]:
++        return
++    block = run_orgcheck(cfg, out_dir, out_dir / "orgcheck")
++    result["orgcheck"] = public(block)
++    record(None, block, results_path=out_dir / "eval" / "results.json")
++    print(f"[xfarm] {summary_line(block)}")
++    w = warning_of(block)
++    if w:
++        result["warnings"].append(w)
++
++
++def install_requirements(exp: dict) -> list[str]:
++    """pip-install the experiment's optional ``requirements`` list (config.yaml) before training."""
++    req = [r.strip() for r in (exp.get("requirements") or []) if str(r).strip()]
++    if req:
++        import subprocess
++        import sys
++        print(f"[xfarm] installing experiment requirements: {' '.join(req)}")
++        subprocess.run([sys.executable, "-m", "pip", "install", "--progress-bar", "off",
++                        "--disable-pip-version-check", *req], check=True)
++    return req
++
++
+ def execute(cfg: Config, job: dict, out_dir: Path, device: str = "auto", skip_eval: bool = False) -> dict:
+     out_dir = Path(out_dir)
+     out_dir.mkdir(parents=True, exist_ok=True)
+@@ -103,6 +129,7 @@ def execute(cfg: Config, job: dict, out_dir: Path, device: str = "auto", skip_ev
+     result = {"job_id": job.get("id"), "experiment": exp["name"], "profile": job.get("profile", "default"),
+               "xfarm_version": __version__, "commit": job.get("commit"), "status": "failed", "warnings": []}
+     try:
++        install_requirements(exp)
+         from .train import train
+         tl = job.get("time_limit_min") or exp["budget"].get("time_limit_min")
+         result["train"] = train(cfg, exp, exp_path, out_dir, device=device, time_limit_min=tl)
+@@ -128,6 +155,12 @@ def execute(cfg: Config, job: dict, out_dir: Path, device: str = "auto", skip_ev
+             result["eval_status"] = "failed"
+             result["warnings"].append(f"eval failed: {type(e).__name__}: {e}")
+             print(traceback.format_exc())
++        if result.get("profile") != "smoke":  # smoke stays fast; `xfarm orgcheck <run>` runs it by hand
++            _write(out_dir, result, t0, done=False)
++            try:
++                _orgcheck(cfg, out_dir, result)
++            except Exception as e:  # noqa: BLE001 - unscored extra, never fails the job
++                result["warnings"].append(f"orgcheck failed: {type(e).__name__}: {e} (unscored; job unaffected)")
+     if result["eval_status"] in ("failed", "skipped"):
+         result["local_eval"] = local_eval_cmd(f"runs/{exp['name']}/{job.get('id') or out_dir.name}",
+                                               cfg["envsuite"].get("suite_version"))
+diff --git a/xfarm/templates/config.yaml b/xfarm/templates/config.yaml
+index 184b388..9e883da 100644
+--- a/xfarm/templates/config.yaml
++++ b/xfarm/templates/config.yaml
+@@ -58,6 +58,9 @@ domain_rand:                     # null -> task default
+ 
+ pd_gains: unchanged  # the rules fix the PD gains: keep the robot's stiffness/damping
+ 
++requirements: []     # extra pip packages for a custom policy.py train(), installed by run-job
++                     # (Kaggle/Colab/PARAM/local) before training, e.g. ["stable-baselines3==2.4.0"]
++
+ obs:
+   history_init: standing  # suite v1.2.1: the history starts as H-1 standing frames, then the
+                           # first frame (the dash starts standing). current | zeros also train.
+diff --git a/xfarm/templates/policy.py b/xfarm/templates/policy.py
+index b2389d9..9cb576d 100644
+--- a/xfarm/templates/policy.py
++++ b/xfarm/templates/policy.py
+@@ -1,14 +1,47 @@
+ """Hooks for experiment $name. All functions are optional.
+ 
+-configure_env(env_cfg, exp)     -> mutate/return the mjlab env cfg (rewards, obs, terrain, ...)
+-configure_agent(agent_cfg, exp) -> mutate/return the rsl_rl runner cfg
+-make_policy()                   -> a hand-written policy (act(obs)->action) for `xfarm eval --python`
++configure_env(env_cfg, exp)      -> mutate/return the mjlab env cfg (rewards, obs, terrain, ...)
++configure_agent(agent_cfg, exp)  -> mutate/return the rsl_rl runner cfg
++make_policy()                    -> a hand-written policy (act(obs)->action) for `xfarm eval --python`
++train(env, exp, log_dir, device) -> torch.nn.Module: your own trainer instead of rsl_rl PPO
+ 
+ `exp` is this experiment's config.yaml as a dict. Keep the actor input equal to
+ envsuite.contract.OBS_DIM (or write deploy.yaml), or the exported policy will not
+ load in the evaluation suite.
++
++Custom trainer (`train`): xfarm builds the env (configure_env applied, history init
++installed, RslRlVecEnvWrapper), calls train() instead of the PPO loop and exports the
++returned module exactly like PPO (TorchScript policy.pt + final.pt, ONNX best-effort,
++deploy.yaml/agent.yaml). The module maps actor obs [N, obs_dim] -> actions [N, 16] and must
++include its own obs normalisation. Budget: exp["algo"]["max_iterations"] and
++exp["algo"]["time_limit_min"] (minutes, None = no limit); stop in time yourself. Extra pip
++packages go in config.yaml `requirements: [...]`. train_summary.json says trainer: custom.
+ """
+ 
++# A SAC-style skeleton (uncomment and fill in; rename to `train` to activate):
++#
++# import time
++# import torch
++#
++# def train(env, exp, log_dir, device):
++#     obs = env.get_observations()["actor"]                 # [N, obs_dim]
++#     obs_dim, act_dim = obs.shape[-1], env.num_actions     # act_dim = 16
++#     actor = torch.nn.Sequential(torch.nn.Linear(obs_dim, 256), torch.nn.ELU(),
++#                                 torch.nn.Linear(256, act_dim)).to(device)
++#     # critics, target nets, replay buffer, optimisers ...
++#     a = exp["algo"]
++#     t_end = time.time() + 60 * (a["time_limit_min"] or 1e9)
++#     for it in range(a["max_iterations"]):
++#         with torch.no_grad():
++#             act = actor(obs) + 0.1 * torch.randn(obs.shape[0], act_dim, device=device)
++#         obs_next, rew, dones, extras = env.step(act)
++#         obs_next = obs_next["actor"]
++#         # buffer.add(obs, act, rew, obs_next, dones); update critics / actor / alpha
++#         obs = obs_next
++#         if time.time() > t_end:
++#             break
++#     return actor   # deterministic actor incl. obs normalisation; exported as final.pt
++
+ 
+ def configure_env(env_cfg, exp):
+     # Example: add a reward term or change a weight
+diff --git a/xfarm/train.py b/xfarm/train.py
+index 7c327ec..1a1fba6 100644
+--- a/xfarm/train.py
++++ b/xfarm/train.py
+@@ -1,5 +1,8 @@
+ """PPO training on the DHAV-Hy mjlab task (rsl_rl), plus TorchScript/ONNX export.
+ 
++An experiment's policy.py may define ``train(env, exp, log_dir, device) -> nn.Module``
++to replace the rsl_rl loop with its own trainer (see ``_train_custom``).
++
+ Heavy imports (mjlab, torch) happen inside functions so the rest of xfarm works
+ without the ``train`` extra. The task id and the module that registers it come
+ from config (train.task_id / train.task_module / paths.starter_dir).
+@@ -9,6 +12,7 @@ from __future__ import annotations
+ 
+ import importlib
+ import json
++import math
+ import os
+ import shutil
+ import sys
+@@ -244,6 +248,9 @@ def train(cfg: Config, exp: dict, exp_dir: Path, out_dir: Path, device: str = "a
+     env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
+     obs_dim = int(env.get_observations()["actor"].shape[-1])
+     runner_cls = load_runner_cls(task_id) or MjlabOnPolicyRunner
++    if hooks and callable(getattr(hooks, "train", None)):
++        return _train_custom(hooks.train, env, exp, agent_cfg, env_cfg, runner_cls, log_dir, out_dir,
++                             obs_dim, device, t0, time_limit_min, warnings, report)
+     runner = runner_cls(env, asdict(agent_cfg), str(log_dir), device)
+     from .train_metrics import instrument, write_health
+     metrics_path = instrument(runner, log_dir, exp)
+@@ -275,10 +282,96 @@ def train(cfg: Config, exp: dict, exp_dir: Path, out_dir: Path, device: str = "a
+                "warnings": warnings, "randomisation": report.get("randomisation"),
+                "metrics": str(metrics_path.relative_to(out_dir)), "health": {"ok": hl["ok"], "flags": hl["flags"]},
+                **info}
++    summary = {"trainer": "rsl_rl", **summary}
+     (out_dir / "train_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+     return summary
+ 
+ 
++def _write_deploy_descriptor(env, runner_cls, log_dir: Path, clip_actions) -> bool:
++    """Custom trainers never build the task's runner, which is what normally writes
++    params/deploy.yaml. Reuse the runner module's ``dump_deploy_descriptor`` if it has one."""
++    if (log_dir / "params" / "deploy.yaml").is_file():
++        return True
++    mod = sys.modules.get(getattr(runner_cls, "__module__", ""), None)
++    dump = getattr(mod, "dump_deploy_descriptor", None)
++    if not callable(dump):
++        print("[xfarm][warn] custom trainer: task runner has no dump_deploy_descriptor; no deploy.yaml")
++        return False
++    try:
++        uenv = getattr(env, "unwrapped", env)
++        n_obs = sum(int(math.prod(d)) for d in uenv.observation_manager.group_obs_term_dim["actor"])
++        hist = int(getattr(uenv.cfg.observations["actor"], "history_length", None) or 1)
++        dump(uenv, str(log_dir), num_one_step_obs=n_obs // max(1, hist), raw_action_clip=clip_actions)
++    except Exception as e:  # noqa: BLE001 - descriptor is best-effort, as in the runner
++        print(f"[xfarm][warn] custom trainer: deploy.yaml not written: {e}")
++    return (log_dir / "params" / "deploy.yaml").is_file()
++
++
++def _train_custom(train_fn, env, exp: dict, agent_cfg, env_cfg, runner_cls, log_dir: Path, out_dir: Path,
++                  obs_dim: int, device: str, t0: float, time_limit_min, warnings: list, report: dict) -> dict:
++    """policy.py ``train(env, exp, log_dir, device) -> nn.Module`` replaces the rsl_rl loop.
++
++    ``env`` is the RslRlVecEnvWrapper (history init installed). ``exp['algo']`` carries
++    ``max_iterations`` and ``time_limit_min`` (budget in minutes; None = unlimited); honouring
++    them is up to the trainer. The returned module maps actor obs [N, obs_dim] to actions
++    [N, act_dim] and must include any obs normalisation; it is exported like PPO."""
++    _write_deploy_descriptor(env, runner_cls, log_dir, getattr(agent_cfg, "clip_actions", None))
++    exp.setdefault("algo", {})
++    exp["algo"]["time_limit_min"] = time_limit_min
++    exp["algo"].setdefault("max_iterations", int(getattr(agent_cfg, "max_iterations", 0) or 0))
++    print(f"[xfarm] custom trainer: policy.py train() (obs_dim={obs_dim}, device={device})")
++    actor = train_fn(env, exp, log_dir, device)
++    if actor is None:
++        raise RuntimeError("policy.py train() returned None; it must return the actor nn.Module")
++    try:
++        from .train_metrics import write_health
++        hl = write_health(log_dir)
++    except Exception:  # noqa: BLE001 - no rsl_rl metrics for custom trainers
++        hl = {"ok": True, "flags": []}
++    info = export_module(actor, log_dir, out_dir / "policy", obs_dim, exp=exp)
++    env.close()
++    summary = {"trainer": "custom", "iterations": None,
++               "planned_iterations": exp["algo"].get("max_iterations"), "stopped_early": False,
++               "num_envs": env_cfg.scene.num_envs, "device": device,
++               "train_seconds": round(time.time() - t0, 1), "checkpoint": None,
++               "warnings": warnings, "randomisation": report.get("randomisation"), "metrics": None,
++               "health": {"ok": hl.get("ok", True), "flags": hl.get("flags", [])}, **info}
++    (out_dir / "train_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
++    return summary
++
++
++def export_module(actor, log_dir: Path, dest: Path, obs_dim: int, exp: dict | None = None) -> dict:
++    """Export a bare actor module (custom trainers) the same way ``export`` does for PPO:
++    TorchScript policy.pt + final.pt, best-effort ONNX, deploy.yaml/agent.yaml from params."""
++    import copy
++
++    import torch
++
++    dest.mkdir(parents=True, exist_ok=True)
++    m = actor if isinstance(actor, torch.jit.ScriptModule) else copy.deepcopy(actor).to("cpu").eval()
++    dummy = torch.zeros(1, obs_dim)
++    if isinstance(m, torch.jit.ScriptModule):
++        ts = m
++    else:
++        try:
++            ts = torch.jit.script(m)
++        except Exception as e:  # noqa: BLE001 - fall back to tracing
++            print(f"[xfarm] torch.jit.script failed ({type(e).__name__}); tracing instead")
++            with torch.no_grad():
++                ts = torch.jit.trace(m, dummy)
++    ts.save(str(dest / "policy.pt"))
++    shutil.copy2(dest / "policy.pt", dest / "final.pt")
++    onnx_ok = True
++    try:
++        torch.onnx.export(m, dummy, str(dest / "policy.onnx"), export_params=True, opset_version=18,
++                          verbose=False, input_names=["obs"], output_names=["actions"],
++                          dynamic_axes={}, dynamo=False)
++    except Exception as e:  # noqa: BLE001 - onnx is optional
++        onnx_ok = False
++        print(f"[xfarm][warn] ONNX export failed: {e}")
++    return _finish_export(log_dir, dest, obs_dim, onnx_ok, exp)
++
++
+ def export(runner, log_dir: Path, dest: Path, obs_dim: int, exp: dict | None = None) -> dict:
+     """policy.pt (TorchScript) + policy.onnx + deploy.yaml + agent.yaml, loadable by envsuite.
+ 
+@@ -294,6 +387,10 @@ def export(runner, log_dir: Path, dest: Path, obs_dim: int, exp: dict | None = N
+     except Exception as e:  # noqa: BLE001 - onnx is optional
+         onnx_ok = False
+         print(f"[xfarm][warn] ONNX export failed: {e}")
++    return _finish_export(log_dir, dest, obs_dim, onnx_ok, exp)
++
++
++def _finish_export(log_dir: Path, dest: Path, obs_dim: int, onnx_ok: bool, exp: dict | None) -> dict:
+     for name in ("deploy.yaml", "agent.yaml"):
+         src = log_dir / "params" / name
+         if src.is_file():
+-- 
+2.47.3
+

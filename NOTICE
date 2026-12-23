@@ -1,0 +1,26 @@
+xTerra / DHAV-Hy locomotion repository
+IIT Patna, Team 5709, Inter IIT Tech Meet 15.0
+
+This repository collects the team's training code, evaluation harnesses,
+reports, and the end-term submission for the xTerra Mid problem:
+high-speed blind locomotion of the DHAV-Hy wheeled quadruped.
+
+DHAV-Hy robot description
+-------------------------
+The MJCF, STL, URDF, and constants for DHAV-Hy are copyright xTerra Robotics
+and are licensed under organizer/DHAV-Hy-LICENSE, not under Apache-2.0.
+Use is limited to Inter IIT Tech Meet 15.0 and non-commercial research or
+education. Keep that licence and this notice with any redistribution of the
+robot description. Credit "DHAV-Hy" and xTerra Robotics.
+
+Organiser starter kit
+---------------------
+organizer/dark-starter/ is the team's working copy of the xTerra high-speed
+challenge starter. The kit LICENSE is Apache-2.0. Third-party notices for
+mjlab, MuJoCo, Warp, and rsl_rl live in organizer/dark-starter/licenses/.
+
+Competition media
+-----------------
+Problem-statement figures, Inter IIT marks, and organiser slides remain the
+property of their owners and are included here as a record of the team's
+entry.

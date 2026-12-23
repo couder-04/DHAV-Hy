@@ -1,0 +1,3101 @@
+{
+  "policy": "autoloop/export_c4_r0/final.pt",
+  "scenarios": [
+    "flat_cruise",
+    "ripples",
+    "push",
+    "rough_10cm",
+    "steps_10cm",
+    "slopes_15deg"
+  ],
+  "scenario_notes": {},
+  "seeds": 1,
+  "factors_tested": [
+    "supply_voltage",
+    "torque_constant",
+    "leg_kp",
+    "strength_mismatch",
+    "joint_friction",
+    "battery_sag",
+    "backlash",
+    "joint_compliance",
+    "thermal_derating",
+    "cmd_delay_leg",
+    "cmd_delay_wheel",
+    "obs_delay",
+    "cmd_jitter",
+    "frame_drop",
+    "action_filter",
+    "control_rate_jitter",
+    "gyro_bias",
+    "gravity_bias",
+    "encoder_offset",
+    "encoder_quant",
+    "air_drag",
+    "trunk_mass_error",
+    "trunk_com_error",
+    "cable_drag",
+    "cable_tug",
+    "wheel_slip",
+    "rolling_resistance",
+    "tyre_softness",
+    "sim_timestep",
+    "solver_iterations"
+  ],
+  "ranges_source": "built-in (assumed)",
+  "plan": {
+    "scenarios": [
+      "flat_cruise",
+      "ripples",
+      "push",
+      "rough_10cm",
+      "steps_10cm",
+      "slopes_15deg"
+    ],
+    "durations_s": {
+      "flat_cruise": 9.0,
+      "ripples": 26.0,
+      "push": 17.0,
+      "rough_10cm": 28.0,
+      "steps_10cm": 30.0,
+      "slopes_15deg": 35.0
+    },
+    "notes": {},
+    "n_factors": 30,
+    "cases_per_scenario": 121,
+    "total_cases": 726,
+    "simulated_s": 17545,
+    "est_cpu_min": 117.0,
+    "est_wall_min": 19.5
+  },
+  "command_limits_override": {
+    "vx_max": 3.5
+  },
+  "parity": {
+    "steps": 450,
+    "finite": true,
+    "max_abs_action": 6.5472517013549805,
+    "policy_hz": 50.0,
+    "max_diff_f32_vs_f64": 0.0,
+    "pass": true
+  },
+  "sweep": {
+    "nominal": [
+      {
+        "success": true,
+        "fell": false,
+        "term": "timeout",
+        "t_end": 8.999999999999508,
+        "tilt_deg": 1.9944903443002098,
+        "sat_frac": 0.0,
+        "limit_hits": 0,
+        "progress": 1.0026777277581589,
+        "bad": 0.02849271920428871
+      },
+      {
+        "success": true,
+        "fell": false,
+        "term": "completed",
+        "t_end": 25.95999999998485,
+        "tilt_deg": 6.104627333293415,
+        "sat_frac": 0.0,
+        "limit_hits": 0,
+        "progress": 0.9638271677876912,
+        "bad": 0.12338179411650047
+      },
+      {
+        "success": true,
+        "fell": false,
+        "term": "timeout",
+        "t_end": 17.00000000000573,
+        "tilt_deg": 14.007210064329009,
+        "sat_frac": 0.0,
+        "limit_hits": 0,
+        "progress": 1.008307759224715,
+        "bad": 0.20010300091898583
+      },
+      {
+        "success": false,
+        "fell": false,
+        "term": "off_course",
+        "t_end": 8.139999999998457,
+        "tilt_deg": 7.942256358579552,
+        "sat_frac": 0.0,
+        "limit_hits": 0,
+        "progress": 0.8713375398915184,
+        "bad": 0.2421232652310466
+      },
+      {
+        "success": true,
+        "fell": false,
+        "term": "timeout",
+        "t_end": 29.999999999975433,
+        "tilt_deg": 29.109746232633775,
+        "sat_frac": 0.059333333333333335,
+        "limit_hits": 63,
+        "progress": 0.6438707962732059,
+        "bad": 0.7719827213358481
+      },
+      {
+        "success": false,
+        "fell": false,
+        "term": "off_course",
+        "t_end": 10.380000000001194,
+        "tilt_deg": 5.4665188033120815,
+        "sat_frac": 0.0,
+        "limit_hits": 0,
+        "progress": 0.921184446020498,
+        "bad": 0.15690867974110317
+      }
+    ],
+    "factors": {
+      "supply_voltage": {
+        "group": "actuation",
+        "unit": "x nominal",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.95,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.894112857289667,
+            "mean_sat_frac": 0.02666666666666667,
+            "limit_hits": 64,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.85,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 30.467875658732684,
+            "mean_sat_frac": 0.06516666666666666,
+            "limit_hits": 63,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.75,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 23.905209986260033,
+            "mean_sat_frac": 0.06717000125833648,
+            "limit_hits": 12,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.65,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 14.901204466888384,
+            "mean_sat_frac": 0.43651633986928107,
+            "limit_hits": 6,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 2,
+          "of": 4,
+          "max_value": 0.85,
+          "beyond_range": false
+        }
+      },
+      "torque_constant": {
+        "group": "actuation",
+        "unit": "x nominal",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.95,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.975288857680276,
+            "mean_sat_frac": 0.018333333333333333,
+            "limit_hits": 67,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.85,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.079562437196987,
+            "mean_sat_frac": 0.030833333333333334,
+            "limit_hits": 79,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.75,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 31.16112575926423,
+            "mean_sat_frac": 0.05566666666666667,
+            "limit_hits": 72,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.65,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 18.952670566398503,
+            "mean_sat_frac": 0.02207451877263198,
+            "limit_hits": 1,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 3,
+          "of": 4,
+          "max_value": 0.75,
+          "beyond_range": false
+        }
+      },
+      "leg_kp": {
+        "group": "actuation",
+        "unit": "x nominal",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.9,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 27.61970472967054,
+            "mean_sat_frac": 0.013833333333333333,
+            "limit_hits": 145,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.75,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 14.717953458627845,
+            "mean_sat_frac": 0.006983240223463687,
+            "limit_hits": 8,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.6,
+            "success_rate": 0.5,
+            "success_rate_all_scenarios": 0.3333333333333333,
+            "worst_tilt_deg": 17.038446993373956,
+            "mean_sat_frac": 0.01779252110977081,
+            "limit_hits": 43,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "off_course (fail)",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.5,
+            "success_rate": 0.5,
+            "success_rate_all_scenarios": 0.3333333333333333,
+            "worst_tilt_deg": 32.769310743121466,
+            "mean_sat_frac": 0.009121749408983451,
+            "limit_hits": 1161,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "off_course (fail)",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 1,
+          "of": 4,
+          "max_value": 0.9,
+          "beyond_range": false
+        }
+      },
+      "strength_mismatch": {
+        "group": "actuation",
+        "unit": "std",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.03,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.567362596850685,
+            "mean_sat_frac": 0.014833333333333334,
+            "limit_hits": 98,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.06,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.481561229500937,
+            "mean_sat_frac": 0.019166666666666665,
+            "limit_hits": 52,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.1,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.549622056640725,
+            "mean_sat_frac": 0.016833333333333332,
+            "limit_hits": 86,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.15,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 15.85507903227261,
+            "mean_sat_frac": 0.0056022408963585435,
+            "limit_hits": 1,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 3,
+          "of": 4,
+          "max_value": 0.1,
+          "beyond_range": false
+        }
+      },
+      "joint_friction": {
+        "group": "actuation",
+        "unit": "N.m",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.2,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.880435032292546,
+            "mean_sat_frac": 0.012833333333333334,
+            "limit_hits": 71,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.5,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.63903961622918,
+            "mean_sat_frac": 0.014,
+            "limit_hits": 84,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 1.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 27.74916787430572,
+            "mean_sat_frac": 0.012166666666666666,
+            "limit_hits": 93,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 2.0,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 25.893516417576166,
+            "mean_sat_frac": 0.007889546351084813,
+            "limit_hits": 29,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 3,
+          "of": 4,
+          "max_value": 1.0,
+          "beyond_range": false
+        }
+      },
+      "battery_sag": {
+        "group": "actuation",
+        "unit": "V-frac / kW",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.02,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.673500359475224,
+            "mean_sat_frac": 0.01633333333333333,
+            "limit_hits": 59,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.05,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.856630042644273,
+            "mean_sat_frac": 0.018666666666666668,
+            "limit_hits": 87,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.1,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.68024857714637,
+            "mean_sat_frac": 0.024666666666666667,
+            "limit_hits": 73,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.15,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.429804865834665,
+            "mean_sat_frac": 0.029333333333333333,
+            "limit_hits": 56,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 0.15,
+          "beyond_range": true
+        }
+      },
+      "backlash": {
+        "group": "actuation",
+        "unit": "rad",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.002,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.21706179190039,
+            "mean_sat_frac": 0.014833333333333334,
+            "limit_hits": 42,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.005,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.17854338381842,
+            "mean_sat_frac": 0.0155,
+            "limit_hits": 59,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.01,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.40648596586749,
+            "mean_sat_frac": 0.014666666666666666,
+            "limit_hits": 72,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.02,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.332725279450266,
+            "mean_sat_frac": 0.016,
+            "limit_hits": 68,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 0.02,
+          "beyond_range": true
+        }
+      },
+      "joint_compliance": {
+        "group": "actuation",
+        "unit": "rad/(N.m)",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.0002,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.824083729647576,
+            "mean_sat_frac": 0.0145,
+            "limit_hits": 75,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.0005,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.360141186242032,
+            "mean_sat_frac": 0.015,
+            "limit_hits": 56,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.001,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 30.933301056017218,
+            "mean_sat_frac": 0.0155,
+            "limit_hits": 93,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.002,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.660950751611903,
+            "mean_sat_frac": 0.0165,
+            "limit_hits": 120,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 0.002,
+          "beyond_range": true
+        }
+      },
+      "thermal_derating": {
+        "group": "actuation",
+        "unit": "deg C at start",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 85.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.001804029556226,
+            "mean_sat_frac": 0.015166666666666667,
+            "limit_hits": 55,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 95.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 27.297524269745363,
+            "mean_sat_frac": 0.019333333333333334,
+            "limit_hits": 90,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 105.0,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 18.40532659696083,
+            "mean_sat_frac": 0.0288351795904666,
+            "limit_hits": 20,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 115.0,
+            "success_rate": 0.5,
+            "success_rate_all_scenarios": 0.3333333333333333,
+            "worst_tilt_deg": 18.704192296296323,
+            "mean_sat_frac": 0.05263888888888889,
+            "limit_hits": 71,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "off_course (fail)",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 2,
+          "of": 4,
+          "max_value": 95.0,
+          "beyond_range": false
+        }
+      },
+      "cmd_delay_leg": {
+        "group": "timing",
+        "unit": "s",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.01,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 27.561018978626795,
+            "mean_sat_frac": 0.015833333333333335,
+            "limit_hits": 15,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.02,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.084336519092293,
+            "mean_sat_frac": 0.0215,
+            "limit_hits": 17,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.04,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 25.464154123829772,
+            "mean_sat_frac": 0.024333333333333332,
+            "limit_hits": 7,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.06,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 41.7261179862244,
+            "mean_sat_frac": 0.029833333333333333,
+            "limit_hits": 50,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 0.06,
+          "beyond_range": true
+        }
+      },
+      "cmd_delay_wheel": {
+        "group": "timing",
+        "unit": "s",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.01,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 32.464366600047754,
+            "mean_sat_frac": 0.018166666666666668,
+            "limit_hits": 77,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.02,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 34.17683978692894,
+            "mean_sat_frac": 0.013666666666666667,
+            "limit_hits": 91,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.04,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 44.92415925536461,
+            "mean_sat_frac": 0.018,
+            "limit_hits": 101,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.06,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 53.6638831820061,
+            "mean_sat_frac": 0.021111111111111112,
+            "limit_hits": 132,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 0.06,
+          "beyond_range": true
+        }
+      },
+      "obs_delay": {
+        "group": "timing",
+        "unit": "s",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.01,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.65864425498236,
+            "mean_sat_frac": 0.014833333333333334,
+            "limit_hits": 63,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.02,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 33.27636782793993,
+            "mean_sat_frac": 0.0195,
+            "limit_hits": 31,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.04,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 32.60621136465737,
+            "mean_sat_frac": 0.020777777777777777,
+            "limit_hits": 26,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.06,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 71.26885925373641,
+            "mean_sat_frac": 0.023202247191011237,
+            "limit_hits": 60,
+            "terminations": [
+              "completed",
+              "tilt",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "tilt (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 3,
+          "of": 4,
+          "max_value": 0.04,
+          "beyond_range": false
+        }
+      },
+      "cmd_jitter": {
+        "group": "timing",
+        "unit": "s",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.005,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 30.101671064676594,
+            "mean_sat_frac": 0.0165,
+            "limit_hits": 68,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.01,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 31.594486540021123,
+            "mean_sat_frac": 0.017166666666666667,
+            "limit_hits": 86,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.02,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 22.889089661653482,
+            "mean_sat_frac": 0.013157894736842105,
+            "limit_hits": 11,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.04,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 27.43841736746592,
+            "mean_sat_frac": 0.016817593790426907,
+            "limit_hits": 11,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 2,
+          "of": 4,
+          "max_value": 0.01,
+          "beyond_range": false
+        }
+      },
+      "frame_drop": {
+        "group": "timing",
+        "unit": "prob",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.01,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.599710281657966,
+            "mean_sat_frac": 0.014833333333333334,
+            "limit_hits": 68,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.03,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.58999842710907,
+            "mean_sat_frac": 0.015833333333333335,
+            "limit_hits": 78,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.06,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 28.303862479476514,
+            "mean_sat_frac": 0.008753861997940269,
+            "limit_hits": 16,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.1,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 31.194985738415255,
+            "mean_sat_frac": 0.0155,
+            "limit_hits": 78,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 2,
+          "of": 4,
+          "max_value": 0.03,
+          "beyond_range": false
+        }
+      },
+      "action_filter": {
+        "group": "timing",
+        "unit": "alpha",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.2,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 31.375265413346735,
+            "mean_sat_frac": 0.015333333333333332,
+            "limit_hits": 77,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.4,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 34.27569094484489,
+            "mean_sat_frac": 0.016,
+            "limit_hits": 123,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.6,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 43.15946346146014,
+            "mean_sat_frac": 0.015833333333333335,
+            "limit_hits": 155,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.8,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 57.462222146304775,
+            "mean_sat_frac": 0.0215,
+            "limit_hits": 71,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 0.8,
+          "beyond_range": true
+        }
+      },
+      "control_rate_jitter": {
+        "group": "timing",
+        "unit": "fraction of period",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.05,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.73438382748283,
+            "mean_sat_frac": 0.014333333333333333,
+            "limit_hits": 66,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.1,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.216158971563054,
+            "mean_sat_frac": 0.014333333333333333,
+            "limit_hits": 73,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.2,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.747699902684772,
+            "mean_sat_frac": 0.01633333333333333,
+            "limit_hits": 91,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.3,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.40697585396979,
+            "mean_sat_frac": 0.015666666666666666,
+            "limit_hits": 52,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 0.3,
+          "beyond_range": true
+        }
+      },
+      "gyro_bias": {
+        "group": "sensing",
+        "unit": "rad/s",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.005,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.74450110189642,
+            "mean_sat_frac": 0.015333333333333332,
+            "limit_hits": 67,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.01,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.98420139441267,
+            "mean_sat_frac": 0.016833333333333332,
+            "limit_hits": 35,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.02,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.39286378854516,
+            "mean_sat_frac": 0.0145,
+            "limit_hits": 64,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.04,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 27.996325822789224,
+            "mean_sat_frac": 0.014833333333333334,
+            "limit_hits": 71,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 0.04,
+          "beyond_range": true
+        }
+      },
+      "gravity_bias": {
+        "group": "sensing",
+        "unit": "unit vec",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.005,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.470118811275675,
+            "mean_sat_frac": 0.014666666666666666,
+            "limit_hits": 87,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.01,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.202004781501063,
+            "mean_sat_frac": 0.014833333333333334,
+            "limit_hits": 64,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.02,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 28.113459257509447,
+            "mean_sat_frac": 0.00863060989643268,
+            "limit_hits": 11,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.04,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 23.420496372702956,
+            "mean_sat_frac": 0.0185,
+            "limit_hits": 3,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 2,
+          "of": 4,
+          "max_value": 0.01,
+          "beyond_range": false
+        }
+      },
+      "encoder_offset": {
+        "group": "sensing",
+        "unit": "rad",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.005,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.625882754321363,
+            "mean_sat_frac": 0.015166666666666667,
+            "limit_hits": 69,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.01,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 30.102044404949336,
+            "mean_sat_frac": 0.008918296892980437,
+            "limit_hits": 16,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.02,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.287834605292183,
+            "mean_sat_frac": 0.015833333333333335,
+            "limit_hits": 43,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.04,
+            "success_rate": 0.5,
+            "success_rate_all_scenarios": 0.3333333333333333,
+            "worst_tilt_deg": 11.887680010543125,
+            "mean_sat_frac": 0.0,
+            "limit_hits": 0,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "off_course (fail)",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 1,
+          "of": 4,
+          "max_value": 0.005,
+          "beyond_range": false
+        }
+      },
+      "encoder_quant": {
+        "group": "sensing",
+        "unit": "rad",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.0005,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.990266877734623,
+            "mean_sat_frac": 0.013333333333333334,
+            "limit_hits": 74,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.001,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.299170608230273,
+            "mean_sat_frac": 0.015,
+            "limit_hits": 47,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.003,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.621239367738596,
+            "mean_sat_frac": 0.013666666666666667,
+            "limit_hits": 54,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.006,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.387756105021044,
+            "mean_sat_frac": 0.014666666666666666,
+            "limit_hits": 53,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 0.006,
+          "beyond_range": true
+        }
+      },
+      "air_drag": {
+        "group": "dynamics",
+        "unit": "N/(m/s)^2",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.2,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.217897248194273,
+            "mean_sat_frac": 0.014833333333333334,
+            "limit_hits": 47,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.5,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.774759564382475,
+            "mean_sat_frac": 0.014666666666666666,
+            "limit_hits": 67,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 1.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.586958786160505,
+            "mean_sat_frac": 0.013333333333333334,
+            "limit_hits": 54,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 2.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 30.70953689475204,
+            "mean_sat_frac": 0.012,
+            "limit_hits": 62,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 2.0,
+          "beyond_range": true
+        }
+      },
+      "trunk_mass_error": {
+        "group": "dynamics",
+        "unit": "std",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.03,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 27.61539174822022,
+            "mean_sat_frac": 0.0135,
+            "limit_hits": 60,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.06,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 27.073088557366233,
+            "mean_sat_frac": 0.015,
+            "limit_hits": 81,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.1,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 27.38036690900419,
+            "mean_sat_frac": 0.017666666666666667,
+            "limit_hits": 90,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.15,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.239477131658983,
+            "mean_sat_frac": 0.01633333333333333,
+            "limit_hits": 90,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 0.15,
+          "beyond_range": true
+        }
+      },
+      "trunk_com_error": {
+        "group": "dynamics",
+        "unit": "m",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.005,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.0559463722787,
+            "mean_sat_frac": 0.013166666666666667,
+            "limit_hits": 70,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.01,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 31.521302045181375,
+            "mean_sat_frac": 0.013,
+            "limit_hits": 55,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.02,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 17.84477785664772,
+            "mean_sat_frac": 0.0019880715705765406,
+            "limit_hits": 5,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.03,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 27.156417878388243,
+            "mean_sat_frac": 0.019833333333333335,
+            "limit_hits": 23,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 2,
+          "of": 4,
+          "max_value": 0.01,
+          "beyond_range": false
+        }
+      },
+      "cable_drag": {
+        "group": "dynamics",
+        "unit": "N",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 1.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.827614172641653,
+            "mean_sat_frac": 0.011166666666666667,
+            "limit_hits": 72,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 3.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.500388216432604,
+            "mean_sat_frac": 0.0125,
+            "limit_hits": 76,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 6.0,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 31.653567285650436,
+            "mean_sat_frac": 0.006275100401606426,
+            "limit_hits": 22,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 10.0,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 28.0329660919272,
+            "mean_sat_frac": 0.002157497303128371,
+            "limit_hits": 36,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 2,
+          "of": 4,
+          "max_value": 3.0,
+          "beyond_range": false
+        }
+      },
+      "cable_tug": {
+        "group": "dynamics",
+        "unit": "N std",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 1.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.004495574390514,
+            "mean_sat_frac": 0.0165,
+            "limit_hits": 44,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 2.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.77907780839754,
+            "mean_sat_frac": 0.01633333333333333,
+            "limit_hits": 61,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 4.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 31.015440903606617,
+            "mean_sat_frac": 0.015833333333333335,
+            "limit_hits": 82,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 8.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 31.664103148123175,
+            "mean_sat_frac": 0.017333333333333333,
+            "limit_hits": 107,
+            "terminations": [
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 8.0,
+          "beyond_range": true
+        }
+      },
+      "wheel_slip": {
+        "group": "contact",
+        "unit": "friction lost",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.2,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 21.953322941084192,
+            "mean_sat_frac": 0.0063025210084033615,
+            "limit_hits": 7,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "completed"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.4,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.8333333333333334,
+            "worst_tilt_deg": 24.414424990628998,
+            "mean_sat_frac": 0.018333333333333333,
+            "limit_hits": 38,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "completed"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.55,
+            "success_rate": 0.5,
+            "success_rate_all_scenarios": 0.3333333333333333,
+            "worst_tilt_deg": 13.032837848520744,
+            "mean_sat_frac": 0.0020555555555555557,
+            "limit_hits": 0,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "off_course (fail)",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.7,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 35.064245981810764,
+            "mean_sat_frac": 0.0017222222222222222,
+            "limit_hits": 0,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 0,
+          "of": 4,
+          "max_value": null,
+          "beyond_range": false
+        }
+      },
+      "rolling_resistance": {
+        "group": "contact",
+        "unit": "m",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.001,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 14.205381041163147,
+            "mean_sat_frac": 0.0026246719160104987,
+            "limit_hits": 0,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.003,
+            "success_rate": 0.5,
+            "success_rate_all_scenarios": 0.3333333333333333,
+            "worst_tilt_deg": 13.93418770478991,
+            "mean_sat_frac": 0.003429878048780488,
+            "limit_hits": 1,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "off_course (fail)",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.006,
+            "success_rate": 0.25,
+            "success_rate_all_scenarios": 0.16666666666666666,
+            "worst_tilt_deg": 13.806245632815317,
+            "mean_sat_frac": 0.003745318352059925,
+            "limit_hits": 0,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "off_course (fail)",
+              "push": "off_course (fail)",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.012,
+            "success_rate": 0.25,
+            "success_rate_all_scenarios": 0.16666666666666666,
+            "worst_tilt_deg": 14.037020214021275,
+            "mean_sat_frac": 0.006386861313868613,
+            "limit_hits": 0,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "off_course (fail)",
+              "push": "off_course (fail)",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 0,
+          "of": 4,
+          "max_value": null,
+          "beyond_range": false
+        }
+      },
+      "tyre_softness": {
+        "group": "contact",
+        "unit": "x contact time-constant",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.5,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.8333333333333334,
+            "worst_tilt_deg": 15.702442017990698,
+            "mean_sat_frac": 0.0028032619775739042,
+            "limit_hits": 0,
+            "terminations": [
+              "completed",
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "completed",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "completed"
+            }
+          },
+          {
+            "level": 1,
+            "value": 1.0,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.8333333333333334,
+            "worst_tilt_deg": 15.560106468225658,
+            "mean_sat_frac": 0.00261437908496732,
+            "limit_hits": 2,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "completed",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "completed"
+            }
+          },
+          {
+            "level": 2,
+            "value": 2.0,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 17.06689589641348,
+            "mean_sat_frac": 0.002365930599369085,
+            "limit_hits": 0,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "timeout",
+              "rough_10cm": "completed",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 4.0,
+            "success_rate": 0.25,
+            "success_rate_all_scenarios": 0.16666666666666666,
+            "worst_tilt_deg": 19.560816753829382,
+            "mean_sat_frac": 0.004094412331406551,
+            "limit_hits": 0,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "off_course (fail)",
+              "ripples": "timeout",
+              "push": "off_course (fail)",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 0,
+          "of": 4,
+          "max_value": null,
+          "beyond_range": false
+        }
+      },
+      "sim_timestep": {
+        "group": "simulator",
+        "unit": "x timestep",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.5,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.90313859808866,
+            "mean_sat_frac": 0.0155,
+            "limit_hits": 61,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 2.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.961060782629893,
+            "mean_sat_frac": 0.014333333333333333,
+            "limit_hits": 60,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 4.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.84329047960285,
+            "mean_sat_frac": 0.015166666666666667,
+            "limit_hits": 73,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 8.0,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 28.246144960135027,
+            "mean_sat_frac": 0.015833333333333335,
+            "limit_hits": 88,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 4,
+          "of": 4,
+          "max_value": 8.0,
+          "beyond_range": true
+        }
+      },
+      "solver_iterations": {
+        "group": "simulator",
+        "unit": "x iterations",
+        "source": "assumed",
+        "levels": [
+          {
+            "level": 0,
+            "value": 0.5,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.104904547265242,
+            "mean_sat_frac": 0.014,
+            "limit_hits": 80,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 1,
+            "value": 0.25,
+            "success_rate": 1.0,
+            "success_rate_all_scenarios": 0.6666666666666666,
+            "worst_tilt_deg": 29.353521186742324,
+            "mean_sat_frac": 0.01592156862745098,
+            "limit_hits": 71,
+            "terminations": [
+              "completed",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "completed",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 2,
+            "value": 0.1,
+            "success_rate": 0.75,
+            "success_rate_all_scenarios": 0.5,
+            "worst_tilt_deg": 52.654866174443995,
+            "mean_sat_frac": 0.035826728826728826,
+            "limit_hits": 112,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout",
+              "push": "off_course (fail)",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "timeout",
+              "slopes_15deg": "off_course (fail)"
+            }
+          },
+          {
+            "level": 3,
+            "value": 0.05,
+            "success_rate": 0.5,
+            "success_rate_all_scenarios": 0.3333333333333333,
+            "worst_tilt_deg": 27.629592910970633,
+            "mean_sat_frac": 0.19076173826173826,
+            "limit_hits": 847,
+            "terminations": [
+              "off_course",
+              "timeout"
+            ],
+            "per_scenario": {
+              "flat_cruise": "timeout",
+              "ripples": "timeout (fail)",
+              "push": "timeout",
+              "rough_10cm": "off_course (fail)",
+              "steps_10cm": "off_course (fail)",
+              "slopes_15deg": "off_course (fail)"
+            }
+          }
+        ],
+        "margin": {
+          "passed_levels": 2,
+          "of": 4,
+          "max_value": 0.25,
+          "beyond_range": false
+        }
+      }
+    },
+    "nominal_scenario_ok": {
+      "flat_cruise": true,
+      "ripples": true,
+      "push": true,
+      "rough_10cm": false,
+      "steps_10cm": true,
+      "slopes_15deg": false
+    },
+    "scored_scenarios": [
+      "flat_cruise",
+      "push",
+      "ripples",
+      "steps_10cm"
+    ],
+    "nominal_rate": 0.6666666666666666
+  },
+  "gates": {
+    "baseline": {
+      "value": 0.6666666666666666,
+      "need": 0.9,
+      "failing_scenarios": [
+        "rough_10cm",
+        "slopes_15deg"
+      ],
+      "pass": false
+    },
+    "margin": {
+      "weak_factors": [
+        "leg_kp",
+        "encoder_offset",
+        "wheel_slip",
+        "rolling_resistance",
+        "tyre_softness"
+      ],
+      "need_levels": 2,
+      "pass": false
+    },
+    "parity": {
+      "value": 0.0,
+      "need": 0.001,
+      "pass": true
+    },
+    "overall": false
+  }
+}

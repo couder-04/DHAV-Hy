@@ -1,0 +1,1196 @@
+From 33af33868c36800691b92017b14c9462927669b9 Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Wed, 4 Nov 2026 00:54:35 +0530
+Subject: [PATCH 1/2] envsuite 1.2.1: suite v1.2.1 (vx_max 5.0, dash speed ref
+ 5.0, standing history init)
+
+- New suite v1.2.1: same 21 environments and digests as v1.2; v1.2 stays
+  frozen and reproducible with --suite v1.2.
+- Default RC command ceiling vx_max 3.0 -> 5.0 m/s (full stick) for v1.2.1;
+  older suites keep 3.0. deploy.yaml / config.yaml commands still win.
+- Dash speed term normalised by the suite's vx_max: min(1, v/5.0) in
+  v1.2.1 (3.5 in v1.1/v1.2).
+- history_init 'standing' (default for v1.2.1): the history starts filled
+  with the standing frame (zeros, projected_gravity [0,0,-1]).
+  deploy.yaml may declare history_init: standing|current|zeros.
+- ScheduleDriver default scaling follows the suite (latest containing env).
+- Docs, CHANGELOG, tests.
+---
+ CHANGELOG.md                  |  21 +++++
+ README.md                     |  75 ++++++++++-----
+ config.example.yaml           |  17 ++--
+ docs/v1_2.md                  |  37 +++++++-
+ envsuite/__init__.py          |  19 ++--
+ envsuite/api.py               |  33 ++++---
+ envsuite/cli.py               |  11 ++-
+ envsuite/config.py            |   2 +-
+ envsuite/contract.py          |  37 +++++++-
+ envsuite/manifest_v1_2_1.json |  62 +++++++++++++
+ envsuite/mjlab_adapter.py     |  20 +++-
+ envsuite/run.py               |   7 +-
+ envsuite/suites.py            |  59 ++++++++++--
+ pyproject.toml                |   2 +-
+ tests/test_api.py             |   5 +-
+ tests/test_smoke.py           |  10 +-
+ tests/test_v11.py             |   6 +-
+ tests/test_v12.py             |   6 +-
+ tests/test_v121.py            | 170 ++++++++++++++++++++++++++++++++++
+ uv.lock                       |   2 +-
+ 20 files changed, 511 insertions(+), 90 deletions(-)
+ create mode 100644 envsuite/manifest_v1_2_1.json
+ create mode 100644 tests/test_v121.py
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 61308c7..64aef0a 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,26 @@
+ # Changelog
+ 
++## 1.2.1: suite v1.2.1
++
++New default suite `v1.2.1`: the v1.2 scenarios and physics (same environment
++digests) with new defaults. `v1.2`, `v1.1` and `v1` are unchanged (frozen
++manifests, same numbers with `--suite v1.2`).
++
++- `vx_max` default 5.0 m/s (RC full stick; provisional), was 3.0. Used only
++  when neither the policy's deploy.yaml nor config.yaml sets one. v1.1 / v1.2
++  keep 3.0 (`SuiteProfile.default_vx_max`); `envsuite.suites.DEFAULT_VX_MAX`
++  is now the latest suite's 5.0 (`LEGACY_VX_MAX` = 3.0).
++- Dash speed term `min(1, avg_speed / 5.0)`, tied to the `vx_max` default
++  (`SuiteProfile.dash_ref_speed`); v1.1 / v1.2 keep 3.5.
++- New `history_init` mode `standing` (the v1.2.1 default): H-1 nominal standing
++  frames (default joint pos, zero velocities / actions / commands, gravity
++  (0, 0, -1)) then the first real frame. deploy.yaml may declare
++  `history_init: standing|current|zeros` (read by `Contract.from_deploy_yaml`).
++- `manifest_v1_2_1.json`; suite aliases `1.2.1`, `v1_2_1`.
++- `mjlab_adapter.ScheduleDriver(suite=...)`: RC scaling defaults to that
++  suite's limits (else the latest suite containing the env).
++- `config.example.yaml`: `commands.vx_max` 5.0, `history_init` documented.
++
+ ## 1.2.0: suite v1.2
+ 
+ New default suite `v1.2` (21 scenarios); `v1` and `v1.1` unchanged (frozen
+diff --git a/README.md b/README.md
+index 685c0d5..02bcc18 100644
+--- a/README.md
++++ b/README.md
+@@ -56,14 +56,14 @@ rendering is unavailable, `evaluate` continues without video (or pass `--no-vide
+ ## Run
+ 
+ ```bash
+-envsuite list                                   # suite v1.1; `--suite v1` for the old list
++envsuite list                                   # suite v1.2.1; `--suite v1.1` / `--suite v1` for the old lists
+ envsuite run --policy examples/zero_policy.py --out results
+ envsuite run --policy model.onnx --out results --scenarios rough_10cm,steps_10cm --no-video --seed 1
+-envsuite run --policy model.pt --out results --scenarios dash_100m --vx-max 3.0 --no-video
++envsuite run --policy model.pt --out results --scenarios dash_100m --suite v1.1 --vx-max 3.0 --no-video
+ envsuite run --policy model.pt --out results_v1 --suite v1   # reproduce suite v1 numbers
+ ```
+ 
+-v1.1 options: `--suite v1.1|v1`, `--history-init current|zeros|deploy`,
++Options: `--suite v1.2.1|v1.2|v1.1|v1`, `--history-init standing|current|zeros|deploy`,
+ `--deploy PATH` (deploy.yaml for the command limits), `--vx-max/--vy-max/--wz-max`.
+ 
+ `--policy` accepts a Python file or module with `make_policy()`, a
+@@ -77,14 +77,15 @@ much faster.
+ ```python
+ import envsuite
+ 
+-envsuite.__version__        # "1.1.0"
+-envsuite.SUITE_VERSION      # "v1.1" (default); envsuite.SUITES == ("v1", "v1.1")
+-envsuite.list_scenarios()   # the 16 v1.1 names below, in order; list_scenarios("v1") -> 10
++envsuite.__version__        # "1.2.1"
++envsuite.SUITE_VERSION      # "v1.2.1" (default); envsuite.SUITES == ("v1", "v1.1", "v1.2", "v1.2.1")
++envsuite.list_scenarios()   # the 21 v1.2 / v1.2.1 names; list_scenarios("v1.1") -> 16, ("v1") -> 10
+ 
+ policy = envsuite.load_policy("my_policy.py")   # or "pkg.mod:attr", "model.pt", "model.onnx"
+ res = envsuite.evaluate(policy, scenarios=None, out_dir="results", seed=0, video=True, episodes=1,
+-                        suite=None,             # "v1.1" (default) or "v1"
+-                        history_init=None,      # "current" (v1.1 default) | "zeros" | "deploy"
++                        suite=None,             # "v1.2.1" (default), "v1.2", "v1.1" or "v1"
++                        history_init=None,      # suite default: "standing" (v1.2.1) / "current" (v1.1, v1.2)
++                                                # | "zeros" | "deploy"
+                         vx_max=None, vy_max=None, wz_max=None)   # RC full-stick overrides
+ res["aggregate"]["score"]
+ ```
+@@ -105,9 +106,13 @@ def make_policy():
+ ```
+ 
+ **Observation (360):** 6 frames x 60 terms, term-major, oldest first, clipped
+-to ±100. At reset the history is filled with the current observation (v1.1
+-default, `history_init="current"`; `"zeros"` zero-fills, `"deploy"` follows the
+-deploy.yaml flag `history_backfill_first_frame`, which is what v1 does): velocity command (3), gyro x 0.25 (3), projected
++to ±100. At reset (v1.2.1 default, `history_init="standing"`) the 5 older
++frames hold the nominal standing observation (zero command, gyro, joint offsets,
++joint velocities, last action and pose command; projected gravity (0, 0, -1))
++and the newest frame is the first real observation. `"current"` (v1.1 / v1.2
++default) fills every frame with the first observation, `"zeros"` zero-fills,
++`"deploy"` follows the deploy.yaml (`history_init: standing|current|zeros`, else
++the flag `history_backfill_first_frame`, which is what v1 does). Terms: velocity command (3), gyro x 0.25 (3), projected
+ gravity (3), joint pos − default (16, wheels 0), joint vel x 0.05 (16), last
+ action (16), pose command (3, always 0).
+ **Action (16):** joints FL, FR, RL, RR x (hip, thigh, calf, wheel). Legs:
+@@ -146,9 +151,26 @@ the stop phase is over, on leaving the lane (`lane_exit`), when the robot makes
+ after 100 s of go command without reaching 100 m. Exact definitions live in
+ `envsuite/scenarios.py`; regenerate the images with `python -m envsuite.render_images`.
+ 
++## Suite v1.2.1
++
++Default suite from package 1.2.1: the v1.2 scenarios and physics (same 21
++environment digests) with three changed defaults. `v1.2` stays runnable and
++reproducible with `--suite v1.2`.
++
++| Default | v1.2.1 | v1.2 / v1.1 |
++|---|---|---|
++| `vx_max` (RC full stick, used when deploy.yaml / config.yaml do not set one) | 5.0 m/s | 3.0 m/s |
++| Dash speed reference (`speed = min(1, avg_speed / ref)`) | 5.0 m/s (= `vx_max` default) | 3.5 m/s |
++| History at reset (`history_init`) | `standing` | `current` |
++
++`vx_max` 5.0 is the RC full stick (provisional). It is above the wheel no-slip
++speed at the 40 rad/s cap (about 3.4 m/s), so it is a command ceiling, not a
++reachable speed; on the dash the speed term therefore tops out below 1.
++The v1.2.1 dash runs at the MRS like v1.2 (`vx_max` only when no MRS exists).
++
+ ## Suite v1.2
+ 
+-Default suite from package 1.2.0: 21 benchmark scenarios (command sweep,
++Suite of package 1.2.0: 21 benchmark scenarios (command sweep,
+ terrain sweeps, fine top-speed sweep, standing-start dash with and without a
+ 10 kg payload, turning at speed, a 60 s composite run, 12 stress axes), seeds
+ 0 / 1 / 2, 50 Hz per-step logs and plots, the ordered selection block, domain
+@@ -161,7 +183,7 @@ The scenarios below are the v1 / v1.1 ones (`--suite v1.1`).
+ 
+ ## Suite v1.1 rules
+ 
+-These apply to every scenario when `suite="v1.1"` (the default); `suite="v1"`
++These apply to every scenario when `suite="v1.1"` (and, with the v1.2 changes, to v1.2 / v1.2.1); `suite="v1"`
+ keeps the v1 behaviour bit for bit.
+ 
+ | Rule | v1.1 | v1 |
+@@ -169,7 +191,7 @@ keeps the v1 behaviour bit for bit.
+ | Joint torque cap (hip, thigh, knee, wheel) | 40, 40, 80, 40 N·m, and never above the deploy.yaml `effort_limit` | deploy.yaml only |
+ | Joint speed cap (hip, thigh, knee, wheel) | 19, 19, 9.5, 40 rad/s (no torque past it; wheel targets clipped) | deploy.yaml only |
+ | Policy rate | must be 50 Hz (`policy_dt` 0.02 s), otherwise `ValueError` | any |
+-| History at reset | filled with the current observation | deploy.yaml flag |
++| History at reset | filled with the current observation (v1.2.1: standing frames, see above) | deploy.yaml flag |
+ | Terrain friction | terrain friction wins over the wheel's (contact priority 2) | priority 1, see below |
+ | Leg–leg contacts | counted; reduce the score (below) | counted, no effect |
+ 
+@@ -187,11 +209,12 @@ by the full-stick limits `vx_max`, `vy_max`, `wz_max`. For each key the first
+ found wins: explicit (`--vx-max`, `evaluate(vx_max=…)`), the policy's
+ deploy.yaml (top level or under `rc:` / `command_limits:` / `commands:` /
+ `teleop:`, keys `vx_max`, `vy_max`, `wz_max` and a few aliases), `commands:` in
+-`config.yaml`, then the suite defaults **3.0 m/s, 0.5 m/s, 1.0 rad/s**. The
+-values used are written to `results.json` under `suite_config.command_limits`
+-with their source. The default `vx_max` 3.0 is an assumption (the starter
+-deploy.yaml has no such key; 3.0 is below the wheel no-slip ceiling of about
+-3.4 m/s at 40 rad/s × 0.086 m). Set it to your robot's real full-stick speed.
++`config.yaml`, then the suite defaults **3.0 m/s, 0.5 m/s, 1.0 rad/s** (v1.1 /
++v1.2; v1.2.1: `vx_max` **5.0 m/s**). The values used are written to
++`results.json` under `suite_config.command_limits` with their source. The
++v1.1 / v1.2 default 3.0 is below the wheel no-slip ceiling of about 3.4 m/s at
++40 rad/s × 0.086 m; the v1.2.1 default 5.0 is the RC full stick (provisional)
++and lies above it. Set it to your robot's real full-stick speed.
+ 
+ **Friction.** v1 gave the terrain geoms the same contact priority as the
+ wheels (1), so MuJoCo used the larger of the two frictions (wheel 0.8) and the
+@@ -227,7 +250,7 @@ results/
+   "suite_config": {"command_limits": {"vx_max": 3.0, "vy_max": 0.5, "wz_max": 1.0,
+                    "source": "suite default"}, "history_init": "current", "policy_hz": 50.0,
+                    "hw_torque_nm": [40, 40, 80, 40], "hw_velocity_rads": [19, 19, 9.5, 40],
+-                   "friction_priority": 2}   // v1.1 only
++                   "friction_priority": 2}   // v1.1 and later (v1.2.1 default: vx_max 5.0, history_init "standing")
+ }
+ ```
+ 
+@@ -256,11 +279,12 @@ efficiency = 1 / (1 + cot)                                     # 0 if null
+ score      = 100 * progress * (1 - 0.5 * falls / trials) * (0.6 * tracking + 0.4 * efficiency)
+ ```
+ 
+-Dash scenarios (`dash_100m*`):
++Dash scenarios (`dash_100m*`, `dash_standing*`):
+ 
+ ```
+ completion = 1 if the trunk crossed 100 m else 0.5 * progress
+-speed      = min(1, avg_speed / 3.5)                 # 0 if not crossed
++speed      = min(1, avg_speed / ref)                 # 0 if not crossed
++             # ref = 5.0 m/s in v1.2.1 (the default vx_max), 3.5 m/s in v1.1 / v1.2
+ quality    = exp(-(rmse_vy + 0.5 * rmse_yaw + 2 * |yaw_drift_rad| + |lateral_offset| / 2.5))
+ stop       = exp(-stop_time / 2)                     # 0 if it never stopped
+ score      = 100 * completion * (1 - 0.5 * falls / trials) * (0.6 * speed + 0.25 * quality + 0.15 * stop)
+@@ -287,15 +311,16 @@ for training or GPU batch evaluation (`apply_to_env_cfg(cfg, name)`,
+ `ScheduleDriver`). Heights match the reference terrain within 5 mm. Pass
+ `suite="v1"` to `apply_to_env_cfg` / `terrain_generator_cfg` for v1 friction
+ priority, and `ScheduleDriver(cmd_scale=(vx_max, vy_max, wz_max))` for the RC
+-envs; the dash envs switch to the stop command after 100 m as in the reference. mjlab uses
++envs (default: the `suite=` defaults, else the latest suite that has the env); the dash envs switch to the stop command after 100 m as in the reference. mjlab uses
+ its own timestep and actuators, so official numbers always come from
+ `envsuite.evaluate` / `envsuite run`. Payloads are not injected by the adapter.
+ 
+ ## Versioning
+ 
+-- Package `1.2.0` (tag `v1.2.0`): suites `v1.2` (default), `v1.1` and `v1`. Pin the tag when installing.
++- Package `1.2.1` (tag `v1.2.1`): suites `v1.2.1` (default), `v1.2`, `v1.1` and `v1`. Pin the tag when installing.
++- Package `1.2.0` (tag `v1.2.0`): suites `v1.2` (default), `v1.1` and `v1`.
+ - Every suite version keeps its own frozen manifest (`manifest_v1.json`,
+-  `manifest_v1_1.json`, `manifest_v1_2.json`) and stays runnable with `--suite`. The v1 envs keep
++  `manifest_v1_1.json`, `manifest_v1_2.json`, `manifest_v1_2_1.json`) and stays runnable with `--suite`. The v1 envs keep
+   their v1 digests inside v1.1; their *results* differ under v1.1 because the
+   physics rules above changed.
+ - Bug fixes that do not change episodes: patch release, same suite version.
+diff --git a/config.example.yaml b/config.example.yaml
+index 76c07d7..18302b5 100644
+--- a/config.example.yaml
++++ b/config.example.yaml
+@@ -12,16 +12,19 @@ video:
+   height: 360
+   fps: 25
+ 
+-# Suite v1.1 RC scenarios give commands as fractions 0..1 of these maxima.
++# Suite v1.1 RC scenarios give commands as fractions 0..1 of these maxima, and
++# the v1.2 / v1.2.1 gate counts sweep points inside them as in range.
+ # Used only when the policy's deploy.yaml does not declare vx_max / vy_max /
+-# wz_max itself (explicit --vx-max etc. override both).
++# wz_max itself (explicit --vx-max etc. override both). Without this block the
++# suite defaults apply (v1.2.1: 5.0 / 0.5 / 1.0; v1.1 / v1.2: 3.0 / 0.5 / 1.0).
+ commands:
+-  vx_max: 3.0     # m/s
++  vx_max: 5.0     # m/s, RC full stick (v1.2.1 default)
+   vy_max: 0.5     # m/s
+   wz_max: 1.0     # rad/s
+ 
+ eval:
+-  # Observation history at reset: "current" (fill every frame with the first
+-  # observation; suite v1.1 default), "zeros", or "deploy" (the deploy.yaml's
+-  # own setting; suite v1 default).
+-  # history_init: current
++  # Observation history at reset: "standing" (H-1 nominal standing frames,
++  # then the first observation; suite v1.2.1 default), "current" (fill every
++  # frame with the first observation; v1.1 / v1.2 default), "zeros", or
++  # "deploy" (the deploy.yaml's own setting; suite v1 default).
++  # history_init: standing
+diff --git a/docs/v1_2.md b/docs/v1_2.md
+index 5ec5c0e..fdaba61 100644
+--- a/docs/v1_2.md
++++ b/docs/v1_2.md
+@@ -1,7 +1,37 @@
+ # Suite v1.2
+ 
+-Suite `v1.2` (package 1.2.0) is the benchmark scenario set. It is the default;
+-`v1` and `v1.1` keep their frozen manifests and numbers (`--suite v1.1`).
++Suite `v1.2` (package 1.2.0) is the benchmark scenario set. Package 1.2.1
++adds suite `v1.2.1`, the default: the same 21 scenarios and physics (identical
++environment digests) with three changed defaults (below). `v1.2`, `v1` and
++`v1.1` keep their frozen manifests and numbers (`--suite v1.2`).
++
++## v1.2.1 changes
++
++| Default | v1.2.1 | v1.2 |
++|---|---|---|
++| `vx_max` fallback (no deploy.yaml / config.yaml value) | 5.0 m/s (RC full stick, provisional) | 3.0 m/s |
++| Dash speed term | `min(1, avg_speed / 5.0)` (reference = `vx_max` default) | `min(1, avg_speed / 3.5)` |
++| `history_init` | `standing` | `current` |
++
++- `standing`: at reset the 5 older history frames hold the nominal standing
++  observation (zero velocity command, gyro, joint offsets, joint velocities,
++  last action and pose command; projected gravity (0, 0, -1)); the newest frame
++  is the first real observation. The dash starts from standing, so this is the
++  history a deployed policy sees at the start line. `current`, `zeros` and
++  `deploy` stay available (`--history-init`).
++- `vx_max` matters where commands are relative to it: the gate's in-range test
++  for sweep points (all v1.2 sweep commands are <= 3.0 m/s, so the gate set does
++  not change), the dash / turn fallback when no MRS exists, and RC scenarios of
++  older suites run under v1.2.1 defaults through the mjlab adapter. The dash
++  still runs at the MRS (fine sweep up to 4.0 m/s).
++- 5.0 m/s is above the wheel no-slip speed at the 40 rad/s cap (about
++  3.4 m/s), so the dash speed term stays below 1 for any policy; it rescales
++  the speed term (x 0.7 vs v1.2) and keeps the ordering of dash speeds.
++- `suite_digest` changes (manifest `manifest_v1_2_1.json`, physics keys
++  `history_init_default`, `default_vx_max`, `dash_ref_speed`); compare results
++  only within one `suite_version`.
++- The section-5 ranking (`selection`) and the domain subscores are unchanged
++  (the speed domain still normalises by 4.0 m/s).
+ 
+ ## Run
+ 
+@@ -108,7 +138,8 @@ through to the next one:
+ 6. hardware load index (lower is better), 5% relative tolerance
+ 7. tie-break: nominal top speed, then CoT
+ 
+-The aggregate 0-100 `score` (v1.1 formula over the v1.2 scenarios) is still
++The aggregate 0-100 `score` (v1.1 formula over the v1.2 scenarios; dash speed
++reference 3.5 m/s in v1.2, 5.0 m/s in v1.2.1) is still
+ reported but does not rank v1.2 entries.
+ 
+ ## Domain subscores, raw metrics, columns
+diff --git a/envsuite/__init__.py b/envsuite/__init__.py
+index 7508c2b..34ae7a5 100644
+--- a/envsuite/__init__.py
++++ b/envsuite/__init__.py
+@@ -10,9 +10,9 @@ it needs a new suite version. ``SUITE_VERSION`` is the default (latest) suite;
+ older suites stay reproducible with ``evaluate(..., suite="v1")``.
+ """
+ 
+-__version__ = "1.2.0"
+-SUITE_VERSION = "v1.2"
+-SUITES = ("v1", "v1.1", "v1.2")
++__version__ = "1.2.1"
++SUITE_VERSION = "v1.2.1"
++SUITES = ("v1", "v1.1", "v1.2", "v1.2.1")
+ 
+ ENV_IDS_V1 = (
+     "flat_speed_sweep",
+@@ -62,15 +62,19 @@ ENV_IDS_V1_2_ONLY = (
+ """Suite v1.2 is the benchmark scenario set only (the v1 / v1.1 scenarios stay
+ runnable with ``suite="v1"`` / ``"v1.1"``)."""
+ ENV_IDS_V1_2 = ENV_IDS_V1_2_ONLY
++ENV_IDS_V1_2_1 = ENV_IDS_V1_2
++"""Suite v1.2.1 runs the v1.2 scenarios; only the suite defaults change
++(``vx_max`` 5.0, dash speed reference 5.0, standing history init)."""
+ 
+ ENV_IDS = ENV_IDS_V1_1 + ENV_IDS_V1_2_ONLY
+ """Every scenario name, in canonical order (the default suite is ``SUITE_VERSION``)."""
+ 
+ 
+ def suite_env_ids(suite: str | None = None) -> tuple[str, ...]:
+-    """Scenario names of ``suite`` ("v1", "v1.1" or "v1.2"; default: the latest)."""
++    """Scenario names of ``suite`` ("v1", "v1.1", "v1.2" or "v1.2.1"; default: the latest)."""
+     suite = normalise_suite(suite)
+-    return {"v1": ENV_IDS_V1, "v1.1": ENV_IDS_V1_1, "v1.2": ENV_IDS_V1_2}[suite]
++    return {"v1": ENV_IDS_V1, "v1.1": ENV_IDS_V1_1, "v1.2": ENV_IDS_V1_2,
++            "v1.2.1": ENV_IDS_V1_2_1}[suite]
+ 
+ 
+ def normalise_suite(suite: str | None) -> str:
+@@ -78,7 +82,8 @@ def normalise_suite(suite: str | None) -> str:
+         return SUITE_VERSION
+     s = str(suite).strip().lower()
+     s = {"1": "v1", "1.0": "v1", "v1.0": "v1", "1.1": "v1.1", "v1_1": "v1.1",
+-         "1.2": "v1.2", "v1_2": "v1.2"}.get(s, s)
++         "1.2": "v1.2", "v1_2": "v1.2", "1.2.0": "v1.2", "v1.2.0": "v1.2",
++         "1.2.1": "v1.2.1", "v1_2_1": "v1.2.1"}.get(s, s)
+     if s not in SUITES:
+         raise ValueError(f"unknown suite {suite!r}; choose from {list(SUITES)}")
+     return s
+@@ -104,4 +109,4 @@ def evaluate(policy, scenarios=None, out_dir="results", seed: int = 0, video: bo
+ 
+ 
+ __all__ = ["__version__", "SUITE_VERSION", "SUITES", "ENV_IDS", "ENV_IDS_V1", "ENV_IDS_V1_1",
+-           "ENV_IDS_V1_2",           "suite_env_ids", "list_scenarios", "load_policy", "evaluate"]
++           "ENV_IDS_V1_2", "ENV_IDS_V1_2_1", "suite_env_ids", "list_scenarios", "load_policy", "evaluate"]
+diff --git a/envsuite/api.py b/envsuite/api.py
+index ebdf4ec..f5e2fc2 100644
+--- a/envsuite/api.py
++++ b/envsuite/api.py
+@@ -21,8 +21,10 @@ MANIFEST_PATH = Path(__file__).resolve().parent / "manifest_v1.json"
+ # Score weights (documented in README, "Score").
+ W_TRACK, W_EFF = 0.6, 0.4
+ FALL_PENALTY = 0.5
+-# v1.1 dash score
+-DASH_REF_SPEED = 3.5         # m/s average over 100 m that earns the full speed term
++# v1.1 dash score. The speed term's reference (the average 100 m speed that
++# earns the full term) is per suite: SuiteProfile.dash_ref_speed, 3.5 m/s for
++# v1.1 / v1.2 and 5.0 m/s (= the default vx_max) for v1.2.1.
++DASH_REF_SPEED = 3.5         # legacy (v1.1 / v1.2) reference; default of dash_score()
+ W_DASH_SPEED, W_DASH_QUALITY, W_DASH_STOP = 0.6, 0.25, 0.15
+ DASH_STOP_TAU = 2.0          # s
+ # v1.1 standing push score
+@@ -65,12 +67,13 @@ def scenario_score(m: dict) -> float:
+     return 100.0 * m["progress"] * (1.0 - FALL_PENALTY * fall_frac) * (W_TRACK * tracking + W_EFF * efficiency)
+ 
+ 
+-def dash_score(m: dict) -> float:
+-    """0..100 for the dash envs (README, "Score")."""
++def dash_score(m: dict, ref_speed: float = DASH_REF_SPEED) -> float:
++    """0..100 for the dash envs (README, "Score"); ``ref_speed`` is the suite's
++    ``dash_ref_speed`` (v1.2.1: 5.0 m/s, older suites 3.5)."""
+     d = m["dash"]
+     crossed = bool(d.get("crossed"))
+     completion = 1.0 if crossed else 0.5 * (d.get("progress_frac") or 0.0)
+-    speed = min(1.0, (d.get("avg_speed_mps") or 0.0) / DASH_REF_SPEED) if crossed else 0.0
++    speed = min(1.0, (d.get("avg_speed_mps") or 0.0) / ref_speed) if crossed else 0.0
+     parts = [d.get("rmse_vy"), d.get("rmse_yaw_rate"), d.get("yaw_drift_deg"), d.get("lateral_offset_m")]
+     if any(v is None for v in parts):
+         quality = 0.0
+@@ -94,7 +97,8 @@ def stand_score(m: dict) -> float:
+     return 100.0 * m["progress"] * (1.0 - FALL_PENALTY * fall_frac) * (0.5 * rec_term + 0.5 * drift_term)
+ 
+ 
+-def _summarise(env, docs: list[dict], leg_penalty: bool = False) -> dict:
++def _summarise(env, docs: list[dict], leg_penalty: bool = False,
++               dash_ref_speed: float = DASH_REF_SPEED) -> dict:
+     """Collapse one or more episode docs (same scenario) into the results.json metrics."""
+     def mean(vals):
+         v = [x for x in vals if x is not None]
+@@ -151,7 +155,7 @@ def _summarise(env, docs: list[dict], leg_penalty: bool = False) -> dict:
+     m["torque_within_limits"] = all(p["torque_ok"] for p in per)
+     if env.score_kind == "dash":
+         m["dash"] = _dash_summary([p["dash"] or {} for p in per])
+-        base = dash_score(m)
++        base = dash_score(m, dash_ref_speed)
+     elif env.score_kind == "stand":
+         recs = [p.get("recovery_time_s") for q in per for p in q["pushes"] if p.get("applied")]
+         m["stand"] = {"pushes_applied": len(recs),
+@@ -203,15 +207,17 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+ 
+     ``policy`` is an object with ``act(obs)`` (and optional ``reset()``) or anything
+     accepted by ``envsuite.load_policy`` (path or spec string). ``suite`` is
+-    "v1.1" (default) or "v1"; ``scenarios`` defaults to every scenario of the
++    one of ``envsuite.SUITES`` (default: the latest, "v1.2.1"); ``scenarios`` defaults to every scenario of the
+     suite. Each scenario is run ``episodes`` times with seeds ``seed, seed+1,
+     ...``; the video is recorded for the first episode only.
+ 
+-    v1.1 options: ``history_init`` ("current" default, "zeros" or "deploy"),
++    v1.1 options: ``history_init`` ("standing", "current", "zeros" or "deploy";
++    default: the suite's, "standing" for v1.2.1 and "current" for v1.1 / v1.2),
+     ``deploy`` (explicit deploy.yaml for the policy) and ``vx_max`` /
+     ``vy_max`` / ``wz_max`` (the full-stick command for RC scenarios; default
+     from the policy's deploy.yaml, then config.yaml ``commands:``, then the
+-    suite defaults). Returns the results dict.
++    suite defaults: vx_max 5.0 for v1.2.1, 3.0 before; vy_max 0.5, wz_max 1.0).
++    Returns the results dict.
+ 
+     v1.2 options: ``episodes`` defaults to the suite's seed count (3 for v1.2,
+     1 before); ``workers`` runs (scenario, seed) jobs in that many processes
+@@ -240,7 +246,7 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+         episodes = profile.default_episodes
+     if episodes < 1:
+         raise ValueError("episodes must be >= 1")
+-    v12 = suite == "v1.2"
++    v12 = profile.v12_rules
+     if workers > 1 and not isinstance(policy, (str, Path)):
+         warnings.warn("workers > 1 needs a policy path or spec string; running in one process",
+                       RuntimeWarning)
+@@ -265,7 +271,7 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+             deploy_raw, deploy_src = yaml.safe_load(dy.read_text(encoding="utf-8")) or {}, str(dy)
+     cmd_limits = resolve_command_limits(
+         deploy_raw, cfg.commands, {"vx_max": vx_max, "vy_max": vy_max, "wz_max": wz_max},
+-        deploy_source=deploy_src, config_source=str(cfg.config_path or "config.yaml"))
++        deploy_source=deploy_src, config_source=str(cfg.config_path or "config.yaml"), profile=profile)
+     hist = history_init_choice(history_init or cfg.history_init, profile)
+ 
+     out = Path(out_dir)
+@@ -330,7 +336,8 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+         docs = [docs_by[name][k] for k in range(episodes)]
+         if video:
+             videos[name] = f"videos/{name}.mp4"
+-        results_s[name] = _summarise(env, docs, leg_penalty=profile.leg_collision_penalty)
++        results_s[name] = _summarise(env, docs, leg_penalty=profile.leg_collision_penalty,
++                                     dash_ref_speed=profile.dash_ref_speed)
+         if not quiet:
+             m = results_s[name]
+             print(f"[{name}] score={m['score']:.1f} fell={m['fell']} progress={m['progress']} "
+diff --git a/envsuite/cli.py b/envsuite/cli.py
+index 9e36f6e..c68dd4e 100644
+--- a/envsuite/cli.py
++++ b/envsuite/cli.py
+@@ -1,8 +1,8 @@
+ """``envsuite`` command line.
+ 
+-    envsuite list [--suite v1.1|v1] [--json]
+-    envsuite run --policy P --out DIR [--suite v1.1|v1] [--scenarios a,b] [--no-video]
+-                 [--seed N] [--episodes K] [--history-init current|zeros|deploy]
++    envsuite list [--suite v1.2.1|v1.2|v1.1|v1] [--json]
++    envsuite run --policy P --out DIR [--suite v1.2.1|v1.2|v1.1|v1] [--scenarios a,b] [--no-video]
++                 [--seed N] [--episodes K] [--history-init standing|current|zeros|deploy]
+                  [--deploy deploy.yaml] [--vx-max V] [--vy-max V] [--wz-max W]
+     envsuite run ... [--workers N] [--no-step-logs] [--plots first|all|none]     (v1.2)
+     envsuite plot logs/<scenario>_s<seed>.npz [--out DIR]
+@@ -122,8 +122,9 @@ def main(argv=None) -> int:
+                    help="v1.2 standard plots: first seed per scenario (default), all, none")
+     p.add_argument("--assets-dir", default=None, help="robot asset folder (overrides DHAV_ASSETS_DIR)")
+     p.add_argument("--suite", default=SUITE_VERSION, help=f"suite version {SUITES} (default {SUITE_VERSION})")
+-    p.add_argument("--history-init", default=None, choices=("current", "zeros", "deploy"),
+-                   help="observation history at reset (v1.1 default: current)")
++    p.add_argument("--history-init", default=None, choices=("standing", "current", "zeros", "deploy"),
++                   help="observation history at reset (default: the suite's; v1.2.1 standing, "
++                        "v1.1 / v1.2 current)")
+     p.add_argument("--deploy", default=None, help="deploy.yaml for the policy (default: found next to it)")
+     p.add_argument("--vx-max", type=float, default=None, help="RC full-stick forward speed, m/s")
+     p.add_argument("--vy-max", type=float, default=None, help="RC full-stick lateral speed, m/s")
+diff --git a/envsuite/config.py b/envsuite/config.py
+index 03d204c..64dd1a2 100644
+--- a/envsuite/config.py
++++ b/envsuite/config.py
+@@ -46,7 +46,7 @@ class SuiteConfig:
+     commands: dict[str, Any] = field(default_factory=dict)
+     """Optional ``commands:`` block (vx_max / vy_max / wz_max fallbacks for RC envs)."""
+     history_init: str | None = None
+-    """Optional ``eval.history_init`` ("current", "zeros" or "deploy")."""
++    """Optional ``eval.history_init`` ("standing", "current", "zeros" or "deploy")."""
+     config_path: Path | None = None
+ 
+ 
+diff --git a/envsuite/contract.py b/envsuite/contract.py
+index 47923c8..40647d3 100644
+--- a/envsuite/contract.py
++++ b/envsuite/contract.py
+@@ -13,8 +13,10 @@ unchanged:
+ * single-step observation (60): velocity_commands(3), base_ang_vel*0.25(3),
+   projected_gravity(3), joint_pos_rel(16, wheels zeroed), joint_vel*0.05(16),
+   last_action(16), pose_commands(3); 57 when the policy has no pose command;
+-* history of 6 frames, laid out term-major, oldest first, with the first
+-  frame back-filled. Total actor input 360 (or 342).
++* history of 6 frames, laid out term-major, oldest first. At reset the
++  history is back-filled with the first frame (``backfill_first_frame``) or,
++  with ``standing_fill`` (suite v1.2.1 default), filled with the nominal
++  standing observation before the first frame. Total actor input 360 (or 342).
+ 
+ When a ``deploy.yaml`` is found next to a policy it overrides these defaults.
+ """
+@@ -73,6 +75,9 @@ class Contract:
+     raw_action_clip: float | None = 100.0
+     history_size: int = 6
+     backfill_first_frame: bool = True
++    standing_fill: bool = False
++    """Reset fill: H-1 nominal standing frames (``standing_frame``) then the first
++    real frame. Takes precedence over ``backfill_first_frame``."""
+     has_pose_cmd: bool = True
+     nominal_height: float = 0.44049
+     source: str = "built-in defaults (starter deploy.yaml schema v2)"
+@@ -134,6 +139,13 @@ class Contract:
+         c.init_pos_z = float(d.get("init_pos_z", c.init_pos_z))
+         c.history_size = int(d.get("history_size", c.history_size))
+         c.backfill_first_frame = bool(d.get("history_backfill_first_frame", c.backfill_first_frame))
++        hi = d.get("history_init")
++        if hi is not None:
++            hi = str(hi).lower()
++            if hi not in ("standing", "current", "zeros"):
++                raise ValueError(f"{path}: history_init must be standing, current or zeros, got {hi!r}")
++            c.standing_fill = hi == "standing"
++            c.backfill_first_frame = hi == "current"
+         if "raw_action_clip" in d:
+             c.raw_action_clip = None if d["raw_action_clip"] is None else float(d["raw_action_clip"])
+         layout = d.get("history_layout", "term_major_oldest_first")
+@@ -183,6 +195,15 @@ class ObsBuilder:
+     def reset(self):
+         self.frames = []
+ 
++    def standing_frame(self) -> dict[str, np.ndarray]:
++        """Nominal standing observation: zero command, angular velocity, joint
++        offsets, joint velocities, last action and pose command; gravity straight
++        down in the body frame."""
++        c = self.c
++        f = {n: np.zeros(OBS_DIMS[n]) for n in c.obs_order}
++        f["projected_gravity"] = np.array([0.0, 0.0, -1.0])
++        return {n: np.clip(v, -c.obs_clip, c.obs_clip) for n, v in f.items()}
++
+     def push(self, cmd_vel, ang_vel_b, proj_grav, q_rel, dq, last_action, pose_cmd) -> np.ndarray:
+         c = self.c
+         terms = {
+@@ -195,7 +216,9 @@ class ObsBuilder:
+             "pose_commands": np.asarray(pose_cmd, dtype=np.float64),
+         }
+         frame = {n: np.clip(terms[n], -c.obs_clip, c.obs_clip) for n in c.obs_order}
+-        if not self.frames and c.backfill_first_frame:
++        if not self.frames and c.standing_fill:
++            self.frames = [self.standing_frame()] * (c.history_size - 1) + [frame]
++        elif not self.frames and c.backfill_first_frame:
+             self.frames = [frame] * c.history_size
+         else:
+             self.frames.append(frame)
+@@ -232,8 +255,11 @@ def obs_spec(contract: Contract | None = None) -> dict:
+ 
+     Each frame is the concatenation of ``terms`` in order. ``history`` frames
+     are stacked term-major, oldest first: ``[term0(t-5..t), term1(t-5..t), ...]``.
+-    At reset the first (current) observation is copied into the whole history
+-    (suite v1.1 default; ``history_init="zeros"`` zero-fills instead). Values are
++    At reset the history holds H-1 nominal standing frames (zero command,
++    angular velocity, joint offsets, joint velocities and actions; gravity
++    (0, 0, -1)) followed by the first real observation (suite v1.2.1 default,
++    ``history_init="standing"``). ``"current"`` (v1.1 / v1.2 default) copies the
++    first observation into the whole history; ``"zeros"`` zero-fills. Values are
+     clipped to +-``clip``. Joint-indexed terms use ``JOINT_NAMES`` order.
+     """
+     c = contract or Contract()
+@@ -244,6 +270,7 @@ def obs_spec(contract: Contract | None = None) -> dict:
+         off += d
+     return {"dim": c.num_obs, "frame_dim": c.num_one_step_obs, "history": c.history_size,
+             "layout": "term_major_oldest_first", "backfill_first_frame": c.backfill_first_frame,
++            "standing_fill": c.standing_fill,
+             "clip": c.obs_clip, "dtype": "float32", "joint_names": list(c.joint_names),
+             "terms": terms, "policy_dt": c.policy_dt}
+ 
+diff --git a/envsuite/manifest_v1_2_1.json b/envsuite/manifest_v1_2_1.json
+new file mode 100644
+index 0000000..f6d4d3d
+--- /dev/null
++++ b/envsuite/manifest_v1_2_1.json
+@@ -0,0 +1,62 @@
++{
++  "suite_version": "v1.2.1",
++  "suite_digest": "ddaaa4901db1b53c",
++  "envs": {
++    "cmd_sweep_flat": "a89b77c2f220ecdc",
++    "terrain_sweep_flat": "5c8c4804354fbfc7",
++    "terrain_sweep_uneven": "e32b4156e83abb0d",
++    "terrain_sweep_stairs": "5ef9563acaa46b1b",
++    "top_speed_fine": "ebd6b0576b1ae2ab",
++    "dash_standing": "c9597f362a1e56f4",
++    "dash_standing_payload": "55434c17b1c6d210",
++    "turn_at_speed": "7abde685541d0c4d",
++    "composite_60s": "5c49c24121354e29",
++    "stress_payload_mass": "e91841b57016e9a2",
++    "stress_payload_com": "05e4686a3ae60bbc",
++    "stress_voltage": "ebf60224031abada",
++    "stress_kt": "cef3804cea39c872",
++    "stress_kp": "31091fe6e556a743",
++    "stress_cmd_delay": "a5e77e8e28b662ec",
++    "stress_obs_delay": "99d2280273ee7e52",
++    "stress_friction": "43dbb4712a3c7497",
++    "stress_push": "53eb3ddf2de36670",
++    "stress_rolling": "5cc532ee4cf0c98a",
++    "stress_obstacle": "b35eb5c39e9c4764",
++    "stress_slope": "9794b3bdbb823904"
++  },
++  "physics": {
++    "hw_torque_nm": [
++      40.0,
++      40.0,
++      80.0,
++      40.0
++    ],
++    "hw_velocity_rads": [
++      19.0,
++      19.0,
++      9.5,
++      40.0
++    ],
++    "joint_order_per_leg": [
++      "hip",
++      "thigh",
++      "calf",
++      "wheel"
++    ],
++    "friction_priority": 2,
++    "policy_hz": 50.0,
++    "history_init_default": "standing",
++    "leg_collision_penalty": true,
++    "tilt_inclusive": true,
++    "sensor_noise": {
++      "ang_vel": 0.02,
++      "proj_grav": 0.01,
++      "joint_pos": 0.003,
++      "joint_vel": 0.05
++    },
++    "init_jitter_rad": 0.02,
++    "default_episodes": 3,
++    "default_vx_max": 5.0,
++    "dash_ref_speed": 5.0
++  }
++}
+diff --git a/envsuite/mjlab_adapter.py b/envsuite/mjlab_adapter.py
+index 6157cc3..f7e2e68 100644
+--- a/envsuite/mjlab_adapter.py
++++ b/envsuite/mjlab_adapter.py
+@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
+ import numpy as np
+ 
+ from .scenarios import EnvSpec, get_env, resolve_trial
+-from .suites import CommandLimits, get_profile
++from .suites import get_profile
+ from .terrain import Box
+ 
+ try:  # mjlab is an optional extra
+@@ -188,6 +188,17 @@ def apply_to_env_cfg(env_cfg, env_id: str, strip_randomization: bool = True,
+     return env_cfg
+ 
+ 
++def _suite_for(env_id: str, suite: str | None):
++    """The profile of ``suite``, or of the latest suite that runs ``env_id``."""
++    from . import SUITES
++    if suite is not None:
++        return get_profile(suite)
++    for s in reversed(SUITES):
++        if env_id in get_profile(s).env_ids:
++            return get_profile(s)
++    return get_profile(None)
++
++
+ @dataclass
+ class ScheduleDriver:
+     """Drives an mjlab env through one envsuite trial.
+@@ -197,7 +208,8 @@ class ScheduleDriver:
+     body through ``xfrc_applied``. Payload trials are not applied here; add
+     the payload body to the robot spec yourself if you need them in mjlab.
+     RC-style envs are scaled by ``cmd_scale`` (vx_max, vy_max, wz_max;
+-    default: the suite defaults).
++    default: the defaults of ``suite``, or of the latest suite that contains
++    ``env_id`` when ``suite`` is None).
+     """
+ 
+     env: object
+@@ -207,6 +219,7 @@ class ScheduleDriver:
+     base_body: str = "base"
+     step_count: int = 0
+     cmd_scale: tuple[float, float, float] | None = None
++    suite: str | None = None
+     _x0: float | None = field(default=None, repr=False)
+ 
+     def __post_init__(self):
+@@ -214,7 +227,8 @@ class ScheduleDriver:
+         self.uw = uw
+         self.spec = get_env(self.env_id)
+         from .sim import CommandSchedule
+-        scale = self.cmd_scale if self.cmd_scale is not None else CommandLimits().scale()
++        scale = (self.cmd_scale if self.cmd_scale is not None
++                 else _suite_for(self.env_id, self.suite).command_limits().scale())
+         self.trial = resolve_trial(self.spec, self.spec.trials[self.trial_index], scale)
+         self.dt = float(uw.step_dt)
+         self.sched = CommandSchedule(self.spec, self.trial, self.dt)
+diff --git a/envsuite/run.py b/envsuite/run.py
+index 7d45d4e..2245459 100644
+--- a/envsuite/run.py
++++ b/envsuite/run.py
+@@ -29,7 +29,8 @@ def effective_contract(contract, profile, history_init: str | None):
+     hi = history_init_choice(history_init, profile)
+     if hi == "deploy":
+         return contract, hi
+-    return replace(contract, backfill_first_frame=(hi == "current")), hi
++    return replace(contract, backfill_first_frame=(hi == "current"),
++                   standing_fill=(hi == "standing")), hi
+ 
+ 
+ def check_policy_rate(contract, profile) -> None:
+@@ -63,7 +64,7 @@ def evaluate_env(env_id: str, policy, cfg, out_dir: Path | None, video: bool, vi
+     if env_id not in profile.env_ids:
+         raise ValueError(f"{env_id!r} is not part of suite {profile.version}")
+     env = get_env(env_id)
+-    cmd_limits = cmd_limits or CommandLimits()
++    cmd_limits = cmd_limits or profile.command_limits()
+     contract, hist = effective_contract(policy.contract, profile, history_init)
+     check_policy_rate(contract, profile)
+     if out_dir is not None:
+@@ -78,7 +79,7 @@ def evaluate_env(env_id: str, policy, cfg, out_dir: Path | None, video: bool, vi
+         writer = VideoWriter(video_path, vid_cfg["width"], vid_cfg["height"], vid_cfg["fps"])
+     t0 = time.time()
+     results, logs = [], []
+-    v12 = profile.version == "v1.2"
++    v12 = profile.v12_rules
+     step_trials: list[dict] = []
+     rec_meta: dict = {}
+     try:
+diff --git a/envsuite/suites.py b/envsuite/suites.py
+index cdc1a28..28bc54b 100644
+--- a/envsuite/suites.py
++++ b/envsuite/suites.py
+@@ -34,6 +34,14 @@ policy's own ``deploy.yaml``:
+     seeds differ; seed 0 is not noise-free;
+   - per-step 50 Hz logs (envsuite.steplog) and the section-5 selection block
+     (envsuite.selection) in results.json.
++* ``v1.2.1`` - the v1.2 scenarios and physics with two changed defaults:
++  - full-stick forward command ``vx_max`` 5.0 m/s (v1.1 / v1.2: 3.0) when
++    neither the policy's deploy.yaml nor config.yaml declares one, and the dash
++    speed term normalised by the same 5.0 m/s (``dash_ref_speed``; v1.1 / v1.2:
++    3.5), so a faster dash keeps earning credit up to the RC full stick;
++  - the observation history is filled with the nominal standing observation at
++    reset (``history_init="standing"``: H-1 standing frames plus the first real
++    frame), because the dash and every trial start from standing.
+ """
+ 
+ from __future__ import annotations
+@@ -53,13 +61,25 @@ POLICY_HZ = 50.0
+ 
+ # Fallback command limits used to turn RC fractions (0..1) into m/s, rad/s
+ # when neither the policy's deploy.yaml nor config.yaml declares them.
+-# 3.0 m/s sits below the no-slip wheel speed at the 40 rad/s cap
+-# (0.086 m wheel radius -> 3.44 m/s).
+-DEFAULT_VX_MAX = 3.0
++# DEFAULT_VX_MAX is the latest suite's value (v1.2.1: 5.0 m/s, the RC full
++# stick; provisional until confirmed). It is above the no-slip wheel speed at
++# the 40 rad/s cap (0.086 m wheel radius -> 3.44 m/s), so it is a command
++# ceiling, not a reachable speed. v1.1 / v1.2 keep LEGACY_VX_MAX (3.0).
++DEFAULT_VX_MAX = 5.0
++LEGACY_VX_MAX = 3.0
+ DEFAULT_VY_MAX = 0.5
+ DEFAULT_WZ_MAX = 1.0
++# Average 100 m speed that earns the full dash speed term. v1.2.1 ties it to
++# DEFAULT_VX_MAX; v1.1 / v1.2 keep LEGACY_DASH_REF_SPEED.
++DASH_REF_SPEED = DEFAULT_VX_MAX
++LEGACY_DASH_REF_SPEED = 3.5
+ 
+-HISTORY_INIT_CHOICES = ("current", "zeros", "deploy")
++HISTORY_INIT_CHOICES = ("standing", "current", "zeros", "deploy")
++"""History fill at reset: ``standing`` = H-1 copies of the nominal standing
++observation (default joint positions, zero velocities and actions, gravity
++straight down, zero commands) followed by the first real frame; ``current`` =
++the first real frame repeated H times; ``zeros`` = H-1 zero frames then the
++first frame; ``deploy`` = whatever the policy's deploy.yaml says."""
+ 
+ 
+ @dataclass(frozen=True)
+@@ -82,6 +102,16 @@ class SuiteProfile:
+     """v1.2: uniform +- perturbation of the initial leg joint positions."""
+     default_episodes: int = 1
+     """Seeds per scenario when the caller does not say (v1.2: 3)."""
++    default_vx_max: float = LEGACY_VX_MAX
++    """Fallback full-stick vx_max (v1.2.1: 5.0; older suites: 3.0)."""
++    dash_ref_speed: float = LEGACY_DASH_REF_SPEED
++    """Average 100 m speed that earns the full dash speed term (v1.2.1: 5.0)."""
++    v12_rules: bool = False
++    """Benchmark (v1.2-family) evaluation: MRS phase, point metrics, step logs, selection."""
++
++    def command_limits(self) -> CommandLimits:
++        """The suite-default full-stick limits."""
++        return CommandLimits(vx_max=self.default_vx_max)
+ 
+     @property
+     def manifest_path(self) -> Path:
+@@ -101,6 +131,9 @@ class SuiteProfile:
+             **({"sensor_noise": dict(self.sensor_noise)} if self.sensor_noise else {}),
+             **({"init_jitter_rad": self.init_jitter_rad} if self.init_jitter_rad else {}),
+             **({"default_episodes": self.default_episodes} if self.default_episodes != 1 else {}),
++            **({"default_vx_max": self.default_vx_max} if self.default_vx_max != LEGACY_VX_MAX else {}),
++            **({"dash_ref_speed": self.dash_ref_speed}
++               if self.dash_ref_speed != LEGACY_DASH_REF_SPEED else {}),
+         }
+ 
+ 
+@@ -119,7 +152,14 @@ PROFILES["v1.2"] = SuiteProfile(
+     "v1.2", suite_env_ids("v1.2"), "manifest_v1_2.json", hw_limits=True,
+     hw_torque_nm=HW_TORQUE_NM, hw_velocity_rads=HW_VELOCITY_RADS, friction_priority=2,
+     require_policy_hz=POLICY_HZ, history_init_default="current", leg_collision_penalty=True,
+-    tilt_inclusive=True, sensor_noise=SENSOR_NOISE, init_jitter_rad=0.02, default_episodes=3)
++    tilt_inclusive=True, sensor_noise=SENSOR_NOISE, init_jitter_rad=0.02, default_episodes=3,
++    v12_rules=True)
++PROFILES["v1.2.1"] = SuiteProfile(
++    "v1.2.1", suite_env_ids("v1.2.1"), "manifest_v1_2_1.json", hw_limits=True,
++    hw_torque_nm=HW_TORQUE_NM, hw_velocity_rads=HW_VELOCITY_RADS, friction_priority=2,
++    require_policy_hz=POLICY_HZ, history_init_default="standing", leg_collision_penalty=True,
++    tilt_inclusive=True, sensor_noise=SENSOR_NOISE, init_jitter_rad=0.02, default_episodes=3,
++    default_vx_max=DEFAULT_VX_MAX, dash_ref_speed=DASH_REF_SPEED, v12_rules=True)
+ 
+ 
+ def get_profile(suite: str | None = None) -> SuiteProfile:
+@@ -137,6 +177,7 @@ class CommandLimits:
+     """Full-stick command magnitudes: an RC fraction 1.0 maps to these."""
+ 
+     vx_max: float = DEFAULT_VX_MAX
++    """Default: the latest suite's (5.0); older suites use ``profile.command_limits()``."""
+     vy_max: float = DEFAULT_VY_MAX
+     wz_max: float = DEFAULT_WZ_MAX
+     source: str = "suite default"
+@@ -169,9 +210,11 @@ def _pick(d: dict[str, Any] | None) -> dict[str, float]:
+ 
+ def resolve_command_limits(deploy: dict | None = None, config: dict | None = None,
+                            overrides: dict | None = None, deploy_source: str = "deploy.yaml",
+-                           config_source: str = "config.yaml") -> CommandLimits:
+-    """Per key: explicit override > policy deploy.yaml > config.yaml > suite default."""
+-    vals = {"vx_max": DEFAULT_VX_MAX, "vy_max": DEFAULT_VY_MAX, "wz_max": DEFAULT_WZ_MAX}
++                           config_source: str = "config.yaml",
++                           profile: SuiteProfile | None = None) -> CommandLimits:
++    """Per key: explicit override > policy deploy.yaml > config.yaml > suite default
++    (``profile.default_vx_max``; without a profile the latest suite's)."""
++    vals = {"vx_max": profile.default_vx_max if profile is not None else DEFAULT_VX_MAX, "vy_max": DEFAULT_VY_MAX, "wz_max": DEFAULT_WZ_MAX}
+     src = {k: "suite default" for k in vals}
+     for layer, name in ((_pick(config), config_source), (_pick(deploy), deploy_source),
+                         ({k: abs(float(v)) for k, v in (overrides or {}).items() if v is not None}, "explicit")):
+diff --git a/pyproject.toml b/pyproject.toml
+index 9039f73..ba0eb27 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,6 +1,6 @@
+ [project]
+ name = "dhav-envsuite"
+-version = "1.2.0"
++version = "1.2.1"
+ description = "Frozen, seeded evaluation environments (suite v1) for the DHAV-Hy wheeled-legged quadruped. Plain MuJoCo on CPU."
+ readme = "README.md"
+ requires-python = ">=3.10,<3.14"
+diff --git a/tests/test_api.py b/tests/test_api.py
+index 70b6c7a..14ca5a6 100644
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -15,8 +15,9 @@ EXAMPLE = ROOT / "examples" / "zero_policy.py"
+ 
+ 
+ def test_versions_and_scenarios():
+-    assert envsuite.__version__ == "1.2.0"
+-    assert envsuite.SUITE_VERSION == "v1.2" and envsuite.SUITES == ("v1", "v1.1", "v1.2")
++    assert envsuite.__version__ == "1.2.1"
++    assert envsuite.SUITE_VERSION == "v1.2.1" and envsuite.SUITES == ("v1", "v1.1", "v1.2", "v1.2.1")
++    assert envsuite.list_scenarios("v1.2") == list(envsuite.ENV_IDS_V1_2) == list(envsuite.ENV_IDS_V1_2_1)
+     assert envsuite.list_scenarios() == list(envsuite.ENV_IDS_V1_2) and len(envsuite.ENV_IDS_V1_2) == 21
+     s = envsuite.list_scenarios("v1.1")
+     assert s == list(envsuite.ENV_IDS_V1_1) and len(s) == 16 and s[0] == "flat_speed_sweep"
+diff --git a/tests/test_smoke.py b/tests/test_smoke.py
+index 977a1d4..39d2a1d 100644
+--- a/tests/test_smoke.py
++++ b/tests/test_smoke.py
+@@ -9,19 +9,21 @@ from pathlib import Path
+ import numpy as np
+ import pytest
+ 
+-from envsuite import ENV_IDS, ENV_IDS_V1, ENV_IDS_V1_1, ENV_IDS_V1_2
++from envsuite import ENV_IDS, ENV_IDS_V1, ENV_IDS_V1_1, ENV_IDS_V1_2, ENV_IDS_V1_2_1
+ from envsuite.scenarios import get_env, suite_manifest
+ 
+ PKG = Path(__file__).resolve().parents[1] / "envsuite"
+ FROZEN = json.loads((PKG / "manifest_v1.json").read_text())
+ FROZEN_V11 = json.loads((PKG / "manifest_v1_1.json").read_text())
+ FROZEN_V12 = json.loads((PKG / "manifest_v1_2.json").read_text())
++FROZEN_V121 = json.loads((PKG / "manifest_v1_2_1.json").read_text())
+ 
+ 
+ def test_ids():
+     assert tuple(FROZEN["envs"]) == ENV_IDS_V1 and len(ENV_IDS_V1) == 10
+     assert tuple(FROZEN_V11["envs"]) == ENV_IDS_V1_1 and len(ENV_IDS_V1_1) == 16
+     assert tuple(FROZEN_V12["envs"]) == ENV_IDS_V1_2 and len(ENV_IDS_V1_2) == 21
++    assert tuple(FROZEN_V121["envs"]) == ENV_IDS_V1_2_1 == ENV_IDS_V1_2
+     assert ENV_IDS == ENV_IDS_V1_1 + ENV_IDS_V1_2
+ 
+ 
+@@ -30,7 +32,11 @@ def test_manifest_frozen():
+     assert suite_manifest("v1") == FROZEN
+     assert suite_manifest("v1.1") == FROZEN_V11
+     assert suite_manifest("v1.2") == FROZEN_V12
+-    assert suite_manifest() == FROZEN_V12
++    assert suite_manifest("v1.2.1") == FROZEN_V121
++    assert suite_manifest() == FROZEN_V121
++    # v1.2.1 reruns the v1.2 environments; only the suite defaults differ
++    assert FROZEN_V121["envs"] == FROZEN_V12["envs"]
++    assert FROZEN_V121["suite_digest"] != FROZEN_V12["suite_digest"]
+     # v1 envs keep their v1 digests inside v1.1
+     for k in ENV_IDS_V1:
+         assert FROZEN_V11["envs"][k] == FROZEN["envs"][k]
+diff --git a/tests/test_v11.py b/tests/test_v11.py
+index b6b83d7..dd05e06 100644
+--- a/tests/test_v11.py
++++ b/tests/test_v11.py
+@@ -41,14 +41,16 @@ def test_profiles():
+     assert not v1.hw_limits and v1.friction_priority == 1 and v1.history_init_default == "deploy"
+     assert v11.hw_limits and v11.friction_priority == 2 and v11.require_policy_hz == 50
+     assert v11.history_init_default == "current"
+-    assert get_profile() is get_profile("v1.2") and get_profile("1.1") is v11
++    assert get_profile() is get_profile("v1.2.1") and get_profile("1.1") is v11
+     assert HW_TORQUE_NM == (40.0, 40.0, 80.0, 40.0) and HW_VELOCITY_RADS == (19.0, 19.0, 9.5, 40.0)
+     with pytest.raises(ValueError):
+         get_profile("v9")
+ 
+ 
+ def test_command_limit_precedence():
+-    assert resolve_command_limits().scale().tolist() == [3.0, 0.5, 1.0]
++    assert resolve_command_limits().scale().tolist() == [5.0, 0.5, 1.0]          # latest suite (v1.2.1)
++    for s in ("v1.1", "v1.2"):
++        assert resolve_command_limits(profile=get_profile(s)).scale().tolist() == [3.0, 0.5, 1.0]
+     lim = resolve_command_limits(deploy={"rc": {"vx_max": 2.0}}, config={"commands": {"vx_max": 4.0, "vy_max": 0.8}},
+                                  overrides={"wz_max": 1.5})
+     assert (lim.vx_max, lim.vy_max, lim.wz_max) == (2.0, 0.8, 1.5)
+diff --git a/tests/test_v12.py b/tests/test_v12.py
+index 09d558f..784fb40 100644
+--- a/tests/test_v12.py
++++ b/tests/test_v12.py
+@@ -27,7 +27,7 @@ def _cfg():
+ 
+ 
+ def test_v12_envs():
+-    assert envsuite.SUITE_VERSION == "v1.2"
++    assert envsuite.SUITE_VERSION == "v1.2.1"
+     p = get_profile("v1.2")
+     assert p.env_ids == ENV_IDS_V1_2 and p.default_episodes == 3
+     for e in ENV_IDS_V1_2:
+@@ -115,8 +115,10 @@ def test_domain_sums():
+ def test_zero_policy_v12_run(tmp_path):
+     _cfg()
+     res = envsuite.evaluate("zero", scenarios=["stress_obs_delay", "stress_kp"], out_dir=tmp_path, video=False,
+-                            episodes=1, workers=1, plots="none")
++                            episodes=1, workers=1, plots="none", suite="v1.2")
+     assert res["suite_version"] == "v1.2" and res["seeds"] == [0]
++    assert res["suite_config"]["history_init"] == "current"
++    assert res["suite_config"]["command_limits"]["vx_max"] == 3.0
+     sel = res["selection"]
+     for k in ("gate", "robust_speed_mps", "degradation", "rank_key", "domains", "simple_sum",
+               "scenario_scores"):
+diff --git a/tests/test_v121.py b/tests/test_v121.py
+new file mode 100644
+index 0000000..470984e
+--- /dev/null
++++ b/tests/test_v121.py
+@@ -0,0 +1,170 @@
++"""Suite v1.2.1: v1.2 scenarios with vx_max 5.0, dash speed reference 5.0 and
++the standing history init."""
++
++from dataclasses import replace
++
++import numpy as np
++import pytest
++import yaml
++
++import envsuite
++from envsuite.api import DASH_REF_SPEED, dash_score
++from envsuite.contract import OBS_DIMS, Contract, ObsBuilder, obs_spec
++from envsuite.run import effective_contract
++from envsuite.suites import (DEFAULT_VX_MAX, HISTORY_INIT_CHOICES, LEGACY_VX_MAX, CommandLimits,
++                             get_profile, history_init_choice, resolve_command_limits)
++
++
++def test_profile_defaults():
++    p, old = get_profile("v1.2.1"), get_profile("v1.2")
++    assert envsuite.SUITE_VERSION == "v1.2.1" and get_profile() is p
++    for alias in ("1.2.1", "v1_2_1", "V1.2.1"):
++        assert envsuite.normalise_suite(alias) == "v1.2.1"
++    assert envsuite.normalise_suite("1.2") == "v1.2"
++    assert p.env_ids == old.env_ids and p.v12_rules and old.v12_rules
++    assert not get_profile("v1.1").v12_rules
++    assert DEFAULT_VX_MAX == 5.0 and LEGACY_VX_MAX == 3.0
++    assert p.default_vx_max == 5.0 and p.dash_ref_speed == p.default_vx_max
++    assert p.history_init_default == "standing"
++    for s in ("v1", "v1.1", "v1.2"):
++        q = get_profile(s)
++        assert q.default_vx_max == 3.0 and q.dash_ref_speed == 3.5
++        assert "default_vx_max" not in q.physics_dict() and "dash_ref_speed" not in q.physics_dict()
++    phys = p.physics_dict()
++    assert phys["default_vx_max"] == 5.0 and phys["dash_ref_speed"] == 5.0
++    assert phys["history_init_default"] == "standing"
++    # everything else equals v1.2
++    rest = {k: v for k, v in phys.items() if k not in ("default_vx_max", "dash_ref_speed",
++                                                      "history_init_default")}
++    assert rest == {k: v for k, v in old.physics_dict().items() if k != "history_init_default"}
++
++
++def test_command_limits_per_suite():
++    assert CommandLimits().vx_max == 5.0
++    assert get_profile("v1.2.1").command_limits().scale().tolist() == [5.0, 0.5, 1.0]
++    assert get_profile("v1.2").command_limits().scale().tolist() == [3.0, 0.5, 1.0]
++    lim = resolve_command_limits(profile=get_profile("v1.2.1"))
++    assert lim.vx_max == 5.0 and lim.source == "suite default"
++    # deploy.yaml / config.yaml still win over the suite default
++    assert resolve_command_limits(deploy={"commands": {"vx_max": 3.0}}, profile=get_profile("v1.2.1")).vx_max == 3.0
++    assert resolve_command_limits(config={"commands": {"vx_max": 4.0}}, profile=get_profile("v1.2.1")).vx_max == 4.0
++
++
++def _dash_m(avg):
++    return {"dash": {"crossed": True, "avg_speed_mps": avg, "rmse_vy": 0.0, "rmse_yaw_rate": 0.0,
++                     "yaw_drift_deg": 0.0, "lateral_offset_m": 0.0, "stopped": False},
++            "falls": 0, "trials": 1}
++
++
++def test_dash_speed_reference():
++    assert DASH_REF_SPEED == 3.5
++    # speed weight 0.6, quality 1 (weight 0.25), no stop
++    assert dash_score(_dash_m(3.5)) == pytest.approx(100 * (0.6 + 0.25))
++    assert dash_score(_dash_m(3.5), 5.0) == pytest.approx(100 * (0.6 * 0.7 + 0.25))
++    assert dash_score(_dash_m(5.0), 5.0) == pytest.approx(100 * (0.6 + 0.25))
++    assert dash_score(_dash_m(6.0), 5.0) == pytest.approx(100 * (0.6 + 0.25))   # capped at 1
++    # ordering of speeds kept, saturation moves from 3.5 to 5.0
++    assert dash_score(_dash_m(4.0)) == dash_score(_dash_m(3.6))
++    assert dash_score(_dash_m(3.6), 5.0) < dash_score(_dash_m(4.0), 5.0) < dash_score(_dash_m(4.5), 5.0)
++
++
++ARGS = (np.array([1.0, 0, 0]), np.array([0.4, 0, 0]), np.array([0.1, 0, -0.99]), np.full(16, 0.2),
++        np.full(16, 2.0), np.full(16, 0.3), np.zeros(3))
++
++
++def _frames(obs, c):
++    h, out, off = c.history_size, {}, 0
++    for n in c.obs_order:
++        d = OBS_DIMS[n]
++        out[n] = obs[off:off + d * h].reshape(h, d)
++        off += d * h
++    return out
++
++
++def test_standing_history():
++    assert "standing" in HISTORY_INIT_CHOICES
++    assert history_init_choice(None, get_profile()) == "standing"
++    assert history_init_choice(None, get_profile("v1.2")) == "current"
++    c = replace(Contract(), standing_fill=True, backfill_first_frame=False)
++    b = ObsBuilder(c)
++    f = _frames(b.push(*ARGS), c)
++    h = c.history_size
++    for n, arr in f.items():
++        old = arr[:-1]
++        if n == "projected_gravity":
++            assert np.allclose(old, [0, 0, -1])
++        else:
++            assert np.allclose(old, 0.0), n
++    assert np.allclose(f["velocity_commands"][-1], [1, 0, 0])
++    assert np.allclose(f["base_ang_vel"][-1], [0.1, 0, 0])          # x 0.25
++    assert np.allclose(f["joint_vel_rel"][-1], 0.1)                  # x 0.05
++    assert np.allclose(f["projected_gravity"][-1], [0.1, 0, -0.99], atol=1e-6)
++    # second push shifts: still H-2 standing frames, then the two real ones
++    f2 = _frames(b.push(*ARGS), c)
++    assert np.allclose(f2["velocity_commands"][:h - 2], 0) and np.allclose(f2["velocity_commands"][-2:, 0], 1)
++    b.reset()
++    f3 = _frames(b.push(*ARGS), c)
++    assert np.allclose(f3["velocity_commands"][:-1], 0)
++    # standing takes precedence over the backfill flag
++    c2 = replace(Contract(), standing_fill=True, backfill_first_frame=True)
++    assert np.allclose(_frames(ObsBuilder(c2).push(*ARGS), c2)["velocity_commands"][:-1], 0)
++
++
++def test_effective_contract_standing():
++    c = Contract()
++    c2, hi = effective_contract(c, get_profile("v1.2.1"), None)
++    assert hi == "standing" and c2.standing_fill and not c2.backfill_first_frame
++    c3, hi = effective_contract(c2, get_profile("v1.2.1"), "current")
++    assert hi == "current" and c3.backfill_first_frame and not c3.standing_fill
++    c4, hi = effective_contract(c, get_profile("v1.2"), None)
++    assert hi == "current" and not c4.standing_fill
++    assert obs_spec(c2)["standing_fill"] is True
++
++
++def test_deploy_yaml_history_init(tmp_path):
++    p = tmp_path / "deploy.yaml"
++    p.write_text(yaml.safe_dump({"history_init": "standing", "history_backfill_first_frame": True}))
++    c = Contract.from_deploy_yaml(p)
++    assert c.standing_fill and not c.backfill_first_frame
++    p.write_text(yaml.safe_dump({"history_init": "zeros"}))
++    c = Contract.from_deploy_yaml(p)
++    assert not c.standing_fill and not c.backfill_first_frame
++    p.write_text(yaml.safe_dump({"history_backfill_first_frame": False}))
++    c = Contract.from_deploy_yaml(p)
++    assert not c.standing_fill and not c.backfill_first_frame
++    p.write_text(yaml.safe_dump({"history_init": "bogus"}))
++    with pytest.raises(ValueError):
++        Contract.from_deploy_yaml(p)
++    # "deploy" mode honours the deploy.yaml's standing request
++    p.write_text(yaml.safe_dump({"history_init": "standing"}))
++    c, hi = effective_contract(Contract.from_deploy_yaml(p), get_profile("v1.2.1"), "deploy")
++    assert hi == "deploy" and c.standing_fill
++
++
++def _cfg():
++    from envsuite.config import load_config
++    try:
++        return load_config()
++    except FileNotFoundError as e:
++        pytest.skip(f"robot assets not found: {e}")
++
++
++def test_zero_policy_v121_run(tmp_path):
++    _cfg()
++    res = envsuite.evaluate("zero", scenarios=["stress_kp"], out_dir=tmp_path, video=False,
++                            episodes=1, workers=1, plots="none")
++    assert res["suite_version"] == "v1.2.1" and res["envsuite_version"] == "1.2.1"
++    assert res["manifest_sha256"] == envsuite.api.manifest_sha256("v1.2.1")
++    assert res["suite_config"]["history_init"] == "standing"
++    assert res["suite_config"]["command_limits"]["vx_max"] == 5.0
++    assert "selection" in res and res["seeds"] == [0]
++
++
++def test_schedule_driver_suite_lookup():
++    from envsuite.mjlab_adapter import _suite_for
++    assert _suite_for("dash_standing", None).version == "v1.2.1"
++    assert _suite_for("dash_standing", None).command_limits().vx_max == 5.0
++    assert _suite_for("dash_standing", "v1.2").command_limits().vx_max == 3.0
++    # an env only in an older suite keeps that suite's defaults
++    assert _suite_for("dash_100m", None).version == "v1.1"
++    assert _suite_for("dash_100m", None).command_limits().vx_max == 3.0
+diff --git a/uv.lock b/uv.lock
+index 89d418c..1146d26 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -754,7 +754,7 @@ wheels = [
+ 
+ [[package]]
+ name = "dhav-envsuite"
+-version = "1.2.0"
++version = "1.2.1"
+ source = { editable = "." }
+ dependencies = [
+     { name = "imageio", version = "2.38.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+-- 
+2.47.3
+

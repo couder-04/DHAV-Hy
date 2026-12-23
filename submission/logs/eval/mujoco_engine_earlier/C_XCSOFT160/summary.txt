@@ -1,0 +1,8 @@
+f614646975bddd7c ./work/ultra/h15/C_XCSOFT160
+bench r0: 71/86 pass, falls 2 (no-push 0), SC 7 (no-push 0)
+bench r1: 73/86 pass, falls 3 (no-push 0), SC 5 (no-push 0)
+bench r2: 72/86 pass, falls 4 (no-push 0), SC 5 (no-push 0)
+bench events: {'fall|HIGH|push': 1, 'fall|MID|nopush': 1, 'fall|MID|push': 7, 'sc|HIGH|push': 1, 'sc|MID|nopush': 3, 'sc|MID|push': 13}
+grid: bad 33/256 (falls 24, SC 21), bins {'<2.5': [0, 16], '2.5-3.5': [12, 143], '3.5-4.5': [21, 97], '>=4.5': [0, 0]}, gait share 1.0, vx@5 3.523
+dash: falls 0 SC 0 rear-calf dwell 5.27% over 0.144 fold-min -2.223 | cmd4:[29.44, 35.56] dwell 0.0% high 0.0 cmd7:[21.4, 25.84] dwell 0.0% high 0.0 cmd11:[15.9, 21.14] dwell 15.8% high 0.959
+limits: v11_med:17%/0.13 v11_nom:19%/0.14 v3_med:0%/0.00 v3_nom:0%/0.00 v4_med:0%/0.00 v4_nom:0%/0.00 v5_med:0%/0.00 v5_nom:0%/0.00 v6.5_med:0%/0.00 v6.5_nom:0%/0.00 v8_med:8%/0.11 v8_nom:15%/0.12

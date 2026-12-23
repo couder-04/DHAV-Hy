@@ -1,0 +1,85 @@
+{
+  "case": {
+    "id": "bat/obst_1.5",
+    "catalog": "bat",
+    "backend": "drive",
+    "scorer": "battery",
+    "spec": {
+      "track": 4,
+      "secs": 80,
+      "cmd": "1:1.5,0",
+      "ev": "",
+      "steer": true,
+      "kind": "run"
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": "track 4 'obstacles': 12 cm stairs and rubble, 15 cm curb (above the 10 cm obstacle spec)"
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 4,
+  "set_id": 36,
+  "set_name": "harsh_sense",
+  "factors": {
+    "gyro_noise": 0.08,
+    "gyro_bias": 0.018,
+    "encoder_offset": 0.015,
+    "frame_drop": 0.03,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "encoder_zero_bias": 0.015,
+      "wheel_vnl": 34.0
+    },
+    "s2r": {
+      "gyro_noise": 0.08,
+      "gyro_bias": 0.018,
+      "obs_dropout": 0.03
+    },
+    "rz": {},
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {},
+  "pinned": [
+    "encoder_offset",
+    "frame_drop",
+    "gyro_bias",
+    "gyro_noise",
+    "load_sim",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

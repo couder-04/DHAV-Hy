@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# training runs: checkpoints, tensorboard events, params/
+logs/
+
+# evaluation output: runs.csv, summary.csv, figures
+analysis/
+
+# sim2sim analysis output (CSVs, per-joint plots, report.pdf)
+outputs/
+videos/
+
+# MuJoCo runtime log (generated; NaN/Inf warnings from unstable sim steps)
+MUJOCO_LOG.TXT
+
+# generated terrain scenes (rebuilt by scripts/_scene_builder.py)
+xterra_loco/mjlab/assets/dhav1w/xmls/scene_**
+
+# NOTE: submission/ is intentionally NOT ignored — your final.pt, deploy.yaml,
+# agent.yaml and MODEL_CARD.md must be committed. See README section 1.

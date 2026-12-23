@@ -1,0 +1,140 @@
+\section{Results}\label{sec:results}
+
+
+\subsection{Early adaptation and gait experiments}
+The early policy comparison ran three sources for each available checkpoint: the local EnvSuite v1.2.2 battery, a starter-kit sweep, and sprint stress tests. The composite score is $100\sum_i w_i s_i/\sum_i w_i$, with normalized speed, robustness, tracking, terrain and efficiency terms weighted $(0.40,0.25,0.15,0.10,0.10)$ over the available terms. The gate also checked survival, contact and torque conditions. All 18 archived rows failed that local gate. Table~\ref{tab:phase1-compare} shows the best-scoring checkpoint per represented method family. This earlier comparison identified baselines for controlled training work \cite{local-suite}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Early policy comparison, EnvSuite v1.2.2 plus starter-kit and sprint stress runs. A reliable speed of zero indicates that the code found no qualifying speed chain. All rows failed the combined local gate.}\label{tab:phase1-compare}
+\begin{tabularx}{\linewidth}{@{}YYrr@{}}
+\toprule
+Method family & Best-scoring archived row & Score / 100 & Reliable (m/s) \\
+\midrule
+Auxiliary PPO & \texttt{auxppo\_stageA} & 58.0 & 3.16 \\
+Hybrid internal model & \texttt{him\_s3\_mirror} & 58.0 & 2.27 \\
+Concurrent teacher--student & \texttt{cts\_s1} & 46.4 & 2.48 \\
+Plain PPO & \texttt{baseline\_s1} & 45.5 & 2.47 \\
+Explicit estimator & \texttt{estimator\_s1} & 33.5 & 0.00 \\
+Draco control & \texttt{draco\_control} & 32.4 & 0.00 \\
+DreamWaQ & \texttt{dreamwaq\_s4} & 31.5 & 0.00 \\
+RMA & \texttt{rma\_adapt\_s4} & 30.8 & 0.00 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Organiser evaluation history}
+Selected policy P1 reached 9.13~m/s in snapshot B10, with five falls and six self-contact cases. Earlier hybrid baseline P2 reached 7.28~m/s with zero recorded incidents. Sprint baseline P3 reached 9.18~m/s in a different evaluation. Its incident breakdown identified three falls on a \(25^\circ\) ramp and two with an offset 10~kg payload. Those conditions are comparison scenarios for P1. The available P1 record gives aggregate counts \cite{board-selected,board-hybrid,sprint-feedback}.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Chronological organiser snapshots. Each uses the evaluator conditions active at that point. Early yes/no fields indicate whether an incident was recorded.}\label{tab:board}
+\begin{tabularx}{\linewidth}{@{}lYrrr@{}}
+\toprule
+Snapshot & Evaluated policy & Falls & Self-contact & Peak (m/s) \\
+\midrule
+B1 & DAgger student & yes & yes & 2.98 \\
+B2 & Recurrent PPO & yes & yes & 6.05 \\
+B3 & Sprint-gait precursor & 0 & 0 & 6.54 \\
+B4 & P2, hybrid baseline & 0 & 0 & 7.28 \\
+B5 & Early sprint release & 5 & 10 & 5.41 \\
+B6 & P3, sprint baseline & 5 & 6 & 9.18 \\
+B7 & Unlisted release & 2 & 1 & 7.02 \\
+B8 & Alternate release A & 4 & 4 & 9.06 \\
+B9 & Alternate release A & 4 & 4 & 9.06 \\
+B10 & \textbf{P1, selected high-speed policy} & \textbf{5} & \textbf{6} & \textbf{9.13} \\
+B11 & Later evaluation & 2 & 2 & 6.53 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Evaluator changes limit cross-snapshot comparisons. For P3, the addition of payload cases increased the recorded counts from three to five falls and from four to six self-contact cases at the same reported peak. B8 and B9 repeat the same evaluated revision. B10 evaluates a different revision \cite{board-history,sprint-feedback,board-selected}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{organiser-snapshots.pdf}
+\caption{Peak forward speed by organiser snapshot. Highlighted points identify P1, the selected policy, and P2, the clean historical baseline.}\label{fig:board}
+\end{figure}
+
+\subsection{Common scenario replay and limitations}
+We recomputed incident counts from 66 rows per checkpoint in the team's replay of the organiser scenario list (Figure~\ref{fig:replay}). A fall is a recorded fall flag. Self-contact and leg-floor strike count a row when the corresponding field is nonzero. The indicators can overlap. The three team references used a 35~rad/s wheel limit and official gains in this replay. The two rolling checkpoints provide a diagnostic comparison within their training line \cite{training-handoff,replay}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{replay-incidents.pdf}
+\caption{Incident counts from the team's 66-row replay of the 30 November scenario list. Each panel counts affected rows. The incident counts are computed from per-case replay logs.}\label{fig:replay}
+\end{figure}
+
+The three team-reference peaks were 4.83~m/s (MK42 Combined V2), 4.10~m/s (Single-network baseline) and 5.42~m/s (Gear composite). Gear composite led on peak speed in this replay and had one self-contact row, six falls and eight leg-floor strike rows. For the rolling controller, update~30 recorded zero falls and zero self-contact, with leg-floor strikes in 54 cases. Update~90 recorded 22 falls, 55 self-contact rows and 66 leg-floor strike rows. Peak speed from an incident-free run can still reflect unintended motion. For example, the raw u30 maximum of 2.73~m/s occurred during a $25^{\circ}$ ramp reverse-command case. The checkpoint table uses the battery summary's peak field and preserves blank entries. Use the exact scenario and speed definition for any comparison \cite{replay}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{test-condition-map.pdf}
+\caption{Local replay condition map. Each cell gives cases with a fall or self-contact over cases run. An episode with both incidents counts once. These replays cover the five displayed policies \cite{replay}.}
+\label{fig:condition-map}
+\end{figure}
+
+\subsection{Implications for policy selection}
+\begin{table}[H]
+\centering\small
+\caption{Results used to compare methods and decide what to carry forward. Each row retains its evaluation protocol.}\label{tab:results-summary}
+\begin{tabularx}{\linewidth}{@{}L{0.20\linewidth}YY@{}}
+\toprule
+Method or question & Observed result & Implication \\
+\midrule
+Hybrid gait development & Within the six-run simulated dash checks, F3v7 median 17.75~s improved to 16.23~s for F3v9\_vkp\_w09. The promoted variant recorded 1/357 falls across its combined local checks \cite{gait-experiments}. & Carry forward the gait and launch analysis. Per-test outcomes and protocol stay attached to the variant. \\
+RMA, context and recurrent lines & RMA and recurrent approaches tested adaptation and history conditioning. the recurrent PPO baseline reached 6.05~m/s with incidents on its dated board. The team recorded an evaluator contact mismatch during its investigation \cite{collision-audit,adaptation-notes,board-history}. & Require parity and contact checks before attributing a speed improvement to architecture. \\
+Operating envelope and adversarial training & The operating-envelope sweep and separate 96-case benchmark used different event definitions and sampling distributions. The new bounded RARL trainer had smoke-test evidence at the cutoff \cite{robustness-notes}. & Carry forward joint perturbation tests and report patch exits independently. \\
+Staged estimator and actor & In S2 Round 3 N4 reduced mean NLL by 0.1799 nats/tick on seen drivers and increased it by 0.5291 on the held-out driver versus N1. The first matched u90 replay regressed in all three incident columns \cite{training-handoff,replay}. & Promote individual estimator heads using matched tests. Keep u90 in the training investigation. \\
+Reliability versus sprint & In the 84-case local test, MK42 led at 75 full passes, and gear composite passed 49. The same report records a 9.40~m/s clean flat sprint for the latter under a separate protocol \cite{reward-audit}. & Retain both as distinct controls for a matched short list. \\
+Embedded execution & The paced Pi series fell from 847 to 21 inference overruns per 6,000 calls after flattening wrappers. Archived HIL runs show p99 above 20~ms, with checkpoint identity unresolved \cite{speed-notes,hil-runs}. & Benchmark the exact checkpoint under load at 50~Hz, including deadline misses and I/O. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+To compare the short list on a common basis, freeze the policy and deploy descriptor, scenario manifest, physics, gains, seed list and timing mode. Reject any candidate with a fall or self-contact in the primary replay and track leg-floor strikes, torque utilisation, lane exit and deadline misses as distinct diagnostics. Compare clean 100~m completion, sustained forward speed, steering, braking and cost of transport among the remaining candidates. A saturated knee or wheel, an off-course run, and a late command can otherwise improve a reported instantaneous speed while worsening the actual task outcome. These selection criteria are for team replay. The organiser gate remains a separate evaluation \cite{guidelines,training-plan}.
+
+\subsection{Staged controller training checkpoints}
+\label{sec:deep-results}
+
+B0 v2 DAgger collected 2.36 million samples in six rounds. The student
+subsequently recorded 28 falls, 38 rows with self-contact and 37 rows
+with leg hits over 66 replays. The first PPO update recorded a KL of 117.
+This run also found that updates to static terrain geometry had failed
+to reach the GPU simulation in earlier S4 runs. B0 v2 moved the terrain
+body to motion capture state so reset-time changes reached the simulator.
+Later screens changed the exploration, termination and command schedules.
+The replay table reports each saved checkpoint independently. Their different
+training interventions and starting points prevent a one-factor causal
+comparison.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Replays of the organiser scenario set
+(66 rows per checkpoint). Peaks are the forward speeds reported by the
+organiser-replay summary field in the battery CSVs.
+A dash means the replay peak field is blank.}
+\label{tab:deep-s4-replay}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+Checkpoint & Falls & Self-contact rows & Leg-hit rows & Peak (m/s) \\
+\midrule
+Turbo v3 S3 off, u30 & 0 & 0 & 54 & 2.42 \\
+Contact termination relaxed, u60 & 4 & 6 & 30 & 2.53 \\
+Input-scaled rolling, u90 & 22 & 55 & 66 & --- \\
+S3-off DAgger, u1 & 9 & 2 & 10 & 5.27 \\
+S3-off PPO, u60 & 18 & 11 & 31 & 2.48 \\
+S3-off PPO, u120 & 12 & 5 & 18 & 2.61 \\
+S3-off warm PPO, u120 & 14 & 5 & 12 & 4.62 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Turbo v3 u30 had zero falls and self-contact rows in its replay, with leg hits
+on 54 rows. The input-scaled u90 run retained a smaller training KL but had
+more failures in replay. The fastest replayed controller row in the table is the
+S3-off DAgger checkpoint, with nine falls. Every row in this table has
+at least one gate-related event. Section~\ref{sec:results} compares the results
+with the other team policy lines. Two subsequent training variants had training logs but no completed battery
+summary in the local snapshot \cite{training-handoff,replay}.

@@ -1,0 +1,30 @@
+{
+  "cells": [
+    {
+      "scenario": "dash_100m",
+      "profile": "rpi4+nominal",
+      "label": "default",
+      "material": "baseline",
+      "slope_deg": 0.0,
+      "ground_models": {},
+      "episodes": 1,
+      "success_rate": 1.0,
+      "fall_rate": 0.0,
+      "rmse_vx": 5.808699750021055,
+      "rmse_vy": 0.31262727021989123,
+      "rmse_wz": 0.4246653365316366,
+      "peak_vx": 6.284744816769933,
+      "cost_of_transport": 0.5222821253721821,
+      "energy_j": 12242.432494800049,
+      "peak_tilt_deg": 17.543341772346746,
+      "dash_time_s_mean": 19.962001090636477
+    }
+  ],
+  "totals": {
+    "dash_100m|rpi4+nominal": {
+      "episodes": 1,
+      "falls": 0
+    }
+  },
+  "episodes": 1
+}

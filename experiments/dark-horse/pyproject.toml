@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xterra_loco"
+version = "0.1.0"
+description = "DHAV-Hy locomotion training stack (MuJoCo / mjlab + rsl_rl PPO)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+# Except xterra_loco/mjlab/assets/dhav1w/ (the DHAV-Hy robot description),
+# which is under its own narrower license. See NOTICE.
+
+dependencies = [
+  "mjlab==1.5.3",
+  "torch>=2.7",
+  "tensorboard>=2.18",
+]
+
+[project.optional-dependencies]
+dev = [
+  "wandb>=0.19",
+  "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["xterra_loco*"]

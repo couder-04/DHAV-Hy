@@ -1,0 +1,11 @@
+goal: "X1 driving policy: fine-tune team RMA r10k (sim2real-policy) with stairs (15%), pushes to 1.8 m/s every 1-3 s, forward commands to 3.2 m/s, yaw commands to 2 rad/s, full sim2real randomisation kept; phase 2 adaptation + TorchScript export"
+submitter: team
+code: release-src/rma-x1-20261127
+command: STAGE=r10k WARM=r10k_it399.pt ITERS=1500 NENVS=8192 SEED=7 R10_STAIRS=0.15 R9_WZ=2.0 X1_VX=3.2 X1_PUSH=1.8 python train_job.py
+est_hours: 3.0
+bots: 8192
+vram_base_gib: 2.0
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

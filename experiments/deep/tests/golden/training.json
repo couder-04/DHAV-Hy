@@ -1,0 +1,1445 @@
+{
+  "h1": {
+    "calibration": "613b06aed9ec7b4991fa4d03b8eeb94311fcfa98a33c8cbaeb82cac800736e89",
+    "done": "f1351224f660cc00cfca4585092667adf52bd673c03a00f47cf7339bdd937363",
+    "final_checkpoint": "61569fb4979557e221b05905d80e96c689f32af63c1884e7306730b1045d28e8",
+    "metrics": "b97c466690ea14bd2841be743dfff7ff8bf0c36b99795ff7146b65e32a8024ca",
+    "metrics_keys": "4d77badbdadca49ae88fa397fc25e1f63caf96cdf4497eee6cb4c50806db2622",
+    "state_dict": {
+      "keys": "0ea11b5ca7dccff968bf0100d5289b79390f23e7f60a116a41b0c60eb473d021",
+      "tensors": {
+        "ch_m": [
+          "float32",
+          [
+            556
+          ],
+          "9dd5771ee54c628886333bbeb949f2ddca9d2f4ca6cde09ed489b0716b3eff5e"
+        ],
+        "ch_s": [
+          "float32",
+          [
+            556
+          ],
+          "03af53bf3791cc7e1677236259a96a88ebfdf8e9cad80ce42085b8c85e508bc8"
+        ],
+        "heads.lin.bias": [
+          "float32",
+          [
+            9
+          ],
+          "8d966b131fde9dbf2490dc08bbe44490a30cbc88f25cc78e1c604d98b4854229"
+        ],
+        "heads.lin.weight": [
+          "float32",
+          [
+            9,
+            16
+          ],
+          "5b727d08695a4c3aa6bdcbf441446e221870441d60cbed85488b7585fcd7276b"
+        ],
+        "net.0.bias": [
+          "float32",
+          [
+            16
+          ],
+          "be37df182f6e7a17bd5ada27909a92bd319420418cc554eee25138f20a471ce7"
+        ],
+        "net.0.weight": [
+          "float32",
+          [
+            16,
+            11138
+          ],
+          "02f9ccb2cd1da692da3eae3c3a75b524a287725ca8a345685b3b87746c9a8aef"
+        ],
+        "row_age": [
+          "float32",
+          [
+            18
+          ],
+          "aafe845ebeb2460905b25126bf58b88b047365e580b414ad73654daea39dbf0c"
+        ],
+        "sc.a_m": [
+          "float32",
+          [
+            16
+          ],
+          "f5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+        ],
+        "sc.a_s": [
+          "float32",
+          [
+            16
+          ],
+          "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37"
+        ],
+        "sc.calib": [
+          "float32",
+          [
+            6
+          ],
+          "c39f2bed28fb16403482e12236d5ab1858fa15100dbe25077bb3845f9b6a41ea"
+        ],
+        "sc.logit_shift": [
+          "float32",
+          [
+            6
+          ],
+          "adab3077245a2d9b9cb0e45e3f7afbe052eaac7c46215cbf2704cadf628d3233"
+        ],
+        "sc.nx_m": [
+          "float32",
+          [
+            38
+          ],
+          "85ada57e1f601e962d705f389285adb4e74f450bc00672240dfef7399d82457f"
+        ],
+        "sc.nx_s": [
+          "float32",
+          [
+            38
+          ],
+          "707072b5083e49b369b4a513d629104addaf147b13279d231c56514fad3c210a"
+        ],
+        "sc.x_m": [
+          "float32",
+          [
+            0
+          ],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sc.x_s": [
+          "float32",
+          [
+            0
+          ],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sc.y_m": [
+          "float32",
+          [
+            6
+          ],
+          "ce03c37d740c0a4b20f127cfc11d6f03d946d134fad630c5ed43813a9669223a"
+        ],
+        "sc.y_s": [
+          "float32",
+          [
+            6
+          ],
+          "65ebb072cdcd1777f270d6783eb536ae69f1542020a2c83aeb314d78c8a9d2a1"
+        ]
+      }
+    },
+    "val_score": {
+      "arrays": {
+        "Y": [
+          "float32",
+          [
+            65,
+            6
+          ],
+          "68452388902e17f1920059082904b9c0445c249d3e9bacc64a0398f49113e509"
+        ],
+        "epi": [
+          "int64",
+          [
+            65
+          ],
+          "86e9cd3a34287c76981bba25efd477b828554ef26a18ba384f9a922cf496cd36"
+        ],
+        "epi_key": [
+          "<U17",
+          [
+            65
+          ],
+          "a777c5ffbd5abb5749134ef20687a6ab31da24c45c18df5c3849e06352645424"
+        ],
+        "event_names": [
+          "<U13",
+          [
+            4
+          ],
+          "8122c873e6621eeb921530094326333803944760f8ef29599eca6fc827c88e51"
+        ],
+        "events": [
+          "float32",
+          [
+            65,
+            4
+          ],
+          "3766b5af21ecd8ae66f637f16080cd85ca4e5c0b6d9de5b1a6e632d0044fd7b4"
+        ],
+        "guesses": [
+          "<U11",
+          [
+            6
+          ],
+          "ee9960f635efeb83656c65c579214e55f72bf1153ce4f8af72cb4a66153f8321"
+        ],
+        "kinds": [
+          "<U5",
+          [
+            6
+          ],
+          "00c634ad95202fea3712c5d8d1e1432eee091d9743e97be3175f7b5e0b21aa67"
+        ],
+        "mu": [
+          "float32",
+          [
+            65,
+            3
+          ],
+          "26eeb695032bd2d5e16a256ef78887c46dde13cf072d7dfee95d6ecdb675f62a"
+        ],
+        "p": [
+          "float32",
+          [
+            65,
+            3
+          ],
+          "d90d199a8cedc9e18c313a5d22088299017c70fadac2c0c14c3bdc958b96ee93"
+        ],
+        "sigma": [
+          "float32",
+          [
+            65,
+            3
+          ],
+          "aacd9d77f1fe7cc006701f37fa9c2c9b9f7aab3591602748dc5373dfdc55e3f7"
+        ],
+        "t": [
+          "float64",
+          [
+            65
+          ],
+          "05fa09df0c3c875d18790fabf1c3b0bf845eabf876468d5dd95ea59012b3d5d3"
+        ],
+        "tick": [
+          "int64",
+          [
+            65
+          ],
+          "440d3d82bb7eaa446c21a68bb3bd883fa651f690343de8eabafea55b05b1fdc2"
+        ]
+      },
+      "keys": "1a85c899a811ab3264af9301b42a9dad7a83b0cb82f10a003943b4ceb58d1f0f"
+    }
+  },
+  "legacy_h1": {
+    "prediction": {
+      "arrays": {
+        "Y": [
+          "float32",
+          [
+            120,
+            6
+          ],
+          "5880e78785532b760e6df557f6d4cc680b0d2ced3b9c964a92eb9eaedf0cdd64"
+        ],
+        "epi": [
+          "int64",
+          [
+            120
+          ],
+          "8f1ba914089f98eb92acce5c0697446ba486d2fcf8d8a35c79da4be95fa9f4cb"
+        ],
+        "event_names": [
+          "<U13",
+          [
+            4
+          ],
+          "8122c873e6621eeb921530094326333803944760f8ef29599eca6fc827c88e51"
+        ],
+        "events": [
+          "float32",
+          [
+            120,
+            4
+          ],
+          "94345423c920c6fffb94394a4048fd14e0a2474d65a2ab0950f5135f39885bf7"
+        ],
+        "guesses": [
+          "<U11",
+          [
+            6
+          ],
+          "ee9960f635efeb83656c65c579214e55f72bf1153ce4f8af72cb4a66153f8321"
+        ],
+        "kinds": [
+          "<U5",
+          [
+            6
+          ],
+          "00c634ad95202fea3712c5d8d1e1432eee091d9743e97be3175f7b5e0b21aa67"
+        ],
+        "mu": [
+          "float32",
+          [
+            120,
+            3
+          ],
+          "d55455bc3f1317e70e04009e4fd8acbff51115f1d665a66a6987fc25b5489b05"
+        ],
+        "p": [
+          "float32",
+          [
+            120,
+            3
+          ],
+          "f2e41ab219910ed93a964fde544563deaa28306437ecdc6ecca35bfd153ddba9"
+        ],
+        "sigma": [
+          "float32",
+          [
+            120,
+            3
+          ],
+          "dc3a4bde573573532934065c0f7dc8a4458f2ac1cfc7c7335183fe45b0eeeee0"
+        ],
+        "t": [
+          "float64",
+          [
+            120
+          ],
+          "418235b5729fe346fdc6a4c1c47f807059f061ced191b9d09395513649a6738f"
+        ],
+        "tick": [
+          "int64",
+          [
+            120
+          ],
+          "0d1032a923ea9a0aba191f97a0e79b28a25cd0d85bb096a82d3c90531a2da800"
+        ]
+      },
+      "keys": "8729177d41336878c8bfb91816a74f43a5ee06bc31c1fd049cfeaf36c1628a56"
+    },
+    "report": "dfd9809df597fee5333995b301bf23fe2d423ca23491c11f05247d96d98371ab"
+  },
+  "legacy_ridge": {
+    "prediction": {
+      "arrays": {
+        "Y": [
+          "float32",
+          [
+            120,
+            6
+          ],
+          "5880e78785532b760e6df557f6d4cc680b0d2ced3b9c964a92eb9eaedf0cdd64"
+        ],
+        "epi": [
+          "int64",
+          [
+            120
+          ],
+          "8f1ba914089f98eb92acce5c0697446ba486d2fcf8d8a35c79da4be95fa9f4cb"
+        ],
+        "event_names": [
+          "<U13",
+          [
+            4
+          ],
+          "8122c873e6621eeb921530094326333803944760f8ef29599eca6fc827c88e51"
+        ],
+        "events": [
+          "float32",
+          [
+            120,
+            4
+          ],
+          "94345423c920c6fffb94394a4048fd14e0a2474d65a2ab0950f5135f39885bf7"
+        ],
+        "guesses": [
+          "<U11",
+          [
+            6
+          ],
+          "ee9960f635efeb83656c65c579214e55f72bf1153ce4f8af72cb4a66153f8321"
+        ],
+        "kinds": [
+          "<U5",
+          [
+            6
+          ],
+          "00c634ad95202fea3712c5d8d1e1432eee091d9743e97be3175f7b5e0b21aa67"
+        ],
+        "mu": [
+          "float64",
+          [
+            120,
+            3
+          ],
+          "2dc875efba6a64677144ce45d61f7c12bd5492b34956fe0bdd22caa7f622a502"
+        ],
+        "p": [
+          "float64",
+          [
+            120,
+            3
+          ],
+          "4ce2cd83b690eb1270f9ccb581c5d7c96429052d63ff36c7d5dcd7939fae84e0"
+        ],
+        "sigma": [
+          "float64",
+          [
+            120,
+            3
+          ],
+          "325a2d1e35eddc09d05302f9dc379744e7de3f1c05688090d8e777cb6ffc6b31"
+        ],
+        "t": [
+          "float64",
+          [
+            120
+          ],
+          "418235b5729fe346fdc6a4c1c47f807059f061ced191b9d09395513649a6738f"
+        ],
+        "tick": [
+          "int64",
+          [
+            120
+          ],
+          "0d1032a923ea9a0aba191f97a0e79b28a25cd0d85bb096a82d3c90531a2da800"
+        ]
+      },
+      "keys": "8729177d41336878c8bfb91816a74f43a5ee06bc31c1fd049cfeaf36c1628a56"
+    },
+    "report": "3ae16a4bb550c03def3b6d4c4a6f3484ce16055325829a3a17827ef3155499e4"
+  },
+  "mlp5": {
+    "calibration": "b1c9e55997f6f118c2f059aeaf8dbadba37b776483f2819ba58d2aec5a86babb",
+    "done": "c1d48538db8466cfd113cc5d302486615f8c9fb21da8e5916b2a5cbe222065b6",
+    "final_checkpoint": "d6b5f808a7711e08c90a07f90e04d1e8d5b23d1033158dd86f66619839f54f5b",
+    "metrics": "af0e06c7a38e87b7530e3b50b671ed4572edbc94cfefc3a3d5563e7166f6bee6",
+    "metrics_keys": "4d77badbdadca49ae88fa397fc25e1f63caf96cdf4497eee6cb4c50806db2622",
+    "state_dict": {
+      "keys": "0ea11b5ca7dccff968bf0100d5289b79390f23e7f60a116a41b0c60eb473d021",
+      "tensors": {
+        "ch_m": [
+          "float32",
+          [
+            556
+          ],
+          "9dd5771ee54c628886333bbeb949f2ddca9d2f4ca6cde09ed489b0716b3eff5e"
+        ],
+        "ch_s": [
+          "float32",
+          [
+            556
+          ],
+          "03af53bf3791cc7e1677236259a96a88ebfdf8e9cad80ce42085b8c85e508bc8"
+        ],
+        "heads.lin.bias": [
+          "float32",
+          [
+            9
+          ],
+          "5b9d01b0fa61d3d8c28a6833daa93ee85e00722a34f08e38c4e0d0dad20507f2"
+        ],
+        "heads.lin.weight": [
+          "float32",
+          [
+            9,
+            16
+          ],
+          "99d1af7acad606d94719da49d6869be61278815fc201951fac7c7098a1df3bf0"
+        ],
+        "net.0.bias": [
+          "float32",
+          [
+            16
+          ],
+          "afc80147a741d67d40a6d9ddfd81c18f44ef9a5a79118506b82e32a4fb240d7f"
+        ],
+        "net.0.weight": [
+          "float32",
+          [
+            16,
+            2781
+          ],
+          "6abe1e2826dab73f0827790a61f3063a6a6f349b70a88466737cfc78e1fcedc3"
+        ],
+        "row_age": [
+          "float32",
+          [
+            5
+          ],
+          "8deb90668ea3a6845d5c04454798ccb63829a88ff827892f2dc11c808baac7af"
+        ],
+        "sc.a_m": [
+          "float32",
+          [
+            16
+          ],
+          "f5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+        ],
+        "sc.a_s": [
+          "float32",
+          [
+            16
+          ],
+          "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37"
+        ],
+        "sc.calib": [
+          "float32",
+          [
+            6
+          ],
+          "5c5074c6fabe0067634155b2d8eccc2bdc8132793ff7e918edf8774caf7e678c"
+        ],
+        "sc.logit_shift": [
+          "float32",
+          [
+            6
+          ],
+          "adab3077245a2d9b9cb0e45e3f7afbe052eaac7c46215cbf2704cadf628d3233"
+        ],
+        "sc.nx_m": [
+          "float32",
+          [
+            38
+          ],
+          "85ada57e1f601e962d705f389285adb4e74f450bc00672240dfef7399d82457f"
+        ],
+        "sc.nx_s": [
+          "float32",
+          [
+            38
+          ],
+          "707072b5083e49b369b4a513d629104addaf147b13279d231c56514fad3c210a"
+        ],
+        "sc.x_m": [
+          "float32",
+          [
+            0
+          ],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sc.x_s": [
+          "float32",
+          [
+            0
+          ],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sc.y_m": [
+          "float32",
+          [
+            6
+          ],
+          "ce03c37d740c0a4b20f127cfc11d6f03d946d134fad630c5ed43813a9669223a"
+        ],
+        "sc.y_s": [
+          "float32",
+          [
+            6
+          ],
+          "65ebb072cdcd1777f270d6783eb536ae69f1542020a2c83aeb314d78c8a9d2a1"
+        ]
+      }
+    },
+    "val_score": {
+      "arrays": {
+        "Y": [
+          "float32",
+          [
+            65,
+            6
+          ],
+          "68452388902e17f1920059082904b9c0445c249d3e9bacc64a0398f49113e509"
+        ],
+        "epi": [
+          "int64",
+          [
+            65
+          ],
+          "86e9cd3a34287c76981bba25efd477b828554ef26a18ba384f9a922cf496cd36"
+        ],
+        "epi_key": [
+          "<U17",
+          [
+            65
+          ],
+          "a777c5ffbd5abb5749134ef20687a6ab31da24c45c18df5c3849e06352645424"
+        ],
+        "event_names": [
+          "<U13",
+          [
+            4
+          ],
+          "8122c873e6621eeb921530094326333803944760f8ef29599eca6fc827c88e51"
+        ],
+        "events": [
+          "float32",
+          [
+            65,
+            4
+          ],
+          "3766b5af21ecd8ae66f637f16080cd85ca4e5c0b6d9de5b1a6e632d0044fd7b4"
+        ],
+        "guesses": [
+          "<U11",
+          [
+            6
+          ],
+          "ee9960f635efeb83656c65c579214e55f72bf1153ce4f8af72cb4a66153f8321"
+        ],
+        "kinds": [
+          "<U5",
+          [
+            6
+          ],
+          "00c634ad95202fea3712c5d8d1e1432eee091d9743e97be3175f7b5e0b21aa67"
+        ],
+        "mu": [
+          "float32",
+          [
+            65,
+            3
+          ],
+          "4c9b729338306bbacdcabbb371a17f4cb9a939d410d733cd9ad98e49a7194b7f"
+        ],
+        "p": [
+          "float32",
+          [
+            65,
+            3
+          ],
+          "2c5c5d361e827eace392bde755dda9aad7bdb9f1d1632a615339306b42ebea32"
+        ],
+        "sigma": [
+          "float32",
+          [
+            65,
+            3
+          ],
+          "dff2db2badeb75cb0be85a984c0e7bb97193a4f2522a7e9ae993d5bd497b295d"
+        ],
+        "t": [
+          "float64",
+          [
+            65
+          ],
+          "05fa09df0c3c875d18790fabf1c3b0bf845eabf876468d5dd95ea59012b3d5d3"
+        ],
+        "tick": [
+          "int64",
+          [
+            65
+          ],
+          "440d3d82bb7eaa446c21a68bb3bd883fa651f690343de8eabafea55b05b1fdc2"
+        ]
+      },
+      "keys": "1a85c899a811ab3264af9301b42a9dad7a83b0cb82f10a003943b4ceb58d1f0f"
+    }
+  },
+  "old_checkpoint": {
+    "keys": "63169168fbff4e622f6e049bbf8ce4f04e27502a1f2e3277175ddc1c4ef4f35d",
+    "model": {
+      "keys": "0ea11b5ca7dccff968bf0100d5289b79390f23e7f60a116a41b0c60eb473d021",
+      "tensors": {
+        "ch_m": [
+          "float32",
+          [
+            556
+          ],
+          "9dd5771ee54c628886333bbeb949f2ddca9d2f4ca6cde09ed489b0716b3eff5e"
+        ],
+        "ch_s": [
+          "float32",
+          [
+            556
+          ],
+          "03af53bf3791cc7e1677236259a96a88ebfdf8e9cad80ce42085b8c85e508bc8"
+        ],
+        "heads.lin.bias": [
+          "float32",
+          [
+            9
+          ],
+          "57b3ab755b21b0c14d01dd04fafc69231caf3e53a2f6ba8fe5652f3b35d568e7"
+        ],
+        "heads.lin.weight": [
+          "float32",
+          [
+            9,
+            16
+          ],
+          "af79944699796d815e9e0dc422c803523e5265c08c3e22753ef2a4a6d7c4c16c"
+        ],
+        "net.0.bias": [
+          "float32",
+          [
+            16
+          ],
+          "ea532a61c387a1c30830cc5db7983bceca2753cf821d788f1c5e99ed36520e95"
+        ],
+        "net.0.weight": [
+          "float32",
+          [
+            16,
+            2781
+          ],
+          "cba634537a44e8482cd7ae39371b45812e936bbb0d64719ae98d8487b85787aa"
+        ],
+        "row_age": [
+          "float32",
+          [
+            5
+          ],
+          "8deb90668ea3a6845d5c04454798ccb63829a88ff827892f2dc11c808baac7af"
+        ],
+        "sc.a_m": [
+          "float32",
+          [
+            16
+          ],
+          "f5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+        ],
+        "sc.a_s": [
+          "float32",
+          [
+            16
+          ],
+          "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37"
+        ],
+        "sc.calib": [
+          "float32",
+          [
+            6
+          ],
+          "f46913286d895f62d646314f400fc3d7a543cf34eb4ae56df87f43dc4582a36b"
+        ],
+        "sc.logit_shift": [
+          "float32",
+          [
+            6
+          ],
+          "adab3077245a2d9b9cb0e45e3f7afbe052eaac7c46215cbf2704cadf628d3233"
+        ],
+        "sc.nx_m": [
+          "float32",
+          [
+            38
+          ],
+          "85ada57e1f601e962d705f389285adb4e74f450bc00672240dfef7399d82457f"
+        ],
+        "sc.nx_s": [
+          "float32",
+          [
+            38
+          ],
+          "707072b5083e49b369b4a513d629104addaf147b13279d231c56514fad3c210a"
+        ],
+        "sc.x_m": [
+          "float32",
+          [
+            0
+          ],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sc.x_s": [
+          "float32",
+          [
+            0
+          ],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sc.y_m": [
+          "float32",
+          [
+            6
+          ],
+          "ce03c37d740c0a4b20f127cfc11d6f03d946d134fad630c5ed43813a9669223a"
+        ],
+        "sc.y_s": [
+          "float32",
+          [
+            6
+          ],
+          "65ebb072cdcd1777f270d6783eb536ae69f1542020a2c83aeb314d78c8a9d2a1"
+        ]
+      }
+    },
+    "sampler": "73c2425921ffa9c40cf8df115754fc9ab90e7b42573a96574890c91c55783112"
+  },
+  "resume": {
+    "generation": {
+      "keys": "63169168fbff4e622f6e049bbf8ce4f04e27502a1f2e3277175ddc1c4ef4f35d",
+      "model": {
+        "keys": "0ea11b5ca7dccff968bf0100d5289b79390f23e7f60a116a41b0c60eb473d021",
+        "tensors": {
+          "ch_m": [
+            "float32",
+            [
+              556
+            ],
+            "9dd5771ee54c628886333bbeb949f2ddca9d2f4ca6cde09ed489b0716b3eff5e"
+          ],
+          "ch_s": [
+            "float32",
+            [
+              556
+            ],
+            "03af53bf3791cc7e1677236259a96a88ebfdf8e9cad80ce42085b8c85e508bc8"
+          ],
+          "heads.lin.bias": [
+            "float32",
+            [
+              9
+            ],
+            "57b3ab755b21b0c14d01dd04fafc69231caf3e53a2f6ba8fe5652f3b35d568e7"
+          ],
+          "heads.lin.weight": [
+            "float32",
+            [
+              9,
+              16
+            ],
+            "af79944699796d815e9e0dc422c803523e5265c08c3e22753ef2a4a6d7c4c16c"
+          ],
+          "net.0.bias": [
+            "float32",
+            [
+              16
+            ],
+            "ea532a61c387a1c30830cc5db7983bceca2753cf821d788f1c5e99ed36520e95"
+          ],
+          "net.0.weight": [
+            "float32",
+            [
+              16,
+              2781
+            ],
+            "cba634537a44e8482cd7ae39371b45812e936bbb0d64719ae98d8487b85787aa"
+          ],
+          "row_age": [
+            "float32",
+            [
+              5
+            ],
+            "8deb90668ea3a6845d5c04454798ccb63829a88ff827892f2dc11c808baac7af"
+          ],
+          "sc.a_m": [
+            "float32",
+            [
+              16
+            ],
+            "f5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+          ],
+          "sc.a_s": [
+            "float32",
+            [
+              16
+            ],
+            "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37"
+          ],
+          "sc.calib": [
+            "float32",
+            [
+              6
+            ],
+            "f46913286d895f62d646314f400fc3d7a543cf34eb4ae56df87f43dc4582a36b"
+          ],
+          "sc.logit_shift": [
+            "float32",
+            [
+              6
+            ],
+            "adab3077245a2d9b9cb0e45e3f7afbe052eaac7c46215cbf2704cadf628d3233"
+          ],
+          "sc.nx_m": [
+            "float32",
+            [
+              38
+            ],
+            "85ada57e1f601e962d705f389285adb4e74f450bc00672240dfef7399d82457f"
+          ],
+          "sc.nx_s": [
+            "float32",
+            [
+              38
+            ],
+            "707072b5083e49b369b4a513d629104addaf147b13279d231c56514fad3c210a"
+          ],
+          "sc.x_m": [
+            "float32",
+            [
+              0
+            ],
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sc.x_s": [
+            "float32",
+            [
+              0
+            ],
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          ],
+          "sc.y_m": [
+            "float32",
+            [
+              6
+            ],
+            "ce03c37d740c0a4b20f127cfc11d6f03d946d134fad630c5ed43813a9669223a"
+          ],
+          "sc.y_s": [
+            "float32",
+            [
+              6
+            ],
+            "65ebb072cdcd1777f270d6783eb536ae69f1542020a2c83aeb314d78c8a9d2a1"
+          ]
+        }
+      },
+      "sampler": "73c2425921ffa9c40cf8df115754fc9ab90e7b42573a96574890c91c55783112"
+    },
+    "resumed": "46b1884167c4edd308bcf0c04163dd02d05c9742b35e86b57b5f7ed1b82f3850",
+    "state_dict": {
+      "keys": "0ea11b5ca7dccff968bf0100d5289b79390f23e7f60a116a41b0c60eb473d021",
+      "tensors": {
+        "ch_m": [
+          "float32",
+          [
+            556
+          ],
+          "9dd5771ee54c628886333bbeb949f2ddca9d2f4ca6cde09ed489b0716b3eff5e"
+        ],
+        "ch_s": [
+          "float32",
+          [
+            556
+          ],
+          "03af53bf3791cc7e1677236259a96a88ebfdf8e9cad80ce42085b8c85e508bc8"
+        ],
+        "heads.lin.bias": [
+          "float32",
+          [
+            9
+          ],
+          "5b9d01b0fa61d3d8c28a6833daa93ee85e00722a34f08e38c4e0d0dad20507f2"
+        ],
+        "heads.lin.weight": [
+          "float32",
+          [
+            9,
+            16
+          ],
+          "99d1af7acad606d94719da49d6869be61278815fc201951fac7c7098a1df3bf0"
+        ],
+        "net.0.bias": [
+          "float32",
+          [
+            16
+          ],
+          "afc80147a741d67d40a6d9ddfd81c18f44ef9a5a79118506b82e32a4fb240d7f"
+        ],
+        "net.0.weight": [
+          "float32",
+          [
+            16,
+            2781
+          ],
+          "6abe1e2826dab73f0827790a61f3063a6a6f349b70a88466737cfc78e1fcedc3"
+        ],
+        "row_age": [
+          "float32",
+          [
+            5
+          ],
+          "8deb90668ea3a6845d5c04454798ccb63829a88ff827892f2dc11c808baac7af"
+        ],
+        "sc.a_m": [
+          "float32",
+          [
+            16
+          ],
+          "f5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+        ],
+        "sc.a_s": [
+          "float32",
+          [
+            16
+          ],
+          "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37"
+        ],
+        "sc.calib": [
+          "float32",
+          [
+            6
+          ],
+          "5c5074c6fabe0067634155b2d8eccc2bdc8132793ff7e918edf8774caf7e678c"
+        ],
+        "sc.logit_shift": [
+          "float32",
+          [
+            6
+          ],
+          "adab3077245a2d9b9cb0e45e3f7afbe052eaac7c46215cbf2704cadf628d3233"
+        ],
+        "sc.nx_m": [
+          "float32",
+          [
+            38
+          ],
+          "85ada57e1f601e962d705f389285adb4e74f450bc00672240dfef7399d82457f"
+        ],
+        "sc.nx_s": [
+          "float32",
+          [
+            38
+          ],
+          "707072b5083e49b369b4a513d629104addaf147b13279d231c56514fad3c210a"
+        ],
+        "sc.x_m": [
+          "float32",
+          [
+            0
+          ],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sc.x_s": [
+          "float32",
+          [
+            0
+          ],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sc.y_m": [
+          "float32",
+          [
+            6
+          ],
+          "ce03c37d740c0a4b20f127cfc11d6f03d946d134fad630c5ed43813a9669223a"
+        ],
+        "sc.y_s": [
+          "float32",
+          [
+            6
+          ],
+          "65ebb072cdcd1777f270d6783eb536ae69f1542020a2c83aeb314d78c8a9d2a1"
+        ]
+      }
+    }
+  },
+  "sampler_and_schedule": {
+    "episode_keys": "89baa68706e8fcae925ae39b9b2e86a7ae01aca04d316c986b5b4caf9d77d80c",
+    "indices": [
+      "int64",
+      [
+        3,
+        8
+      ],
+      "38191e79e65b1b70d4ca660497c8ba10aa361c8eea1159de03b65093ad6eab20"
+    ],
+    "learning_rates": [
+      "float64",
+      [
+        7
+      ],
+      "5ab013775b08bb58197a231ba102de2b69c939e6dd0f0c397f4979ace69a843f"
+    ],
+    "update_count": "e7f6c011776e8db7cd330b54174fd76f7d0216b612387a5ffcfb81e6f0919683"
+  },
+  "tcn": {
+    "calibration": "792e6f9a063ce1e08895a8628f85e6b8118326d8872bf8167cb40fe9c1c4d62d",
+    "done": "956b7c41e7aa0f842753a447d69ad2e705160382d1a014480ee4315f9a6744d4",
+    "final_checkpoint": "b96e49d93ac9989f3b52cf13a42bf1f6c8901903eca02994b218705d8635dea5",
+    "metrics": "8f4d57da2de6261dedf42e64a436bf69e23b512c7356fde419ae7039d24aa9f4",
+    "metrics_keys": "4d77badbdadca49ae88fa397fc25e1f63caf96cdf4497eee6cb4c50806db2622",
+    "state_dict": {
+      "keys": "66b9c8ab5317291686a1504d2067044562fd9d467acd9e9533ca0fb9dfc8086e",
+      "tensors": {
+        "blocks.0.conv.bias": [
+          "float32",
+          [
+            44
+          ],
+          "1fbc89bd1cd1a10d28d8021dc3e829f2472d3573e05870eaad28516606097a0f"
+        ],
+        "blocks.0.conv.weight": [
+          "float32",
+          [
+            44,
+            44,
+            3
+          ],
+          "ab549fbae097ba9fb84851cb05ab865c7414c363c251ac017b559bf279eb4472"
+        ],
+        "blocks.1.conv.bias": [
+          "float32",
+          [
+            44
+          ],
+          "6684f2854020136a48655a21f06a36d3d274e988b7fcabb1ba512ce2b096d442"
+        ],
+        "blocks.1.conv.weight": [
+          "float32",
+          [
+            44,
+            44,
+            3
+          ],
+          "620a6c815e3455f160efed7ac26359e3d32c80eecd4737629cb0b199e5a57ec8"
+        ],
+        "blocks.2.conv.bias": [
+          "float32",
+          [
+            44
+          ],
+          "9d7dfb50946cac661cbe98dbd9a4f43430d946f222020228d25957a6f8c44891"
+        ],
+        "blocks.2.conv.weight": [
+          "float32",
+          [
+            44,
+            44,
+            3
+          ],
+          "cf8ad3136f812daf0154ddc34e660a8a5bc7c7ce80a0b9f421f3960a1f071719"
+        ],
+        "blocks.3.conv.bias": [
+          "float32",
+          [
+            44
+          ],
+          "208851df07ef8192e8430f66a7a0a84ec326ea39f7fa47314af253ad54d38834"
+        ],
+        "blocks.3.conv.weight": [
+          "float32",
+          [
+            44,
+            44,
+            3
+          ],
+          "dfb821a230d7f091fc84511cfb7a18d95bd900c3d6f3d6d305f7524d8dfeab8c"
+        ],
+        "ch_m": [
+          "float32",
+          [
+            556
+          ],
+          "9dd5771ee54c628886333bbeb949f2ddca9d2f4ca6cde09ed489b0716b3eff5e"
+        ],
+        "ch_s": [
+          "float32",
+          [
+            556
+          ],
+          "03af53bf3791cc7e1677236259a96a88ebfdf8e9cad80ce42085b8c85e508bc8"
+        ],
+        "deriv.conv.bias": [
+          "float32",
+          [
+            32
+          ],
+          "3bcbcddbfdb7340d53f09a968dfa5fbee3185c38584290bab59db6bd88ab3985"
+        ],
+        "deriv.conv.weight": [
+          "float32",
+          [
+            32,
+            556,
+            3
+          ],
+          "bf089752aa74de9f1b39f5d05248b60b100379175e6b77c8cc2e10e64e62784a"
+        ],
+        "fuse.0.bias": [
+          "float32",
+          [
+            79
+          ],
+          "917207778e361b1cc76b74148ef92f13b7124c53c03559453e047e5b87de9dfa"
+        ],
+        "fuse.0.weight": [
+          "float32",
+          [
+            79,
+            106
+          ],
+          "d00a89480278482a87bddc4215342d850ff085331a175d62e6e27817613687a2"
+        ],
+        "heads.lin.bias": [
+          "float32",
+          [
+            9
+          ],
+          "e587500b313dace7c28fbdac67bed000abb2d097a1381c98aa254806c17d2e3c"
+        ],
+        "heads.lin.weight": [
+          "float32",
+          [
+            9,
+            79
+          ],
+          "0dcc16d3ae8d329990ebbf4ceed508e0d553218d3e51066f79f0ef9052db297b"
+        ],
+        "norms.0.bias": [
+          "float32",
+          [
+            44
+          ],
+          "17b0489c24e48873bf3b9985a3d2931f5777b406647e81a6436f59fe9a28c32a"
+        ],
+        "norms.0.weight": [
+          "float32",
+          [
+            44
+          ],
+          "ab5f260a686c20e9a7c6bf5aa928761ad44a671d897e13e24f0852e477fef562"
+        ],
+        "norms.1.bias": [
+          "float32",
+          [
+            44
+          ],
+          "df366ecdfb0dc2ee39db64ef519f894b643fa7766e7e23f148bfea144249f66a"
+        ],
+        "norms.1.weight": [
+          "float32",
+          [
+            44
+          ],
+          "19775581d52e8ca2e65c5dd908e96312652c4aa3ed63475052729b0d739faced"
+        ],
+        "norms.2.bias": [
+          "float32",
+          [
+            44
+          ],
+          "28050d5be5e2a58338aac2ca54f995574b018052419b17bbc17e508676637fcf"
+        ],
+        "norms.2.weight": [
+          "float32",
+          [
+            44
+          ],
+          "d7332885fb7e2600057d69e170aa8d08b89b5fa26e7f64dd7b4b1e82c2a91125"
+        ],
+        "norms.3.bias": [
+          "float32",
+          [
+            44
+          ],
+          "b890573f5459fba9613277b514da87f6cd66634810011da6f53c36673d68634a"
+        ],
+        "norms.3.weight": [
+          "float32",
+          [
+            44
+          ],
+          "4a9c8ecc6ecde276b8ae8e7a54c34a5636390910a7bc36520b1d791c29430f72"
+        ],
+        "sc.a_m": [
+          "float32",
+          [
+            16
+          ],
+          "f5a5fd42d16a20302798ef6ed309979b43003d2320d9f0e8ea9831a92759fb4b"
+        ],
+        "sc.a_s": [
+          "float32",
+          [
+            16
+          ],
+          "9628e545ed3ac074e5a6cbf542a642b62482fbfca9b4cb3ea4743a1874256e37"
+        ],
+        "sc.calib": [
+          "float32",
+          [
+            6
+          ],
+          "fdf85ab60e0ede8fb8c1aa2eceac44b480563c925ba57c56c55cd1988a1eecb5"
+        ],
+        "sc.logit_shift": [
+          "float32",
+          [
+            6
+          ],
+          "adab3077245a2d9b9cb0e45e3f7afbe052eaac7c46215cbf2704cadf628d3233"
+        ],
+        "sc.nx_m": [
+          "float32",
+          [
+            38
+          ],
+          "85ada57e1f601e962d705f389285adb4e74f450bc00672240dfef7399d82457f"
+        ],
+        "sc.nx_s": [
+          "float32",
+          [
+            38
+          ],
+          "707072b5083e49b369b4a513d629104addaf147b13279d231c56514fad3c210a"
+        ],
+        "sc.x_m": [
+          "float32",
+          [
+            0
+          ],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sc.x_s": [
+          "float32",
+          [
+            0
+          ],
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "sc.y_m": [
+          "float32",
+          [
+            6
+          ],
+          "ce03c37d740c0a4b20f127cfc11d6f03d946d134fad630c5ed43813a9669223a"
+        ],
+        "sc.y_s": [
+          "float32",
+          [
+            6
+          ],
+          "65ebb072cdcd1777f270d6783eb536ae69f1542020a2c83aeb314d78c8a9d2a1"
+        ],
+        "slow.0.bias": [
+          "float32",
+          [
+            128
+          ],
+          "73ec1f870a5dd3a9fcdb7a0187f5387d0123cc4db74a304606b22e0c30bfb7ba"
+        ],
+        "slow.0.weight": [
+          "float32",
+          [
+            128,
+            2225
+          ],
+          "c74a986ee6072e1d5123e3a9167e1ab4eb8571cbf2fc0f9fcdd0f29c49f58830"
+        ],
+        "slow.2.bias": [
+          "float32",
+          [
+            30
+          ],
+          "778fb6dca0d4654c7b3b87f5b8a8b23b8ae6a557fb1fc3783be546d43aa30c30"
+        ],
+        "slow.2.weight": [
+          "float32",
+          [
+            30,
+            128
+          ],
+          "7f1c42445836b31a2c782c53102f4bd7271f10691fee941670595e04d2e66620"
+        ],
+        "stem.bias": [
+          "float32",
+          [
+            44
+          ],
+          "211af7fbc95561307e4c059c2564576164f20cab5e8aa258232533aee1c7dbb6"
+        ],
+        "stem.weight": [
+          "float32",
+          [
+            44,
+            556
+          ],
+          "d98bc2855aee1737416b72bad1d75131e2b0fb53c21e1661a1ed903b795a5166"
+        ]
+      }
+    },
+    "val_score": {
+      "arrays": {
+        "Y": [
+          "float32",
+          [
+            65,
+            6
+          ],
+          "68452388902e17f1920059082904b9c0445c249d3e9bacc64a0398f49113e509"
+        ],
+        "epi": [
+          "int64",
+          [
+            65
+          ],
+          "86e9cd3a34287c76981bba25efd477b828554ef26a18ba384f9a922cf496cd36"
+        ],
+        "epi_key": [
+          "<U17",
+          [
+            65
+          ],
+          "a777c5ffbd5abb5749134ef20687a6ab31da24c45c18df5c3849e06352645424"
+        ],
+        "event_names": [
+          "<U13",
+          [
+            4
+          ],
+          "8122c873e6621eeb921530094326333803944760f8ef29599eca6fc827c88e51"
+        ],
+        "events": [
+          "float32",
+          [
+            65,
+            4
+          ],
+          "3766b5af21ecd8ae66f637f16080cd85ca4e5c0b6d9de5b1a6e632d0044fd7b4"
+        ],
+        "guesses": [
+          "<U11",
+          [
+            6
+          ],
+          "ee9960f635efeb83656c65c579214e55f72bf1153ce4f8af72cb4a66153f8321"
+        ],
+        "kinds": [
+          "<U5",
+          [
+            6
+          ],
+          "00c634ad95202fea3712c5d8d1e1432eee091d9743e97be3175f7b5e0b21aa67"
+        ],
+        "mu": [
+          "float32",
+          [
+            65,
+            3
+          ],
+          "03dac8d5437b0007e3fd2d690cecd46dc3c84291811c7e8db298ab71d6eb40eb"
+        ],
+        "p": [
+          "float32",
+          [
+            65,
+            3
+          ],
+          "7757104c2f618446b67fab30e3788f688a18ad7a024c292d61fb28918d802b3f"
+        ],
+        "sigma": [
+          "float32",
+          [
+            65,
+            3
+          ],
+          "599b22151eea0686d4ee69601fbfd9ef69cd7e4cd9e45157dcad87e8a16e7a5a"
+        ],
+        "t": [
+          "float64",
+          [
+            65
+          ],
+          "05fa09df0c3c875d18790fabf1c3b0bf845eabf876468d5dd95ea59012b3d5d3"
+        ],
+        "tick": [
+          "int64",
+          [
+            65
+          ],
+          "440d3d82bb7eaa446c21a68bb3bd883fa651f690343de8eabafea55b05b1fdc2"
+        ]
+      },
+      "keys": "1a85c899a811ab3264af9301b42a9dad7a83b0cb82f10a003943b4ceb58d1f0f"
+    }
+  }
+}

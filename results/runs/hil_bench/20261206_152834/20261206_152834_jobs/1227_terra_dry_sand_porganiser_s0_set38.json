@@ -1,0 +1,85 @@
+{
+  "case": {
+    "id": "terra/dry_sand",
+    "catalog": "terra",
+    "backend": "drive",
+    "scorer": "bench_std",
+    "spec": {
+      "track": 27,
+      "secs": 12.0,
+      "cmd": "1:2,0",
+      "steer": true,
+      "kind": "run",
+      "v": 2
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 4,
+  "set_id": 38,
+  "set_name": "harsh_lpf_drop",
+  "factors": {
+    "action_filter": 0.35,
+    "frame_drop": 0.03,
+    "act_lag_ms": 14.0,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "act_lag_ms": 14.0,
+      "wheel_vnl": 34.0
+    },
+    "s2r": {
+      "obs_dropout": 0.03
+    },
+    "rz": {
+      "action_lpf": 0.35
+    },
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {},
+  "pinned": [
+    "act_lag_ms",
+    "action_filter",
+    "frame_drop",
+    "load_sim",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [
+    "act_lag_ms 14 runs as 15.5: a command reaches the motor no sooner than 20 ms after it is sent"
+  ],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

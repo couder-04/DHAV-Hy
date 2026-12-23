@@ -1,0 +1,11 @@
+goal: Sim2real (base arm, motor/kp/latency DR) from C_full_s2, no slopes, ent 0.002, std 1.0, 1000 it, seed 199 (seed sweep of the 62.3-suite no-slope recipe)
+submitter: team
+code: release-src/ftmeas-gr8-soft-20261124
+command: ARM=C_full_meas.json WARM=cfull_s2.pt NENVS=2560 SEED=199 DARK_DR_MOTOR=1 DARK_DR_KP=1 DARK_DR_LAT=1 ITERS=1000 DARK_ENT=0.002 DARK_STD_MAX=1.0 python train_job.py
+est_hours: 4.0
+bots: 2560
+vram_base_gib: 1.5
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

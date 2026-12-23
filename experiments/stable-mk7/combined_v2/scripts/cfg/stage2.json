@@ -1,0 +1,6 @@
+{
+ "_why": "Stage 2 (full robustness): every randomisation at the constants.py values (problem statement + margin): legs derated to 0.6, 0-10 kg payload, CoM +-7 cm, friction 0.4-1.2, 0-60 ms delay, gyro bias, 250 N-class pushes with 1.3x impulse margin in bursts 1-3 s apart, at the hips and from above. Warm start from stage 1 keeps the critic.",
+ "CRITIC_WARMUP_ITERS": 0,
+ "INIT_STD_LEGS": -1.0, "INIT_STD_WHEELS": -1.0,
+ "LR_INIT": 5e-5
+}

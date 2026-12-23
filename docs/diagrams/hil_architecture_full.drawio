@@ -1,0 +1,171 @@
+<mxfile host="app.diagrams.net" agent="xTerra HIL architecture" version="24.0.0">
+  <diagram name="System" id="hil-full-1">
+    <mxGraphModel dx="1000" dy="420" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="400" background="#FFFFFF" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="pol" value="Policy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="140" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="mac" value="Mac body" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="260" y="150" width="150" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="pi" value="Raspberry Pi policy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="500" y="150" width="190" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="ver" value="Pass or fail" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="770" y="150" width="150" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="pol" target="pi"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="Sensor readings" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;fontSize=13;fontColor=#1B1F24;" edge="1" parent="1" source="mac" target="pi"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="Motor commands" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;fontSize=13;fontColor=#1B1F24;" edge="1" parent="1" source="pi" target="mac"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="mac" target="ver"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Control loop" id="hil-full-2">
+    <mxGraphModel dx="1000" dy="420" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="400" background="#FFFFFF" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="phy" value="Physics" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="140" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="sen" value="Sensors" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="230" y="40" width="140" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="pi" value="Raspberry Pi policy" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="420" y="40" width="190" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="dly" value="Robot delay" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF6E0;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="660" y="40" width="150" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="mot" value="Motors" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="660" y="180" width="150" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="wd" value="Safety timers" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDECEC;strokeColor=#EBA3A3;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="420" y="180" width="160" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="phy" target="sen"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="Sensor readings" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;fontSize=13;fontColor=#1B1F24;" edge="1" parent="1" source="sen" target="pi"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="Motor commands" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;fontSize=13;fontColor=#1B1F24;" edge="1" parent="1" source="pi" target="dly"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="dly" target="mot"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="mot" target="phy"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;strokeColor=#8A94A6;" edge="1" parent="1" source="wd" target="pi"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Worlds" id="hil-full-3">
+    <mxGraphModel dx="900" dy="360" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="340" background="#FFFFFF" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="d" value="Drive world" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="170" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="e" value="Environment world" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="250" y="40" width="190" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="o" value="Official world" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="480" y="40" width="170" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p" value="Robot body" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="250" y="160" width="170" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="g" value="Ground" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="150" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="l" value="Robot limits" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDECEC;strokeColor=#EBA3A3;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="480" y="160" width="160" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="d" target="p"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="e" target="p"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="o" target="p"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="g" target="p"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="p" target="l"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Delay" id="hil-full-4">
+    <mxGraphModel dx="900" dy="320" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="300" background="#FFFFFF" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="real" value="Pi time" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="150" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="model" value="Robot hardware delay" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF6E0;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="250" y="100" width="200" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="app" value="Delay on the robot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="510" y="100" width="180" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="rig" value="Bench-only delay" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="250" y="200" width="200" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="real" target="model"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="model" target="app"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="Measured only" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;dashed=1;strokeColor=#8A94A6;fontSize=13;fontColor=#1B1F24;" edge="1" parent="1" source="rig" target="app"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Boards and result" id="hil-full-5">
+    <mxGraphModel dx="1000" dy="420" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1000" pageHeight="400" background="#FFFFFF" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="first" value="First stage check" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF6E0;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="150" width="170" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="a" value="Raspberry Pi A" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="280" y="40" width="170" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="b" value="Raspberry Pi B" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="280" y="150" width="170" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="c" value="Raspberry Pi C" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="280" y="260" width="170" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="m" value="Combined result" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="530" y="150" width="170" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="v" value="Pass or fail" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="770" y="150" width="150" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="first" target="a"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="first" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="first" target="c"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="a" target="m"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="b" target="m"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="c" target="m"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="m" target="v"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Live driving" id="hil-full-6">
+    <mxGraphModel dx="900" dy="300" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="900" pageHeight="280" background="#FFFFFF" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="pad" value="Game controller" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="170" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="live" value="Live driving" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="270" y="100" width="160" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="view" value="Viewer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="490" y="100" width="140" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="emu" value="Emulator check" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="270" y="190" width="160" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="board" value="Real board test" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="490" y="190" width="160" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="pad" target="live"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="live" target="view"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="emu" target="board"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

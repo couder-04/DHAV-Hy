@@ -1,0 +1,32 @@
+{
+  "read_only": [
+    "triage", "planner", "architect", "critic",
+    "scout", "researcher", "historian",
+    "debugger", "reviewer", "security", "perf", "verifier",
+    "release", "summarizer"
+  ],
+  "write_patterns": {
+    "mapper": [
+      "^\\.claude/cache/"
+    ],
+    "tester": [
+      "(^|/)(tests?|__tests__|specs?|e2e)/",
+      "(^|/)test_[^/]+$",
+      "(^|/)conftest\\.py$",
+      "[^/]+[._-](test|spec)\\.[^/.]+$",
+      "_test\\.(go|py|rb|rs)$"
+    ],
+    "test-writer": [
+      "(^|/)(tests?|__tests__|specs?|e2e)/",
+      "(^|/)test_[^/]+$",
+      "(^|/)conftest\\.py$",
+      "[^/]+[._-](test|spec)\\.[^/.]+$",
+      "_test\\.(go|py|rb|rs)$"
+    ],
+    "docs": [
+      "\\.(md|mdx|rst|txt)$",
+      "^docs/",
+      "(^|/)CHANGELOG[^/]*$"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+name: farm_speed
+description: All of farm_base, plus 100 m runs on five surfaces, scored only on speed
+  (points, higher is better).
+suite: v1.2.2
+release: 3
+scoring: scoring_v2.md
+lower_is_better: false

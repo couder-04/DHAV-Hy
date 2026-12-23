@@ -1,0 +1,280 @@
+Do not use any tools or run any commands. Everything you need is in this message. Answer directly.
+
+TASK A - MEMORY AND SEQUENCE ARCHITECTURES for the Stage 2 estimator described below.
+Cover: MLP on stacked/layered history (ELU/GELU/SiLU, LayerNorm, residual), 1D CNN/TCN (dilations, receptive field), RNNs (LSTM, GRU, multi-timescale GRU, chrono init), linear recurrences and SSMs (S4, S5, LRU, Mamba/Mamba-2, RG-LRU/Griffin, minGRU), transformers (causal, windowed, memory tokens, Transformer-XL, cross-attention between a fast stream and a slow memory, Swin-style shifted windows over time, Perceiver), hybrid fast/slow designs, and estimators from legged-robot literature (RMA, DreamWaQ, HIMLoco, Concurrent estimator Ji 2022, ETH teacher-student belief encoder Miki 2022, LocoFormer, wheeled-legged works). Explain the MEMORY mechanism of each: what is stored, how long, how it forgets, how gradients reach seconds back, and why world constants (fixed per episode, seen only during events) need a different memory than fast states. Also: how to train long memory (truncated BPTT length, burn-in, episode-length sequences, stateful streaming at deploy). Compare to our candidates A-D (code below).
+Write as an engineering report: equations with every symbol named, units, worked numbers for OUR robot (50 Hz, 12 s episodes, ~0.4M-weight budget, Pi-class CPU), the paper/source behind each claim (authors, year, venue) and say when you are unsure. No marketing words. For each idea give: what it is, how it works (maths), why it should work for our problem, when it fails, cost per 20 ms step, and a concrete testable hypothesis (prediction + the experiment that settles it). End with a ranked shortlist and the open questions.
+
+=== PROBLEM ===
+# S2 problem definition (draft T1, 24 Nov 2026) - Pulsar, blind 16-joint wheeled quadruped (4 legs x hip/thigh/calf/wheel)
+
+JOB. A causal network g reads the robot's own frames x_1..x_t (60 numbers every 20 ms, 50 Hz, evaluator-fixed) and
+outputs, every tick, a belief about hidden truths z_t: for each amount a mean mu and spread sigma (Gaussian), for each
+yes/no a probability p. Ideal output = the posterior p(z_t | x_1..x_t). Readers: S3 (safe speed limits), S4 (the
+policy, actor ~1M weights per organiser guidance), S5 (guard).
+
+FRAME x_t (60): cmd vx,vy,wz (3) | gyro x0.25 (3) | gravity unit vector in body (3) | 16 joint angles minus stand pose
+(wheel angles zeroed) | 16 joint speeds x0.05 | last action (16) | pose cmd height,pitch,roll (3).
+Real-robot errors present in data: cmd delay 0-60 ms, obs delay 0-40 ms, jitter, frame drop, loop-rate jitter,
+bias, noise, rounding, gear play.
+
+TARGETS (targets.py; 67 recorded, 53 guessed by default: 42 Gaussian, 11 yes/no):
+- fast state (tau 0.02-2 s, ICC 0.05-0.65): vx vy vz height vx_com vy_com, contact x4 (yes/no), slip x4, slip_flag x4
+- world constants (fixed per episode, ICC 1): grip, payload, payload_z, slope, side_slope, motor, rolling, sinkage,
+  stickiness, air_drag, resistance, cmd_delay_ms, obs_delay_ms, tick_s, bus_sag, battery_r
+- events: push_recent, drop_recent, saturated (yes/no); new (decided 24 Nov): fall within H (H 0.5 or 1 s open)
+- effort: use_j = |tau|/limit for 16 joints
+Some constants are visible only after an event (grip after slip, motor after saturation); label modes M1 true /
+M2 lower bound until the event / M3 always-visible margin are open.
+
+LOSS. Gaussian NLL log sigma + (y-mu)^2/(2 sigma^2); weighted BCE for yes/no (p corrected by logit - log w).
+Model selection per guess: gain over the train-mean prior, mean over heads (decided 23 Nov).
+
+DATA (32k collection, 24 Nov): 29,022 episodes x 12 s, 8 driver policies (4 gait families), max-entropy world draws,
+96.7 h recorded, 74.3 h before the fall cut, 38.5 % of episodes fall (median 4.0 s; driven by delays).
+Each slow constant is off-nominal in 2,976-6,808 episodes; 19-25 % of those have < 4 s before the cut.
+Piles at nominal 77-98 % of rows for many constants. Split 64/16/20 by episode.
+
+WHAT WENT WRONG BEFORE (round 1c, 1,309 worlds, H1 = age-layered history (10 raw frames + 8 thinned every 5th +
+2 running averages T=1,3 s) -> MLP ~0.41M): fast states learn (vx R2 0.81); constants stay at the mean
+(pred spread 7-37 % of true), no gain after 6 s -> no memory over seconds. Causes found: too few worlds, no dropout,
+pooled early stop, biased BCE, sequence path drops the mask.
+
+CANDIDATES BUILT (nets.py, all ~0.4M weights, causal on the per-step channel stream): A TCN + slow EMA bank,
+B fast+slow GRU, C gated linear recurrence (LRU, tau 0.2-20 s), D token transformer over age-gathered rows.
+Inputs today: sense.py layered history, fills (random N(mean,std) + mask at start), EMA fades a=exp(-dt/T),
+fade bank 0.1..6.4 s, theory T* = (sigma^2 dt / 4 r^2)^(1/3).
+
+CONSTRAINTS. Causal, streaming at 50 Hz, same code in sim and on a Pi-class robot (latency not measured), start with
+no past (fill + mask), blind (60 numbers only), official actuator config, no training on the laptop.
+
+MEASURES. Per guess on held-out episodes: NLL gain over prior, R2, calibration (|y-mu|<sigma ~ 68 %), AUC/Brier for
+yes/no; split by time since start, by evidence (before/after first slip or saturation), near/far from a fall,
+held-out driver.
+
+=== nets.py ===
+"""Stage 2 candidate networks A-D (24 Nov design, page 12): sequence models with memory over seconds.
+
+All four take the same inputs as guesser.SequenceGuesser, forward(f12, ch, act) on whole padded episodes
+(B, T, ...), but read only ch (the per-step channel stream; f12 may be empty, dataset.sequences(with_f12=False)),
+and return the same per-step outputs (mu, logsig, logit), so train.py, the loss, the per-guess
+selection and the report are shared with H1. All are causal: the output at step t only uses steps <= t.
+
+  A  tcn   raw stream -> 4 dilated causal convs (receptive field 31 steps = 0.62 s) + 4 slow averages (0.25-5 s)
+  B  mtgru raw stream -> causal conv -> fast GRU -> slow GRU (update gate starts near "keep": long memory)
+  C  lru   raw stream -> 3 gated diagonal-recurrence blocks (a learned fade per unit, gated by the input)
+  D  tok   22 tokens per step (10 F1 rows, 8 F2 rows, 4 slow averages) -> 2 attention layers -> 8 group queries
+
+Simplified against the reports (to keep one shared head, so only the trunk differs): one Heads layer for all
+guesses (no grouped heads), no H5 next-frame head, Gaussian or mixture heads as in H1 (no histogram heads).
+"""
+import math
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+import guesser as GS
+import sense
+
+DT = 0.02                                       # one policy step
+
+
+FADES_S = (0.25, 1.0, 2.5, 5.0)
+
+
+def slow_fades(x, fades_s=FADES_S):
+    """Bias-corrected exponential averages of x (B, T, C) over each fade: (B, T, n_fade * C). Causal.
+
+    s_t = sum_{k<=t} (1-a) a^(t-k) x_k / (1 - a^(t+1)), as ONE causal convolution (no Python loop over T)."""
+    B, T, C = x.shape
+    a = torch.tensor([math.exp(-DT / f) for f in fades_s], device=x.device, dtype=x.dtype)      # (n_f,)
+    k = (1 - a).view(-1, 1) * a.view(-1, 1) ** torch.arange(T - 1, -1, -1, device=x.device, dtype=x.dtype)
+    w = k.repeat(C, 1).unsqueeze(1)                                         # (C * n_f, 1, T): oldest lag first
+    xs = F.pad(x.transpose(1, 2), (T - 1, 0))                               # (B, C, 2T - 1), causal
+    s = F.conv1d(xs, w, groups=C).view(B, C, len(fades_s), T)               # channel-major groups
+    corr = 1 - a.view(-1, 1) ** torch.arange(1, T + 1, device=x.device, dtype=x.dtype)          # (n_f, T)
+    return (s / corr).permute(0, 3, 2, 1).reshape(B, T, len(fades_s) * C)
+
+
+def log_age(B, T, device, dtype=torch.float32):
+    """log(1 + seconds since the episode start), (B, T, 1): tells the net how much history it has."""
+    t = torch.arange(T, device=device, dtype=dtype) * DT
+    return torch.log1p(t).view(1, T, 1).expand(B, T, 1)
+
+
+class CausalConv(nn.Module):
+    def __init__(self, c_in, c_out, k, dilation=1, groups=1):
+        super().__init__()
+        self.pad = (k - 1) * dilation
+        self.conv = nn.Conv1d(c_in, c_out, k, dilation=dilation, groups=groups)
+
+    def forward(self, x):                       # (B, T, C) -> (B, T, C_out)
+        y = self.conv(F.pad(x.transpose(1, 2), (self.pad, 0)))
+        return y.transpose(1, 2)
+
+
+class Base(nn.Module):
+    """Scalers, channel normalisation and heads shared by A-D (same buffers SequenceGuesser has)."""
+
+    def __init__(self, c: GS.Cfg, n_f12, n_trunk):
+        super().__init__()
+        self.c = c
+        self.sc = GS.Scalers(n_f12, len(c.kinds), c.n_next, c.n_act)
+        self.register_buffer("ch_m", torch.zeros(c.n_ch))
+        self.register_buffer("ch_s", torch.ones(c.n_ch))
+        self.g = [i for i, k in enumerate(c.kinds) if k == "gauss"]
+        self.b = [i for i, k in enumerate(c.kinds) if k == "bern"]
+        self.heads = GS.Heads(n_trunk, c.kinds, c.mdn)
+
+    def chn(self, ch):
+        return torch.nan_to_num((ch - self.ch_m) / self.ch_s, nan=0.0).clamp(-10, 10)
+
+    @torch.no_grad()
+    def predict(self, f12, ch, act=None):
+        return GS.to_units(self, self.forward(f12, ch, act))
+
+
+class TCN(Base):
+    """A: dilated causal convs (fast) + slow averages (slow) -> fusion -> heads."""
+
+    def __init__(self, c, n_f12, d=144, slow=96, fuse=256):        # ~403k weights
+        super().__init__(c, n_f12, fuse)
+        self.stem = nn.Linear(c.n_ch, d)
+        self.blocks = nn.ModuleList(CausalConv(d, d, 3, dil) for dil in (1, 2, 4, 8))
+        self.norms = nn.ModuleList(nn.LayerNorm(d) for _ in range(4))
+        self.deriv = CausalConv(c.n_ch, 32, 3)
+        self.slow = GS.mlp((4 * c.n_ch + 1, 128, slow), "elu", last_act=True)
+        self.fuse = GS.mlp((d + 32 + slow, fuse), "elu", last_act=True)
+
+    def forward(self, f12, ch, act=None):
+        x = self.chn(ch)
+        h = self.stem(x)
+        for conv, norm in zip(self.blocks, self.norms):
+            h = norm(h + F.gelu(conv(h)))                          # residual: the receptive field grows 1+2(1+2+4+8)=31
+        s = self.slow(torch.cat([slow_fades(x), log_age(*x.shape[:2], x.device, x.dtype)], -1))
+        return self.heads(self.fuse(torch.cat([h, F.gelu(self.deriv(x)), s], -1)))
+
+
+class MTGRU(Base):
+    """B: fast GRU on conv features, slow GRU on [features, fast state]; slow update gate starts near keep."""
+
+    def __init__(self, c, n_f12, d=96, hf=152, hs=152, slow_keep_steps=100.0):   # ~400k
+        super().__init__(c, n_f12, 128)
+        self.stem = nn.Linear(c.n_ch + 1, d)
+        self.conv = CausalConv(d, d, 5)
+        self.fast = nn.GRU(d, hf, batch_first=True)
+        self.slow = nn.GRU(d + hf, hs, batch_first=True)
+        self.out = GS.mlp((hf + hs, 128), "elu", last_act=True)
+        # PyTorch GRU: h' = (1 - z) n + z h, gates (r, z, n). z ~ sigmoid(b) near 1 keeps memory ~ 1/(1-z) steps.
+        with torch.no_grad():
+            bz = math.log(slow_keep_steps - 1.0)                       # z = 1 - 1/slow_keep_steps at the start
+            for name in ("bias_ih_l0", "bias_hh_l0"):
+                getattr(self.slow, name)[hs:2 * hs].fill_(bz / 2)
+
+    def forward(self, f12, ch, act=None):
+        x = self.chn(ch)
+        h = F.gelu(self.conv(F.gelu(self.stem(torch.cat([x, log_age(*x.shape[:2], x.device, x.dtype)], -1)))))
+        hf, _ = self.fast(h)
+        hs, _ = self.slow(torch.cat([h, hf], -1))
+        return self.heads(self.out(torch.cat([hf, hs], -1)))
+
+
+class LRUBlock(nn.Module):
+    """Gated diagonal recurrence (RG-LRU style): h_t = a_t h_{t-1} + sqrt(1 - a_t^2) (i_t x_t), a_t = lam^(c r_t)."""
+
+    def __init__(self, d, ff, c_gate=8.0):
+        super().__init__()
+        self.conv = CausalConv(d, d, 4, groups=d)
+        self.gate_a, self.gate_i = nn.Linear(d, d), nn.Linear(d, d)
+        # start fades log-uniform in 0.2 ... 20 s. At start the gate r ~ 0.5, so a = lam^(c/2): lam = a0^(2/c)
+        tau = torch.exp(torch.empty(d).uniform_(math.log(0.2), math.log(20.0)))
+        lam = torch.exp(-DT / tau) ** (2.0 / c_gate)
+        self.log_lam = nn.Parameter(torch.log(lam / (1 - lam)))
+        self.c_gate = c_gate
+        self.ffn = GS.mlp((d, ff, d), "elu")
+        self.n1, self.n2 = nn.LayerNorm(d), nn.LayerNorm(d)
+
+    def forward(self, x):
+        u = self.conv(self.n1(x))
+        log_a = self.c_gate * torch.sigmoid(self.gate_a(u)) * F.logsigmoid(self.log_lam)   # log a_t <= 0
+        log_a = log_a.clamp(max=-1e-6)                                     # a < 1 in float32 too
+        a = log_a.exp()
+        v = torch.sqrt((-torch.expm1(2 * log_a)).clamp_min(1e-12)) * torch.sigmoid(self.gate_i(u)) * u   # 1 - a^2, exact
+        h, hs = torch.zeros_like(u[:, 0]), []
+        for t in range(u.shape[1]):
+            h = a[:, t] * h + v[:, t]
+            hs.append(h)
+        x = x + torch.stack(hs, 1)
+        return x + self.ffn(self.n2(x))
+
+
+class LRU(Base):
+    """C: 3 gated diagonal-recurrence blocks; heads read the first and the last block."""
+
+    def __init__(self, c, n_f12, d=150, ff=224):                    # ~400k
+        super().__init__(c, n_f12, 128)
+        self.stem = nn.Linear(c.n_ch + 1, d)
+        self.blocks = nn.ModuleList(LRUBlock(d, ff) for _ in range(3))
+        self.out = GS.mlp((2 * d, 128), "elu", last_act=True)
+
+    def forward(self, f12, ch, act=None):
+        x = self.chn(ch)
+        h = self.stem(torch.cat([x, log_age(*x.shape[:2], x.device, x.dtype)], -1))
+        h1 = self.blocks[0](h)
+        h3 = self.blocks[2](self.blocks[1](h1))
+        return self.heads(self.out(torch.cat([h1, h3], -1)))
+
+
+class Tokens(Base):
+    """D: per step, 22 tokens (F1 rows, F2 rows, 4 slow averages) -> 2 self-attention layers -> 8 group queries."""
+
+    def __init__(self, c, n_f12, d=96, n_q=8):                      # ~379k
+        super().__init__(c, n_f12, 128)
+        self.n_rows = c.n_raw + c.n_thin
+        age = torch.tensor(sense.ages(c.n_raw, c.n_thin, sense_thin(c)), dtype=torch.float32)
+        self.register_buffer("row_age", age)                          # frames back, per F1/F2 row
+        self.tok = nn.Linear(c.n_ch, d)
+        self.kind = nn.Parameter(torch.zeros(2 + len(FADES_S), d))     # F1 / F2 / one per slow fade (distinct tokens)
+        self.step_age = nn.Linear(1, d)                               # episode age, as A-C get it
+        self.age_emb = nn.Linear(1, d)
+        layer = nn.TransformerEncoderLayer(d, 4, 2 * d, dropout=0.0, batch_first=True, norm_first=True)
+        self.enc = nn.TransformerEncoder(layer, 2, enable_nested_tensor=False)
+        self.q = nn.Parameter(torch.randn(n_q, d) * 0.02)
+        self.cross = nn.MultiheadAttention(d, 4, batch_first=True)
+        self.mix = nn.TransformerEncoderLayer(d, 4, 2 * d, dropout=0.0, batch_first=True, norm_first=True)
+        self.out = GS.mlp((n_q * d, 128), "elu", last_act=True)
+
+    def forward(self, f12, ch, act=None):
+        B, T = ch.shape[:2]
+        C, d = self.c.n_ch, self.q.shape[1]
+        x = self.chn(ch)
+        # F1/F2 rows = the stream delayed by each row's age, gathered here (no stored f12); older than the start -> 0
+        idx = torch.arange(T, device=ch.device).view(T, 1) - self.row_age.long().view(1, -1)        # (T, rows)
+        rows = x[:, idx.clamp_min(0)] * (idx >= 0).view(1, T, -1, 1)                                # (B, T, rows, C)
+        slow = slow_fades(x).reshape(B, T, 4, C)
+        tok = self.tok(torch.cat([rows, slow], 2))                    # (B, T, 22, d)
+        kinds = torch.cat([self.kind[0].expand(self.c.n_raw, d), self.kind[1].expand(self.c.n_thin, d),
+                           self.kind[2:]], 0)
+        ages = torch.cat([self.row_age, torch.zeros(len(FADES_S), device=ch.device)])
+        tok = tok + kinds + self.age_emb(torch.log1p(ages).unsqueeze(-1).to(tok.dtype))
+        tok = tok + self.step_age(log_age(B, T, ch.device, tok.dtype)).unsqueeze(2)
+        tok = tok.reshape(B * T, -1, d)
+        # rows older than the episode are start fill: hidden from attention (the mask the sequence path lacked)
+        t = torch.arange(T, device=ch.device).view(1, T, 1)
+        pad = (ages.view(1, 1, -1) > t).expand(B, T, -1).reshape(B * T, -1)
+        h = self.enc(tok, src_key_padding_mask=pad)
+        q = self.q.unsqueeze(0).expand(B * T, -1, -1)
+        g, _ = self.cross(q, h, h, key_padding_mask=pad, need_weights=False)
+        g = self.mix(g)
+        return {k: v.reshape(B, T, *v.shape[1:]) for k, v in self.heads(self.out(g.flatten(1))).items()}
+
+
+def sense_thin(c):
+    return c.extra.get("thin_every", 5)
+
+
+ARCHS = {"tcn": TCN, "mtgru": MTGRU, "lru": LRU, "tok": Tokens}
+
+
+def build(c: GS.Cfg, n_f12):
+    return ARCHS[c.extra["arch"]](c, n_f12)

@@ -1,0 +1,8 @@
+# Pinned Python 3.12 GPU training & inference environment
+# Install PyTorch CUDA wheel separately:
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126
+jax[cuda12]==0.12.0.1
+mujoco==4.0.1
+mujoco-mjx==4.0.1
+numpy==2.5.4
+PyYAML>=6.0

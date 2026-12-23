@@ -1,0 +1,83 @@
+From 940d8e4984fa867157cf4e304b0b44eca2b140f5 Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Wed, 4 Nov 2026 00:11:12 +0530
+Subject: [PATCH] pool check: use 'datasets files' (status is owner-only, 403
+ for Viewers)
+
+---
+ tests/test_starter_check.py |  9 ++++++---
+ xfarm/runners/kaggle.py     | 10 ++++++----
+ 2 files changed, 12 insertions(+), 7 deletions(-)
+
+diff --git a/tests/test_starter_check.py b/tests/test_starter_check.py
+index 7956b0b..bc03eb0 100644
+--- a/tests/test_starter_check.py
++++ b/tests/test_starter_check.py
+@@ -60,6 +60,9 @@ def test_settings_carry_dataset_and_username(cfg):
+     assert s["starter_src"] == "/kaggle/input/xfarm-starter" and s["input_root"] == "/kaggle/input"
+ 
+ 
++OK_LIST = "name  size  creationDate\n----  ----  ----\nstarter.zip  1  2026-01-01"
++
++
+ def _fake_status(monkeypatch, by_user):
+     calls = []
+ 
+@@ -74,14 +77,14 @@ def _fake_status(monkeypatch, by_user):
+ 
+ 
+ def test_starter_access_classifies(cfg, monkeypatch):
+-    calls = _fake_status(monkeypatch, {"u1": (0, "ready"), "u2": (1, "403 Client Error: Forbidden for url"),
++    calls = _fake_status(monkeypatch, {"u1": (0, OK_LIST), "u2": (1, "403 Client Error: Forbidden for url"),
+                                        "u3": (1, "Connection reset")})
+     r = KaggleRunner(cfg, pool=object())
+     assert r.starter_access({"username": "u1", "key": "k1"})[0] is True
+     ok, msg = r.starter_access({"username": "u2", "key": "k2"})
+     assert ok is False and "share it with Kaggle user u2 as Viewer" in msg and DS in msg
+     assert r.starter_access({"username": "u3", "key": "k3"})[0] is None
+-    assert calls[0][0] == ["kaggle", "datasets", "status", DS] and calls[1][1] == "u2"
++    assert calls[0][0] == ["kaggle", "datasets", "files", DS, "--page-size", "1"] and calls[1][1] == "u2"
+ 
+ 
+ class _Pool:
+@@ -100,7 +103,7 @@ ACCTS = [{"name": "acc01", "username": "u1", "key": "k1"}, {"name": "acc02", "us
+ 
+ 
+ def test_pool_check_rows_and_cache(cfg, monkeypatch, capsys):
+-    calls = _fake_status(monkeypatch, {"u1": (0, "ready"), "u2": (1, "404 Not Found"), "u3": (0, "ready")})
++    calls = _fake_status(monkeypatch, {"u1": (0, OK_LIST), "u2": (1, "404 Not Found"), "u3": (0, OK_LIST)})
+     pool = _Pool(ACCTS)
+     rows = doctor.starter_access_checks(cfg, pool=pool)
+     assert [(n, ok) for n, ok, _ in rows] == [("starter @ acc01", True), ("starter @ acc02", False)]
+diff --git a/xfarm/runners/kaggle.py b/xfarm/runners/kaggle.py
+index e738dad..57fe365 100644
+--- a/xfarm/runners/kaggle.py
++++ b/xfarm/runners/kaggle.py
+@@ -211,18 +211,20 @@ class KaggleRunner(Runner):
+             env = self._env(account)
+         except RunnerError as e:
+             return None, str(e)
+-        p = subprocess.run(["kaggle", "datasets", "status", ds], env=env, text=True, capture_output=True,
+-                           check=False)
++        # `datasets status` is owner-only (403 for Viewers), so list one file instead: that works for
++        # anyone the private dataset is shared with.
++        p = subprocess.run(["kaggle", "datasets", "files", ds, "--page-size", "1"], env=env, text=True,
++                           capture_output=True, check=False)
+         msg = ((p.stdout or "") + (p.stderr or "")).strip()
+         low = msg.lower()
+-        if p.returncode == 0 and "ready" in low:
++        if p.returncode == 0 and re.search(r"^\s*name\s+size", low, re.M):
+             return True, f"sees {ds}"
+         if re.search(r"403|404|forbidden|not found|permission|unauthori[sz]ed|does not exist", low):
+             return False, (f"cannot see starter dataset {ds}: share it with Kaggle user {account['username']} "
+                            f"as Viewer (kaggle.com/datasets/{ds} -> Settings -> Sharing)")
+         if p.returncode == 0:
+             return None, f"{ds} status: {msg[-120:] or 'empty'}"
+-        return None, f"kaggle datasets status {ds} failed: {msg[-160:] or f'exit {p.returncode}'}"
++        return None, f"kaggle datasets files {ds} failed: {msg[-160:] or f'exit {p.returncode}'}"
+ 
+     def starter_blocked(self, accounts: list[dict], log=print) -> dict[str, str]:
+         """{account name: reason} for enabled accounts that cannot see the starter dataset.
+-- 
+2.47.3
+

@@ -1,0 +1,132 @@
+dark/scripts tables
+Tab-separated. Case names are labels for the tables. The evaluator names each run by axis and command.
+Pose values are for the current submission, whose pose ranges are 0. Height starts at -0.30 m.
+
+PARTS
+Part	What it is
+Policy	checkpoint plus its deploy.yaml
+Launcher	eval_hs_dhav1w.sh, flat pass and optional terrain pass
+Sweep	one command per run
+Scenes	flat, uneven, stairs, and the optional drop
+Actuator	P50 curve on the legs, DC curve on the wheels
+Simulator	MuJoCo rollout of each command on each scene
+Result	runs.csv, summary.csv, and figures
+
+LAUNCHER
+Setting	Value
+Input	one checkpoint
+Flat pass	always, flat scene, 8 s, first 2.5 s discarded
+Terrain pass	only when TERRAIN=1, flat uneven and stairs, 6 s, first 2.0 s discarded
+Viewer	only when VIEWER=1
+Output	analysis/hs_dhav1w/<run>/<checkpoint>
+Direct call	eval_policy_dhav1w.py, default all scenes, 6 s
+
+SCENES
+Scene	What it is	In all
+flat	infinite plane	yes
+uneven	bumps up to 0.06 m	yes
+stairs	steps of 0.08 m	yes
+drop	cliff landing	only when named
+
+ACTUATOR
+Choice	What it applies
+Legs	P50 torque-speed curve, default
+Wheels	DC motor curve
+dcmotor or auto	legs on the older DC curve
+ideal	flat effort cap
+
+RESULT
+Item	What it is
+runs.csv	one row per command and scene
+summary.csv	means per scene, plus the mean over scenes
+figures	survival, tracking, torque, and time series
+Fall	upright for less than 95% of the run, or mean height below 0.1 m
+
+LAUNCHER FLAT
+Case	Axis	Command	Held at
+flat_vx_-2	forward	vx -2	vy 0, yaw 0
+flat_vx_-1	forward	vx -1	vy 0, yaw 0
+flat_vx_-0.5	forward	vx -0.5	vy 0, yaw 0
+flat_vx_0	forward	vx 0	vy 0, yaw 0
+flat_vx_0.5	forward	vx 0.5	vy 0, yaw 0
+flat_vx_1	forward	vx 1	vy 0, yaw 0
+flat_vx_1.5	forward	vx 1.5	vy 0, yaw 0
+flat_vx_2	forward	vx 2	vy 0, yaw 0
+flat_vx_2.5	forward	vx 2.5	vy 0, yaw 0
+flat_vx_3	forward	vx 3	vy 0, yaw 0
+flat_vy_-1.5	lateral	vy -1.5	vx 0, yaw 0
+flat_vy_-1	lateral	vy -1	vx 0, yaw 0
+flat_vy_-0.5	lateral	vy -0.5	vx 0, yaw 0
+flat_vy_0	lateral	vy 0	vx 0, yaw 0
+flat_vy_0.5	lateral	vy 0.5	vx 0, yaw 0
+flat_vy_1	lateral	vy 1	vx 0, yaw 0
+flat_vy_1.5	lateral	vy 1.5	vx 0, yaw 0
+flat_wz_-2	yaw	yaw -2	vx 0, vy 0
+flat_wz_-1.5	yaw	yaw -1.5	vx 0, vy 0
+flat_wz_-1	yaw	yaw -1	vx 0, vy 0
+flat_wz_-0.5	yaw	yaw -0.5	vx 0, vy 0
+flat_wz_0	yaw	yaw 0	vx 0, vy 0
+flat_wz_0.5	yaw	yaw 0.5	vx 0, vy 0
+flat_wz_1	yaw	yaw 1	vx 0, vy 0
+flat_wz_1.5	yaw	yaw 1.5	vx 0, vy 0
+flat_wz_2	yaw	yaw 2	vx 0, vy 0
+flat_height_-0.3	height	height -0.3 m from nominal	zero velocity
+flat_height_-0.15	height	height -0.15 m from nominal	zero velocity
+flat_height_0	height	height 0 m from nominal	zero velocity
+flat_pitch_0	pitch	pitch 0	zero velocity
+flat_roll_0	roll	roll 0	zero velocity
+
+LAUNCHER TERRAIN
+Case	Axis	Command	Held at
+terrain_vx_-1.5	forward	vx -1.5	vy 0, yaw 0
+terrain_vx_-0.5	forward	vx -0.5	vy 0, yaw 0
+terrain_vx_0	forward	vx 0	vy 0, yaw 0
+terrain_vx_0.5	forward	vx 0.5	vy 0, yaw 0
+terrain_vx_1	forward	vx 1	vy 0, yaw 0
+terrain_vx_1.5	forward	vx 1.5	vy 0, yaw 0
+terrain_vx_2	forward	vx 2	vy 0, yaw 0
+terrain_vy_-1	lateral	vy -1	vx 0, yaw 0
+terrain_vy_-0.5	lateral	vy -0.5	vx 0, yaw 0
+terrain_vy_0	lateral	vy 0	vx 0, yaw 0
+terrain_vy_0.5	lateral	vy 0.5	vx 0, yaw 0
+terrain_vy_1	lateral	vy 1	vx 0, yaw 0
+terrain_wz_-1.5	yaw	yaw -1.5	vx 0, vy 0
+terrain_wz_-0.5	yaw	yaw -0.5	vx 0, vy 0
+terrain_wz_0	yaw	yaw 0	vx 0, vy 0
+terrain_wz_0.5	yaw	yaw 0.5	vx 0, vy 0
+terrain_wz_1.5	yaw	yaw 1.5	vx 0, vy 0
+
+DEFAULT SWEEP
+Case	Axis	Command	Held at
+default_vx_-2	forward	vx -2	vy 0, yaw 0
+default_vx_-1	forward	vx -1	vy 0, yaw 0
+default_vx_-0.5	forward	vx -0.5	vy 0, yaw 0
+default_vx_0	forward	vx 0	vy 0, yaw 0
+default_vx_0.5	forward	vx 0.5	vy 0, yaw 0
+default_vx_1	forward	vx 1	vy 0, yaw 0
+default_vx_1.5	forward	vx 1.5	vy 0, yaw 0
+default_vx_2	forward	vx 2	vy 0, yaw 0
+default_vx_2.5	forward	vx 2.5	vy 0, yaw 0
+default_vx_3	forward	vx 3	vy 0, yaw 0
+default_vy_-1.5	lateral	vy -1.5	vx 0, yaw 0
+default_vy_-1	lateral	vy -1	vx 0, yaw 0
+default_vy_-0.5	lateral	vy -0.5	vx 0, yaw 0
+default_vy_0	lateral	vy 0	vx 0, yaw 0
+default_vy_0.5	lateral	vy 0.5	vx 0, yaw 0
+default_vy_1	lateral	vy 1	vx 0, yaw 0
+default_vy_1.5	lateral	vy 1.5	vx 0, yaw 0
+default_wz_-2	yaw	yaw -2	vx 0, vy 0
+default_wz_-1.5	yaw	yaw -1.5	vx 0, vy 0
+default_wz_-1	yaw	yaw -1	vx 0, vy 0
+default_wz_-0.5	yaw	yaw -0.5	vx 0, vy 0
+default_wz_0	yaw	yaw 0	vx 0, vy 0
+default_wz_0.5	yaw	yaw 0.5	vx 0, vy 0
+default_wz_1	yaw	yaw 1	vx 0, vy 0
+default_wz_1.5	yaw	yaw 1.5	vx 0, vy 0
+default_wz_2	yaw	yaw 2	vx 0, vy 0
+default_height_-0.3	height	height -0.3 m from nominal	zero velocity
+default_height_-0.15	height	height -0.15 m from nominal	zero velocity
+default_height_0	height	height 0 m from nominal	zero velocity
+default_pitch_0	pitch	pitch 0	zero velocity
+default_roll_0	roll	roll 0	zero velocity
+

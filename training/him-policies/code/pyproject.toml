@@ -1,0 +1,45 @@
+[project]
+name = "pulsar"
+version = "0.1.0"
+# The training stack pins mjlab 1.5.3, which requires Python < 3.14.
+requires-python = "==3.12.*"
+dependencies = [
+    # --- simulation ---
+    "mujoco==3.10.0",
+    "mujoco-warp==3.10.0.3",
+    "warp-lang==1.15.0",
+    # --- training ---
+    "mjlab==1.5.3",
+    "rsl-rl-lib==5.4.0",
+    "torch==2.13.0",
+    "torchvision",  # rsl-rl dependency; listed so it comes from the same CUDA index as torch
+    "numpy==2.4.6",
+    "scipy==1.18.0",
+    # --- tooling ---
+    "tensorboard==2.21.0",
+    "tyro==1.0.15",
+    "pyyaml==6.0.3",
+    # --- evaluation / plotting ---
+    "matplotlib==3.11.0",
+    "imageio==2.37.3",
+]
+
+[project.optional-dependencies]
+# DAgger teacher/student (distill/): JAX + MJX. `uv sync --extra tpu` on a TPU VM.
+tpu = [
+    "jax[tpu]",
+    "mujoco-mjx==3.10.0",  # must match the mujoco pin above
+    "optax",
+    "tensorboardX",
+]
+
+# CUDA 12.6 builds of the pinned torch (the cu128 index stops at 2.11; PyPI ships cu13,
+# which needs a newer driver than Kaggle may have). Runs on Kaggle T4 (sm_75).
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+torchvision = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true

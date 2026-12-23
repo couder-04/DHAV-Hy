@@ -1,0 +1,1889 @@
+{
+ "composite_60s": {
+  "composite": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.16,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.1,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.1,
+      0.95
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.14,
+      1.0
+     ]
+    ]
+   }
+  ]
+ },
+ "dash_standing_payload": {
+  "dash": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FR_thigh_joint",
+      0.12,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FR_thigh_joint",
+      0.14,
+      1.0
+     ]
+    ]
+   }
+  ]
+ },
+ "stress_obstacle": {
+  "obstacle_p0_10": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.34,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.52,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.2,
+      0.99
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.42,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.5,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.99
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.4,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.46,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.24,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "obstacle_p0_15": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.42,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.58,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.24,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.32,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.54,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.22,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.34,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.58,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.28,
+      1.01
+     ]
+    ]
+   }
+  ]
+ },
+ "stress_payload_com": {
+  "payload_com_p0_00_m0_07_p0_14": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.2,
+      0.96
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.28,
+      0.96
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.91
+     ]
+    ]
+   }
+  ]
+ },
+ "stress_payload_mass": {
+  "payload_mass_p20_00": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.16,
+      0.92
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.89
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.9
+     ]
+    ]
+   }
+  ]
+ },
+ "stress_push": {
+  "push_p2_00": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RL_wheel_joint",
+      0.12,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RL_wheel_joint",
+      0.12,
+      1.0
+     ]
+    ]
+   }
+  ]
+ },
+ "stress_stairs": {
+  "stairs_p0_05": [
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "stairs_p0_10": [
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RL_wheel_joint",
+      0.12,
+      0.98
+     ]
+    ]
+   }
+  ]
+ },
+ "stress_voltage": {
+  "voltage_p0_80": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.2,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.16,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "voltage_p0_70": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.52,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.66,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.5,
+      1.0
+     ]
+    ]
+   }
+  ]
+ },
+ "terrain_sweep_flat": {
+  "vxp3_75": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.87
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.86
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.85
+     ]
+    ]
+   }
+  ],
+  "vxp4_00": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.89
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.89
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.89
+     ]
+    ]
+   }
+  ],
+  "vxp4_25": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.91
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.9
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.91
+     ]
+    ]
+   }
+  ]
+ },
+ "terrain_sweep_stairs": {
+  "vxp1_50": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.12,
+      0.98
+     ],
+     [
+      "FR_wheel_joint",
+      0.2,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FR_wheel_joint",
+      0.2,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FR_wheel_joint",
+      0.32,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp1_75": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.26,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.32,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.99
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.5,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.32,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.96
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.58,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.48,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.99
+     ]
+    ]
+   }
+  ],
+  "vxp2_00": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.42,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.52,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.22,
+      0.99
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.4,
+      1.01
+     ],
+     [
+      "FR_thigh_joint",
+      0.14,
+      0.86
+     ],
+     [
+      "FR_wheel_joint",
+      0.48,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.97
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.38,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.52,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "vxp2_25": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.24,
+      1.01
+     ],
+     [
+      "FR_thigh_joint",
+      0.12,
+      1.0
+     ],
+     [
+      "FR_wheel_joint",
+      0.16,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.22,
+      1.01
+     ],
+     [
+      "FR_thigh_joint",
+      0.14,
+      1.0
+     ],
+     [
+      "FR_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "FR_thigh_joint",
+      0.12,
+      1.0
+     ],
+     [
+      "FR_wheel_joint",
+      0.16,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp2_50": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.14,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.14,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.2,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp2_75": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.14,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.18,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp3_00": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.16,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.16,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.16,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.22,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.24,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp3_25": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.18,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_thigh_joint",
+      0.12,
+      1.0
+     ],
+     [
+      "FL_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.22,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp3_50": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.16,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.14,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp3_75": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_thigh_joint",
+      0.16,
+      1.0
+     ],
+     [
+      "FL_wheel_joint",
+      0.16,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.16,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_thigh_joint",
+      0.12,
+      1.0
+     ],
+     [
+      "FL_wheel_joint",
+      0.14,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.2,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.12,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_thigh_joint",
+      0.14,
+      1.0
+     ],
+     [
+      "FL_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.14,
+      1.01
+     ],
+     [
+      "RL_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp4_00": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "FR_thigh_joint",
+      0.14,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.2,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.12,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.22,
+      1.01
+     ],
+     [
+      "FR_thigh_joint",
+      0.16,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.2,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.22,
+      1.01
+     ],
+     [
+      "FR_thigh_joint",
+      0.16,
+      1.0
+     ],
+     [
+      "FR_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.16,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp4_25": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.22,
+      1.01
+     ],
+     [
+      "FR_thigh_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "RL_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.16,
+      1.01
+     ],
+     [
+      "FR_thigh_joint",
+      0.14,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.18,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "FR_thigh_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.2,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp0_75": [
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_thigh_joint",
+      0.18,
+      0.99
+     ],
+     [
+      "FL_wheel_joint",
+      0.18,
+      1.01
+     ]
+    ]
+   }
+  ]
+ },
+ "terrain_sweep_uneven": {
+  "vxp2_75": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "FR_wheel_joint",
+      0.18,
+      1.0
+     ],
+     [
+      "RL_wheel_joint",
+      0.12,
+      1.0
+     ],
+     [
+      "RR_wheel_joint",
+      0.16,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FR_wheel_joint",
+      0.16,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp3_00": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FR_wheel_joint",
+      0.14,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp3_50": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RL_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp4_00": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "FR_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.24,
+      1.0
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FR_wheel_joint",
+      0.2,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RL_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp4_25": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FR_wheel_joint",
+      0.14,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.16,
+      0.99
+     ]
+    ]
+   }
+  ],
+  "vxp3_25": [
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FL_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   }
+  ],
+  "vxp3_75": [
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "FR_wheel_joint",
+      0.12,
+      1.01
+     ],
+     [
+      "RL_wheel_joint",
+      0.16,
+      1.01
+     ],
+     [
+      "RR_wheel_joint",
+      0.14,
+      1.01
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "FR_thigh_joint",
+      0.14,
+      0.93
+     ],
+     [
+      "FR_wheel_joint",
+      0.18,
+      1.01
+     ],
+     [
+      "RL_wheel_joint",
+      0.12,
+      1.01
+     ]
+    ]
+   }
+  ]
+ },
+ "top_speed_fine": {
+  "vxp2_50": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.89
+     ]
+    ]
+   }
+  ],
+  "vxp2_60": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.94
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.94
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.94
+     ]
+    ]
+   }
+  ],
+  "vxp2_70": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.97
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.16,
+      0.98
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.12,
+      0.97
+     ]
+    ]
+   }
+  ],
+  "vxp2_80": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.16,
+      0.98
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.16,
+      0.97
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.98
+     ]
+    ]
+   }
+  ],
+  "vxp2_90": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.97
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.96
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.97
+     ]
+    ]
+   }
+  ],
+  "vxp3_00": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.2,
+      0.96
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.2,
+      0.96
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.16,
+      0.96
+     ]
+    ]
+   }
+  ],
+  "vxp3_10": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.24,
+      0.94
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.24,
+      0.94
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.24,
+      0.95
+     ]
+    ]
+   }
+  ],
+  "vxp3_20": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.95
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.95
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      1.0
+     ]
+    ]
+   }
+  ],
+  "vxp3_30": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.96
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.16,
+      0.96
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.92
+     ]
+    ]
+   }
+  ],
+  "vxp3_40": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.2,
+      0.98
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.2,
+      0.95
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.2,
+      0.99
+     ]
+    ]
+   }
+  ],
+  "vxp3_50": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.92
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.92
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.16,
+      0.92
+     ]
+    ]
+   }
+  ],
+  "vxp3_60": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.98
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.98
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.97
+     ]
+    ]
+   }
+  ],
+  "vxp3_70": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.16,
+      0.9
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.9
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.91
+     ]
+    ]
+   }
+  ],
+  "vxp3_90": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.96
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.18,
+      0.95
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.2,
+      0.95
+     ]
+    ]
+   }
+  ],
+  "vxp4_00": [
+   {
+    "seed": 0,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.89
+     ]
+    ]
+   },
+   {
+    "seed": 1,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.89
+     ]
+    ]
+   },
+   {
+    "seed": 2,
+    "joints": [
+     [
+      "RR_wheel_joint",
+      0.14,
+      0.89
+     ]
+    ]
+   }
+  ]
+ }
+}

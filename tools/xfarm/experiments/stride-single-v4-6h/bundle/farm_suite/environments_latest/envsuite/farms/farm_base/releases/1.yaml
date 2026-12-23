@@ -1,0 +1,29 @@
+digests:
+  cmd_sweep_flat: a89b77c2f220ecdc
+  composite_60s: 5c49c24121354e29
+  dash_standing: c9597f362a1e56f4
+  dash_standing_payload: 55434c17b1c6d210
+  stress_cmd_delay: a5e77e8e28b662ec
+  stress_drop: c50625a8c4422a8b
+  stress_friction: 43dbb4712a3c7497
+  stress_kp: 31091fe6e556a743
+  stress_kt: cef3804cea39c872
+  stress_obs_delay: 99d2280273ee7e52
+  stress_obstacle: b35eb5c39e9c4764
+  stress_payload_com: 05e4686a3ae60bbc
+  stress_payload_mass: e91841b57016e9a2
+  stress_push: 53eb3ddf2de36670
+  stress_rolling: 5cc532ee4cf0c98a
+  stress_slope: 9794b3bdbb823904
+  stress_stairs: b30469ae6a1dd0b9
+  stress_voltage: ebf60224031abada
+  terrain_sweep_flat: 5c8c4804354fbfc7
+  terrain_sweep_stairs: 5ef9563acaa46b1b
+  terrain_sweep_uneven: e32b4156e83abb0d
+  top_speed_fine: ebd6b0576b1ae2ab
+  turn_at_speed: 7abde685541d0c4d
+release: 1
+scoring: scoring_v1.md
+scoring_sha256: 39956ed47a52899c216551e7bccc1d0cbb5fda1757bceb7f28915fc231ef9901
+seal: eb9af990e3a46e022ceaafffc704695d4466c44a0940791a23c6666f0797f8d7
+suite: v1.2.2

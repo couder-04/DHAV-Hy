@@ -1,0 +1,649 @@
+From eea09e9d2d04adf34533cd467370b81f8867b085 Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Wed, 4 Nov 2026 02:05:03 +0530
+Subject: [PATCH 2/2] v1.2.1: add unscored stress scenarios stress_stairs and
+ stress_drop
+
+Reported as pass/falls, progress, tracking error and CoT in
+selection.unscored_stress and results.csv; excluded from the aggregate
+score, scenario scores, gate, selection, domain subscores and simple_sum.
+Existing environment digests and scores unchanged; v1.2 frozen.
+---
+ CHANGELOG.md                  |   8 +++
+ README.md                     |  14 ++++-
+ docs/v1_2.md                  |  31 ++++++++++-
+ envsuite/__init__.py          |  22 ++++++--
+ envsuite/api.py               |  22 ++++++--
+ envsuite/cli.py               |   2 +
+ envsuite/manifest_v1_2_1.json |   6 +-
+ envsuite/scenarios_v12.py     |  96 ++++++++++++++++++++++++++++++++
+ envsuite/selection.py         |  71 +++++++++++++++++++++++-
+ tests/test_api.py             |   7 ++-
+ tests/test_smoke.py           |  10 ++--
+ tests/test_v121.py            | 100 +++++++++++++++++++++++++++++++++-
+ 12 files changed, 362 insertions(+), 27 deletions(-)
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 64aef0a..d30c364 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -20,6 +20,14 @@ manifests, same numbers with `--suite v1.2`).
+ - `mjlab_adapter.ScheduleDriver(suite=...)`: RC scaling defaults to that
+   suite's limits (else the latest suite containing the env).
+ - `config.example.yaml`: `commands.vx_max` 5.0, `history_init` documented.
++- Two unscored stress scenarios in v1.2.1 only: `stress_stairs` (rise 0 /
++  0.05 / 0.08 / 0.10 m, 0.20 m treads) and `stress_drop` (0 / 0.05 / 0.10 /
++  0.20 / 2.0 m lip 3 m ahead). Reported as pass / falls, progress, tracking
++  error and CoT in `selection.unscored_stress` and `results.csv`
++  (`<env>_<field>`); excluded from the aggregate score, scenario scores,
++  gate, selection, domain subscores and `simple_sum`
++  (`envsuite.UNSCORED_ENV_IDS`). The 21 existing digests and scores are
++  unchanged; the v1.2.1 `suite_digest` changes. v1.2 is unchanged.
+ 
+ ## 1.2.0: suite v1.2
+ 
+diff --git a/README.md b/README.md
+index 02bcc18..57a2ed3 100644
+--- a/README.md
++++ b/README.md
+@@ -79,7 +79,7 @@ import envsuite
+ 
+ envsuite.__version__        # "1.2.1"
+ envsuite.SUITE_VERSION      # "v1.2.1" (default); envsuite.SUITES == ("v1", "v1.1", "v1.2", "v1.2.1")
+-envsuite.list_scenarios()   # the 21 v1.2 / v1.2.1 names; list_scenarios("v1.1") -> 16, ("v1") -> 10
++envsuite.list_scenarios()   # the 23 v1.2.1 names (21 v1.2 + 2 unscored); list_scenarios("v1.1") -> 16, ("v1") -> 10
+ 
+ policy = envsuite.load_policy("my_policy.py")   # or "pkg.mod:attr", "model.pt", "model.onnx"
+ res = envsuite.evaluate(policy, scenarios=None, out_dir="results", seed=0, video=True, episodes=1,
+@@ -154,7 +154,7 @@ after 100 s of go command without reaching 100 m. Exact definitions live in
+ ## Suite v1.2.1
+ 
+ Default suite from package 1.2.1: the v1.2 scenarios and physics (same 21
+-environment digests) with three changed defaults. `v1.2` stays runnable and
++environment digests) with three changed defaults, plus two unscored stress scenarios. `v1.2` stays runnable and
+ reproducible with `--suite v1.2`.
+ 
+ | Default | v1.2.1 | v1.2 / v1.1 |
+@@ -168,6 +168,16 @@ speed at the 40 rad/s cap (about 3.4 m/s), so it is a command ceiling, not a
+ reachable speed; on the dash the speed term therefore tops out below 1.
+ The v1.2.1 dash runs at the MRS like v1.2 (`vx_max` only when no MRS exists).
+ 
++v1.2.1 also adds two **unscored** stress scenarios (`stress_stairs`,
++`stress_drop`; group `stress_unscored`) that mirror the common starter's
++stairs / drop terrains. They run with the suite (23 scenarios) but never enter
++the aggregate `score`, `scenario_scores`, the domain subscores, `simple_sum`,
++the gate or the ranking; their 21 scored siblings keep their v1.2 digests and
++numbers. Results go to `results.json["selection"]["unscored_stress"]` and the
++`results.csv` columns `stress_stairs_<field>` / `stress_drop_<field>`
++(`pass`, `falls`, `runs`, `max_value_passed`, `progress`, `rmse_vx`, `cot`).
++Details: `docs/v1_2.md`.
++
+ ## Suite v1.2
+ 
+ Suite of package 1.2.0: 21 benchmark scenarios (command sweep,
+diff --git a/docs/v1_2.md b/docs/v1_2.md
+index fdaba61..1ee93b5 100644
+--- a/docs/v1_2.md
++++ b/docs/v1_2.md
+@@ -1,8 +1,9 @@
+ # Suite v1.2
+ 
+ Suite `v1.2` (package 1.2.0) is the benchmark scenario set. Package 1.2.1
+-adds suite `v1.2.1`, the default: the same 21 scenarios and physics (identical
+-environment digests) with three changed defaults (below). `v1.2`, `v1` and
++adds suite `v1.2.1`, the default: the same 21 scored scenarios and physics
++(identical environment digests) with three changed defaults, plus two unscored
++stress scenarios (below). `v1.2`, `v1` and
+ `v1.1` keep their frozen manifests and numbers (`--suite v1.2`).
+ 
+ ## v1.2.1 changes
+@@ -56,6 +57,30 @@ python -m envsuite plot results/logs/stress_push_s0.npz --out plots     # needs
+ - `--workers N` runs (scenario, seed) jobs in N processes (spawn); about 3.5-4x
+   real time per core on a desktop CPU.
+ 
++## v1.2.1 unscored stress scenarios
++
++`stress_stairs` and `stress_drop` (group `stress_unscored`, `meta.unscored`)
++mirror the common starter's stairs / drop terrains. They are reported only:
++they never enter the aggregate `score` (mean over the scored scenarios;
++`aggregate.unscored_run` lists them), `scenario_scores`, the gate, robust
++speed, MRS, degradation, the domain subscores, `simple_sum` or the ranking.
++Adding them changes `suite_digest` / `manifest_sha256` of v1.2.1 but no
++existing environment digest or score.
++
++| Scenario | Points | Course | Schedule (per point) |
++|---|---|---|---|
++| `stress_stairs` | rise 0 (nominal), 0.05, 0.08, 0.10 m | 64 solid steps, 0.20 m treads, 2 m wide, from x = 1 m; 10 m top landing | 1 s stand, 2 s ramp to 1.0 m/s, 6 s at 2.0 m/s |
++| `stress_drop` | drop 0 (nominal), 0.05, 0.10 (inside the range), 0.20, 2.0 m | deck 8 m wide ending at a lip 3 m ahead; ground beyond at -h | 1 s stand, 2 s ramp, 10 s at 2.0 m/s |
++
++A point **passes** when every seed survives and travels at least 1 m past the
++first stair / the lip (`meta.pass_path_m`: 2.0 m stairs, 4.0 m drop), so
++standing still does not pass. Reported per scenario
++(`selection.unscored_stress.<env>`): `pass` (all points), `falls`, `runs`,
++`max_value_passed` (largest non-nominal value that passed), `progress`
++(path length / commanded path, capped at 1), `rmse_vx`, `cot`, and the same per
++point under `points`. `results.csv` adds `<env>_<field>` columns; there is no
++`s_stress_stairs` / `s_stress_drop` column.
++
+ ## Scenarios
+ 
+ | Scenario | Title | Trials | Sim time per seed |
+@@ -81,6 +106,8 @@ python -m envsuite plot results/logs/stress_push_s0.npz --out plots     # needs
+ | `stress_rolling` | Stress: Rolling-resistance coefficient | 4 | 52 s |
+ | `stress_obstacle` | Stress: Obstacle height (1 m blocks every 4 m) | 4 | 52 s |
+ | `stress_slope` | Stress: Slope (incline from x = 3 m) | 4 | 52 s |
++| `stress_stairs` | Unscored (v1.2.1): stair rise | 4 | 36 s |
++| `stress_drop` | Unscored (v1.2.1): drop height | 5 | 65 s |
+ 
+ Stress axes change one condition at a time at a fixed 2.0 m/s forward command
+ on nominal ground (friction 1.0, contact priority 2). Each point is a trial with
+diff --git a/envsuite/__init__.py b/envsuite/__init__.py
+index 34ae7a5..ce91ffa 100644
+--- a/envsuite/__init__.py
++++ b/envsuite/__init__.py
+@@ -62,11 +62,21 @@ ENV_IDS_V1_2_ONLY = (
+ """Suite v1.2 is the benchmark scenario set only (the v1 / v1.1 scenarios stay
+ runnable with ``suite="v1"`` / ``"v1.1"``)."""
+ ENV_IDS_V1_2 = ENV_IDS_V1_2_ONLY
+-ENV_IDS_V1_2_1 = ENV_IDS_V1_2
+-"""Suite v1.2.1 runs the v1.2 scenarios; only the suite defaults change
+-(``vx_max`` 5.0, dash speed reference 5.0, standing history init)."""
+-
+-ENV_IDS = ENV_IDS_V1_1 + ENV_IDS_V1_2_ONLY
++ENV_IDS_V1_2_1_ONLY = (
++    "stress_stairs",
++    "stress_drop",
++)
++"""Unscored stress scenarios added in v1.2.1 (see ``UNSCORED_ENV_IDS``)."""
++ENV_IDS_V1_2_1 = ENV_IDS_V1_2 + ENV_IDS_V1_2_1_ONLY
++"""Suite v1.2.1 runs the v1.2 scenarios (suite defaults changed: ``vx_max`` 5.0,
++dash speed reference 5.0, standing history init) plus two unscored stress
++scenarios, ``stress_stairs`` and ``stress_drop``."""
++UNSCORED_ENV_IDS = ENV_IDS_V1_2_1_ONLY
++"""Scenarios that are run and reported (``selection.unscored_stress``,
++``stress_*`` columns) but never enter the aggregate score, the domain
++subscores, ``simple_sum`` or the ordered selection."""
++
++ENV_IDS = ENV_IDS_V1_1 + ENV_IDS_V1_2_ONLY + ENV_IDS_V1_2_1_ONLY
+ """Every scenario name, in canonical order (the default suite is ``SUITE_VERSION``)."""
+ 
+ 
+@@ -109,4 +119,4 @@ def evaluate(policy, scenarios=None, out_dir="results", seed: int = 0, video: bo
+ 
+ 
+ __all__ = ["__version__", "SUITE_VERSION", "SUITES", "ENV_IDS", "ENV_IDS_V1", "ENV_IDS_V1_1",
+-           "ENV_IDS_V1_2", "ENV_IDS_V1_2_1", "suite_env_ids", "list_scenarios", "load_policy", "evaluate"]
++           "ENV_IDS_V1_2", "ENV_IDS_V1_2_1", "UNSCORED_ENV_IDS", "suite_env_ids", "list_scenarios", "load_policy", "evaluate"]
+diff --git a/envsuite/api.py b/envsuite/api.py
+index f5e2fc2..cd840d7 100644
+--- a/envsuite/api.py
++++ b/envsuite/api.py
+@@ -343,8 +343,15 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+             print(f"[{name}] score={m['score']:.1f} fell={m['fell']} progress={m['progress']} "
+                   f"vx={m['mean_vx']} rmse_vx={m['rmse_vx']} cot={m['cot']}", flush=True)
+ 
++    # unscored scenarios (v1.2.1 stress_stairs / stress_drop) never enter the aggregate
++    from . import UNSCORED_ENV_IDS
++    scored = {n: m for n, m in results_s.items() if n not in UNSCORED_ENV_IDS}
++    for n in results_s:
++        if n in UNSCORED_ENV_IDS:
++            results_s[n]["unscored"] = True
++
+     def mean_of(key):
+-        v = [m[key] for m in results_s.values() if m[key] is not None]
++        v = [m[key] for m in scored.values() if m[key] is not None]
+         return round(sum(v) / len(v), 4) if v else None
+ 
+     res = {
+@@ -359,12 +366,13 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+         "policy": pol_info,
+         "scenarios": results_s,
+         "aggregate": {
+-            "score": round(sum(m["score"] for m in results_s.values()) / len(results_s), 3),
+-            "falls": sum(m["falls"] for m in results_s.values()),
++            "score": round(sum(m["score"] for m in scored.values()) / len(scored), 3) if scored else None,
++            "falls": sum(m["falls"] for m in scored.values()),
+             "mean_rmse_vx": mean_of("rmse_vx"),
+             "mean_cot": mean_of("cot"),
+-            "scenarios_run": len(results_s),
+-            "complete_suite": names == ids,
++            "scenarios_run": len(scored),
++            "complete_suite": ([n for n in names if n not in UNSCORED_ENV_IDS]
++                               == [i for i in ids if i not in UNSCORED_ENV_IDS]),
+         },
+         "videos": videos,
+     }
+@@ -378,7 +386,9 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+             "hw_velocity_rads": list(profile.hw_velocity_rads or ()),
+             "friction_priority": profile.friction_priority,
+         }
+-        res["aggregate"]["leg_collision_steps"] = sum(m["leg_collision_steps"] for m in results_s.values())
++        res["aggregate"]["leg_collision_steps"] = sum(m["leg_collision_steps"] for m in scored.values())
++        if len(scored) != len(results_s):
++            res["aggregate"]["unscored_run"] = [n for n in names if n in UNSCORED_ENV_IDS]
+     if v12:
+         res["episodes"] = episodes
+         res["seeds"] = [seed + k for k in range(episodes)]
+diff --git a/envsuite/cli.py b/envsuite/cli.py
+index c68dd4e..7ee013f 100644
+--- a/envsuite/cli.py
++++ b/envsuite/cli.py
+@@ -27,6 +27,8 @@ def _cmd_list(a) -> int:
+     for e in ids:
+         env = get_env(e)
+         tag = "  (new in v1.1)" if env.since != "v1" else ""
++        if env.group == "stress_unscored":
++            tag = f"  (unscored, new in {env.since})"
+         print(f"{e:<18s} {env.title}{tag}")
+     return 0
+ 
+diff --git a/envsuite/manifest_v1_2_1.json b/envsuite/manifest_v1_2_1.json
+index f6d4d3d..9db8840 100644
+--- a/envsuite/manifest_v1_2_1.json
++++ b/envsuite/manifest_v1_2_1.json
+@@ -1,6 +1,6 @@
+ {
+   "suite_version": "v1.2.1",
+-  "suite_digest": "ddaaa4901db1b53c",
++  "suite_digest": "577a870b1a89f936",
+   "envs": {
+     "cmd_sweep_flat": "a89b77c2f220ecdc",
+     "terrain_sweep_flat": "5c8c4804354fbfc7",
+@@ -22,7 +22,9 @@
+     "stress_push": "53eb3ddf2de36670",
+     "stress_rolling": "5cc532ee4cf0c98a",
+     "stress_obstacle": "b35eb5c39e9c4764",
+-    "stress_slope": "9794b3bdbb823904"
++    "stress_slope": "9794b3bdbb823904",
++    "stress_stairs": "b30469ae6a1dd0b9",
++    "stress_drop": "c50625a8c4422a8b"
+   },
+   "physics": {
+     "hw_torque_nm": [
+diff --git a/envsuite/scenarios_v12.py b/envsuite/scenarios_v12.py
+index 6795ab9..89cddb7 100644
+--- a/envsuite/scenarios_v12.py
++++ b/envsuite/scenarios_v12.py
+@@ -363,6 +363,100 @@ def _stress_env(axis: str) -> EnvSpec:
+         extra={"axis": axis, "stress_vx": STRESS_VX, "training_range": rng})
+ 
+ 
++# ----------------------------------------------------------------------
++# Unscored stress scenarios (v1.2.1): stairs and a drop (cliff)
++# ----------------------------------------------------------------------
++# Geometry follows the common starter's sweep scenes, re-implemented here:
++# a straight staircase of solid steps (0.20 m treads, 2 m wide, 1 m run-up)
++# and a raised deck that ends at a lip 3 m ahead of the start.
++STAIR_RUN = 0.20
++STAIR_START_X = 1.0
++STAIR_STEPS = 64
++STAIR_WIDTH = 2.0
++STAIR_LANDING = 10.0
++"""Top landing depth (longer than the starter's 1 m so a 2 m/s run stays on it)."""
++STAIR_VX = STRESS_VX
++STAIR_HOLD_S = 6.0
++DROP_LIP_X = 3.0
++DROP_DECK_BACK = 6.0
++DROP_WIDTH = 8.0
++PASS_PATH_M = {"stairs": STAIR_START_X + 1.0, "drop": DROP_LIP_X + 1.0}
++"""A point passes when every seed survives and travels at least this far (1 m
++past the first stair / the lip), so standing still does not pass."""
++STAIR_RGBA = (0.70, 0.55, 0.35, 1.0)
++DECK_RGBA = (0.55, 0.50, 0.42, 1.0)
++
++# (axis, title, unit, points [(value, inside_training_range)], training range text)
++# ``inside_training_range`` is None where the training curriculum states no range.
++UNSCORED_STRESS = {
++    "stairs": ("Stair rise (0.20 m treads, 64 steps up)", "m",
++               [(0.0, True), (0.05, None), (0.08, None), (0.10, None)],
++               "not stated (rise 0.08 m is the common starter's default)"),
++    "drop": ("Drop height (cliff 3 m ahead)", "m",
++             [(0.0, True), (0.05, True), (0.10, True), (0.20, False), (2.0, False)],
++             "drop column 0.05-0.10 m (2.0 m is the common starter's default)"),
++}
++
++
++def stair_terrain(rise: float) -> Terrain:
++    """Straight staircase: step k (1..64) is a solid box up to k x ``rise``,
++    0.20 m deep, from x = 1 m; then a 10 m landing at the top. 2 m wide."""
++    if rise <= 0:
++        return _ground()
++    hw = 0.5 * STAIR_WIDTH
++    boxes = []
++    for k in range(1, STAIR_STEPS + 1):
++        x0 = STAIR_START_X + (k - 1) * STAIR_RUN
++        boxes.append(Box(x0, x0 + STAIR_RUN, -hw, hw, top=k * rise, bottom=-0.05,
++                         friction=NOMINAL_GROUND, rgba=STAIR_RGBA, name=f"stair{k}"))
++    x_top = STAIR_START_X + STAIR_STEPS * STAIR_RUN
++    boxes.append(Box(x_top, x_top + STAIR_LANDING, -hw, hw, top=STAIR_STEPS * rise, bottom=-0.05,
++                     friction=NOMINAL_GROUND, rgba=STAIR_RGBA, name="stair_landing"))
++    return _ground(boxes=boxes)
++
++
++def drop_terrain(h: float) -> Terrain:
++    """Cliff: the robot starts on a deck (top z = 0) that ends at x = 3 m; past
++    the lip the ground plane is ``h`` lower. Deck 6 m behind the start, 8 m wide."""
++    if h <= 0:
++        return _ground()
++    hw = 0.5 * DROP_WIDTH
++    deck = Box(-DROP_DECK_BACK, DROP_LIP_X, -hw, hw, top=0.0, bottom=-h - 0.05,
++               friction=NOMINAL_GROUND, rgba=DECK_RGBA, name="drop_deck")
++    return Terrain(boxes=[deck], plane_z=-float(h), plane_friction=NOMINAL_GROUND)
++
++
++def _unscored_sched(axis: str) -> list[Segment]:
++    if axis == "stairs":
++        return [_stand(), Segment(2.0, vx=0.5 * STAIR_VX, settle=0.0, label="ramp"),
++                _seg(STAIR_HOLD_S, STAIR_VX, label="stress point")]
++    return _stress_sched()
++
++
++def _unscored_env(axis: str) -> EnvSpec:
++    title, unit, points, rng = UNSCORED_STRESS[axis]
++    build = {"stairs": stair_terrain, "drop": drop_terrain}[axis]
++    trials = []
++    for v, inside in points:
++        meta = {"axis": axis, "value": v, "unit": unit, "inside_training_range": inside,
++                "nominal": v == points[0][0], "unscored": True, "pass_path_m": PASS_PATH_M[axis]}
++        trials.append(Trial(f"{axis}_{_fmt(float(v))}", _unscored_sched(axis),
++                            terrain=build(float(v)), meta=meta))
++    pts = ", ".join(f"{v:g}" for v, _ in points)
++    hold = STAIR_HOLD_S if axis == "stairs" else 10.0
++    where = ("a 64-step staircase (0.20 m treads, 2 m wide) from x = 1 m with a 10 m top landing"
++             if axis == "stairs" else
++             "a deck that ends at a lip 3 m ahead (8 m wide); the ground past it is lower")
++    return EnvSpec(
++        f"stress_{axis}", f"Stress (unscored): {title}",
++        f"Unscored. Fixed forward command {STRESS_VX:g} m/s, {where}: {title} = {pts} {unit} "
++        f"(training range {rng}). Each point is its own trial: 1 s stand, 2 s ramp, {hold:g} s at "
++        "the command. A point passes when it survives and travels 1 m past the first stair / the lip. Pass / fall, progress, tracking error and CoT are reported; the scenario "
++        "never enters the score, the domain subscores, simple_sum or the selection.",
++        _ground(), trials, group="stress_unscored", since="v1.2.1",
++        extra={"axis": axis, "stress_vx": STRESS_VX, "training_range": rng, "unscored": True})
++
++
+ BUILDERS_V12 = {
+     "cmd_sweep_flat": _cmd_sweep_flat,
+     "terrain_sweep_flat": lambda: _terrain_sweep("flat"),
+@@ -374,4 +468,6 @@ BUILDERS_V12 = {
+     "turn_at_speed": _turn_at_speed,
+     "composite_60s": _composite,
+     **{f"stress_{a}": (lambda a=a: _stress_env(a)) for a in STRESS_AXES},
++    "stress_stairs": lambda: _unscored_env("stairs"),
++    "stress_drop": lambda: _unscored_env("drop"),
+ }
+diff --git a/envsuite/selection.py b/envsuite/selection.py
+index 7519a77..56bde3a 100644
+--- a/envsuite/selection.py
++++ b/envsuite/selection.py
+@@ -33,6 +33,10 @@ differences inside the tolerance fall through to the next criterion;
+ 
+ The domain subscores (0..1, higher is better) and their simple sum are a
+ side-by-side summary only; they do not enter the ranking.
++
++The unscored stress scenarios (``envsuite.UNSCORED_ENV_IDS``, v1.2.1
++``stress_stairs`` / ``stress_drop``) are split off before any of the above and
++reported on their own in ``unscored_stress`` (and ``stress_*`` result columns).
+ """
+ 
+ from __future__ import annotations
+@@ -119,8 +123,62 @@ def mrs_from(points_bt: dict, cmd_limits: dict | None = None) -> dict:
+     return {"mrs_mps": mrs, "source": "cmd_sweep_flat (<2.0) + top_speed_fine", "points": table}
+ 
+ 
++def _commanded_path(env_id: str, trial: str) -> float | None:
++    from .scenarios import get_env
++    try:
++        env = get_env(env_id)
++    except KeyError:
++        return None
++    for t in env.trials:
++        if t.name == trial:
++            return sum(s.duration * math.hypot(s.vx, s.vy) for s in t.schedule)
++    return None
++
++
++def unscored_stress(points: dict[str, list[list[dict]]]) -> dict:
++    """Report block of the unscored stress scenarios (v1.2.1 ``stress_stairs`` /
++    ``stress_drop``): per point and per scenario pass / falls, progress, forward
++    tracking error and CoT (mean over seeds). Never enters ranking or scores."""
++    out: dict = {}
++    for env, trials in by_trial(points).items():
++        rows, all_ps = {}, []
++        for tn, ps in trials.items():
++            meta = ps[0].get("meta") or {}
++            cmd_path = _commanded_path(env, tn)
++            prog = [min(1.0, max(0.0, (p.get("path_length_m") or 0.0) / cmd_path)) if cmd_path else None
++                    for p in ps]
++            rows[tn] = {"value": meta.get("value"), "unit": meta.get("unit"),
++                        "nominal": bool(meta.get("nominal")),
++                        "pass": all(p.get("survival", 0) == 1
++                                    and (p.get("path_length_m") or 0.0) >= (meta.get("pass_path_m") or 0.0)
++                                    for p in ps),
++                        "falls": sum(1 for p in ps if p.get("survival", 0) != 1), "runs": len(ps),
++                        "progress": _r(_mean(prog)), "mean_vx_mps": _r(_mean([p.get("mean_vx_mps") for p in ps])),
++                        "rmse_vx": _r(_mean([p.get("rmse_vx") for p in ps])),
++                        "cot": _r(_mean([p.get("cot") for p in ps]))}
++            all_ps.append((rows[tn], ps))
++        worst = [r for r, _ in all_ps if not r["nominal"]]
++        passed = [r["value"] for r in worst if r["pass"]]
++        out[env] = {
++            "pass": all(r["pass"] for r in rows.values()),
++            "falls": sum(r["falls"] for r in rows.values()),
++            "runs": sum(r["runs"] for r in rows.values()),
++            "max_value_passed": max(passed) if passed else None,
++            "progress": _r(_mean([r["progress"] for r in rows.values()])),
++            "rmse_vx": _r(_mean([r["rmse_vx"] for r in rows.values()])),
++            "cot": _r(_mean([r["cot"] for r in rows.values()])),
++            "points": rows,
++        }
++    return out
++
++
+ def selection(points: dict[str, list[list[dict]]], cmd_limits: dict, second_sim: dict,
+               scenario_scores: dict[str, float] | None = None, legacy: dict | None = None) -> dict:
++    from . import UNSCORED_ENV_IDS
++    unscored = {k: v for k, v in points.items() if k in UNSCORED_ENV_IDS}
++    points = {k: v for k, v in points.items() if k not in UNSCORED_ENV_IDS}
++    if scenario_scores is not None:
++        scenario_scores = {k: v for k, v in scenario_scores.items() if k not in UNSCORED_ENV_IDS}
+     bt = by_trial(points)
+     lim = cmd_limits
+     fails: list[str] = []
+@@ -218,6 +276,8 @@ def selection(points: dict[str, list[list[dict]]], cmd_limits: dict, second_sim:
+     sel["simple_sum"] = simple_sum(sel["domains"]["scores"])
+     if scenario_scores is not None:
+         sel["scenario_scores"] = scenario_scores
++    if unscored:
++        sel["unscored_stress"] = unscored_stress(unscored)
+     return sel
+ 
+ 
+@@ -350,6 +410,15 @@ def flat_row(res: dict) -> dict[str, Any]:
+         row[f"d_{k}"] = (dom.get("scores") or {}).get(k)
+     for k, v in (dom.get("raw") or {}).items():
+         row[f"raw_{k}"] = v
++    from . import UNSCORED_ENV_IDS
+     for k, m in (res.get("scenarios") or {}).items():
+-        row[f"s_{k}"] = m.get("score")
++        if k not in UNSCORED_ENV_IDS:
++            row[f"s_{k}"] = m.get("score")
++    for env, u in (sel.get("unscored_stress") or {}).items():
++        for f in UNSCORED_COLUMNS:
++            row[f"{env}_{f}"] = u.get(f)
+     return row
++
++
++UNSCORED_COLUMNS = ("pass", "falls", "runs", "max_value_passed", "progress", "rmse_vx", "cot")
++"""Per unscored stress scenario: ``<scenario>_<field>`` columns of results.csv / leaderboards."""
+diff --git a/tests/test_api.py b/tests/test_api.py
+index 14ca5a6..43ea0c1 100644
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -17,8 +17,11 @@ EXAMPLE = ROOT / "examples" / "zero_policy.py"
+ def test_versions_and_scenarios():
+     assert envsuite.__version__ == "1.2.1"
+     assert envsuite.SUITE_VERSION == "v1.2.1" and envsuite.SUITES == ("v1", "v1.1", "v1.2", "v1.2.1")
+-    assert envsuite.list_scenarios("v1.2") == list(envsuite.ENV_IDS_V1_2) == list(envsuite.ENV_IDS_V1_2_1)
+-    assert envsuite.list_scenarios() == list(envsuite.ENV_IDS_V1_2) and len(envsuite.ENV_IDS_V1_2) == 21
++    assert envsuite.list_scenarios("v1.2") == list(envsuite.ENV_IDS_V1_2) and len(envsuite.ENV_IDS_V1_2) == 21
++    # v1.2.1 = the v1.2 scenarios + two unscored stress scenarios
++    assert envsuite.list_scenarios() == envsuite.list_scenarios("v1.2.1") == list(envsuite.ENV_IDS_V1_2_1)
++    assert envsuite.ENV_IDS_V1_2_1 == envsuite.ENV_IDS_V1_2 + ("stress_stairs", "stress_drop")
++    assert envsuite.UNSCORED_ENV_IDS == ("stress_stairs", "stress_drop")
+     s = envsuite.list_scenarios("v1.1")
+     assert s == list(envsuite.ENV_IDS_V1_1) and len(s) == 16 and s[0] == "flat_speed_sweep"
+     v1 = envsuite.list_scenarios("v1")
+diff --git a/tests/test_smoke.py b/tests/test_smoke.py
+index 39d2a1d..d2d77f5 100644
+--- a/tests/test_smoke.py
++++ b/tests/test_smoke.py
+@@ -9,7 +9,7 @@ from pathlib import Path
+ import numpy as np
+ import pytest
+ 
+-from envsuite import ENV_IDS, ENV_IDS_V1, ENV_IDS_V1_1, ENV_IDS_V1_2, ENV_IDS_V1_2_1
++from envsuite import ENV_IDS, ENV_IDS_V1, ENV_IDS_V1_1, ENV_IDS_V1_2, ENV_IDS_V1_2_1, UNSCORED_ENV_IDS
+ from envsuite.scenarios import get_env, suite_manifest
+ 
+ PKG = Path(__file__).resolve().parents[1] / "envsuite"
+@@ -23,8 +23,8 @@ def test_ids():
+     assert tuple(FROZEN["envs"]) == ENV_IDS_V1 and len(ENV_IDS_V1) == 10
+     assert tuple(FROZEN_V11["envs"]) == ENV_IDS_V1_1 and len(ENV_IDS_V1_1) == 16
+     assert tuple(FROZEN_V12["envs"]) == ENV_IDS_V1_2 and len(ENV_IDS_V1_2) == 21
+-    assert tuple(FROZEN_V121["envs"]) == ENV_IDS_V1_2_1 == ENV_IDS_V1_2
+-    assert ENV_IDS == ENV_IDS_V1_1 + ENV_IDS_V1_2
++    assert tuple(FROZEN_V121["envs"]) == ENV_IDS_V1_2_1 == ENV_IDS_V1_2 + UNSCORED_ENV_IDS
++    assert ENV_IDS == ENV_IDS_V1_1 + ENV_IDS_V1_2 + UNSCORED_ENV_IDS
+ 
+ 
+ def test_manifest_frozen():
+@@ -34,8 +34,8 @@ def test_manifest_frozen():
+     assert suite_manifest("v1.2") == FROZEN_V12
+     assert suite_manifest("v1.2.1") == FROZEN_V121
+     assert suite_manifest() == FROZEN_V121
+-    # v1.2.1 reruns the v1.2 environments; only the suite defaults differ
+-    assert FROZEN_V121["envs"] == FROZEN_V12["envs"]
++    # v1.2.1 reruns the v1.2 environments unchanged and adds the unscored ones
++    assert {k: v for k, v in FROZEN_V121["envs"].items() if k not in UNSCORED_ENV_IDS} == FROZEN_V12["envs"]
+     assert FROZEN_V121["suite_digest"] != FROZEN_V12["suite_digest"]
+     # v1 envs keep their v1 digests inside v1.1
+     for k in ENV_IDS_V1:
+diff --git a/tests/test_v121.py b/tests/test_v121.py
+index 470984e..e566cac 100644
+--- a/tests/test_v121.py
++++ b/tests/test_v121.py
+@@ -21,7 +21,7 @@ def test_profile_defaults():
+     for alias in ("1.2.1", "v1_2_1", "V1.2.1"):
+         assert envsuite.normalise_suite(alias) == "v1.2.1"
+     assert envsuite.normalise_suite("1.2") == "v1.2"
+-    assert p.env_ids == old.env_ids and p.v12_rules and old.v12_rules
++    assert p.env_ids == old.env_ids + envsuite.UNSCORED_ENV_IDS and p.v12_rules and old.v12_rules
+     assert not get_profile("v1.1").v12_rules
+     assert DEFAULT_VX_MAX == 5.0 and LEGACY_VX_MAX == 3.0
+     assert p.default_vx_max == 5.0 and p.dash_ref_speed == p.default_vx_max
+@@ -168,3 +168,101 @@ def test_schedule_driver_suite_lookup():
+     # an env only in an older suite keeps that suite's defaults
+     assert _suite_for("dash_100m", None).version == "v1.1"
+     assert _suite_for("dash_100m", None).command_limits().vx_max == 3.0
++
++
++# ---------------------------------------------------------------- unscored stress scenarios
++
++from envsuite import ENV_IDS_V1_2, ENV_IDS_V1_2_1, UNSCORED_ENV_IDS  # noqa: E402
++from envsuite.scenarios import get_env, suite_manifest  # noqa: E402
++from envsuite.scenarios_v12 import (DROP_LIP_X, PASS_PATH_M, STAIR_RUN, STAIR_START_X,  # noqa: E402
++                                    UNSCORED_STRESS)
++from envsuite.selection import UNSCORED_COLUMNS, flat_row, selection, unscored_stress  # noqa: E402
++
++
++def test_unscored_ids_and_manifest():
++    assert UNSCORED_ENV_IDS == ("stress_stairs", "stress_drop")
++    assert ENV_IDS_V1_2_1 == ENV_IDS_V1_2 + UNSCORED_ENV_IDS
++    assert envsuite.list_scenarios("v1.2") == list(ENV_IDS_V1_2)          # v1.2 frozen
++    m, m12 = suite_manifest("v1.2.1"), suite_manifest("v1.2")
++    assert set(m["envs"]) == set(ENV_IDS_V1_2_1) and not set(UNSCORED_ENV_IDS) & set(m12["envs"])
++    for k in ENV_IDS_V1_2:
++        assert m["envs"][k] == m12["envs"][k]
++
++
++@pytest.mark.parametrize("env_id", UNSCORED_ENV_IDS)
++def test_unscored_specs(env_id):
++    e = get_env(env_id)
++    axis = env_id.split("_", 1)[1]
++    assert e.group == "stress_unscored" and e.since == "v1.2.1"
++    assert [t.meta["value"] for t in e.trials] == [v for v, _ in UNSCORED_STRESS[axis][2]]
++    assert all(t.meta["unscored"] and t.meta["pass_path_m"] == PASS_PATH_M[axis] for t in e.trials)
++    assert e.trials[0].meta["nominal"] and e.trials[0].meta["value"] == 0.0
++    assert all(s.vx <= 2.0 + 1e-9 for t in e.trials for s in t.schedule)
++
++
++def test_stairs_geometry():
++    e = get_env("stress_stairs")
++    for t in e.trials:
++        rise, ter = t.meta["value"], t.terrain
++        assert ter.height_at(0.0, 0.0) == pytest.approx(0.0)
++        assert ter.height_at(STAIR_START_X + 0.5 * STAIR_RUN, 0.0) == pytest.approx(rise)
++        assert ter.height_at(STAIR_START_X + 10.5 * STAIR_RUN, 0.0) == pytest.approx(11 * rise)
++
++
++def test_drop_geometry():
++    e = get_env("stress_drop")
++    for t in e.trials:
++        h, ter = t.meta["value"], t.terrain
++        assert ter.height_at(0.0, 0.0) == pytest.approx(0.0)
++        assert ter.height_at(DROP_LIP_X - 0.1, 0.0) == pytest.approx(0.0)
++        assert ter.height_at(DROP_LIP_X + 0.5, 0.0) == pytest.approx(-h)
++    hs = [t.meta["value"] for t in e.trials]
++    assert 2.0 in hs and max(hs) == 2.0
++    ins = {t.meta["value"]: t.meta["inside_training_range"] for t in e.trials}
++    assert ins[0.05] and ins[0.10] and ins[2.0] is False
++
++
++def _pt(trial, meta, surv=1, vx=1.0, path=5.0):
++    return {"trial": trial, "meta": meta, "cmd": [vx, 0.0, 0.0], "survival": surv, "mean_vx_mps": vx,
++            "rmse_vx": 0.2, "cot": 0.5, "path_length_m": path, "peak_tilt_deg": 5.0}
++
++
++def _unscored_points():
++    out = {}
++    for env in UNSCORED_ENV_IDS:
++        e = get_env(env)
++        seeds = [[_pt(t.name, t.meta, surv=0 if t.meta["value"] >= 0.1 else 1,
++                      path=0.3 if t.meta["value"] >= 0.1 else 12.0) for t in e.trials]]
++        out[env] = seeds
++    return out
++
++
++def test_unscored_never_enter_selection():
++    e = get_env("stress_kt")
++    scored = {"stress_kt": [[_pt(t.name, t.meta) for t in e.trials]]}
++    lim = {"vx_max": 5.0, "vy_max": 1.0, "wz_max": 1.5}
++    a = selection(scored, lim, {}, {"stress_kt": 1.0})
++    both = {**scored, **_unscored_points()}
++    b = selection(both, lim, {}, {"stress_kt": 1.0, "stress_stairs": 99.0, "stress_drop": 99.0})
++    ub = b.pop("unscored_stress")
++    a.pop("unscored_stress", None)
++    assert a == b                      # identical selection: gate, speeds, subscores, simple_sum ...
++    assert set(ub) == set(UNSCORED_ENV_IDS)
++    st = ub["stress_stairs"]
++    assert st["pass"] is False and st["falls"] == 1 and st["max_value_passed"] == 0.08
++    assert st["points"]["stairs_p0_00"]["pass"]
++    row = flat_row({"selection": b | {"unscored_stress": ub}, "scenarios": {}, "aggregate": {}})
++    for env in UNSCORED_ENV_IDS:
++        assert f"s_{env}" not in row
++        for f in UNSCORED_COLUMNS:
++            assert f"{env}_{f}" in row
++
++
++def test_unscored_pass_needs_progress():
++    """Standing still survives but does not pass."""
++    e = get_env("stress_drop")
++    pts = {"stress_drop": [[_pt(t.name, t.meta, path=0.05) for t in e.trials]]}
++    u = unscored_stress(pts)["stress_drop"]
++    assert u["falls"] == 0 and u["pass"] is False and u["max_value_passed"] is None
++    pts = {"stress_drop": [[_pt(t.name, t.meta, path=DROP_LIP_X + 2.0) for t in e.trials]]}
++    assert unscored_stress(pts)["stress_drop"]["pass"] is True
+-- 
+2.47.3
+

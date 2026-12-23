@@ -1,0 +1,82 @@
+{
+  "case": {
+    "id": "om/om_ramp25_vx+6",
+    "catalog": "om",
+    "backend": "drive",
+    "scorer": "om",
+    "spec": {
+      "secs": 10.0,
+      "cmd": "0:6,0",
+      "steer": false,
+      "kind": "run",
+      "v": 6.0,
+      "track": 6,
+      "ramp_deg": 25.0,
+      "slope_heading": -0.0
+    },
+    "exact": false,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 5,
+  "set_id": 45,
+  "set_name": "edge_push",
+  "factors": {
+    "motor_strength_global": 0.85,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "motor_strength_global": 0.85,
+      "wheel_vnl": 34.0
+    },
+    "s2r": {},
+    "rz": {},
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {
+    "payload": "om/om_ramp25_vx+6 defines its own payload; the case keeps it",
+    "push": "om/om_ramp25_vx+6 defines its own push; the case keeps it"
+  },
+  "pinned": [
+    "load_sim",
+    "motor_strength_global",
+    "payload",
+    "push",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

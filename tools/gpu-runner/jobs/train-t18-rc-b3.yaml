@@ -1,0 +1,13 @@
+goal: Round-C t18-rc-b3 (s2 C_full + C_nostairs on GPU0, C_field on GPU1)
+submitter: team
+code: release-src/train-t18-rc-b3
+command: python train_job.py t18-rc-b3
+est_hours: 1.5
+bots: 4096
+est_vram_gib: 19.0
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 2
+cpus: 8
+server: rudra
+gpu_mode: parallel

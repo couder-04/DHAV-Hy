@@ -1,0 +1,12 @@
+goal: F3v7 sweep PART 1 (one factor at a time) shard 2/4 [resubmit on a100]
+submitter: team
+code: release-src/train-dhav-sweep-r13w60-20261120-015027
+command: python experiments/dhav-sweep-r13w60/run_dhav.py --part 1 --shard 2/4 --reps
+  30 --t-end 12 --procs 16 --hours 2.8
+est_hours: 3.5
+bots: 1
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 16
+server: a100

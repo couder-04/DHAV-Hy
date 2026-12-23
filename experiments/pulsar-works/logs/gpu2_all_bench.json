@@ -1,0 +1,713 @@
+[
+  {
+    "key": "dark_compare/omega2_f4859af",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "mujica_opt1_v3_fast/exported_policy",
+    "params": 837845,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.536,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_triage:N=6 C=5/6(1f/0SC) B=0/0(0f/0SC) vpk=7.96"
+  },
+  {
+    "key": "mujica_opt1_v3_fast/exported_policy_raw",
+    "params": 837845,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.185,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_triage:N=6 C=5/6(1f/0SC) B=0/0(0f/0SC) vpk=7.96"
+  },
+  {
+    "key": "round2b_combo/triage_dag_policy",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "round4c_arm1_turbo_ppo/exported_u200",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u200_triage:N=6 C=4/6(1f/0SC) B=0/0(0f/0SC) vpk=8.57"
+  },
+  {
+    "key": "round4c_arm1_turbo_ppo/exported_u240",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u240_triage:N=6 C=5/6(0f/0SC) B=0/0(0f/0SC) vpk=8.64"
+  },
+  {
+    "key": "round4c_arm1_turbo_ppo/exported_u280",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u280_full:N=65 C=27/37(0f/3SC) B=15/28(5f/2SC) vpk=8.93"
+  },
+  {
+    "key": "round5b_fast_polish_ppo/exported_u320",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u320_triage:N=6 C=5/6(0f/0SC) B=0/0(0f/0SC) vpk=8.59"
+  },
+  {
+    "key": "round5b_fast_polish_ppo/exported_u360",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u360_triage:N=6 C=5/6(1f/0SC) B=0/0(0f/0SC) vpk=8.51"
+  },
+  {
+    "key": "round5b_fast_polish_ppo/exported_u400",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u400_triage:N=6 C=3/6(1f/0SC) B=0/0(0f/0SC) vpk=8.73"
+  },
+  {
+    "key": "round5b_fast_polish_ppo/exported_u440",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u440_triage:N=6 C=2/6(3f/0SC) B=0/0(0f/0SC) vpk=2.90"
+  },
+  {
+    "key": "s3off_pulsar_1g_ft_ppo_freer/exported_policy",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "s3off_pulsar_1g_ft_ppo_freer/exported_policy_raw",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "s3off_pulsar_1g_ft_ppo_freer/exported_u080",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "s3off_pulsar_1g_ft_ppo_freer/exported_u120",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "s3off_pulsar_1g_ft_ppo_freer/exported_u160",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "s3off_pulsar_1g_ft_ppo_freer/live_u120",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_live_u120:N=6 C=4/6(1f/0SC) B=0/0(0f/0SC) vpk=8.33"
+  },
+  {
+    "key": "u11b_fast_gru_u6b/exported_dagger",
+    "params": 597328,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.175,
+    "smoke": {
+      "total": "fell=2/7  sc_runs=0/7  knee<0.12=0/7  mech>0=6/7  hip>0.15=5/7  stride<0.24=0/7  dwell>100ms=4/7",
+      "speeds": {
+        "std_hold_5": 2.3,
+        "std_dash100": 2.59,
+        "std_dash100_steer": 2.59,
+        "std_regear_7": 3.44,
+        "std_hold_7": 3.44,
+        "std_push_5": 2.5,
+        "std_rough_6": 2.7
+      }
+    },
+    "shock": {
+      "slams": 1,
+      "max_ek": 0.52
+    },
+    "ob": "41/86 pass, 55/86 safe, 25f, 3SC",
+    "e65": null
+  },
+  {
+    "key": "u11b_fast_gru_u6b/exported_u40",
+    "params": 597328,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.175,
+    "smoke": {
+      "total": "fell=2/7  sc_runs=0/7  knee<0.12=0/7  mech>0=5/7  hip>0.15=5/7  stride<0.24=0/7  dwell>100ms=4/7",
+      "speeds": {
+        "std_hold_5": 2.33,
+        "std_dash100": 2.67,
+        "std_dash100_steer": 2.67,
+        "std_regear_7": 3.41,
+        "std_hold_7": 3.42,
+        "std_push_5": 2.52,
+        "std_rough_6": 2.7
+      }
+    },
+    "shock": {
+      "slams": 2,
+      "max_ek": 0.83
+    },
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "u12b_fast_gru_u6b/exported_dagger",
+    "params": 597328,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.175,
+    "smoke": {
+      "total": "fell=4/7  sc_runs=1/7  knee<0.12=1/7  mech>0=7/7  hip>0.15=6/7  stride<0.24=3/7  dwell>100ms=5/7",
+      "speeds": {
+        "std_hold_5": 2.45,
+        "std_dash100": 2.76,
+        "std_dash100_steer": 2.76,
+        "std_regear_7": 6.52,
+        "std_hold_7": 6.52,
+        "std_push_5": 2.82,
+        "std_rough_6": 6.95
+      }
+    },
+    "shock": {
+      "slams": 102,
+      "max_ek": 19.81
+    },
+    "ob": "30/86 pass, 44/86 safe, 25f, 13SC",
+    "e65": null
+  },
+  {
+    "key": "u12b_fast_gru_u6b/exported_u30",
+    "params": 597328,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.175,
+    "smoke": {
+      "total": "fell=5/7  sc_runs=1/7  knee<0.12=0/7  mech>0=7/7  hip>0.15=6/7  stride<0.24=1/7  dwell>100ms=5/7",
+      "speeds": {
+        "std_hold_5": 2.55,
+        "std_dash100": 2.78,
+        "std_dash100_steer": 2.78,
+        "std_regear_7": 2.67,
+        "std_hold_7": 2.67,
+        "std_push_5": 2.78,
+        "std_rough_6": 5.9
+      }
+    },
+    "shock": {
+      "slams": 28,
+      "max_ek": 8.58
+    },
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "u12b_fast_gru_u6b/exported_u60",
+    "params": 597328,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.176,
+    "smoke": {
+      "total": "fell=2/7  sc_runs=3/7  knee<0.12=0/7  mech>0=7/7  hip>0.15=5/7  stride<0.24=4/7  dwell>100ms=4/7",
+      "speeds": {
+        "std_hold_5": 2.31,
+        "std_dash100": 6.86,
+        "std_dash100_steer": 6.89,
+        "std_regear_7": 6.2,
+        "std_hold_7": 6.67,
+        "std_push_5": 2.77,
+        "std_rough_6": 2.56
+      }
+    },
+    "shock": {
+      "slams": 224,
+      "max_ek": 16.61
+    },
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "u12b_fast_gru_u6b/exported_u90",
+    "params": 597328,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.175,
+    "smoke": {
+      "total": "fell=1/7  sc_runs=3/7  knee<0.12=0/7  mech>0=7/7  hip>0.15=4/7  stride<0.24=3/7  dwell>100ms=3/7",
+      "speeds": {
+        "std_hold_5": 2.27,
+        "std_dash100": 6.92,
+        "std_dash100_steer": 6.93,
+        "std_regear_7": 6.97,
+        "std_hold_7": 3.16,
+        "std_push_5": 2.78,
+        "std_rough_6": 2.51
+      }
+    },
+    "shock": {
+      "slams": 191,
+      "max_ek": 10.56
+    },
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "u13b_fast_mlp_u9b_ppo/exported_u40",
+    "params": 458832,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.088,
+    "smoke": {
+      "total": "fell=0/7  sc_runs=0/7  knee<0.12=0/7  mech>0=6/7  hip>0.15=2/7  stride<0.24=0/7  dwell>100ms=0/7",
+      "speeds": {
+        "std_hold_5": 2.56,
+        "std_dash100": 2.82,
+        "std_dash100_steer": 2.82,
+        "std_regear_7": 4.21,
+        "std_hold_7": 3.01,
+        "std_push_5": 2.57,
+        "std_rough_6": 2.65
+      }
+    },
+    "shock": {
+      "slams": 5,
+      "max_ek": 4.23
+    },
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "u13b_fast_mlp_u9b_ppo/exported_u80",
+    "params": 458832,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.088,
+    "smoke": {
+      "total": "fell=2/7  sc_runs=1/7  knee<0.12=0/7  mech>0=6/7  hip>0.15=4/7  stride<0.24=2/7  dwell>100ms=2/7",
+      "speeds": {
+        "std_hold_5": 2.59,
+        "std_dash100": 2.83,
+        "std_dash100_steer": 2.82,
+        "std_regear_7": 6.52,
+        "std_hold_7": 6.89,
+        "std_push_5": 2.62,
+        "std_rough_6": 2.68
+      }
+    },
+    "shock": {
+      "slams": 111,
+      "max_ek": 10.8
+    },
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "u14b_speedup_u13b/exported_u100",
+    "params": 458832,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.087,
+    "smoke": {
+      "total": "fell=4/7  sc_runs=3/7  knee<0.12=0/7  mech>0=7/7  hip>0.15=5/7  stride<0.24=4/7  dwell>100ms=4/7",
+      "speeds": {
+        "std_hold_5": 2.57,
+        "std_dash100": 5.98,
+        "std_dash100_steer": 6.32,
+        "std_regear_7": 5.97,
+        "std_hold_7": 5.97,
+        "std_push_5": 2.61,
+        "std_rough_6": 2.96
+      }
+    },
+    "shock": {
+      "slams": 115,
+      "max_ek": 12.22
+    },
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "u14b_speedup_u13b/exported_u30",
+    "params": 458832,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.088,
+    "smoke": {
+      "total": "fell=0/7  sc_runs=0/7  knee<0.12=0/7  mech>0=7/7  hip>0.15=2/7  stride<0.24=0/7  dwell>100ms=0/7",
+      "speeds": {
+        "std_hold_5": 2.53,
+        "std_dash100": 2.8,
+        "std_dash100_steer": 2.78,
+        "std_regear_7": 3.91,
+        "std_hold_7": 2.74,
+        "std_push_5": 2.56,
+        "std_rough_6": 2.63
+      }
+    },
+    "shock": {
+      "slams": 5,
+      "max_ek": 3.8
+    },
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "u14b_speedup_u13b/exported_u60",
+    "params": 458832,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.087,
+    "smoke": {
+      "total": "fell=2/7  sc_runs=4/7  knee<0.12=0/7  mech>0=7/7  hip>0.15=5/7  stride<0.24=4/7  dwell>100ms=4/7",
+      "speeds": {
+        "std_hold_5": 2.54,
+        "std_dash100": 6.22,
+        "std_dash100_steer": 7.11,
+        "std_regear_7": 6.85,
+        "std_hold_7": 6.58,
+        "std_push_5": 2.59,
+        "std_rough_6": 2.65
+      }
+    },
+    "shock": {
+      "slams": 261,
+      "max_ek": 12.88
+    },
+    "ob": null,
+    "e65": null
+  },
+  {
+    "key": "u9b_fast_u6b_mlp/exported_dagger",
+    "params": 458832,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.088,
+    "smoke": null,
+    "shock": {
+      "slams": 429,
+      "max_ek": 14.95
+    },
+    "ob": "40/86 pass, 59/86 safe, 16f, 6SC",
+    "e65": "eval_dagger_full:N=65 C=25/37(7f/5SC) B=12/28(8f/3SC) vpk=7.82"
+  },
+  {
+    "key": "u9b_fast_u6b_mlp/exported_u40",
+    "params": 458832,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.088,
+    "smoke": null,
+    "shock": {
+      "slams": 0,
+      "max_ek": 0.17
+    },
+    "ob": null,
+    "e65": "eval_u40_triage:N=6 C=4/6(1f/0SC) B=0/0(0f/0SC) vpk=2.51"
+  },
+  {
+    "key": "u9b_fast_u6b_mlp/exported_v2_u30",
+    "params": 458832,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.088,
+    "smoke": {
+      "total": "fell=2/7  sc_runs=5/7  knee<0.12=0/7  dwell>100ms=5/7",
+      "speeds": {
+        "std_hold_5": 2.59,
+        "std_dash100": 6.85,
+        "std_dash100_steer": 6.8,
+        "std_regear_7": 7.51,
+        "std_hold_7": 7.42,
+        "std_push_5": 2.59,
+        "std_rough_6": 7.44
+      }
+    },
+    "shock": {
+      "slams": 347,
+      "max_ek": 12.46
+    },
+    "ob": null,
+    "e65": "eval_v2_u30_triage:N=6 C=1/6(3f/1SC) B=0/0(0f/0SC) vpk=7.31"
+  },
+  {
+    "key": "u9b_fast_u6b_mlp/exported_v2_u60",
+    "params": 458832,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.088,
+    "smoke": {
+      "total": "fell=2/7  sc_runs=4/7  knee<0.12=0/7  dwell>100ms=5/7",
+      "speeds": {
+        "std_hold_5": 2.61,
+        "std_dash100": 7.76,
+        "std_dash100_steer": 6.71,
+        "std_regear_7": 7.07,
+        "std_hold_7": 7.08,
+        "std_push_5": 2.58,
+        "std_rough_6": 6.9
+      }
+    },
+    "shock": {
+      "slams": 290,
+      "max_ek": 15.93
+    },
+    "ob": null,
+    "e65": "eval_v2_u60_triage:N=6 C=2/6(2f/1SC) B=0/0(0f/0SC) vpk=7.04"
+  },
+  {
+    "key": "u9b_fast_u6b_mlp/exported_v2_u90",
+    "params": 458832,
+    "conv1d": false,
+    "inf": true,
+    "med_ms": 0.088,
+    "smoke": {
+      "total": "fell=1/7  sc_runs=3/7  knee<0.12=0/7  dwell>100ms=4/7",
+      "speeds": {
+        "std_hold_5": 2.6,
+        "std_dash100": 7.64,
+        "std_dash100_steer": 7.22,
+        "std_regear_7": 7.24,
+        "std_hold_7": 7.28,
+        "std_push_5": 2.6,
+        "std_rough_6": 2.71
+      }
+    },
+    "shock": {
+      "slams": 302,
+      "max_ek": 12.03
+    },
+    "ob": null,
+    "e65": "eval_v2_u90_triage:N=6 C=3/6(1f/0SC) B=0/0(0f/0SC) vpk=6.99"
+  },
+  {
+    "key": "ultimate2_r4c_surgical_ppo/exported_u300",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u300_triage:N=6 C=4/6(1f/0SC) B=0/0(0f/0SC) vpk=8.62"
+  },
+  {
+    "key": "ultimate2_r4c_surgical_ppo/exported_u330",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": "46/86 pass, 55/86 safe, 19f, 5SC",
+    "e65": "eval_u330_full:N=65 C=28/37(0f/1SC) B=15/28(3f/1SC) vpk=8.59"
+  },
+  {
+    "key": "ultimate2_r4c_surgical_ppo/exported_u360",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u360_triage:N=6 C=3/6(1f/1SC) B=0/0(0f/0SC) vpk=8.47"
+  },
+  {
+    "key": "ultimate2_r4c_surgical_ppo/exported_u390",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u390_triage:N=6 C=3/6(1f/0SC) B=0/0(0f/0SC) vpk=8.58"
+  },
+  {
+    "key": "ultimate3b_u2_anti_dwell_sc_ppo/exported_u360",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u360_triage:N=6 C=4/6(0f/0SC) B=0/0(0f/0SC) vpk=8.22"
+  },
+  {
+    "key": "ultimate3b_u2_anti_dwell_sc_ppo/exported_u390",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u390_triage:N=6 C=4/6(0f/0SC) B=0/0(0f/0SC) vpk=8.20"
+  },
+  {
+    "key": "ultimate4b_u2_pure_dwell_ppo/exported_u330",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u330_triage:N=6 C=4/6(0f/0SC) B=0/0(0f/0SC) vpk=8.63"
+  },
+  {
+    "key": "ultimate4b_u2_pure_dwell_ppo/exported_u360",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": "43/86 pass, 53/86 safe, 15f, 7SC",
+    "e65": "eval_u360_full:N=65 C=30/37(0f/0SC) B=17/28(3f/1SC) vpk=8.62"
+  },
+  {
+    "key": "ultimate4b_u2_pure_dwell_ppo/exported_u390",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u390_triage:N=6 C=3/6(2f/0SC) B=0/0(0f/0SC) vpk=8.52"
+  },
+  {
+    "key": "ultimate4b_u2_pure_dwell_ppo/exported_u420",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u420_triage:N=6 C=3/6(1f/0SC) B=0/0(0f/0SC) vpk=8.58"
+  },
+  {
+    "key": "ultimate6b_u4b_zero_sc_ppo/exported_u400",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": {
+      "slams": 515,
+      "max_ek": 13.08
+    },
+    "ob": "43/86 pass, 52/86 safe, 14f, 5SC",
+    "e65": "eval_u400_full:N=65 C=27/37(2f/1SC) B=16/28(3f/2SC) vpk=8.58"
+  },
+  {
+    "key": "ultimate6b_u4b_zero_sc_ppo/exported_u440",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u440_triage:N=6 C=4/6(0f/0SC) B=0/0(0f/0SC) vpk=8.55"
+  },
+  {
+    "key": "ultimate7b_u6b_zero_sc_deep_ppo/exported_u450",
+    "params": -1,
+    "conv1d": true,
+    "inf": false,
+    "med_ms": -1.0,
+    "smoke": null,
+    "shock": null,
+    "ob": null,
+    "e65": "eval_u450_triage:N=6 C=3/6(1f/1SC) B=0/0(0f/0SC) vpk=8.54"
+  }
+]

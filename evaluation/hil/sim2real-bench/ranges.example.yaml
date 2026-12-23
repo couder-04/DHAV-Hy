@@ -1,0 +1,8 @@
+# Copy to ranges.yaml and pass --ranges ranges.yaml to replace the assumed factor levels with
+# measured ones. Levels must be ordered mild -> severe. Any factor not listed keeps its default.
+cmd_delay_leg:
+  levels: [0.008, 0.015, 0.03, 0.05]
+  source: measured
+battery_sag:
+  levels: [0.03, 0.06, 0.1]
+  source: datasheet

@@ -1,0 +1,3 @@
+- iteration 1200: gate_fails=0/63 tracked=10/10 failed=[]
+- iteration 1500: gate_fails=0/63 tracked=9/10 failed=[]
+- iteration 1800: gate_fails=2/63 tracked=9/10 failed=['yaw-1.5', 'stairs0.08_v1']

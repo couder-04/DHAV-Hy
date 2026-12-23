@@ -1,0 +1,10 @@
+goal: "sai: unified-v2b (corrected v2): continue job 1103 with the trained gait blend kept, yaw gain 8, turn and drift rewards rebalanced, stairs, kerbs, bumps and outdoor clutter at dash speed, physics randomization back on; 14 hours of training (stage 1 2,000 iterations, then stage 2 until the budget), then judge"
+submitter: sai
+code: release-src/unified-v2b
+setup: "uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126 && uv pip install -q --python .venv/bin/python jax==0.12.0.1 jaxlib==0.12.0.1 jax-cuda12-plugin==0.12.0.1 jax-cuda12-pjrt==0.12.0.1 mujoco>=4.0.0 mujoco-mjx>=4.0.0 numpy==2.5.4 PyYAML cma imageio imageio-ffmpeg pillow scipy matplotlib"
+command: ITERS=7000 BUDGET_H=14 ENVS=8192 STAGES=1:2000,2:5000 bash run_job.sh
+est_hours: 16
+est_vram_gib: 18
+gpus: 1
+cpus: 16
+server: rudra

@@ -1,0 +1,14 @@
+submitter: team
+code: release-src/test-himppo-20261113-002351
+est_hours: 1.5
+est_vram_gib: 40
+gpus: 2
+gpu_mode: pair
+cpus: 8
+server: rudra
+bots: 8192
+goal: GPU screen on farm_speed, all scenarios, node d of 9
+command: python -m envsuite screen --policy final.pt --deploy deploy.yaml --farm farm_speed
+  --scenarios stress_kp,stress_kt --bots 8192 --out $XTERRA_OUT/screen
+command2: python -m envsuite screen --policy final.pt --deploy deploy.yaml --farm
+  farm_speed --scenarios stress_obs_delay,stress_obstacle --bots 8192 --out $XTERRA_OUT/screen

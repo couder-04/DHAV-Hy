@@ -1,0 +1,20 @@
+submitter: team
+code: release-src/test-1106-20261113-000546
+est_hours: 4
+est_vram_gib: 8
+gpus: 2
+gpu_mode: pair
+cpus: 12
+server: rudra
+bots: 1
+goal: Benchmark on farm_speed, all scenarios, node b of 3
+command: python -m envsuite screen --policy final.pt --deploy deploy.yaml --farm farm_speed
+  --scenarios course_flat,dash_standing,stress_kt,stress_rolling,terrain_sweep_uneven
+  --bots 1 --out $XTERRA_OUT/screen; python -m envsuite run --policy final.pt --deploy
+  deploy.yaml --farm farm_speed --scenarios course_flat,dash_standing,stress_kt,stress_rolling,terrain_sweep_uneven
+  --no-video --workers 12 --plots first --out $XTERRA_OUT/reference
+command2: python -m envsuite screen --policy final.pt --deploy deploy.yaml --farm
+  farm_speed --scenarios course_grass,dash_standing_payload,stress_obs_delay,stress_slope,top_speed_fine
+  --bots 1 --out $XTERRA_OUT/screen; python -m envsuite run --policy final.pt --deploy
+  deploy.yaml --farm farm_speed --scenarios course_grass,dash_standing_payload,stress_obs_delay,stress_slope,top_speed_fine
+  --no-video --workers 12 --plots first --out $XTERRA_OUT/reference

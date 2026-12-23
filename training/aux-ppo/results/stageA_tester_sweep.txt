@@ -1,0 +1,23 @@
+[info] estimator readout from model_3000.pt (model.py of train)
+== lanes, ideal ground ==
+flat   {2.0: '1.92', 3.0: '2.93', 3.4: '3.19'}
+rough  {2.0: '1.92', 3.0: '2.87', 3.4: '3.16'}
+curbs  {2.0: '1.88', 3.0: '2.92', 3.4: '2.84'}
+bumps  {2.0: '1.90', 3.0: '2.93', 3.4: '3.06'}
+slope  {2.0: '1.96', 3.0: 'FELL@5.5s', 3.4: 'FELL@6.1s'}
+field  {2.0: '1.92', 3.0: '2.92', 3.4: '3.16'}
+== grass (mu .4, sol .04, crr .06) ==
+flat   {2.0: '1.94', 3.0: '2.97'}
+field  {2.0: '1.94', 3.0: '2.95'}
+slope  {2.0: '1.96', 3.0: 'FELL@7.7s'}
+== low friction mu .3 ==
+{1.0: '0.97', 2.0: '1.94', 3.0: '2.97'}
+== payload 10 kg, COM (+.07,+.07,+.14) ==
+{('flat', 2.0): '1.90', ('flat', 3.0): '2.93', ('field', 2.0): '1.90', ('field', 3.0): '2.92'}
+== 250N push 0.1s at t=5 (left/right/fwd/back), 2 m/s, mu .5 ==
+left 1.93
+right 1.94
+fwd 1.98
+back 1.89
+== yaw 1.5 rad/s at 2 m/s ==
+2.05 1.87

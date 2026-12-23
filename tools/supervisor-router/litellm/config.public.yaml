@@ -1,0 +1,368 @@
+# Public (open) profile: every free pool. Listens on 127.0.0.1:4000.
+# Never route private or client code through this gateway: several of these
+# pools log prompts or train on them. Use config.notrain.yaml for that.
+#
+# Each tier lists deployments from several provider pools, tried in `order`.
+# A pool is one provider quota (litellm/pools.json). Different pools have
+# separate allowances, so when one is spent the tier carries on in the next.
+# pool_guard.py skips a pool whose key is missing from gateway.env or whose
+# quota is known to be spent, so unused entries below cost nothing.
+#
+# Every model is a CANDIDATE. Free lists churn. Run `ccr pools --probe` after
+# adding a key, and harness/qualify.py before trusting a tier. "verified"
+# below means the model answered a tool call through this gateway on the
+# date given; "unverified" means no key was available when this was written.
+
+model_list:
+  # ---- t-fast (haiku alias): scouting, summaries, background calls ----
+  - model_name: t-fast
+    litellm_params:
+      model: openrouter/google/gemma-4-26b-a4b-it:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      rpm: 18
+      order: 1
+    model_info:
+      pool: openrouter
+      max_input_tokens: 262144
+  - model_name: t-fast
+    litellm_params:
+      model: openrouter/recursive/flint-v1.0:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      rpm: 18
+      order: 2
+    model_info:
+      pool: openrouter
+      max_input_tokens: 262144
+  - model_name: t-fast
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-lightning:free
+      api_base: https://api.kilo.ai/api/gateway
+      api_key: anonymous
+      order: 3
+    model_info:
+      pool: kilo
+      max_input_tokens: 1000000
+  - model_name: t-fast
+    litellm_params:
+      model: openai/Qwen3.8-27B
+      api_base: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
+      api_key: anonymous
+      # OVHcloud serves anonymous calls only when the token is empty.
+      extra_headers:
+        Authorization: "Bearer"
+      rpm: 2
+      order: 4
+    model_info:
+      pool: ovh
+      max_input_tokens: 262144
+  # unverified
+  - model_name: t-fast
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+      order: 5
+    model_info:
+      pool: gemini
+      max_input_tokens: 1000000
+  # unverified; also needs CLOUDFLARE_ACCOUNT_ID
+  - model_name: t-fast
+    litellm_params:
+      model: cloudflare/@cf/google/gemma-4-26b-a4b-it
+      api_key: os.environ/CLOUDFLARE_API_KEY
+      order: 6
+    model_info:
+      pool: cloudflare
+      max_input_tokens: 256000
+  # unverified
+  - model_name: t-fast
+    litellm_params:
+      model: openai/glm-4.7-flash
+      api_base: https://api.z.ai/api/paas/v4
+      api_key: os.environ/ZAI_API_KEY
+      order: 7
+    model_info:
+      pool: zai
+      max_input_tokens: 200000
+
+  # ---- t-code (sonnet alias): edits, tests, the supervisor itself ----
+  - model_name: t-code
+    litellm_params:
+      model: openrouter/cohere/north-mini-code:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      rpm: 18
+      order: 1
+    model_info:
+      pool: openrouter
+      max_input_tokens: 256000
+  - model_name: t-code
+    litellm_params:
+      model: openai/cohere/north-mini-code:free
+      api_base: https://api.kilo.ai/api/gateway
+      api_key: anonymous
+      order: 2
+    model_info:
+      pool: kilo
+      max_input_tokens: 256000
+  - model_name: t-code
+    litellm_params:
+      model: openrouter/recursive/flint-v1.0:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      rpm: 18
+      order: 3
+    model_info:
+      pool: openrouter
+      max_input_tokens: 262144
+  - model_name: t-code
+    litellm_params:
+      model: openai/gpt-oss-120b
+      api_base: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
+      api_key: anonymous
+      # OVHcloud serves anonymous calls only when the token is empty.
+      extra_headers:
+        Authorization: "Bearer"
+      rpm: 2
+      order: 4
+    model_info:
+      pool: ovh
+      max_input_tokens: 131072
+  # unverified
+  - model_name: t-code
+    litellm_params:
+      model: mistral/codestral-latest
+      api_key: os.environ/MISTRAL_API_KEY
+      rpm: 2
+      order: 5
+    model_info:
+      pool: mistral
+      max_input_tokens: 256000
+  # unverified
+  - model_name: t-code
+    litellm_params:
+      model: cerebras/gpt-oss-120b
+      api_key: os.environ/CEREBRAS_API_KEY
+      order: 6
+    model_info:
+      pool: cerebras
+      max_input_tokens: 131072
+
+  # ---- t-reason (opus alias): planning, review, security, debugging ----
+  - model_name: t-reason
+    litellm_params:
+      model: openrouter/google/gemma-4-31b-it:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      rpm: 18
+      order: 1
+    model_info:
+      pool: openrouter
+      max_input_tokens: 262144
+  - model_name: t-reason
+    litellm_params:
+      model: openrouter/recursive/flint-v1.0:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      rpm: 18
+      order: 2
+    model_info:
+      pool: openrouter
+      max_input_tokens: 262144
+  - model_name: t-reason
+    litellm_params:
+      model: openai/nvidia/nemotron-3-ultra-550b-a55b:free
+      api_base: https://api.kilo.ai/api/gateway
+      api_key: anonymous
+      order: 3
+    model_info:
+      pool: kilo
+      max_input_tokens: 1000000
+  - model_name: t-reason
+    litellm_params:
+      model: openai/Qwen3.5-397B-A17B
+      api_base: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
+      api_key: anonymous
+      # OVHcloud serves anonymous calls only when the token is empty.
+      extra_headers:
+        Authorization: "Bearer"
+      rpm: 2
+      order: 4
+    model_info:
+      pool: ovh
+      max_input_tokens: 262144
+  # unverified (ID is in NVIDIA's public catalog)
+  - model_name: t-reason
+    litellm_params:
+      model: nvidia_nim/google/gemma-4-31b-it
+      api_key: os.environ/NVIDIA_NIM_API_KEY
+      order: 5
+    model_info:
+      pool: nvidia
+      max_input_tokens: 262144
+  # unverified
+  - model_name: t-reason
+    litellm_params:
+      model: mistral/mistral-large-latest
+      api_key: os.environ/MISTRAL_API_KEY
+      rpm: 2
+      order: 6
+    model_info:
+      pool: mistral
+      max_input_tokens: 128000
+  # unverified
+  - model_name: t-reason
+    litellm_params:
+      model: cerebras/gpt-oss-120b
+      api_key: os.environ/CEREBRAS_API_KEY
+      order: 7
+    model_info:
+      pool: cerebras
+      max_input_tokens: 131072
+
+  # ---- t-long: overflow target and whole-repo reads.
+  # Usable context is min(context window, the provider's tokens-per-minute cap) ----
+  - model_name: t-long
+    litellm_params:
+      model: openrouter/dots-studio/dots-3-note-preview:free
+      api_key: os.environ/OPENROUTER_API_KEY
+      rpm: 10
+      order: 1
+    model_info:
+      pool: openrouter
+      max_input_tokens: 512000
+  - model_name: t-long
+    litellm_params:
+      model: openai/dots-studio/dots-3-note-preview:free
+      api_base: https://api.kilo.ai/api/gateway
+      api_key: anonymous
+      order: 2
+    model_info:
+      pool: kilo
+      max_input_tokens: 512000
+  - model_name: t-long
+    litellm_params:
+      model: openai/nvidia/nemotron-3.5-super-vl:free
+      api_base: https://api.kilo.ai/api/gateway
+      api_key: anonymous
+      order: 3
+    model_info:
+      pool: kilo
+      max_input_tokens: 1000000
+  # unverified
+  - model_name: t-long
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY
+      order: 4
+    model_info:
+      pool: gemini
+      max_input_tokens: 1000000
+  # unverified (ID is in NVIDIA's public catalog)
+  - model_name: t-long
+    litellm_params:
+      model: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b
+      api_key: os.environ/NVIDIA_NIM_API_KEY
+      order: 5
+    model_info:
+      pool: nvidia
+      max_input_tokens: 1000000
+
+  # ---- harness only: call one pool's model directly ----
+  # e.g. harness/qualify.py --models "kilo/cohere/north-mini-code:free"
+  - model_name: "openrouter/*"
+    litellm_params:
+      model: "openrouter/*"
+      api_key: os.environ/OPENROUTER_API_KEY
+    model_info:
+      pool: openrouter
+  - model_name: "kilo/*"
+    litellm_params:
+      model: "openai/*"
+      api_base: https://api.kilo.ai/api/gateway
+      api_key: anonymous
+    model_info:
+      pool: kilo
+  - model_name: "ovh/*"
+    litellm_params:
+      model: "openai/*"
+      api_base: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
+      api_key: anonymous
+      # OVHcloud serves anonymous calls only when the token is empty.
+      extra_headers:
+        Authorization: "Bearer"
+    model_info:
+      pool: ovh
+  - model_name: "gemini/*"
+    litellm_params:
+      model: "gemini/*"
+      api_key: os.environ/GEMINI_API_KEY
+    model_info:
+      pool: gemini
+  - model_name: "mistral/*"
+    litellm_params:
+      model: "mistral/*"
+      api_key: os.environ/MISTRAL_API_KEY
+    model_info:
+      pool: mistral
+  - model_name: "nvidia_nim/*"
+    litellm_params:
+      model: "nvidia_nim/*"
+      api_key: os.environ/NVIDIA_NIM_API_KEY
+    model_info:
+      pool: nvidia
+  - model_name: "cerebras/*"
+    litellm_params:
+      model: "cerebras/*"
+      api_key: os.environ/CEREBRAS_API_KEY
+    model_info:
+      pool: cerebras
+  - model_name: "cloudflare/*"
+    litellm_params:
+      model: "cloudflare/*"
+      api_key: os.environ/CLOUDFLARE_API_KEY
+    model_info:
+      pool: cloudflare
+  - model_name: "zai/*"
+    litellm_params:
+      model: "openai/*"
+      api_base: https://api.z.ai/api/paas/v4
+      api_key: os.environ/ZAI_API_KEY
+    model_info:
+      pool: zai
+
+router_settings:
+  routing_strategy: simple-shuffle
+  # Check the context window before sending, so overflow is caught here.
+  enable_pre_call_checks: true
+  # Without this the rpm values above are only routing weights.
+  optional_pre_call_checks: ["enforce_model_rate_limits"]
+  num_retries: 2
+  timeout: 180
+  allowed_fails: 3
+  # Short cooldown: a shared free pool 429s often enough during multi-agent
+  # runs that a long one locks a deployment out mid-task.
+  cooldown_time: 20
+
+litellm_settings:
+  callbacks:
+    # one line per request naming the real model: logs/routes.jsonl
+    - route_logger.route_logger
+    # skips pools with no key or a spent quota: state/pools.json
+    - pool_guard.pool_guard
+  # Claude Code sends Anthropic-only request fields; drop what a provider
+  # does not accept instead of failing the request.
+  drop_params: true
+  # OpenAI-compatible pools (Kilo, OVHcloud, Z AI) speak chat/completions.
+  # Without this LiteLLM sends them the OpenAI Responses API, which most
+  # of them reject.
+  use_chat_completions_url_for_anthropic_messages: true
+  request_timeout: 180
+  num_retries: 1
+  # Overflow moves UP to the long-context tier. It never truncates.
+  context_window_fallbacks:
+    - t-fast: [t-long]
+    - t-code: [t-long]
+    - t-reason: [t-long]
+  # No cross-tier fallbacks on purpose: a reviewer silently running on the
+  # scout model is worse than a clear error. Moving between pools happens
+  # inside a tier, through `order`.
+  fallbacks: []
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

@@ -1,0 +1,12 @@
+goal: Stage 3 t18-sf-b1 (A0 + A1, seeds 0..2)
+submitter: team
+code: release-src/train-t18-sf-b1
+command: python train_job.py t18-sf-b1
+est_hours: 1.5
+bots: 4096
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 2
+cpus: 8
+server: rudra
+gpu_mode: parallel

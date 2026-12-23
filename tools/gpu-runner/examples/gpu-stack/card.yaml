@@ -1,0 +1,9 @@
+goal: Check torch, MuJoCo rendering and the robot model on this server's GPU
+submitter: gpu-runner-check
+code: examples/gpu-stack
+command: python run.py
+est_hours: 0.05
+est_vram_gib: 2
+gpus: 1
+cpus: 4
+server: auto

@@ -1,0 +1,396 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=green!50!black,
+    urlcolor=blue!70!black,
+    pdftitle={DHAV-Hy Isaac Sim Sim-to-Real Benchmark and Evaluation Pipeline},
+    pdfauthor={DHAV-Hy Sim-to-Real Evaluation Team}
+}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+\title{\textbf{A Physics-Grounded Sim-to-Real Benchmark and Evaluation Pipeline for Wheel-Legged Quadruped Locomotion in NVIDIA Isaac Sim}}
+\author{DHAV-Hy Sim-to-Real Evaluation Pipeline Documentation}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present the architecture, mathematical formulation, parameter provenance, and failure-mode post-mortem of the \texttt{isaac\_eval} / \texttt{isaac-policy-bench} evaluation pipeline for the 16-DoF wheel-legged quadruped robot \textbf{DHAV-Hy} running in NVIDIA Isaac Sim~5.1.0 (PhysX~5 TGS) with a cross-validated MuJoCo backend. The pipeline evaluates stateful TorchScript locomotion policies ($\mathbf{o}_t \in \mathbb{R}^{360} \mapsto \mathbf{a}_t \in \mathbb{R}^{16}$) at $50\,\text{Hz}$ over $1\,\text{kHz}$ physics substeps. We document every configuration parameter across actuator envelopes, sensor/timing perturbations (including a measured Raspberry Pi~4 compute profile \texttt{rpi4} and a 31-parameter \texttt{nominal} hardware profile), and environmental models (spectral uneven terrain, spatially correlated wet/muddy surface fields, plastic Bekker soil rutting, capped mud drag and suction, bluff-body aerodynamic drag with Ornstein--Uhlenbeck gusts, slip-dependent friction, battery sag, and winding thermal derating). Every parameter is explicitly tagged with its provenance (\textsc{Sourced}, \textsc{Anchored}, \textsc{Computed}, or \textsc{Assumption}). Finally, we detail six critical simulation and deployment bugs uncovered during development---including a $20\times$ observation-delay scaling error, uncapped mud drag, airborne wheel force leaks, and finite-field run-off---together with their mathematical fixes and empirical validation on the \texttt{v34} policy.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ==============================================================================
+\section{System Architecture and Robot Specification}
+% ==============================================================================
+
+\subsection{Simulation Timing and Backend Parity}
+The evaluation loop (\texttt{core/episode.py}) runs a deterministic $50\,\text{Hz}$ policy step ($\Delta t_{\text{pol}} = 0.02\,\text{s}$) subdivided into $D = 20$ physics substeps ($\Delta t = 0.001\,\text{s}$, $1\,\text{kHz}$), matching \texttt{configs/run.yaml} and \texttt{configs/robot.yaml}. Both the Isaac Sim~5.1.0 backend (\texttt{scripts/isaac\_backend.py}) and the MuJoCo backend (\texttt{core/mujoco\_backend.py}) implement the same \texttt{Backend} interface, reading identical seeded terrain height grids, surface fields, and perturbation draws.
+
+In Isaac Sim~5.1.0, the field USD stage (\texttt{core/field\_usd.py}) configures \texttt{PhysxSceneAPI} with the Temporal Gauss--Seidel solver (\texttt{physxScene:solverType = "TGS"}). PhysX internal joint drives are disabled (stiffness $= 0$, damping $= 0$ in \texttt{scripts/convert\_robot.py}) so that PD control, actuator torque-speed envelopes, and passive joint damping/friction are computed explicitly in Python (\texttt{explicit\_passive = True}) at $1\,\text{kHz}$ and applied as joint efforts. Wheel colliders use \texttt{physxCollision:contactOffset = 0.005}\,m, \texttt{restOffset = 0.0}\,m, and \texttt{frictionCombineMode = "multiply"}.
+
+\subsection{DHAV-Hy Physical Parameters}
+The robot model (\texttt{configs/robot.yaml}, generated from \texttt{deploy.yaml} and \texttt{dhav1w.xml}) has 16 actuated degrees of freedom ordered as 4 legs $\times$ (\texttt{hip}, \texttt{thigh}, \texttt{calf}, \texttt{wheel}) for \{\texttt{FL}, \texttt{FR}, \texttt{RL}, \texttt{RR}\}. Key physical constants are listed in Table~\ref{tab:robot_params}.
+
+\begin{table}[h]
+\centering
+\caption{DHAV-Hy robot physical and control parameters (\texttt{configs/robot.yaml}).}
+\label{tab:robot_params}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Notes / Source} \\
+\midrule
+Total MJCF mass $M_0$ & $22.9138\,\text{kg}$ & Base $8.0791\,\text{kg}$, wheel $0.562\,\text{kg}$ each \\
+Wheel radius $R_w$ & $0.086\,\text{m}$ & Half-width $b/2 = 0.027\,\text{m}$ ($b = 0.054\,\text{m}$) \\
+Initial standing height $z_0$ & $0.45\,\text{m}$ & Nominal pose height $0.44049\,\text{m}$ \\
+Default joint angles $\mathbf{q}_0$ & $[0, 0.65, -1.44, 0]_{\text{F}}, [0, 0.87, -1.3753, 0]_{\text{R}}$ & Wheel slots zeroed \\
+PD proportional gains $k_p$ & $[40.0, 40.0, 40.0, 0.0]$ per leg & Position control on legs, velocity on wheels \\
+PD derivative gains $k_d$ & $[1.15, 0.20, 0.05, 0.90]$ per leg & Sourced from \texttt{deploy.yaml} \\
+Effort limits $\tau_{\text{eff}}$ & $[40.0, 40.0, 80.0, 14.0]\,\text{N}\cdot\text{m}$ & Hip, thigh, calf, wheel \\
+Velocity limits $\omega_{\text{lim}}$ & $[19.0315, 19.0315, 9.51575, 45.0]\,\text{rad/s}$ & Hip/thigh, calf, wheel \\
+Action scales $\mathbf{s}_a$ & $[0.125, 0.25, 0.25, 5.0]$ per leg & Raw clip $\pm 100.0$; wheel clip $\pm 45\,\text{rad/s}$ \\
+MJCF passive damping $b_0$ & $0.1\,\text{N}\cdot\text{m}\cdot\text{s/rad}$ (legs), $0.03389$ (wheels) & Applied explicitly in Isaac Sim \\
+MJCF Coulomb friction $f_0$ & $0.2\,\text{N}\cdot\text{m}$ (all 16 joints) & Smoothed via $\tanh(\dot{q}/0.05)$ \\
+Armature $I_a$ & $0.013841\,\text{kg}\cdot\text{m}^2$ (legs), $0.01$ (wheels) & MJCF rotor inertia \\
+Command twist bounds & $v_x \in [-1.5, 11.0]$, $v_y, \omega_z \in [-0.5, 0.5]$ & $\text{m/s}$ and $\text{rad/s}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Observation, Action, Actuator, and Safety Formulations}
+% ==============================================================================
+
+\subsection{Observation Vector Construction}
+Given the base quaternion $\mathbf{q}_{\text{quat}} = (w, x, y, z)$, the body-to-world rotation matrix $R(\mathbf{q}_{\text{quat}}) \in SO(3)$ maps world angular velocity $\boldsymbol{\omega}_w$ and world gravity $\mathbf{g}_w = (0,0,-1)^\top$ into the body frame (\texttt{core/obs.py}):
+\begin{equation}
+\boldsymbol{\omega}_b = R^\top \boldsymbol{\omega}_w, \qquad \mathbf{g}_b = R^\top (0, 0, -1)^\top.
+\end{equation}
+At each $50\,\text{Hz}$ step, a 60-dimensional frame $\mathbf{f}_k \in \mathbb{R}^{60}$ is assembled in exact term order:
+\begin{equation}
+\mathbf{f}_k = \big[\mathbf{c}_k \in \mathbb{R}^3,\; 0.25\,\tilde{\boldsymbol{\omega}}_{b,k} \in \mathbb{R}^3,\; \tilde{\mathbf{g}}_{b,k} \in \mathbb{R}^3,\; \Delta\tilde{\mathbf{q}}_k \in \mathbb{R}^{16},\; 0.05\,\tilde{\dot{\mathbf{q}}}_k \in \mathbb{R}^{16},\; \mathbf{a}_{k-1} \in \mathbb{R}^{16},\; \mathbf{p}_{\text{cmd}} \in \mathbb{R}^3\big],
+\end{equation}
+where $\Delta\tilde{\mathbf{q}}_k = (\tilde{\mathbf{q}}_k - \mathbf{q}_0) \odot \mathbf{1}_{\neg\text{wheel}}$ zeros the four wheel position slots. The policy receives a 6-frame history ($H = 6$, $\mathbf{o}_k \in \mathbb{R}^{360}$) stacked in \emph{term-major, oldest-first} order, with $\mathbf{f}_0$ backfilled across all 6 slots at $k=0$ and clipped to $[-100, 100]$.
+
+Raw policy outputs $\mathbf{a}_k \in \mathbb{R}^{16}$ are clipped to $[-100, 100]$ and mapped to joint targets:
+\begin{equation}
+\mathbf{u}_k = \begin{cases}
+\mathbf{q}_{0,i} + s_{a,i}\,a_{k,i}, & i \notin \text{wheels}, \\
+\operatorname{clip}(s_{a,i}\,a_{k,i}, -45.0, 45.0), & i \in \text{wheels}.
+\end{cases}
+\end{equation}
+
+\subsection{PD Control Law and Actuator Torque-Speed Envelopes}
+At each $1\,\text{kHz}$ physics substep, let $\mathbf{u}_{\text{del}}$ be the delayed target from the action delay buffer. With optional leg gear backlash half-width $\beta = \text{backlash\_rad}$ and encoder quantization $\Delta q_{\text{quant}}$ (\texttt{core/actuator.py}, \texttt{core/episode.py}), the raw PD torque is:
+\begin{equation}
+e_i = \begin{cases}
+\operatorname{sgn}(u_{\text{del},i} - q_{\text{pd},i}) \max\!\big(|u_{\text{del},i} - q_{\text{pd},i}| - \beta,\, 0\big), & i \notin \text{wheels}, \\
+0, & i \in \text{wheels},
+\end{cases}
+\end{equation}
+\begin{equation}
+\tau_{\text{raw},i} = \begin{cases}
+k_{p,i}^{\text{eff}}\,e_i - k_{d,i}^{\text{eff}}\,\dot{q}_{\text{pd},i}, & i \notin \text{wheels}, \\
+k_{d,i}^{\text{eff}}\,(u_{\text{del},i} - \dot{q}_{\text{pd},i}), & i \in \text{wheels},
+\end{cases}
+\end{equation}
+where $\dot{q}_{\text{pd}}$ is optionally filtered by a first-order low-pass filter with cutoff $f_c = \text{pd\_vel\_lpf\_hz}$, and $\tau_{\text{raw}}$ may pass through a first-order current-loop lag $\tau_{\text{lag}}$:
+\begin{equation}
+\alpha_{\text{lpf}} = \frac{2\pi f_c \Delta t}{1 + 2\pi f_c \Delta t}, \qquad \alpha_{\text{lag}} = \frac{\Delta t}{\tau_{\text{lag}} + \Delta t}.
+\end{equation}
+Explicit passive joint damping and Coulomb friction (both MJCF baseline $b_0, f_0$ and perturbation extras $b_{\text{ext}}, f_{\text{ext}}$) are subtracted prior to clipping:
+\begin{equation}
+\tau_{\text{net},i} = \tau_{\text{raw},i} - (b_{0,i} + b_{\text{ext},i})\dot{q}_i - (f_{0,i} + f_{\text{ext},i})\tanh\!\left(\frac{\dot{q}_i}{0.05}\right).
+\end{equation}
+
+Two actuator envelope laws are supported in \texttt{core/actuator.py}:
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Measured P50 Law (\texttt{law="p50"}, default):} Leg limits follow the measured P50 motoring curve (\texttt{assets/P50\_torque\_speed\_curve.jpeg}), mirrored symmetrically for braking ($|\tau| \le T(|\dot{q}|)$):
+\begin{equation}
+T_{\text{P50}}(\omega) = \begin{cases}
+\max\!\big(0,\, \min(38.71,\, 53.34 - 0.9759\,\omega - 0.04997\,\omega^2)\big), & 0 \le \omega \le 24.3\,\text{rad/s}, \\
+0, & \omega > 24.3\,\text{rad/s},
+\end{cases}
+\end{equation}
+with knee (calf) $2\times$ gear reduction yielding $T_{\text{calf}}(\omega) = 2\,T_{\text{P50}}(2\omega)$ ($0 \le \omega \le 12.15\,\text{rad/s}$), capped by $\tau_{\text{eff}}$. Wheels follow the asymmetric linear DC-motor law from \texttt{deploy.yaml} with $\tau_{\text{sat}} = 14\,\text{N}\cdot\text{m}$ and $\omega_{\text{nl}} = 45\,\text{rad/s}$:
+\begin{equation}
+\tau_{\text{lo},i}(\dot{q}_i) = \max\!\left(\tau_{\text{sat},i}\left(-1 - \frac{\tilde{v}_i}{\omega_{\text{nl},i}}\right),\, -\tau_{\text{eff},i}\right), \quad
+\tau_{\text{hi},i}(\dot{q}_i) = \min\!\left(\tau_{\text{sat},i}\left(1 - \frac{\tilde{v}_i}{\omega_{\text{nl},i}}\right),\, \tau_{\text{eff},i}\right),
+\end{equation}
+where $\tilde{v}_i = \operatorname{clip}(\dot{q}_i, -\omega_{\text{nl},i}(1 + \tau_{\text{eff},i}/\tau_{\text{sat},i}),\, \omega_{\text{nl},i}(1 + \tau_{\text{eff},i}/\tau_{\text{sat},i}))$.
+\item \textbf{Author Benchmark DC Law (\texttt{law="deploy"}):} Applies the asymmetric DC-motor bounds $(\tau_{\text{lo}}, \tau_{\text{hi}})$ uniformly to all 16 joints.
+\end{enumerate}
+The final applied torque is clipped by the combined hardware and environment scale $S_i = S_{\text{prof},i} \cdot S_{\text{env},i}$:
+\begin{equation}
+\tau_i = \operatorname{clip}(\tau_{\text{net},i},\; S_i\,\tau_{\text{lo},i}(\dot{q}_i),\; S_i\,\tau_{\text{hi},i}(\dot{q}_i)).
+\end{equation}
+
+\subsection{Onboard Safety Supervisor (\texttt{DeployWrapper})}
+The optional \texttt{core/deploy\_wrapper.py} module mirrors the physical robot's safety supervisor:
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Arming lockout:} Forces $\mathbf{c}_k = \mathbf{0}$ for $t < t_{\text{lock}}$ (default $2.0\,\text{s}$) during startup IMU/payload calibration.
+\item \textbf{NaN/Inf guard \& tilt E-stop:} Latches passive damping $\tau_{\text{safe},i} = -k_{d,\text{safe},i}\,\dot{q}_i$ ($k_{d,\text{safe}} = 2.0$ legs, $1.0$ wheels) if any action is non-finite or body tilt exceeds $\theta_{\text{estop}} = 65.0^\circ$.
+\item \textbf{Slew-rate & soft-limit clamps:} Bounds $|\mathbf{a}_k - \mathbf{a}_{k-1}| \le \Delta a_{\max}$ and clamps leg position targets within $[q_{\min} + 0.05,\, q_{\max} - 0.05]\,\text{rad}$.
+\end{itemize}
+
+% ==============================================================================
+\section{Sim-to-Real Perturbation Profiles and Sensor Models}
+% ==============================================================================
+
+\subsection{Measured Raspberry Pi 4 Compute Profile (\texttt{rpi4})}
+To isolate onboard compute latency from unmeasured mechanical/sensor uncertainty, the \texttt{rpi4} profile in \texttt{core/perturb.py} uses timing measurements collected on a \textbf{Raspberry Pi~4 Model~B Rev~1.5} (\texttt{Linux 7.3.0-1004-raspi}, \texttt{performance} governor at $1800\,\text{MHz}$, \texttt{torch.set\_num\_threads(1)}, \texttt{PI\_OS\_BUDGET\_REPORT.md}, 2026-12-05):
+\begin{itemize}[leftmargin=1.5em]
+\item $50\,\text{Hz}$ scheduling jitter ($\Delta t - 20.0\,\text{ms}$, $7{,}499$ ticks): $p_{50} = -0.001\,\text{ms}$, $p_{95} = 0.047\,\text{ms}$, $p_{99} = 0.070\,\text{ms}$, $\max = 0.107\,\text{ms}$; overrun rate $>15\,\text{ms}$ was $0.0\%$.
+\item Non-policy Python overhead: $p_{50} = 0.939\,\text{ms}$, $p_{95} = 1.262\,\text{ms}$, $\max = 1.703\,\text{ms}$.
+\item Isolated TorchScript policy inference ($2{,}000$ calls): $p_{50} = 5.853\,\text{ms}$, $p_{95} = 6.950\,\text{ms}$, $p_{99} = 7.173\,\text{ms}$ pre-soak ($p_{95} = 7.404\,\text{ms}$ post-soak at $63.3^\circ\text{C}$).
+\end{itemize}
+Summing non-policy overhead and policy inference yields the \texttt{RPI4} profile:
+\begin{equation}
+\texttt{action\_delay\_ms} \sim \mathcal{U}(5.5, 8.5),\quad \texttt{action\_jitter\_ms} = 1.5\,\text{ms},\quad \texttt{frame\_dropout} = 0.0,
+\end{equation}
+with all other perturbation terms kept at ideal values.
+
+\subsection{The 31-Parameter \texttt{nominal} Hardware Profile}
+The \texttt{nominal} profile (\texttt{core/perturb.py}) samples one hardware realization per episode seed from 31 parameters spanning timing, IMU, encoders, actuators, contact, and inertial properties (Table~\ref{tab:nominal}).
+
+\begin{longtable}{@{}llll@{}}
+\caption{Complete \texttt{nominal} perturbation specification in \texttt{core/perturb.py}.} \label{tab:nominal} \\
+\toprule
+\textbf{Group} & \textbf{Parameter} & \textbf{Range / Value} & \textbf{Mechanism} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Group} & \textbf{Parameter} & \textbf{Range / Value} & \textbf{Mechanism} \\
+\midrule
+\endhead
+Timing & \texttt{action\_delay\_ms} & $\mathcal{U}(0.0, 20.0)\,\text{ms}$ & Command-to-actuator delay \\
+ & \texttt{action\_jitter\_ms} & $2.0\,\text{ms}$ & Per-step uniform jitter $\pm 2\,\text{ms}$ \\
+ & \texttt{obs\_delay\_ms} & $\mathcal{U}(0.0, 10.0)\,\text{ms}$ & $1\,\text{kHz}$ state-ring delay \\
+ & \texttt{imu\_delay\_extra\_ms} & $\mathcal{U}(0.0, 5.0)\,\text{ms}$ & Async IMU bus delay above obs delay \\
+ & \texttt{frame\_dropout} & $0.01$ & Probability of holding last obs \\
+ & \texttt{burst\_dropout\_max} & $3$ & Max consecutive dropped frames \\
+ & \texttt{step\_overrun\_prob} & $0.005$ & Prob. $50\,\text{Hz}$ step holds prev action \\
+\midrule
+IMU & \texttt{gyro\_noise\_std} & $0.010\,\text{rad/s}$ & White Gaussian angular-rate noise \\
+ & \texttt{gyro\_bias} & $\pm 0.020\,\text{rad/s}$ & Constant per-axis bias \\
+ & \texttt{gyro\_walk\_per\_sqrt\_step} & $2\times 10^{-5}\,\text{rad/s}$ & Random-walk drift per policy step \\
+ & \texttt{tilt\_deg} & $\pm 2.0^\circ$ & 3-axis mounting rotation $R_{\text{tilt}}$ \\
+ & \texttt{proj\_grav\_noise} & $0.02$ & Stochastic AHRS gravity noise \\
+ & \texttt{imu\_accel\_leak} & $0.01\,\text{s}^2/\text{m}$ & Linear-accel leak into $\tilde{\mathbf{g}}_b$ \\
+\midrule
+Encoders & \texttt{joint\_pos\_noise} & $0.001\,\text{rad}$ & White Gaussian encoder noise \\
+ & \texttt{joint\_pos\_quant} & $0.0005\,\text{rad}$ & Uniform quantization step \\
+ & \texttt{joint\_pos\_bias} & $\pm 0.02\,\text{rad}$ & Leg homing/zero offset (0 on wheels) \\
+ & \texttt{joint\_vel\_noise} & $0.05\,\text{rad/s}$ & Velocity differentiation noise \\
+\midrule
+Actuators & \texttt{strength} & $\mathcal{U}(0.85, 1.05)$ & Per-joint torque limit multiplier \\
+ & \texttt{kp\_err}, \texttt{kd\_err} & $\pm 0.10$ & Per-joint PD gain scale $\mathcal{U}(0.9, 1.1)$ \\
+ & \texttt{battery\_sag} & $\mathcal{U}(0.0, 0.10)$ & Linear torque drop over \texttt{sag\_time\_s}$=60\,\text{s}$ \\
+ & \texttt{torque\_lag\_ms} & $\mathcal{U}(0.0, 3.0)\,\text{ms}$ & First-order current-loop lag \\
+ & \texttt{pd\_vel\_lpf\_hz} & $\mathcal{U}(80.0, 200.0)\,\text{Hz}$ & $1\,\text{kHz}$ PD velocity LPF cutoff \\
+ & \texttt{backlash\_deg} & $\mathcal{U}(0.0, 0.5)^\circ$ & Leg gear backlash deadband \\
+ & \texttt{joint\_compliance} & $\mathcal{U}(0.0, 0.0005)\,\text{rad/(N}\cdot\text{m)}$ & Leg transmission flex $\Delta q = c\,\tau$ \\
+ & \texttt{leg\_damping}, \texttt{leg\_friction} & $\mathcal{U}(0.0, 0.30)$ & Extra leg damping / Coulomb friction \\
+ & \texttt{wheel\_damping}, \texttt{wheel\_friction} & $\mathcal{U}(0.0, 0.05)$, $\mathcal{U}(0.0, 0.10)$ & Extra wheel damping / friction \\
+\midrule
+Body/Ground & \texttt{ground\_friction\_scale} & $\mathcal{U}(0.85, 1.10)$ & Global friction multiplier \\
+ & \texttt{rolling\_scale} & $\mathcal{U}(0.5, 1.5)$ & Global rolling-resistance multiplier \\
+ & \texttt{mass\_err\_kg} & $\pm 1.5\,\text{kg}$ & Base mass error (with inertia scaling) \\
+ & \texttt{com\_err\_m} & $\pm 0.02\,\text{m}$ & 3D base CoM offset \\
+\bottomrule
+\end{longtable}
+
+\subsection{Sensor Corruption Equations (\texttt{SensorCorruptor})}
+On non-dropped steps, \texttt{SensorCorruptor} corrupts the $1\,\text{kHz}$-delayed state $(\mathbf{q}_o, \dot{\mathbf{q}}_o)$ and IMU state $(\boldsymbol{\omega}_{b,i}, \mathbf{g}_{b,i}, \mathbf{a}_{b,i})$ as:
+\begin{align}
+\tilde{\boldsymbol{\omega}}_b &= R_{\text{tilt}}\,\boldsymbol{\omega}_{b,i} + \mathbf{b}_{\text{gyro}} + \mathbf{w}_k + \sigma_{\text{gyro}}\,\boldsymbol{\xi}_1, \qquad \mathbf{w}_k = \mathbf{w}_{k-1} + \sigma_{\text{walk}}\,\boldsymbol{\xi}_2, \\
+\tilde{\mathbf{g}}_b &= \frac{R_{\text{tilt}}\,\mathbf{g}_{b,i} + \lambda_{\text{leak}}\,R_{\text{tilt}}\,\mathbf{a}_{b,i} + \sigma_g\,\boldsymbol{\xi}_3}{\|R_{\text{tilt}}\,\mathbf{g}_{b,i} + \lambda_{\text{leak}}\,R_{\text{tilt}}\,\mathbf{a}_{b,i} + \sigma_g\,\boldsymbol{\xi}_3\|_2},
+\end{align}
+where $\mathbf{a}_{b,i} = R(\mathbf{q}_{\text{quat},i})^\top (\mathbf{v}_{\text{lin},i} - \mathbf{v}_{\text{lin},i-1})/\Delta t_{\text{pol}}$ models AHRS tilt contamination under longitudinal acceleration. Leg encoder readings apply hysteretic backlash clamping ($|q_i - q_{\text{enc},i}| \le \beta$), transmission compliance ($+c_{\text{comp}}\,\tau_i$), homing bias, Gaussian noise, and quantization $\operatorname{round}(\cdot / \Delta q_{\text{quant}})\,\Delta q_{\text{quant}}$.
+
+% ==============================================================================
+\section{Real-Life Environment Models, Formulations, and Literature Review}
+% ==============================================================================
+
+All environment effects (\texttt{core/environment.py}, \texttt{core/ground.py}, \texttt{configs/environment.yaml}) are disabled by default and enabled via presets or \texttt{--env-set}. Following \texttt{docs/ENVIRONMENT\_EVIDENCE.md}, every parameter is tagged as \textsc{Sourced} (directly from an opened reference), \textsc{Anchored} (chosen within a sourced qualitative/quantitative band), \textsc{Computed} (derived from the robot geometry), or \textsc{Assumption} (engineering estimate).
+
+\subsection{Literature Review and Evidence Provenance}
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{FIFA Natural-Pitch Rating System (v1.0, May 2022):} Evenness is measured with a $3\,\text{m}$ straightedge; deviations $\le 10\,\text{mm}$, $>20\,\text{mm}$, and $>30\,\text{mm}$ score $10$, $5$, and $1$ points respectively. Vertical deformation of $4.0$--$11.0\,\text{mm}$ defines top natural turf ($3.0$--$14.0\,\text{mm}$ acceptable). This anchors our terrain roughness ($20$--$40\,\text{mm}$ worst-case straightedge deviation for a non-professional pitch) and vertical contact stiffness ($2$--$25\,\text{mm}$ static sinkage under a $56\,\text{N}$ wheel load).
+\item \textbf{Pytka, Laskowski, and Tarkowski (2017):} \emph{A new method for testing and evaluating grassy airfields}, Sci.\ J.\ Silesian Univ.\ Tech.\ Transport 95, doi:\texttt{10.20858/sjsutst.2017.95.16}. Establishes qualitatively that moisture is the dominant factor degrading wheel braking friction on grass while increasing wheel sinkage and rolling resistance.
+\item \textbf{Hoerner (1951) / arXiv:2104.11976:} Experimental drag coefficient of a sharp-edged bluff cube is $C_d = 1.05$ at $\text{Re} \approx 1.5$--$1.6\times 10^5$ ($1.06$ in simulation), with insensitivity to Reynolds number. Together with ISA sea-level air density $\rho = 1.225\,\text{kg/m}^3$ and computed frontal projection $A = 0.087\,\text{m}^2$ (\texttt{scripts/frontal\_area.py}: $0.449\,\text{m} \times 0.497\,\text{m}$), this yields $C_d A = 0.09135\,\text{m}^2$.
+\item \textbf{MDPI \emph{Coatings} 15(4):375 (2025):} Confirms qualitatively that rubber--soil adhesion rises with moisture up to the liquid limit, without standardized $\text{kPa}$ constants.
+\item \textbf{Engineering ToolBox (rolling resistance):} Quotes rolling resistance coefficients $C_{rr} \in [0.2, 0.4]$ for pneumatic tyres on loose sand, anchoring the mud viscous-drag cap at $0.3\,N$.
+\end{enumerate}
+
+\subsection{Uneven Pitch Terrain (\texttt{Terrain})}
+A deterministic height grid $z(x,y)$ at resolution $0.25\,\text{m}$ combines two spectral cosine-wave fields (long swells $\lambda \in [8,25]\,\text{m}$, $24$ modes, $\sigma_{\text{rms}} = 0.015\,\text{m}$; short bumps $\lambda \in [1,3]\,\text{m}$, $32$ modes, $\sigma_{\text{rms}} = 0.006\,\text{m}$), localized Gaussian divots ($5.0 / 100\,\text{m}^2$, radius $r_d \in [0.25, 0.6]\,\text{m}$, depth $d \in [0.01, 0.04]\,\text{m}$), and a parabolic drainage crown ($z_{\text{crown}} = 0.05\,\text{m}$):
+\begin{equation}
+z(x,y) = \sum_{l \in \{\text{swell, bumps}\}} \sigma_l \sqrt{\frac{2}{N_l}} \sum_{m=1}^{N_l} \cos\!\big(k_m (x\cos\theta_m + y\sin\theta_m) + \phi_m\big) - \sum_{j=1}^{N_{\text{div}}} d_j \exp\!\left(-\frac{\|\mathbf{x}-\mathbf{c}_j\|^2}{2(r_{d,j}/2)^2}\right) + z_{\text{crown}}\!\left(1 - \frac{y^2}{y_{\max}^2}\right).
+\end{equation}
+For \texttt{terrain.seed = 11}, the realized field has $\text{RMS} = 0.0223\,\text{m}$, range $[-0.0744, +0.1082]\,\text{m}$, and $3\,\text{m}$ straightedge median/max deviations of $11.2\,\text{mm}$ / $21.0\,\text{mm}$ (\textsc{Anchored}).
+
+\subsection{Spatially Varying Surface Field (\texttt{SurfaceField})}
+On a $0.5\,\text{m}$ grid, correlated friction noise $\eta(x,y)$ ($\ell = 3.0\,\text{m}$, $40$ modes) and smoothstep patches $s(d/R) = (1 - d/R)^2(3 - 2(1 - d/R))$ define local wetness $w(x,y) \in [0,1]$ and mud $m(x,y) \in [0,1]$:
+\begin{align}
+\mu(x,y) &= \operatorname{clip}\!\Big(\big(1 - m\big)\,\mu_{\text{dry}}(1 + 0.10\,\eta)(1 - 0.35\,w) + m\,\mu_{\text{mud}},\; \mu_{\min},\; \mu_{\max}\Big), \\
+r_r(x,y) &= (1 - m)\,r_{r,\text{dry}}(1 + 0.6\,w) + m\,r_{r,\text{mud}}, \\
+k_c(x,y) &= \operatorname{lerp}\!\big(\operatorname{lerp}(k_{\text{dry}}, k_{\text{wet}}, w),\, k_{\text{mud}},\, m\big), \qquad c_c(x,y) = 2\zeta\sqrt{k_c(x,y)\,m_{\text{eff}}},
+\end{align}
+where $m_{\text{eff}} = M_0 / 4$ and $\zeta = 0.3$. Rolling resistance uses MuJoCo's metre convention ($C_{rr} = r_r / R_w$).
+
+\subsection{Wheel-Soil Contact, Plastic Rutting, and Mud Forces}
+For wheel $i$ with normal load $N_i > 0$ (where $N_i$ comes from PhysX/MuJoCo contact sensors, or geometric clearance fallback $N_i = 0$ if $z_{\text{wheel},i} - z_{\text{ground}} - R_w > 0.015\,\text{m}$ else $M g/4$), the following forces and torques act:
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Wheel-Axle Rolling Resistance:} Applied directly to the wheel joint torque (for backends without native rolling friction, i.e., Isaac Sim and condim-3 MuJoCo):
+\begin{equation}
+\tau_{\text{rr},i} = -r_{r,\text{eff},i}\,N_i\,\tanh\!\left(\frac{\dot{q}_{\text{wheel},i}}{\omega_0}\right), \qquad r_{r,\text{eff},i} = r_r(x_i,y_i)\cdot S_{\text{roll}} + 0.004\,m_{\text{mud},i},
+\end{equation}
+with $\omega_0 = 1.0\,\text{rad/s}$.
+\item \textbf{Bekker Compaction & Plastic Soil Deformation (\texttt{SoilDeformation}):} Equilibrium sinkage for contact patch width $b = 0.054\,\text{m}$ and length $L_p = 0.06\,\text{m}$ is:
+\begin{equation}
+z_{\text{eq},i} = \min\!\left(\left(\frac{N_i}{b\,L_p\,k_{\text{sink},i}}\right)^{1/n},\; z_{\max,i}\right).
+\end{equation}
+With \texttt{deformable\_soil = true} ($0.20\,\text{m}$ rut grid, rebound fraction $\rho_{\text{rec}} = 0.15$, compaction time constant $\tau_{\text{rut}} = 0.12\,\text{s}$), the plastic rut $z_{\text{rut}}$ updates via $z_{\text{rut}} \leftarrow z_{\text{rut}} + (1 - e^{-\Delta t/\tau_{\text{rut}}})(z_{\text{eq}}(1-\rho_{\text{rec}}) - z_{\text{rut}})$ when $z_{\text{eq}}(1-\rho_{\text{rec}}) > z_{\text{rut}}$, and bulldozing resistance acts only on fresh uncompacted sinkage $\Delta z_{\text{fresh}} = \max(z_{\text{eq}} - z_{\text{rut}}, 0)$:
+\begin{equation}
+R_{\text{comp},i} = \frac{b\,k_{\text{sink},i}\,\Delta z_{\text{fresh},i}^{n+1}}{n+1}, \qquad \mathbf{F}_{\text{comp},i} = -R_{\text{comp},i}\,\frac{\mathbf{v}_{xy,i}}{\max(\|\mathbf{v}_{xy,i}\|, 0.1)}.
+\end{equation}
+\item \textbf{Mud Viscous Drag, Suction, and Carried Mass (\texttt{MudLoad}):}
+\begin{align}
+\mathbf{F}_{\text{visc},i} &= -c_{\text{mud}}\,\mathbf{v}_{xy,i}, \quad \|\mathbf{F}_{\text{visc},i}\| \le 0.3\,N_i, \\
+\mathbf{F}_{\text{suct},i} &= -s_0\big(1 - e^{-t_{\text{zone},i}/\tau_s}\big)\,\frac{\mathbf{v}_{xy,i}}{\max(\|\mathbf{v}_{xy,i}\|, 0.1)}, \\
+\frac{d m_{\text{mud},i}}{dt} &= 0.02\,v_i\,m_i\!\left(1 - \frac{m_{\text{mud},i}}{0.25}\right) - 0.15\,\min\!\left(\frac{|\omega_i|}{30}, 1\right)(1 + 2(1 - m_i))\,m_{\text{mud},i}.
+\end{align}
+Carried mud adds downward weight $-m_{\text{mud},i} g$ and extra rolling resistance $+0.004\,m_{\text{mud},i}$.
+\end{enumerate}
+
+\subsection{Aerodynamic Drag, Slip Friction, Battery, and Thermal Models}
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Air Drag & Gusts (\texttt{Air}):} Steady wind speed $U_0 \sim \mathcal{U}(0, 3)\,\text{m/s}$ at random azimuth plus Ornstein--Uhlenbeck gusts ($\sigma_g = 1.0\,\text{m/s}$, $\tau_g = 3.0\,\text{s}$, vertical factor $0.3$) produce $\mathbf{F}_{\text{air}} = -\frac{1}{2}\rho C_d A \|\mathbf{v}_{\text{rel}}\|\mathbf{v}_{\text{rel}}$ on the base link.
+\item \textbf{Slip-Dependent Friction (\texttt{SlipFriction}):} Longitudinal slip $s_i = (\omega_i R_w - v_{\text{fwd},i})/\max(|\omega_i R_w|, |v_{\text{fwd},i}|, 0.3)$ scales wheel friction via $\mu_i \leftarrow \mu_i\big[r_{\text{slide}} + (1 - r_{\text{slide}})e^{-|s_i|/s_{\text{scale}}}\big]$ ($r_{\text{slide}} = 0.85, s_{\text{scale}} = 0.15$ on turf; $0.70, 0.12$ on marble).
+\item \textbf{Battery & Thermal (\texttt{Battery}, \texttt{Thermal}):} With $P_{\text{mech}} = \sum \max(\tau_j \dot{q}_j, 0)$ and $P_{\text{cu},j} = 0.04\,\tau_j^2$, electrical power $P_{\text{el}} = P_{\text{mech}}/0.85 + \sum P_{\text{cu},j}$ drains $300\,\text{Wh}$ SoC (start $0.9$) and scales torque by $\max\big((1 - 0.12(1-\text{SoC})^2)(1 - 0.04 P_{\text{el}}/1000),\, 0.2\big)$. Each joint's winding temperature evolves as $C_{\text{th}}\dot{T}_j = P_{\text{cu},j} - (T_j - T_{\text{amb}})/R_{\text{th}}$ ($C_{\text{th}} = 60\,\text{J/K}$, $R_{\text{th}} = 3\,\text{K/W}$) and linearly derates torque from $1.0$ at $100^\circ\text{C}$ to $0.5$ at $150^\circ\text{C}$.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Environment presets in \texttt{configs/environment.yaml} (all others OFF unless listed).}
+\label{tab:presets}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Preset} & \textbf{Active Subsystems} & \textbf{Key Overrides} \\
+\midrule
+\texttt{lab\_flat} & None & Ideal flat rigid field ($\mu = 0.6$) \\
+\texttt{amateur\_pitch\_dry} & Terrain, Surface, Soil, Air, Slip & Dry turf ($\mu_{\text{dry}}=0.65$), no mud/wet patches \\
+\texttt{amateur\_pitch\_wet} & Terrain, Surface, Soil, Air, Slip, Batt, Therm & Dew-wet ($\text{weather\_moisture}=0.45$, 2 fixed wet patches, no mud) \\
+\texttt{indoor\_marble} & Surface (rigid), Air (still), Slip, Batt, Therm & $\mu_{\text{dry}}=0.70$, $r_r=0.0005\,\text{m}$, $r_{\text{slide}}=0.70$, wind $=0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Evaluation Scenarios and Metrics}
+% ==============================================================================
+
+\subsection{Scenario Matrix and Benchmark Suite}
+\texttt{configs/run.yaml} defines 18 scenarios (expanding via sweeps to 110 episodes across 583 validated checks in \texttt{scripts/validate\_configs.py}), including \texttt{flat\_speed\_sweep} ($1$--$11\,\text{m/s}$), \texttt{reverse\_lateral\_yaw}, \texttt{stop\_start}, \texttt{push\_standing}, \texttt{push\_rolling}, \texttt{friction\_sweep}, \texttt{rolling\_resistance\_sweep}, \texttt{slopes} ($5^\circ$--$25^\circ$), \texttt{mud\_ablation}, \texttt{eval\_speeds}, \texttt{speed\_probe}, and $100\,\text{m}$ dash variants (\texttt{dash\_100m} at $11\,\text{m/s}$, \texttt{dash\_100m\_5ms}, \texttt{dash\_100m\_7ms}, \texttt{dash\_100m\_8ms}). Dash tracks start $0.6\,\text{m}$ behind $x_{\text{start}} = -50.0\,\text{m}$ with finish at $x = +50.0\,\text{m}$ and lane width $1.22\,\text{m}$ on a field of total extent $x \in [-84.5, +84.5]\,\text{m}$, $y \in [-66.0, +66.0]\,\text{m}$.
+
+\subsection{Episode Metrics (\texttt{core/metrics.py})}
+An episode terminates as a fall if $\theta_{\text{tilt}} > 60.0^\circ$ or $z_{\text{base}} < 0.15\,\text{m}$. Excluding the initial $t < 1.0\,\text{s}$ settling window, \texttt{episode\_metrics} computes:
+\begin{align}
+\text{peak\_1s} &= \max_k \frac{1}{W} \sum_{j=k}^{k+W-1} v_{x,j}, \quad W = 50\text{ steps ($1\,\text{s}$ at $50\,\text{Hz}$)}, \\
+\text{track\_lin\_exp} &= \frac{1}{K}\sum_k \exp\!\left(-\frac{\|\mathbf{v}_{xy,k} - \mathbf{c}_{xy,k}\|_2^2}{0.25}\right), \quad
+\text{track\_yaw\_exp} = \frac{1}{K}\sum_k \exp\!\left(-\frac{(\omega_{z,k} - c_{z,k})^2}{0.25}\right), \\
+\text{CoT} &= \frac{\sum_k \max(P_{\text{mech},k}, 0)\,\Delta t_{\text{pol}}}{M g \,|\Delta x|}, \qquad P_{\text{regen},k} = \frac{1}{D}\sum_{s=1}^D \sum_{j=1}^{16} \max(-\tau_{j,s}\dot{q}_{j,s}, 0),
+\end{align}
+alongside $\text{RMSE}(v_x, v_y, \omega_z)$, $\text{max\_abs\_y\_m}$, $\text{lane\_violation} = (\max|y| > 0.61\,\text{m})$, $\text{torque\_saturation\_frac}$, $\text{mean\_abs\_wheel\_slip}$, and compute latency percentiles ($p_{50}, p_{95}, p_{99}, \max$).
+
+% ==============================================================================
+\section{What Went Wrong and How It Was Corrected}
+% ==============================================================================
+
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{$20\times$ Observation Delay Bug (\texttt{core/episode.py}):}
+Prior to merging the \texttt{nime-agy} fix, \texttt{n\_obs\_delay = round(obs\_delay\_s / dt)} computed the delay in $1\,\text{ms}$ physics substeps, yet \texttt{state\_ring.append(s)} was called only once per $20\,\text{ms}$ policy step. Consequently, a nominal $5\,\text{ms}$ delay ($n=5$) fed observations $5 \times 20 = 100\,\text{ms}$ old ($20\times$ too large). \emph{Fix:} Push \texttt{ss} into \texttt{state\_ring} at every $1\,\text{kHz}$ physics substep and index $\max(0, \text{len}(\texttt{state\_ring}) - 1 - n_{\text{obs\_delay}})$.
+
+\item \textbf{Mud Viscous Drag and Airborne Wheel Force Leaks (\texttt{core/ground.py}, \texttt{core/mujoco\_backend.py}, \texttt{core/episode.py}):}
+Initial mud runs caused immediate falls due to three interacting bugs: (a) uncapped viscous drag ($20\,\text{N}\cdot\text{s/m} \times 9\,\text{m/s} = 180\,\text{N}$ per wheel, $\sim 3\times$ robot weight); (b) MuJoCo treating \texttt{max\_force = 0} (airborne wheel) as ``uncapped''; (c) MuJoCo reporting wheel linear velocity relative to body CoM ($\mathbf{v}_{\text{com}} + \boldsymbol{\omega}\times\mathbf{r}$, giving $15.9\,\text{m/s}$ vertical artifacts); and (d) Isaac Sim's \texttt{loads=None} geometric fallback still applying viscous drag, suction, sinkage, and rolling resistance when $N = 0$. \emph{Fix:} Capped drag at $0.3\,N$, treated $N=0$ as zero force, corrected MuJoCo wheel velocity, and guarded all ground force/torque terms with \texttt{if N > 0.0}.
+
+\item \textbf{PhysX Rolling Resistance and Solver Stability (\texttt{core/episode.py}, \texttt{core/field\_usd.py}, \texttt{scripts/isaac\_backend.py}):}
+PhysX lacks native contact rolling friction. Applying body-frame \texttt{rolling\_friction\_torque\_vec} resisted lateral wheel tilt and distorted whole-body dynamics, whereas wheel-axle \texttt{rolling\_resistance\_torque} (gated on $N>0$) cleanly reproduces longitudinal rolling loss. Additionally, switching \texttt{PhysxSceneAPI} to \texttt{TGS} and setting wheel \texttt{contactOffset = 0.005}\,m stabilized high-speed ground contact.
+
+\item \textbf{Actuator Law, Velocity Caps, and Double-Counted Battery Sag (\texttt{core/actuator.py}, \texttt{scripts/convert\_robot.py}, \texttt{core/episode.py}):}
+Merging \texttt{nime-agy} initially dropped \texttt{law="deploy"} support; \texttt{core/actuator.py} was restored to support both \texttt{p50} and \texttt{deploy} while adding \texttt{backlash\_rad} to \texttt{torque\_law()}. In \texttt{convert\_robot.py}, PhysX \texttt{MaxJointVelocityAttr} was raised using \texttt{P50\_W\_ZERO} to prevent premature solver clipping. In \texttt{episode.py}, \texttt{prof.torque\_scale(t)} was replaced with \texttt{prof.strength} whenever \texttt{env.battery} is active to avoid double-counting battery sag.
+
+\item \textbf{Mass/Payload Inertia Scaling (\texttt{scripts/isaac\_backend.py}, \texttt{core/mujoco\_backend.py}):}
+Adding \texttt{mass\_err\_kg} or \texttt{payload\_kg} previously updated base mass without scaling rotational inertia; both backends now scale \texttt{DiagonalInertiaAttr} / \texttt{body\_inertia} by $m_{\text{new}}/m_0$.
+
+\item \textbf{Heightfield USD Prerequisite and Finite-Field Run-off (\texttt{scripts/run\_policy.py}, \texttt{configs/field.yaml}):}
+Heightfield presets (\texttt{amateur\_pitch\_dry/wet}) require pre-building \texttt{assets/usd/field\_<env>.usd} via \texttt{build\_field.py --env <preset>}. Furthermore, during $7$--$8\,\text{m/s}$ dashes, \texttt{v34} exhibited strong lateral yaw drift ($|y| > 30$--$67\,\text{m}$), causing \texttt{rpi4} runs on \texttt{indoor\_marble} and \texttt{amateur\_pitch\_dry} to drive off the $y = \pm 66.0\,\text{m}$ finite ground mesh boundary and fall ($\text{wrapper\_tripped = None}$), rather than tripping mid-field.
+\end{enumerate}
+
+% ==============================================================================
+\section{Empirical Verification and \texttt{v34} Evaluation Results}
+% ==============================================================================
+
+\subsection{Unit Test and Config Verification}
+After all code merges, \texttt{py\_compile} passed on all 9 modified modules, \texttt{scripts/validate\_configs.py} passed (\texttt{583 checks, 110 episodes expanded from 17 scenarios}), and \texttt{pytest} passed all $91$ unit tests in \texttt{isaac\_eval/} (and $20/20$ synced tests in \texttt{isaac-policy-bench/}).
+
+\subsection{Isaac Sim~5.1.0 Results for Policy \texttt{v34}}
+Table~\ref{tab:v34_results} summarizes the Isaac Sim~5.1.0 (\texttt{actuator-law = p50}, \texttt{seed = 0}) runs completed on an NVIDIA RTX~4090 (\texttt{dash\_100m\_7ms} and \texttt{dash\_100m\_8ms}).
+
+\begin{table}[h]
+\centering
+\caption{Observed Isaac Sim~5.1.0 evaluation results for \texttt{v34} (\texttt{p50} law, seed 0).}
+\label{tab:v34_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllrrrrl@{}}
+\toprule
+\textbf{Environment} & \textbf{Scenario} & \textbf{Profile / Delays (ms)} & \textbf{Fell} & \textbf{Fin.} & \textbf{peak\_vx} & \textbf{peak\_1s} & \textbf{max\_y} & \textbf{Outcome / Note} \\
+\midrule
+\texttt{indoor\_marble} & \texttt{dash\_100m\_7ms} & \texttt{rpi4} ($a=7.41$) & Yes & No & 5.80 & 5.68 & 67.12 & Off $+66\,\text{m}$ edge ($26.74\,\text{s}$) \\
+\texttt{indoor\_marble} & \texttt{dash\_100m\_7ms} & \texttt{nominal} ($a=14.59, o=5.44$) & No & Yes & 4.92 & 4.68 & 31.68 & $100.58\,\text{m}$ in $30.06\,\text{s}$ \\
+\texttt{indoor\_marble} & \texttt{dash\_100m\_8ms} & \texttt{rpi4} ($a=7.41$) & Yes & No & 5.79 & 5.66 & 66.75 & Off $+66\,\text{m}$ edge ($25.80\,\text{s}$) \\
+\texttt{indoor\_marble} & \texttt{dash\_100m\_8ms} & \texttt{nominal} ($a=14.59, o=5.44$) & No & Yes & 4.75 & 4.49 & 35.78 & $100.58\,\text{m}$ in $30.60\,\text{s}$ \\
+\midrule
+\texttt{amateur\_pitch\_dry} & \texttt{dash\_100m\_7ms} & $a=10, j=1.5, o=0$ & Yes & No & 2.93 & 2.73 & 66.39 & Off $+66\,\text{m}$ edge ($43.78\,\text{s}$) \\
+\texttt{amateur\_pitch\_dry} & \texttt{dash\_100m\_7ms} & $a=7, j=1.5, o=10$ & Yes & No & 5.18 & 5.04 & 67.28 & Off $+66\,\text{m}$ edge ($32.80\,\text{s}$) \\
+\texttt{amateur\_pitch\_dry} & \texttt{dash\_100m\_7ms} & $a=7, j=1.5, o=20$ & No & Yes & 4.86 & 4.61 & 8.58 & $100.58\,\text{m}$ in $30.42\,\text{s}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% ==============================================================================
+\section{Limitations and Unmodeled Effects}
+% ==============================================================================
+The pipeline explicitly omits blade-level grass entanglement, painted-line friction transitions, tyre wear, raindrop dynamics, rubber temperature-dependent friction, and true granular/CFD mud simulation (soft soil is represented via PhysX compliant contact plus explicit Bekker compaction and capped mud forces). Most environment magnitudes remain tagged \textsc{Assumption} pending hardware system identification on the physical DHAV-Hy robot.
+
+\begin{thebibliography}{9}
+\bibitem{fifa2022} FIFA, \emph{Natural-Pitch Rating System}, v1.0, May 2022.
+\bibitem{pytka2017} J.~Pytka, P.~Laskowski, and P.~Tarkowski, ``A new method for testing and evaluating grassy airfields,'' \emph{Scientific Journals of Silesian University of Technology, Transport}, vol.~95, 2017, doi:\texttt{10.20858/sjsutst.2017.95.16}.
+\bibitem{hoerner1951} S.~F.~Hoerner, \emph{Fluid-Dynamic Drag}, 1951; aerodynamic cube benchmark quoted in arXiv:2104.11976.
+\bibitem{mdpi2025} MDPI \emph{Coatings}, ``Rubber--soil adhesion mechanisms under varying moisture,'' vol.~15, no.~4, p.~375, 2025.
+\bibitem{bekker1969} M.~G.~Bekker, \emph{Introduction to Terrain-Vehicle Systems}, University of Michigan Press, 1969.
+\end{thebibliography}
+
+\end{document}

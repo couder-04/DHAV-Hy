@@ -1,0 +1,23 @@
+# A GPU job. The runner names it xterra_#### and runs it in ~/IITM15/xterra/xterra_####/.
+goal: ""                # one plain sentence: what this run is for
+submitter: ""           # your alias
+code: ""                # folder in this repo that holds the code, e.g. release-src/my-run
+command: ""             # run from inside that folder, e.g. python train.py
+# setup: ""             # runs first, e.g. uv venv .venv && uv pip install -r requirements.txt
+est_hours: 1.0          # your estimate on one idle A100
+
+# Memory is required, so a job that cannot fit is stopped before it starts. Give one of:
+bots: auto              # the most bots that fit in the chosen GPU's free memory; your job reads XTERRA_BOTS
+# est_vram_gib: 8       # or the GiB one GPU must have free
+# bots: 4096            # or a set number of parallel bots ...
+# vram_per_bot_mib: 2   # ... the VRAM each one takes ...
+# vram_base_gib: 2      # ... and the VRAM used regardless of bots
+
+gpus: 1                 # 1 or 2
+# cpus: 8               # CPU cores per GPU
+server: auto            # auto picks the fastest place that fits; or name one: a100, h100, rudra
+
+# The job can read:
+#   XTERRA_JOB   its name
+#   XTERRA_OUT   folder for anything to keep (checkpoints, plots, metrics)
+# Files go in XTERRA_OUT, and the log is train.log next to it.

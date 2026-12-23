@@ -1,0 +1,12 @@
+{
+ "_why": "Stage 1 (reshape + new skills): fresh critic warms up first; moderate randomisation so the posture change, turning in place, sidewalk stepping and stance recovery can be learned before the full problem-statement load.",
+ "CRITIC_WARMUP_ITERS": 150,
+ "INIT_STD_LEGS": 0.35, "INIT_STD_WHEELS": 0.20,
+ "LEG_STRENGTH_RANGE": [0.80, 1.00], "WHEEL_STRENGTH_RANGE": [0.90, 1.03], "SUPPLY_VOLTAGE_RANGE": [0.93, 1.01],
+ "GAIN_SCALE_RANGE": [0.90, 1.10],
+ "FRICTION_RANGE": [0.5, 1.1], "PATCH_DEPTH_RANGE": [0.0, 0.3],
+ "PAYLOAD_RANGE": [0.0, 5.0], "COM_XY_RANGE": 0.04, "COM_Z_RANGE": [0.0, 0.08], "NOMINAL_ENV_PROB": 0.3,
+ "LAG_PROBS": [0.6, 0.3, 0.1, 0.0], "GYRO_BIAS": 0.02,
+ "PUSH_MODE_PROBS": [0.25, 0.50, 0.25], "PUSH_IMPULSE": [5.0, 22.0], "PUSH_FORCE": [100.0, 260.0], "PUSH_DOWN_PROB": 0.1,
+ "PUSH_GAP_BURST": [75, 150]
+}

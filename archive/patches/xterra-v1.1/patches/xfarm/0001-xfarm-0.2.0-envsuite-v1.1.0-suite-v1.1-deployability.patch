@@ -1,0 +1,2654 @@
+From c2874b90ddcecaf031a016b5bafd9f71ff3af866 Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Tue, 3 Nov 2026 22:23:34 +0530
+Subject: [PATCH] xfarm 0.2.0: envsuite v1.1.0 (suite v1.1), deployability
+ checks, export, teleop
+
+- Pin envsuite v1.1.0 (uv.lock), envsuite.suite_version v1.1; eval --suite,
+  per-suite leaderboards with a Dash 100 m column, results/leaderboard --suite.
+- xfarm check: one 16-output network, 50 Hz policy_dt, single-thread CPU latency
+  (5 ms laptop proxy for the 20 ms robot tick), high action-std warning; run after
+  every training job (never fatal).
+- xfarm export: TorchScript policy, deploy.yaml with command limits, architecture
+  json/py, numpy runner verified against TorchScript, auto-filled model.card,
+  SHA256SUMS.
+- xfarm teleop: keyboard in the MuJoCo viewer, optional pygame gamepad, stick
+  fractions scaled by the policy's command limits, eval-identical simulation,
+  headless scripted drive + video, mjpython re-exec on macOS.
+- Template/baseline defaults: slopes up to 25 deg, +-5 mm COM offset, PD gains
+  unchanged, optional speed-first curriculum, history initialised to the current
+  frame; validation rejects PD-gain overrides.
+- doctor: eval-suite check, optional pygame. Docs and tests updated.
+---
+ README.md                              |  76 ++++-
+ config/xfarm.example.yaml              |  12 +-
+ docs/ADMIN.md                          |  20 +-
+ experiments/baseline/config.yaml       |  17 +-
+ pyproject.toml                         |   6 +-
+ tests/conftest.py                      |  26 +-
+ tests/test_v11.py                      | 253 +++++++++++++++
+ uv.lock                                |  50 ++-
+ xfarm/__init__.py                      |   2 +-
+ xfarm/checks.py                        | 242 ++++++++++++++
+ xfarm/cli.py                           |  97 +++++-
+ xfarm/config.py                        |  12 +-
+ xfarm/doctor.py                        |   9 +
+ xfarm/evaluate.py                      |  35 +-
+ xfarm/experiment.py                    |  16 +
+ xfarm/export.py                        | 337 +++++++++++++++++++
+ xfarm/results.py                       |  26 +-
+ xfarm/runjob.py                        |  14 +
+ xfarm/teleop.py                        | 433 +++++++++++++++++++++++++
+ xfarm/templates/config.yaml            |  17 +-
+ xfarm/templates/export_architecture.py |  65 ++++
+ xfarm/templates/export_runner.py       | 186 +++++++++++
+ xfarm/templates/model.card             |  51 +++
+ xfarm/train.py                         |  84 ++++-
+ 24 files changed, 2025 insertions(+), 61 deletions(-)
+ create mode 100644 tests/test_v11.py
+ create mode 100644 xfarm/checks.py
+ create mode 100644 xfarm/export.py
+ create mode 100644 xfarm/teleop.py
+ create mode 100644 xfarm/templates/export_architecture.py
+ create mode 100644 xfarm/templates/export_runner.py
+ create mode 100644 xfarm/templates/model.card
+
+diff --git a/README.md b/README.md
+index 2931b0e..7bd7ba6 100644
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,7 @@ Team farm for training and evaluating PPO locomotion policies for the **DHAV-Hy*
+ quadruped (blind: joint states + IMU). You write an experiment, then xfarm:
+ 
+ - trains it on **Kaggle** (a shared, encrypted account pool), **Colab** or **PARAM** (SLURM)
+-- scores it with the frozen eval suite, [`envsuite`](https://github.com/energy-dust/environments) `v1.0.0`
++- scores it with the frozen eval suite, [`envsuite`](https://github.com/energy-dust/environments) `v1.1.0` (suite **v1.1**)
+ - publishes the score to the shared **benchmarks** repo and its `LEADERBOARD.md`
+ 
+ ```
+@@ -19,13 +19,14 @@ Needs Python 3.10–3.13, [uv](https://docs.astral.sh/uv/) and git.
+ 
+ ```bash
+ git clone https://github.com/energy-dust/xfarm && cd xfarm
+-uv sync --extra train --extra kaggle      # envsuite comes pinned from the environments repo, tag v1.0.0
++uv sync --extra train --extra kaggle      # envsuite comes pinned from the environments repo, tag v1.1.0
+ source .venv/bin/activate                 # Windows: .venv\Scripts\activate
+ ```
+ 
++- Gamepad for `xfarm teleop`: add `--extra teleop` (pygame). Keyboard works without it.
+ - Private repos: run `gh auth login && gh auth setup-git` first.
+ - Hacking on envsuite: `uv pip install -e ../environments` (it overrides the pin; go back with `uv sync`).
+-- Using plain pip: install envsuite first (`pip install "dhav-envsuite[onnx,torch] @ git+https://github.com/energy-dust/environments@v1.0.0"`), then run `pip install -e ".[train,kaggle]"`.
++- Using plain pip: install envsuite first (`pip install "dhav-envsuite[onnx,torch] @ git+https://github.com/energy-dust/environments@v1.1.0"`), then run `pip install -e ".[train,kaggle]"`.
+ 
+ ## One-time setup
+ 
+@@ -52,6 +53,70 @@ xfarm results wide-net                    # 6. score vs leaderboard; `xfarm prom
+ - `config.yaml`: PPO, network, curriculum, domain randomization, reward weights, plus `overrides` for any dotted cfg field.
+ - `policy.py`: optional `configure_env` / `configure_agent` hooks for changes that YAML can't express.
+ 
++## Deployability: check, export, teleop
++
++Suite v1.1 scores policies the way the robot runs them, so check these before you submit.
++
++```bash
++xfarm check runs/<exp>/<job>             # one 16-output net, 50 Hz, CPU latency, action std
++xfarm export runs/<exp>/<job> --out submission/ --name wide-net
++xfarm teleop runs/<exp>/<job>            # drive it yourself in the MuJoCo viewer
++```
++
++**`xfarm check`** takes a run folder, a policy folder or a `policy.pt`. It never trains anything.
++
++| Check | Rule | Fails when |
++|---|---|---|
++| `policy_rate` | `deploy.yaml` `policy_dt` = 0.02 s (50 Hz) | another rate (no deploy.yaml → warn) |
++| `network` | one TorchScript net, obs → 16 actions (12 joints + 4 wheels), no recurrent state, one output tensor | wrong dims, several outputs, GRU/LSTM |
++| `latency` | p99 of batch-1 inference on **one CPU thread** ≤ `checks.laptop_budget_ms` (5 ms) | warn only (laptop timing is a proxy) |
++| `action_std` | mean PPO action std from the newest `model_*.pt` ≤ `checks.max_action_std` (0.5) | warn: a noisy policy shakes on hardware |
++
++Every training job runs the checks too (`job_result.json` → `checks`); they never fail a job.
++
++**`xfarm export`** writes a submission folder: `policy.pt` (TorchScript), `deploy.yaml` (with
++`commands: vx_max/vy_max/wz_max`, `policy_dt` and `history_backfill_first_frame`),
++`architecture.json` + `architecture.py`, `actor_weights.npz`, a numpy-only `runner.py` (verified
++against TorchScript on random inputs), an auto-filled `model.card` and `SHA256SUMS`. Fill in the
++`<team>` contact (`--contact`) and anything marked TODO in the card.
++
++**`xfarm teleop <policy>`** drives the policy in the same simulation the suite scores (hardware
++limits, DC-motor clip, observation history, reset rule). Commands are stick fractions: vx 0..1 of
++`vx_max`, vy and yaw −1..1 of `vy_max` / `wz_max`.
++
++| Input | Does |
++|---|---|
++| Up / Down | vx ± 10 % |
++| Left / Right | yaw ± 10 % (left = counter-clockwise) |
++| `,` / `.` | vy ± 10 % (`,` = left) |
++| End / Delete | stop |
++| Home | reset to the start pose (also automatic after a fall) |
++| gamepad (`--extra teleop`) | left stick vx/vy, right stick X yaw, button 0 stop, button 1 reset; `XFARM_PAD_YAW_AXIS=<n>` if yaw sits on another axis |
++
++- `--env slopes_25deg` (any suite scenario) picks the terrain; `--vx-max/--vy-max/--wz-max` override the limits.
++- **macOS:** the viewer needs `mjpython`; teleop re-launches itself under it (or run `mjpython -m xfarm teleop ...`).
++- **Windows / Linux:** plain `xfarm teleop`. With no display (SSH, CI) it falls back to `--headless`: a scripted
++  drive (`--script "2:0,0,0;5:0.5,0,0;3:0,0,0.5"`) that prints telemetry and can record `--video out.mp4`.
++
++## Suite v1.1 rules and defaults
++
++| Rule | What xfarm does |
++|---|---|
++| Speed is scored (`dash_100m`) | leaderboard shows a **Dash 100 m** column; `curriculum.speed_first` (off by default) holds terrain levels until the speed cap reaches `terrain_after_vx` m/s |
++| Slopes up to 25° | `terrain.max_slope_deg: 25` in the template and baseline |
++| A few mm of COM / load offset | `domain_rand.com_offset_m: 0.005` (±5 mm on x/y/z; `mass_alpha: null` keeps the task's mass range) |
++| PD gains are fixed | `pd_gains: unchanged`; `overrides.env` keys with stiffness/damping/actuator are rejected |
++| History starts from the current frame | `obs.history_init: current` (exported as `history_backfill_first_frame: true`) |
++| Suites are ranked separately | `results`/`leaderboard --suite v1.1`; v1 and v1.1 runs never share a table |
++
++Assumptions (also written into each `model.card`):
++
++- **Command limits** (what stick = 1.0 means): `deploy.yaml` `commands:` > the training speed curriculum
++  (`speed_levels` `x_max`, `y_cap`, `yaw_cap`) > the suite default of 3.0 m/s, 0.5 m/s, 1.0 rad/s.
++- **Latency:** the robot computer (Raspberry Pi 4B) has a 20 ms policy tick. Assuming it is about 4× slower
++  than a laptop core, the laptop budget is 5 ms p99 on one thread.
++- **Friction** comes from the suite scenarios (e.g. grass, marble); xfarm does not change it.
++
+ ## Compute targets
+ 
+ | Target | Best for | How it runs | Limits |
+@@ -82,6 +147,7 @@ xfarm results wide-net                    # 6. score vs leaderboard; `xfarm prom
+ ## Results & leaderboard
+ 
+ - Each run ends with `runs/<exp>/<job>/eval/results.json` from envsuite. Score is 0–100, higher is better, and falls are counted.
++- Each suite version has its own leaderboard section. `xfarm results <exp> --suite v1.1` and `xfarm leaderboard --suite v1.1` filter to one; `xfarm eval <policy> --suite v1` re-scores on an older suite.
+ - Workers auto-publish full-suite runs to `../benchmarks/runs/<exp>/<run>/` and regenerate `LEADERBOARD.md`. Commits stay local unless `worker.auto_push: true`. To publish by hand, run `xfarm publish <run> [--push]`.
+ - Smoke or partial runs are never ranked.
+ - Videos and checkpoints go to the shared Drive folder. The benchmarks repo stores only links, and xfarm refuses to commit anything over 50 MB.
+@@ -104,7 +170,9 @@ xfarm results wide-net                    # 6. score vs leaderboard; `xfarm prom
+ |---|---|
+ | `train.task_id is not set` | fill in `config/xfarm.yaml` → `train` (or set `XFARM_TASK_ID`) |
+ | `robot assets not found` | set `DHAV_ASSETS_DIR` or `paths.assets_dir` |
+-| `envsuite x != pinned v1.0.0` | `uv sync` (drop the editable override) |
++| `envsuite x != pinned v1.1.0` / `not the pinned v1.1` | `uv sync` (drop the editable override) |
++| `xfarm teleop` viewer won't open | macOS: `mjpython -m xfarm teleop ...`; no display: `--headless [--video out.mp4]` |
++| `check` warns about latency | shrink the hidden layers; time it on the robot if you can |
+ | mujoco render FAIL (headless) | `export MUJOCO_GL=egl` (or `osmesa`) |
+ | `decryption failed` | wrong pool password |
+ | job stuck in `claimed` | the worker died; the job requeues after 45 min, or run `xfarm retry <id>` |
+diff --git a/config/xfarm.example.yaml b/config/xfarm.example.yaml
+index 83d8dc0..510d705 100644
+--- a/config/xfarm.example.yaml
++++ b/config/xfarm.example.yaml
+@@ -9,8 +9,8 @@ github:
+ 
+ envsuite:                        # frozen eval suite (must match pyproject pin)
+   git: https://github.com/energy-dust/environments
+-  tag: v1.0.0
+-  suite_version: v1
++  tag: v1.1.0
++  suite_version: v1.1               # v1 results stay in their own leaderboard section
+ 
+ queue:
+   mode: branch                   # JSON files on the `queue` branch (see README)
+@@ -64,3 +64,11 @@ gate:                            # xfarm promote
+   margin_rel: 0.02               # need >= best * 1.02
+   allow_extra_falls: 0
+   baseline: leaderboard          # or a path to a results.json
++
++checks:                          # xfarm smoke / xfarm check (deployability)
++  act_dim: 16                    # a single network with 16 outputs
++  policy_hz: 50                  # deploy.yaml policy_dt must be 0.02
++  target_budget_ms: 20           # one 50 Hz tick on the Raspberry Pi 4B
++  laptop_budget_ms: 5            # assumption: RPi 4B ~4x slower than one laptop core
++  max_action_std: 0.5            # warn when the PPO action std is above this
++  latency_iters: 300
+diff --git a/docs/ADMIN.md b/docs/ADMIN.md
+index 62659d7..626ffbf 100644
+--- a/docs/ADMIN.md
++++ b/docs/ADMIN.md
+@@ -7,7 +7,7 @@ One person (or two) owns these. Everything here is one-time unless noted.
+ | Repo | Purpose |
+ |---|---|
+ | `energy-dust/xfarm` | this code + `queue` branch (created automatically by the first `xfarm submit`) |
+-| `energy-dust/environments` | envsuite; tag `v1.0.0` must exist (pinned in `pyproject.toml` / `uv.lock`) |
++| `energy-dust/environments` | envsuite; tags `v1.0.0` and `v1.1.0` must exist (pinned in `pyproject.toml` / `uv.lock`) |
+ | `energy-dust/benchmarks` | published `runs/` + `LEADERBOARD.md`; workers need write access to push |
+ 
+ Branch protection: protect `main`. Leave `queue` unprotected (workers push to it constantly).
+@@ -57,4 +57,20 @@ xfarm submit baseline --target param --dry-run   # review sbatch + transfer plan
+ ## 6. Releases
+ 
+ - Bump `xfarm/__init__.py` + `pyproject.toml`, then `git tag vX.Y.Z`.
+-- A new envsuite tag means a new suite version and a new leaderboard section. Update `tool.uv.sources`, run `uv lock`, and set `envsuite.tag`.
++- A new envsuite tag means a new suite version and a new leaderboard section. Update `tool.uv.sources`, run `uv lock`, and set `envsuite.tag` + `envsuite.suite_version`.
++- Push the **environments** tag before the xfarm commit that pins it, or `uv sync` can't resolve it.
++- Test a pin before the tag is on GitHub: point git at the local clone for one command only
++  (`GIT_CONFIG_GLOBAL=<tmp file with url."../environments".insteadOf=https://github.com/energy-dust/environments> uv lock`).
++  The lock still records the GitHub URL.
++
++## 7. Suite versions
++
++| xfarm | envsuite | Suite | Notes |
++|---|---|---|---|
++| 0.1.x | 1.0.0 | v1 | 10 scenarios |
++| 0.2.x | 1.1.0 | v1.1 | 16 scenarios: v1 + `dash_100m` (+ `_grass`, `_marble`), `stand_push_250n`, `slopes_25deg`, `lateral_shuffle`; hardware torque/velocity limits, 50 Hz required, history starts from the current frame, leg-collision penalty. xfarm adds `check`, `export`, `teleop` |
++
++- envsuite 1.1 still evaluates `v1` (`xfarm eval <policy> --suite v1`), so old runs can be re-scored for comparison.
++- Leaderboard sections are per suite. Never mix them; `promote` compares within the run's suite only.
++- Changing a scenario, a score weight or a limit inside a released suite is not allowed. Cut a new envsuite tag and suite version instead.
++- After a bump, every worker runs `uv sync` and `xfarm doctor` (the "eval suite" line must say OK).
+diff --git a/experiments/baseline/config.yaml b/experiments/baseline/config.yaml
+index 1a027a6..499e3bf 100644
+--- a/experiments/baseline/config.yaml
++++ b/experiments/baseline/config.yaml
+@@ -39,12 +39,27 @@ curriculum:
+     step_up: 0.10
+     step_down: 0.15
+   terrain: true      # false disables the terrain level curriculum
++  speed_first:       # hold the terrain curriculum until the speed curriculum reaches terrain_after_vx
++    enabled: false   # true -> learn to go fast on easy ground first (dash_100m), then terrain
++    terrain_after_vx: 2.0
++
++terrain:             # evaluation (suite v1.1) has slopes up to 25 deg
++  max_slope_deg: 25  # caps every sloped sub-terrain; null -> task default
+ 
+ domain_rand:                     # null -> task default
+   friction: null                 # wheel/foot friction range, task default [0.04, 1.5]
+   push: true                     # false removes the push event
+   push_interval_s: null          # e.g. [1.0, 3.0]
+   push_velocity: null            # e.g. {x: [-0.6, 0.6], y: [-0.6, 0.6]}
++  com_offset_m: 0.005            # base COM/load shift +/- m (x, y, z or one number); the
++                                 # rules allow a few mm. null -> task default (cm-scale payload)
++  mass_alpha: null               # base mass x exp(2*alpha), e.g. [-0.05, 0.1]; null -> task default
++
++pd_gains: unchanged  # the rules fix the PD gains: keep the robot's stiffness/damping
++
++obs:
++  history_init: current   # suite v1.1 resets the 6-frame history with the current frame
++                          # (zeros only changes deploy.yaml; training always backfills)
+ 
+ rewards: {}          # name: weight   or   name: {weight: w, params: {...}}
+ 
+@@ -70,6 +85,6 @@ full_run:            # used by `xfarm promote` -> PARAM
+   gpu_hours: 24
+ 
+ eval:
+-  scenarios: null    # null -> all suite scenarios
++  scenarios: null    # null -> all scenarios of the pinned suite (v1.1, incl. dash_100m)
+   episodes: 1
+   video: true
+diff --git a/pyproject.toml b/pyproject.toml
+index 2c6d425..ba7d6e6 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,6 +1,6 @@
+ [project]
+ name = "xfarm"
+-version = "0.1.0"
++version = "0.2.0"
+ description = "Decentralized PPO training + evaluation farm for the DHAV-Hy wheeled-legged quadruped."
+ readme = "README.md"
+ requires-python = ">=3.10,<3.14"
+@@ -18,6 +18,8 @@ dependencies = [
+ train = ["mjlab==1.5.3", "torch>=2.4", "onnx>=1.16", "tensorboard>=2.18"]
+ kaggle = ["kaggle>=1.6"]
+ colab = ["gdown>=5.0"]
++# `xfarm teleop` joystick support (keyboard works without it).
++teleop = ["pygame>=2.5"]
+ dev = ["pytest>=8.0"]
+ 
+ [project.scripts]
+@@ -25,7 +27,7 @@ xfarm = "xfarm.cli:main"
+ 
+ [tool.uv.sources]
+ # Dev override: `uv pip install -e ../environments` after `uv sync` (see README).
+-dhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.0.0" }
++dhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.1.0" }
+ 
+ [build-system]
+ requires = ["setuptools>=69"]
+diff --git a/tests/conftest.py b/tests/conftest.py
+index a3c4de6..946b404 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -12,7 +12,8 @@ sys.path.insert(0, str(ROOT))
+ from xfarm.config import load_config  # noqa: E402
+ 
+ SCEN = ["flat_speed_sweep", "flat_tracking", "rough_5cm", "rough_10cm", "steps_10cm", "slopes_15deg",
+-        "push_recovery", "payload_shift", "low_friction", "mixed_course"]
++        "push_recovery", "payload_shift", "low_friction", "mixed_course",
++        "dash_100m", "dash_100m_grass", "dash_100m_marble", "stand_push_250n", "slopes_25deg", "lateral_shuffle"]
+ 
+ 
+ @pytest.fixture
+@@ -35,12 +36,19 @@ def bare_remote(tmp_path):
+     return str(r)
+ 
+ 
+-def make_results(score, falls=0, full=True, suite="v1"):
++def make_results(score, falls=0, full=True, suite="v1.1", dash_s=None):
+     names = SCEN if full else SCEN[:2]
+-    return {"schema_version": 1, "suite_version": suite, "envsuite_version": "1.0.0", "manifest_sha256": "0" * 64,
++    if suite == "v1":
++        names = [n for n in names if n in SCEN[:10]]
++    scen = {n: {"fell": False, "mean_vx": 1.0, "rmse_vx": 0.2, "rmse_vy": 0.1, "rmse_yaw": 0.1,
++                "cot": 0.3, "progress": 1.0, "duration_s": 10.0, "score": score} for n in names}
++    if "dash_100m" in scen:
++        scen["dash_100m"]["dash"] = {"crossed": dash_s is not None, "time_to_distance_s": dash_s,
++                                     "progress_m": 100.0 if dash_s is not None else 12.0}
++    return {"schema_version": 1, "suite_version": suite,
++            "envsuite_version": "1.1.0" if suite == "v1.1" else "1.0.0", "manifest_sha256": "0" * 64,
+             "policy": {"path": "/home/someone/x/policy.pt", "sha256": "ab"},
+-            "scenarios": {n: {"fell": False, "mean_vx": 1.0, "rmse_vx": 0.2, "rmse_vy": 0.1, "rmse_yaw": 0.1,
+-                              "cot": 0.3, "progress": 1.0, "duration_s": 10.0, "score": score} for n in names},
++            "scenarios": scen,
+             "aggregate": {"score": score, "falls": falls, "mean_rmse_vx": 0.2, "mean_cot": 0.3,
+                           "scenarios_run": len(names), "complete_suite": full},
+             "videos": {}}
+@@ -62,13 +70,13 @@ def make_run(runs_dir: Path, exp: str, run_id: str, score: float, falls=0, full=
+ def fake_envsuite(monkeypatch, tmp_path):
+     """Stand-in for envsuite (the real suite needs MuJoCo + robot assets)."""
+     m = types.ModuleType("envsuite")
+-    m.__version__, m.SUITE_VERSION = "1.0.0", "v1"
++    m.__version__, m.SUITE_VERSION, m.SUITES = "1.1.0", "v1.1", ("v1", "v1.1")
+     m.list_scenarios = lambda: list(SCEN)
+     calls = []
+ 
+-    def evaluate(policy, scenarios=None, out_dir="results", seed=0, video=True, episodes=1):
+-        calls.append(dict(policy=policy, scenarios=scenarios, out_dir=out_dir))
+-        res = make_results(42.0, full=scenarios is None)
++    def evaluate(policy, scenarios=None, out_dir="results", seed=0, video=True, episodes=1, suite=None, **kw):
++        calls.append(dict(policy=policy, scenarios=scenarios, out_dir=out_dir, suite=suite, **kw))
++        res = make_results(42.0, full=scenarios is None, suite=suite or m.SUITE_VERSION, dash_s=30.0)
+         Path(out_dir).mkdir(parents=True, exist_ok=True)
+         (Path(out_dir) / "results.json").write_text(json.dumps(res))
+         return res
+diff --git a/tests/test_v11.py b/tests/test_v11.py
+new file mode 100644
+index 0000000..7c0be9b
+--- /dev/null
++++ b/tests/test_v11.py
+@@ -0,0 +1,253 @@
++"""Suite v1.1 rules: checks, export, teleop helpers, training knobs, suite pinning."""
++
++import json
++import types
++from pathlib import Path
++
++import pytest
++import yaml
++
++from tests.conftest import make_results
++
++DEPLOY = {"policy_dt": 0.02, "history_size": 6, "num_one_step_obs": 60,
++          "history_layout": "term_major_oldest_first"}
++
++
++def _mlp(path: Path, obs=360, act=16, recurrent=False, hidden=32):
++    torch = pytest.importorskip("torch")
++    torch.manual_seed(0)
++    if recurrent:
++        class R(torch.nn.Module):
++            def __init__(self):
++                super().__init__()
++                self.rnn = torch.nn.GRU(obs, hidden, batch_first=True)
++                self.out = torch.nn.Linear(hidden, act)
++
++            def forward(self, x):
++                y, _ = self.rnn(x.unsqueeze(1))
++                return self.out(y[:, -1])
++        net = R()
++    else:
++        net = torch.nn.Sequential(torch.nn.Linear(obs, hidden), torch.nn.ELU(), torch.nn.Linear(hidden, act))
++    path.parent.mkdir(parents=True, exist_ok=True)
++    torch.jit.save(torch.jit.script(net.eval()), str(path))
++    return path
++
++
++def _ckpt(path: Path, std: float):
++    torch = pytest.importorskip("torch")
++    torch.save({"actor_state_dict": {"distribution.std_param": torch.full((16,), std)}}, str(path))
++    return path
++
++
++def _status(res, name):
++    return next(c for c in res["checks"] if c["name"] == name)["status"]
++
++
++# --------------------------------------------------------------------------- checks
++def test_checks_pass_and_std_warning(tmp_path):
++    from xfarm.checks import format_checks, run_checks
++    pol = _mlp(tmp_path / "policy" / "policy.pt")
++    (tmp_path / "policy" / "deploy.yaml").write_text(yaml.safe_dump(DEPLOY))
++    (tmp_path / "train").mkdir()
++    _ckpt(tmp_path / "train" / "model_10.pt", 0.2)
++    r = run_checks(tmp_path, latency_iters=20)
++    assert r["policy"] == str(pol)
++    assert {_status(r, n) for n in ("policy_rate", "network", "latency", "action_std")} == {"ok"}
++    assert r["status"] == "ok"
++    _ckpt(tmp_path / "train" / "model_20.pt", 0.9)          # newest checkpoint wins
++    r = run_checks(tmp_path, latency_iters=20)
++    assert _status(r, "action_std") == "warn" and r["status"] == "warn"
++    assert "action_std" in format_checks(r)
++
++
++def test_checks_fail_wrong_rate_dim_recurrent(tmp_path):
++    from xfarm.checks import run_checks
++    _mlp(tmp_path / "a" / "policy.pt", act=12)
++    (tmp_path / "a" / "deploy.yaml").write_text(yaml.safe_dump({**DEPLOY, "policy_dt": 0.01}))
++    r = run_checks(tmp_path / "a", latency_iters=5)
++    assert _status(r, "policy_rate") == "fail" and _status(r, "network") == "fail" and r["status"] == "fail"
++    _mlp(tmp_path / "b" / "policy.pt", recurrent=True)
++    r = run_checks(tmp_path / "b" / "policy.pt", latency_iters=5)
++    assert _status(r, "network") == "fail"
++
++
++def test_checks_latency_budget(tmp_path):
++    from xfarm.checks import run_checks
++    _mlp(tmp_path / "policy.pt")
++    r = run_checks(tmp_path / "policy.pt", latency_iters=5, laptop_budget_ms=1e-6)
++    assert _status(r, "latency") == "warn"   # laptop timing is a proxy, so warn only
++
++
++# --------------------------------------------------------------------------- export
++def test_export_folder(tmp_path):
++    from xfarm.export import export
++    run = tmp_path / "run"
++    _mlp(run / "policy" / "policy.pt")
++    (run / "policy" / "deploy.yaml").write_text(yaml.safe_dump(DEPLOY))
++    (run / "train" / "params").mkdir(parents=True)
++    _ckpt(run / "train" / "model_5.pt", 0.3)
++    (run / "train" / "params" / "env.yaml").write_text(yaml.safe_dump(
++        {"curriculum": {"speed_levels": {"params": {"x_max": 4.0, "y_cap": 0.6, "yaw_cap": 1.5}}}}))
++    (run / "eval").mkdir()
++    (run / "eval" / "results.json").write_text(json.dumps(make_results(55.0, dash_s=31.5)))
++    out = tmp_path / "sub"
++    r = export(run, out, name="demo", contact="<team>")
++    assert r["verified"] and r["max_abs_err"] < 1e-4
++    for f in ("policy.pt", "deploy.yaml", "architecture.json", "architecture.py", "runner.py",
++              "actor_weights.npz", "model.card", "SHA256SUMS"):
++        assert (out / f).is_file(), f
++    dep = yaml.safe_load((out / "deploy.yaml").read_text())
++    assert dep["commands"] == {"vx_max": 4.0, "vy_max": 0.6, "wz_max": 1.5}
++    assert dep["history_backfill_first_frame"] is True
++    card = (out / "model.card").read_text()
++    assert "demo" in card and "MLP 360 -> 32 -> 16" in card and "31.5" in card and "${" not in card
++    with pytest.raises(FileExistsError):
++        export(run, out)
++
++
++def test_command_limits_precedence():
++    from xfarm.export import command_limits, finalize_deploy
++    exp = {"curriculum": {"speed": {"x_max": 3.5}}}
++    lim, src = command_limits(None, exp, {})
++    assert lim == {"vx_max": 3.5, "vy_max": 0.5, "wz_max": 1.0} and src == "speed curriculum"
++    lim, src = command_limits(None, exp, {"commands": {"vx_max": 2.0, "vy_max": 0.4, "wz_max": 0.8}})
++    assert lim["vx_max"] == 2.0 and src == "deploy.yaml"
++    lim, _ = command_limits(None, None, {"commands": {"vx_max": -2.5}})
++    assert lim == {"vx_max": 2.5, "vy_max": 0.5, "wz_max": 1.0}
++    dep, _ = finalize_deploy({}, None, {"obs": {"history_init": "zeros"}})
++    assert dep["history_backfill_first_frame"] is False and dep["policy_dt"] == 0.02
++
++
++# --------------------------------------------------------------------------- teleop helpers
++def test_teleop_keys_and_pad():
++    from xfarm import teleop as t
++    c = t.Command()
++    for _ in range(15):
++        t.apply_key(c, t.KEY_UP)
++    assert c.vx == 1.0                      # clipped to full stick
++    t.apply_key(c, t.KEY_LEFT)
++    t.apply_key(c, t.KEY_COMMA)
++    assert (c.wz, c.vy) == (0.1, 0.1)
++    assert list(c.scaled([3.0, 0.5, 1.0])) == pytest.approx([3.0, 0.05, 0.1])
++    t.apply_key(c, t.KEY_END)
++    assert (c.vx, c.vy, c.wz) == (0, 0, 0)
++    t.apply_key(c, t.KEY_HOME)
++    assert c.reset
++    assert t.axes_to_command([0.01, -0.02, 0.0, 0.03], yaw_axis=3) is None
++    p = t.axes_to_command([0.0, -1.0, 0.0, 0.5], yaw_axis=3)
++    assert (p.vx, p.vy, p.wz) == (1.0, 0.0, -0.5)
++    assert t.axes_to_command([0.0, 0.0, 0.7], yaw_axis=2).wz == -0.7
++
++
++def test_teleop_script_and_display(monkeypatch):
++    from xfarm import teleop as t
++    s = t.parse_script("2:0.5;1:0,0.2,-0.3")
++    assert [d for d, _ in s] == [2.0, 1.0] and s[1][1].frac().tolist() == [0.0, 0.2, -0.3]
++    with pytest.raises(ValueError):
++        t.parse_script("0:1,0,0")
++    if t.sys.platform.startswith("linux"):
++        monkeypatch.delenv("DISPLAY", raising=False)
++        monkeypatch.delenv("WAYLAND_DISPLAY", raising=False)
++        assert not t.display_available()
++
++
++# --------------------------------------------------------------------------- training knobs
++def _term(**params):
++    return types.SimpleNamespace(params=params, func=None, weight=1.0)
++
++
++def _cfgs():
++    sub = {"slope": types.SimpleNamespace(slope_range=(0.0, 0.364)), "flat": types.SimpleNamespace()}
++    gen = types.SimpleNamespace(sub_terrains=sub)
++    env = types.SimpleNamespace(
++        scene=types.SimpleNamespace(num_envs=1, terrain=types.SimpleNamespace(terrain_generator=gen)),
++        curriculum={"terrain_levels": _term(command_name="twist"), "speed_levels": _term(x_max=3.0)},
++        events={"base_inertia": _term(alpha_range=(-0.1, 0.2), t3_range=(-0.03, 0.03))},
++        observations={"actor": None, "critic": None}, rewards={})
++    net = types.SimpleNamespace(hidden_dims=(1,), activation="elu", obs_normalization=False)
++    agent = types.SimpleNamespace(algorithm=types.SimpleNamespace(), actor=net, critic=net, obs_groups={},
++                                  max_iterations=1, num_steps_per_env=1, seed=0)
++    return env, agent
++
++
++def _exp(**extra):
++    from xfarm.experiment import parse
++    text = Path(__file__).resolve().parents[1].joinpath("experiments/baseline/config.yaml").read_text()
++    exp = parse({"config.yaml": text})
++    for k, v in extra.items():
++        exp[k] = {**(exp.get(k) or {}), **v}
++    return exp
++
++
++def test_apply_experiment_v11_defaults():
++    import math
++
++    from xfarm.train import apply_experiment, speed_first_terrain_levels
++    env, agent = _cfgs()
++    exp = _exp(curriculum={"speed_first": {"enabled": True, "terrain_after_vx": 2.5}})
++    warn = apply_experiment(env, agent, exp)
++    assert not [w for w in warn if "slope" in w or "base_inertia" in w]
++    assert env.scene.terrain.terrain_generator.sub_terrains["slope"].slope_range[1] == pytest.approx(
++        math.tan(math.radians(25)), abs=1e-4)
++    bi = env.events["base_inertia"].params
++    assert bi["t1_range"] == bi["t2_range"] == bi["t3_range"] == (-0.005, 0.005)
++    assert bi["alpha_range"] == (-0.1, 0.2)              # mass_alpha null keeps the task default
++    tl = env.curriculum["terrain_levels"]
++    assert tl.func is speed_first_terrain_levels and tl.params["terrain_after_vx"] == 2.5
++
++
++def test_speed_first_gate():
++    torch = pytest.importorskip("torch")
++    from xfarm.train import speed_first_terrain_levels
++    calls = []
++
++    def inner(env, env_ids, command_name="twist"):
++        calls.append(command_name)
++        return {"mean": torch.tensor(3.0)}
++    env = types.SimpleNamespace(_xt_speed_cap_x=1.0,
++                                scene=types.SimpleNamespace(terrain=types.SimpleNamespace(
++                                    terrain_levels=torch.tensor([0, 2]))))
++    r = speed_first_terrain_levels(env, None, 2.0, inner=inner)
++    assert float(r["gated"]) == 1.0 and float(r["mean"]) == 1.0 and not calls
++    env._xt_speed_cap_x = 2.0
++    r = speed_first_terrain_levels(env, None, 2.0, inner=inner)
++    assert float(r["gated"]) == 0.0 and calls == ["twist"]
++
++
++def test_validate_rule_knobs(repo):
++    from xfarm.experiment import validate
++    ok = _exp()
++    assert validate(ok) == []
++    bad = _exp(domain_rand={"com_offset_m": 0.2}, terrain={"max_slope_deg": 80},
++               overrides={"env": {"scene.robot.actuators.0.stiffness": 40}})
++    bad["pd_gains"] = {"stiffness": 40}
++    bad["obs"] = {"history_init": "deploy"}
++    errs = "\n".join(validate(bad))
++    for key in ("pd_gains", "stiffness", "max_slope_deg", "com_offset_m", "history_init"):
++        assert key in errs
++
++
++# --------------------------------------------------------------------------- suites
++def test_pinned_suite_and_eval(repo, fake_envsuite, tmp_path):
++    from xfarm.evaluate import dash_time, pinned_suite, run_eval, summary_line
++    assert pinned_suite(repo) == "v1.1"
++    assert pinned_suite(repo, "v1") == "v1"
++    with pytest.raises(RuntimeError):
++        pinned_suite(repo, "v9")
++    res = run_eval(repo, "zero", tmp_path / "e", video=False)
++    assert fake_envsuite.calls[-1]["suite"] == "v1.1"
++    assert dash_time(res) == 30.0 and "dash_100m=30.0" in summary_line(res)
++
++
++def test_leaderboard_separates_suites():
++    from xfarm.results import ranked, render_leaderboard
++    ents = [{"experiment": "a", "run_id": "r1", "results": make_results(80.0, suite="v1"), "meta": {}},
++            {"experiment": "b", "run_id": "r2", "results": make_results(40.0, dash_s=29.4), "meta": {}},
++            {"experiment": "c", "run_id": "r3", "results": make_results(50.0), "meta": {}}]
++    assert [e["run_id"] for e in ranked(ents, "v1.1")] == ["r3", "r2"]
++    md = render_leaderboard(ents)
++    v11, v1 = md.index("## Suite v1.1"), md.index("## Suite v1\n")
++    assert v11 < v1 and "Dash 100 m" in md[v11:v1] and "29.40 s" in md and "Dash 100 m" not in md[v1:]
++    only = render_leaderboard(ents, "v1")
++    assert "Suite v1.1" not in only and "r1" in only
+diff --git a/uv.lock b/uv.lock
+index 601159d..548a089 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -794,8 +794,8 @@ wheels = [
+ 
+ [[package]]
+ name = "dhav-envsuite"
+-version = "1.0.0"
+-source = { git = "https://github.com/energy-dust/environments?tag=v1.0.0#b134ea952417318bab662dec3a008ce00a0698da" }
++version = "1.1.0"
++source = { git = "https://github.com/energy-dust/environments?tag=v1.1.0#162c39f8721812198f461e95396bf1c32ecb71c0" }
+ dependencies = [
+     { name = "imageio", version = "2.38.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+     { name = "imageio", version = "2.38.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+@@ -3324,6 +3324,42 @@ wheels = [
+     { url = "https://files.pythonhosted.org/packages/bd/d7/079d3d36aa6ee0333847d968d91ff185837541741d3c58ed0316103309bf/pydantic_core-2.50.2-pp311-pypy311_pp80-win_amd64.whl", hash = "sha256:f5ba7ef10ce82737e173fa95cafa1c8210918f7e653715b2c7a7a31877a74848", size = 2323087, upload-time = "2026-10-29T16:34:56.176Z" },
+ ]
+ 
++[[package]]
++name = "pygame"
++version = "2.6.1"
++source = { registry = "https://pypi.org/simple" }
++sdist = { url = "https://files.pythonhosted.org/packages/49/cc/08bba60f00541f62aaa252ce0cfbd60aebd04616c0b9574f755b583e45ae/pygame-2.6.1.tar.gz", hash = "sha256:56fb02ead529cee00d415c3e007f75e0780c655909aaa8e8bf616ee09c9feb1f", size = 14808125, upload-time = "2024-09-29T13:41:34.698Z" }
++wheels = [
++    { url = "https://files.pythonhosted.org/packages/54/0b/334c7c50a2979e15f2a027a41d1ca78ee730d5b1c7f7f4b26d7cb899839d/pygame-2.6.1-cp310-cp310-macosx_10_9_x86_64.whl", hash = "sha256:9beeb647e555afb5657111fa83acb74b99ad88761108eaea66472e8b8547b55b", size = 13109297, upload-time = "2024-09-29T14:25:34.709Z" },
++    { url = "https://files.pythonhosted.org/packages/dc/48/f8b1069788d1bd42e63a960d74d3355242480b750173a42b2749687578ca/pygame-2.6.1-cp310-cp310-macosx_11_0_arm64.whl", hash = "sha256:10e3d2a55f001f6c0a6eb44aa79ea7607091c9352b946692acedb2ac1482f1c9", size = 12375837, upload-time = "2024-09-29T14:25:50.538Z" },
++    { url = "https://files.pythonhosted.org/packages/bc/33/a1310386b8913ce1bdb90c33fa536970e299ad57eb35785f1d71ea1e2ad3/pygame-2.6.1-cp310-cp310-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:816e85000c5d8b02a42b9834f761a5925ef3377d2924e3a7c4c143d2990ce5b8", size = 13607860, upload-time = "2024-09-29T11:10:44.173Z" },
++    { url = "https://files.pythonhosted.org/packages/88/0f/4e37b115056e43714e7550054dd3cd7f4d552da54d7fc58a2fb1407acda5/pygame-2.6.1-cp310-cp310-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:8a78fd030d98faab4a8e27878536fdff7518d3e062a72761c552f624ebba5a5f", size = 14304696, upload-time = "2024-09-29T11:39:46.724Z" },
++    { url = "https://files.pythonhosted.org/packages/11/b3/de6ed93ae483cf3bac8f950a955e83f7ffe59651fd804d100fff65d66d6c/pygame-2.6.1-cp310-cp310-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:da3ad64d685f84a34ebe5daacb39fff14f1251acb34c098d760d63fee768f50c", size = 13977684, upload-time = "2024-09-29T11:39:49.921Z" },
++    { url = "https://files.pythonhosted.org/packages/d3/05/d86440aa879708c41844bafc6b3eb42c6d8cf54082482499b53139133e2a/pygame-2.6.1-cp310-cp310-win32.whl", hash = "sha256:9dd5c054d4bd875a8caf978b82672f02bec332f52a833a76899220c460bb4b58", size = 10251775, upload-time = "2024-09-29T11:40:34.952Z" },
++    { url = "https://files.pythonhosted.org/packages/38/88/8de61324775cf2c844a51d8db14a8a6d2a9092312f27678f6eaa3a460376/pygame-2.6.1-cp310-cp310-win_amd64.whl", hash = "sha256:00827aba089355925902d533f9c41e79a799641f03746c50a374dc5c3362e43d", size = 10618801, upload-time = "2024-09-29T12:13:25.284Z" },
++    { url = "https://files.pythonhosted.org/packages/c4/ca/8f367cb9fe734c4f6f6400e045593beea2635cd736158f9fabf58ee14e3c/pygame-2.6.1-cp311-cp311-macosx_10_9_x86_64.whl", hash = "sha256:20349195326a5e82a16e351ed93465a7845a7e2a9af55b7bc1b2110ea3e344e1", size = 13113753, upload-time = "2024-09-29T14:26:13.751Z" },
++    { url = "https://files.pythonhosted.org/packages/83/47/6edf2f890139616b3219be9cfcc8f0cb8f42eb15efd59597927e390538cb/pygame-2.6.1-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:f3935459109da4bb0b3901da9904f0a3e52028a3332a355d298b1673a334cf21", size = 12378146, upload-time = "2024-09-29T14:26:22.456Z" },
++    { url = "https://files.pythonhosted.org/packages/00/9e/0d8aa8cf93db2d2ee38ebaf1c7b61d0df36ded27eb726221719c150c673d/pygame-2.6.1-cp311-cp311-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:c31dbdb5d0217f32764797d21c2752e258e5fb7e895326538d82b5f75a0cd856", size = 13611760, upload-time = "2024-09-29T11:10:47.317Z" },
++    { url = "https://files.pythonhosted.org/packages/d7/9e/d06adaa5cc65876bcd7a24f59f67e07f7e4194e6298130024ed3fb22c456/pygame-2.6.1-cp311-cp311-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:173badf82fa198e6888017bea40f511cb28e69ecdd5a72b214e81e4dcd66c3b1", size = 14298054, upload-time = "2024-09-29T11:39:53.891Z" },
++    { url = "https://files.pythonhosted.org/packages/7a/a1/9ae2852ebd3a7cc7d9ae7ff7919ab983e4a5c1b7a14e840732f23b2b48f6/pygame-2.6.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:ce8cc108b92de9b149b344ad2e25eedbe773af0dc41dfb24d1f07f679b558c60", size = 13977107, upload-time = "2024-09-29T11:39:56.831Z" },
++    { url = "https://files.pythonhosted.org/packages/31/df/6788fd2e9a864d0496a77670e44a7c012184b7a5382866ab0e60c55c0f28/pygame-2.6.1-cp311-cp311-win32.whl", hash = "sha256:811e7b925146d8149d79193652cbb83e0eca0aae66476b1cb310f0f4226b8b5c", size = 10250863, upload-time = "2024-09-29T11:44:48.199Z" },
++    { url = "https://files.pythonhosted.org/packages/d2/55/ca3eb851aeef4f6f2e98a360c201f0d00bd1ba2eb98e2c7850d80aabc526/pygame-2.6.1-cp311-cp311-win_amd64.whl", hash = "sha256:91476902426facd4bb0dad4dc3b2573bc82c95c71b135e0daaea072ed528d299", size = 10622016, upload-time = "2024-09-29T12:17:01.545Z" },
++    { url = "https://files.pythonhosted.org/packages/92/16/2c602c332f45ff9526d61f6bd764db5096ff9035433e2172e2d2cadae8db/pygame-2.6.1-cp312-cp312-macosx_10_9_x86_64.whl", hash = "sha256:4ee7f2771f588c966fa2fa8b829be26698c9b4836f82ede5e4edc1a68594942e", size = 13118279, upload-time = "2024-09-29T14:26:30.427Z" },
++    { url = "https://files.pythonhosted.org/packages/cd/53/77ccbc384b251c6e34bfd2e734c638233922449a7844e3c7a11ef91cee39/pygame-2.6.1-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:c8040ea2ab18c6b255af706ec01355c8a6b08dc48d77fd4ee783f8fc46a843bf", size = 12384524, upload-time = "2024-09-29T14:26:49.996Z" },
++    { url = "https://files.pythonhosted.org/packages/06/be/3ed337583f010696c3b3435e89a74fb29d0c74d0931e8f33c0a4246307a9/pygame-2.6.1-cp312-cp312-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:c47a6938de93fa610accd4969e638c2aebcb29b2fca518a84c3a39d91ab47116", size = 13587123, upload-time = "2024-09-29T11:10:50.072Z" },
++    { url = "https://files.pythonhosted.org/packages/fd/ca/b015586a450db59313535662991b34d24c1f0c0dc149cc5f496573900f4e/pygame-2.6.1-cp312-cp312-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:33006f784e1c7d7e466fcb61d5489da59cc5f7eb098712f792a225df1d4e229d", size = 14275532, upload-time = "2024-09-29T11:39:59.356Z" },
++    { url = "https://files.pythonhosted.org/packages/b9/f2/d31e6ad42d657af07be2ffd779190353f759a07b51232b9e1d724f2cda46/pygame-2.6.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:1206125f14cae22c44565c9d333607f1d9f59487b1f1432945dfc809aeaa3e88", size = 13952653, upload-time = "2024-09-29T11:40:01.781Z" },
++    { url = "https://files.pythonhosted.org/packages/f3/42/8ea2a6979e6fa971702fece1747e862e2256d4a8558fe0da6364dd946c53/pygame-2.6.1-cp312-cp312-win32.whl", hash = "sha256:84fc4054e25262140d09d39e094f6880d730199710829902f0d8ceae0213379e", size = 10252421, upload-time = "2024-09-29T11:14:26.877Z" },
++    { url = "https://files.pythonhosted.org/packages/5f/90/7d766d54bb95939725e9a9361f9c06b0cfbe3fe100aa35400f0a461a278a/pygame-2.6.1-cp312-cp312-win_amd64.whl", hash = "sha256:3a9e7396be0d9633831c3f8d5d82dd63ba373ad65599628294b7a4f8a5a01a65", size = 10624591, upload-time = "2024-09-29T11:52:54.489Z" },
++    { url = "https://files.pythonhosted.org/packages/e1/91/718acf3e2a9d08a6ddcc96bd02a6f63c99ee7ba14afeaff2a51c987df0b9/pygame-2.6.1-cp313-cp313-macosx_10_13_x86_64.whl", hash = "sha256:ae6039f3a55d800db80e8010f387557b528d34d534435e0871326804df2a62f2", size = 13090765, upload-time = "2024-09-29T14:27:02.377Z" },
++    { url = "https://files.pythonhosted.org/packages/0e/c6/9cb315de851a7682d9c7568a41ea042ee98d668cb8deadc1dafcab6116f0/pygame-2.6.1-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:2a3a1288e2e9b1e5834e425bedd5ba01a3cd4902b5c2bff8ed4a740ccfe98171", size = 12381704, upload-time = "2024-09-29T14:27:10.228Z" },
++    { url = "https://files.pythonhosted.org/packages/9f/8f/617a1196e31ae3b46be6949fbaa95b8c93ce15e0544266198c2266cc1b4d/pygame-2.6.1-cp313-cp313-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:27eb17e3dc9640e4b4683074f1890e2e879827447770470c2aba9f125f74510b", size = 13581091, upload-time = "2024-09-29T11:30:27.653Z" },
++    { url = "https://files.pythonhosted.org/packages/3b/87/2851a564e40a2dad353f1c6e143465d445dab18a95281f9ea458b94f3608/pygame-2.6.1-cp313-cp313-manylinux_2_17_i686.manylinux2014_i686.whl", hash = "sha256:4c1623180e70a03c4a734deb9bac50fc9c82942ae84a3a220779062128e75f3b", size = 14273844, upload-time = "2024-09-29T11:40:04.138Z" },
++    { url = "https://files.pythonhosted.org/packages/85/b5/aa23aa2e70bcba42c989c02e7228273c30f3b44b9b264abb93eaeff43ad7/pygame-2.6.1-cp313-cp313-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:ef07c0103d79492c21fced9ad68c11c32efa6801ca1920ebfd0f15fb46c78b1c", size = 13951197, upload-time = "2024-09-29T11:40:06.785Z" },
++    { url = "https://files.pythonhosted.org/packages/a6/06/29e939b34d3f1354738c7d201c51c250ad7abefefaf6f8332d962ff67c4b/pygame-2.6.1-cp313-cp313-win32.whl", hash = "sha256:3acd8c009317190c2bfd81db681ecef47d5eb108c2151d09596d9c7ea9df5c0e", size = 10249309, upload-time = "2024-09-29T11:10:23.329Z" },
++    { url = "https://files.pythonhosted.org/packages/7e/11/17f7f319ca91824b86557e9303e3b7a71991ef17fd45286bf47d7f0a38e6/pygame-2.6.1-cp313-cp313-win_amd64.whl", hash = "sha256:813af4fba5d0b2cb8e58f5d95f7910295c34067dcc290d34f1be59c48bd1ea6a", size = 10620084, upload-time = "2024-09-29T11:48:51.587Z" },
++]
++
+ [[package]]
+ name = "pygments"
+ version = "2.21.0"
+@@ -4501,7 +4537,7 @@ wheels = [
+ 
+ [[package]]
+ name = "xfarm"
+-version = "0.1.0"
++version = "0.2.0"
+ source = { editable = "." }
+ dependencies = [
+     { name = "cryptography" },
+@@ -4520,6 +4556,9 @@ kaggle = [
+     { name = "kaggle", version = "1.7.4.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+     { name = "kaggle", version = "2.2.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+ ]
++teleop = [
++    { name = "pygame" },
++]
+ train = [
+     { name = "mjlab" },
+     { name = "onnx" },
+@@ -4531,17 +4570,18 @@ train = [
+ [package.metadata]
+ requires-dist = [
+     { name = "cryptography", specifier = ">=42" },
+-    { name = "dhav-envsuite", extras = ["onnx", "torch"], git = "https://github.com/energy-dust/environments?tag=v1.0.0" },
++    { name = "dhav-envsuite", extras = ["onnx", "torch"], git = "https://github.com/energy-dust/environments?tag=v1.1.0" },
+     { name = "gdown", marker = "extra == 'colab'", specifier = ">=5.0" },
+     { name = "kaggle", marker = "extra == 'kaggle'", specifier = ">=1.6" },
+     { name = "mjlab", marker = "extra == 'train'", specifier = "==1.5.3" },
+     { name = "onnx", marker = "extra == 'train'", specifier = ">=1.16" },
++    { name = "pygame", marker = "extra == 'teleop'", specifier = ">=2.5" },
+     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
+     { name = "pyyaml", specifier = ">=6.0" },
+     { name = "tensorboard", marker = "extra == 'train'", specifier = ">=2.18" },
+     { name = "torch", marker = "extra == 'train'", specifier = ">=2.4" },
+ ]
+-provides-extras = ["train", "kaggle", "colab", "dev"]
++provides-extras = ["train", "kaggle", "colab", "teleop", "dev"]
+ 
+ [[package]]
+ name = "xxhash"
+diff --git a/xfarm/__init__.py b/xfarm/__init__.py
+index 091358b..d2d3081 100644
+--- a/xfarm/__init__.py
++++ b/xfarm/__init__.py
+@@ -1,3 +1,3 @@
+ """xfarm: decentralized PPO training + evaluation farm for the DHAV-Hy quadruped."""
+ 
+-__version__ = "0.1.0"
++__version__ = "0.2.0"
+diff --git a/xfarm/checks.py b/xfarm/checks.py
+new file mode 100644
+index 0000000..ee990c1
+--- /dev/null
++++ b/xfarm/checks.py
+@@ -0,0 +1,242 @@
++"""Deployability checks for an exported policy (``xfarm check``, run by ``xfarm smoke``).
++
++The organiser's rules for the robot:
++
++* one network that maps the observation to all 16 actions (12 leg joint
++  position targets + 4 wheel velocity targets), with no second network or
++  recurrent state;
++* the policy runs at 50 Hz (``deploy.yaml`` ``policy_dt: 0.02``);
++* inference has to fit the 20 ms tick on the onboard Raspberry Pi 4B.
++
++Latency is measured here on one CPU thread at batch 1. We cannot time a Pi
++from a laptop, so the default budget assumes the Pi 4B is about 4x slower
++than one laptop core: <= 5 ms on the laptop (``checks.laptop_budget_ms``).
++A high PPO action std (``checks.max_action_std``) means the policy is still
++exploring; the deterministic export ignores the std, so it is only a warning.
++
++Each check is ``{"name", "status": ok|warn|fail|skip, "detail", ...}``.
++"""
++
++from __future__ import annotations
++
++import statistics
++import time
++from pathlib import Path
++from typing import Any
++
++DEFAULTS = {"act_dim": 16, "policy_hz": 50.0, "target_budget_ms": 20.0, "laptop_budget_ms": 5.0,
++            "max_action_std": 0.5, "latency_iters": 300}
++RECURRENT = ("LSTM", "GRU", "RNN", "Memory")
++
++
++def _settings(cfg=None, **over) -> dict:
++    s = dict(DEFAULTS)
++    if cfg is not None:
++        s.update({k: v for k, v in (cfg.get("checks") or {}).items() if v is not None})
++    s.update({k: v for k, v in over.items() if v is not None})
++    return s
++
++
++def _check(name: str, status: str, detail: str, **extra) -> dict:
++    return {"name": name, "status": status, "detail": detail, **extra}
++
++
++def locate(path: Path) -> dict[str, Path | None]:
++    """Find policy.pt, deploy.yaml and the newest training checkpoint from a run dir,
++    a policy dir or a policy file."""
++    path = Path(path)
++    run = None
++    if path.is_file():
++        pol = path
++        pdir = path.parent
++    else:
++        pdir = path / "policy" if (path / "policy" / "policy.pt").is_file() else path
++        pol = pdir / "policy.pt" if (pdir / "policy.pt").is_file() else None
++    if pdir.name == "policy":
++        run = pdir.parent
++    elif path.is_dir() and (path / "train").is_dir():
++        run = path
++    deploy = next((p for p in (pdir / "deploy.yaml", pdir / "params" / "deploy.yaml") if p.is_file()), None)
++    if deploy is None and run is not None and (run / "train" / "params" / "deploy.yaml").is_file():
++        deploy = run / "train" / "params" / "deploy.yaml"
++    ckpt = None
++    for d in [x for x in (run / "train" if run else None, pdir) if x is not None and x.is_dir()]:
++        cands = sorted(d.glob("model_*.pt"), key=lambda p: (int(p.stem.split("_")[-1])
++                                                             if p.stem.split("_")[-1].isdigit() else -1))
++        if cands:
++            ckpt = cands[-1]
++            break
++    return {"policy": pol, "deploy": deploy, "checkpoint": ckpt, "run": run}
++
++
++def action_std(ckpt: Path) -> dict | None:
++    """Mean / max PPO action std from an rsl_rl checkpoint (std_param or log_std_param)."""
++    import torch
++    sd = torch.load(str(ckpt), map_location="cpu", weights_only=False)
++    actor = sd.get("actor_state_dict") or sd.get("model_state_dict") or {}
++    for k, v in actor.items():
++        leaf = k.split(".")[-1]
++        if leaf in ("std_param", "std"):
++            s = v.detach().float().abs()
++            break
++        if leaf in ("log_std_param", "log_std"):
++            s = v.detach().float().exp()
++            break
++    else:
++        return None
++    return {"mean": round(float(s.mean()), 4), "max": round(float(s.max()), 4), "key": k}
++
++
++def _deploy(path: Path | None) -> dict:
++    if path is None:
++        return {}
++    import yaml
++    return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
++
++
++def run_checks(path: Path, cfg=None, deploy: Path | None = None, checkpoint: Path | None = None,
++               **over) -> dict:
++    """All checks for a run dir / policy dir / policy.pt. Never raises for a bad policy."""
++    import warnings
++    warnings.filterwarnings("ignore", message=".*torch.jit.*deprecated", category=FutureWarning)
++    s = _settings(cfg, **over)
++    loc = locate(Path(path))
++    if deploy:
++        loc["deploy"] = Path(deploy)
++    if checkpoint:
++        loc["checkpoint"] = Path(checkpoint)
++    out: dict[str, Any] = {"policy": str(loc["policy"]) if loc["policy"] else None,
++                           "deploy_yaml": str(loc["deploy"]) if loc["deploy"] else None,
++                           "checkpoint": str(loc["checkpoint"]) if loc["checkpoint"] else None,
++                           "settings": s, "checks": []}
++    add = out["checks"].append
++    dep = _deploy(loc["deploy"])
++
++    obs_dim = None
++    try:
++        from envsuite import contract as ct
++        obs_dim, act_dim = int(ct.OBS_DIM), int(ct.ACT_DIM)
++    except Exception:  # noqa: BLE001 - envsuite optional here
++        act_dim = int(s["act_dim"])
++    if dep.get("num_one_step_obs") and dep.get("history_size"):
++        obs_dim = int(dep["num_one_step_obs"]) * int(dep["history_size"])
++
++    # ---- rate
++    dt = dep.get("policy_dt")
++    want_dt = 1.0 / float(s["policy_hz"])
++    if dt is None:
++        add(_check("policy_rate", "warn", "no deploy.yaml policy_dt; the suite assumes 0.02 s (50 Hz)"))
++    elif abs(float(dt) - want_dt) > 1e-6:
++        add(_check("policy_rate", "fail", f"policy_dt {dt} s = {1 / float(dt):.1f} Hz, the robot runs "
++                   f"{s['policy_hz']:g} Hz", policy_dt=float(dt)))
++    else:
++        add(_check("policy_rate", "ok", f"{s['policy_hz']:g} Hz (policy_dt {dt})", policy_dt=float(dt)))
++
++    # ---- network
++    if loc["policy"] is None:
++        add(_check("network", "fail", f"no policy.pt under {path}"))
++        out["status"] = summarize(out["checks"])
++        return out
++    try:
++        import torch
++    except ImportError:
++        add(_check("network", "skip", "torch not installed"))
++        out["status"] = summarize(out["checks"])
++        return out
++    try:
++        m = torch.jit.load(str(loc["policy"]), map_location="cpu").eval()
++    except Exception as e:  # noqa: BLE001
++        add(_check("network", "fail", f"not a TorchScript module: {type(e).__name__}: {e}"))
++        out["status"] = summarize(out["checks"])
++        return out
++    kinds = [getattr(mod, "original_name", type(mod).__name__) for _, mod in m.named_modules()]
++    rec = sorted({k for k in kinds if any(r in k for r in RECURRENT)})
++    weights = [(k, tuple(v.shape)) for k, v in m.state_dict().items() if k.endswith("weight") and v.dim() == 2]
++    in_dim = weights[0][1][1] if weights else obs_dim
++    if obs_dim is None:
++        obs_dim = in_dim
++    nparams = sum(int(v.numel()) for v in m.state_dict().values())
++    info = {"obs_dim": obs_dim, "linear_layers": len(weights), "params": nparams,
++            "layers": [w[1] for w in weights]}
++    try:
++        with torch.no_grad():
++            x = torch.zeros(1, int(obs_dim))
++            y = m(x)
++            if isinstance(y, (tuple, list)):
++                raise ValueError(f"forward returns {len(y)} tensors; the robot expects one action tensor")
++            yr = m(torch.randn(8, int(obs_dim)))
++        ok_shape = tuple(y.shape) == (1, act_dim) and tuple(yr.shape) == (8, act_dim)
++        finite = bool(torch.isfinite(y).all() and torch.isfinite(yr).all())
++        info.update(out_shape=list(y.shape))
++        if rec:
++            add(_check("network", "fail", f"recurrent modules {rec}: the robot runs one feed-forward network", **info))
++        elif not ok_shape:
++            add(_check("network", "fail", f"output {tuple(y.shape)}, need (1, {act_dim}) from one network", **info))
++        elif not finite:
++            add(_check("network", "fail", "non-finite actions", **info))
++        else:
++            add(_check("network", "ok", f"one network {obs_dim} -> {act_dim} "
++                       f"({len(weights)} linear layers, {nparams:,} params)", **info))
++    except Exception as e:  # noqa: BLE001
++        add(_check("network", "fail", f"forward on (1, {obs_dim}) failed: {type(e).__name__}: {e}", **info))
++        out["status"] = summarize(out["checks"])
++        return out
++
++    # ---- latency (one CPU thread, batch 1)
++    n = int(s["latency_iters"])
++    prev = torch.get_num_threads()
++    torch.set_num_threads(1)
++    try:
++        x = torch.zeros(1, int(obs_dim))
++        with torch.no_grad():
++            for _ in range(30):
++                m(x)
++            ts = []
++            for _ in range(n):
++                t0 = time.perf_counter()
++                m(x)
++                ts.append((time.perf_counter() - t0) * 1e3)
++    finally:
++        torch.set_num_threads(prev)
++    ts.sort()
++    p50, p99 = statistics.median(ts), ts[min(len(ts) - 1, int(0.99 * len(ts)))]
++    lat = {"p50_ms": round(p50, 4), "p99_ms": round(p99, 4), "iters": n,
++           "laptop_budget_ms": s["laptop_budget_ms"], "target_budget_ms": s["target_budget_ms"]}
++    if p99 <= float(s["laptop_budget_ms"]):
++        add(_check("latency", "ok", f"p50 {p50:.3f} ms, p99 {p99:.3f} ms on 1 CPU thread "
++                   f"(budget {s['laptop_budget_ms']:g} ms here ~ {s['target_budget_ms']:g} ms on the RPi 4B)", **lat))
++    else:
++        add(_check("latency", "warn", f"p99 {p99:.3f} ms > {s['laptop_budget_ms']:g} ms laptop budget "
++                   f"(proxy for the {s['target_budget_ms']:g} ms RPi 4B tick): shrink the network", **lat))
++
++    # ---- action std
++    if loc["checkpoint"] is None:
++        add(_check("action_std", "skip", "no model_*.pt checkpoint next to the policy"))
++    else:
++        try:
++            st = action_std(loc["checkpoint"])
++        except Exception as e:  # noqa: BLE001
++            st = None
++            add(_check("action_std", "skip", f"cannot read {loc['checkpoint'].name}: {e}"))
++        if st is not None:
++            lim = float(s["max_action_std"])
++            if st["mean"] > lim:
++                add(_check("action_std", "warn", f"mean action std {st['mean']} (max {st['max']}) > {lim}: "
++                           "still exploring; train longer or lower init_std / entropy_coef", **st))
++            else:
++                add(_check("action_std", "ok", f"mean action std {st['mean']} (max {st['max']})", **st))
++        elif not any(c["name"] == "action_std" for c in out["checks"]):
++            add(_check("action_std", "skip", "no std parameter in the checkpoint"))
++    out["status"] = summarize(out["checks"])
++    return out
++
++
++def summarize(checks: list[dict]) -> str:
++    st = {c["status"] for c in checks}
++    return "fail" if "fail" in st else ("warn" if "warn" in st else "ok")
++
++
++def format_checks(res: dict) -> str:
++    mark = {"ok": "ok  ", "warn": "warn", "fail": "FAIL", "skip": "skip"}
++    lines = [f"[{mark[c['status']]}] {c['name']:<12} {c['detail']}" for c in res["checks"]]
++    return "\n".join(lines)
+diff --git a/xfarm/cli.py b/xfarm/cli.py
+index 760763d..aecf22b 100644
+--- a/xfarm/cli.py
++++ b/xfarm/cli.py
+@@ -54,7 +54,7 @@ def cmd_train(cfg, a):
+ def cmd_eval(cfg, a):
+     from .evaluate import run_eval, summary_line
+     res = run_eval(cfg, a.policy, Path(a.out), scenarios=a.scenarios.split(",") if a.scenarios else None,
+-                   seed=a.seed, video=not a.no_video, episodes=a.episodes)
++                   seed=a.seed, video=not a.no_video, episodes=a.episodes, suite=a.suite)
+     print(summary_line(res), f"-> {Path(a.out) / 'results.json'}")
+ 
+ 
+@@ -136,19 +136,25 @@ def cmd_worker(cfg, a):
+ 
+ def cmd_results(cfg, a):
+     from .publish import bench_dir
+-    from .results import load_entries, local_runs, ranked
++    from .results import dash_time, load_entries, local_runs, ranked, suite_of
+     rows = [{"experiment": r["experiment"], "run": r["run_id"], "profile": r["profile"], "status": r["status"],
+-             "score": r["aggregate"].get("score", ""), "falls": r["aggregate"].get("falls", ""),
+-             "full": r["aggregate"].get("complete_suite", "")} for r in local_runs(cfg.runs_dir, a.name)]
+-    print("local runs:\n" + _table(rows, ["experiment", "run", "profile", "status", "score", "falls", "full"]))
++             "suite": r.get("suite", "-"), "score": r["aggregate"].get("score", ""),
++             "falls": r["aggregate"].get("falls", ""), "full": r["aggregate"].get("complete_suite", "")}
++            for r in local_runs(cfg.runs_dir, a.name) if not a.suite or r.get("suite") == a.suite]
++    print("local runs:\n" + _table(rows, ["experiment", "run", "profile", "status", "suite", "score", "falls", "full"]))
+     try:
+-        ents = ranked(load_entries(bench_dir(cfg)))
+-        if a.name:
+-            ents = [e for e in ents if e["experiment"] == a.name]
+-        lb = [{"#": i, "experiment": e["experiment"], "run": e["run_id"],
+-               "score": e["results"]["aggregate"]["score"], "falls": e["results"]["aggregate"]["falls"]}
+-              for i, e in enumerate(ents[: a.top], 1)]
+-        print("\nleaderboard:\n" + _table(lb, ["#", "experiment", "run", "score", "falls"]))
++        ents = load_entries(bench_dir(cfg))
++        suites = [a.suite] if a.suite else sorted({suite_of(e) or "?" for e in ents}, reverse=True)
++        for sv in suites or [cfg["envsuite"].get("suite_version")]:
++            es = [e for e in ranked(ents, sv) if not a.name or e["experiment"] == a.name]
++            lb = []
++            for i, e in enumerate(es[: a.top], 1):
++                dt = dash_time(e["results"])
++                lb.append({"#": i, "experiment": e["experiment"], "run": e["run_id"],
++                           "score": e["results"]["aggregate"]["score"], "falls": e["results"]["aggregate"]["falls"],
++                           "dash_100m": f"{dt:.2f}s" if dt is not None else "-"})
++            print(f"\nleaderboard (suite {sv}; suites are ranked separately):\n"
++                  + _table(lb, ["#", "experiment", "run", "score", "falls", "dash_100m"]))
+     except Exception as e:  # noqa: BLE001
+         print(f"\n(leaderboard unavailable: {e})")
+ 
+@@ -162,8 +168,9 @@ def cmd_leaderboard(cfg, a):
+     from .publish import bench_dir
+     from .results import load_entries, render_leaderboard
+     b = bench_dir(cfg)
+-    (b / "LEADERBOARD.md").write_text(render_leaderboard(load_entries(b)), encoding="utf-8")
+-    print((b / "LEADERBOARD.md").read_text(encoding="utf-8"))
++    text = render_leaderboard(load_entries(b))
++    (b / "LEADERBOARD.md").write_text(text, encoding="utf-8")
++    print(render_leaderboard(load_entries(b), a.suite) if a.suite else text)
+ 
+ 
+ def cmd_promote(cfg, a):
+@@ -227,6 +234,37 @@ def cmd_param(cfg, a):
+             subprocess.run(c, check=True)
+ 
+ 
++def cmd_check(cfg, a):
++    from .checks import format_checks, run_checks
++    r = run_checks(a.policy, cfg, deploy=a.deploy, checkpoint=a.checkpoint)
++    print(json.dumps(r, indent=2, default=str) if a.json else format_checks(r))
++    return 1 if r["status"] == "fail" else 0
++
++
++def cmd_export(cfg, a):
++    from .export import export
++    r = export(a.src, a.out, cfg, name=a.name, checkpoint=a.checkpoint, deploy=a.deploy,
++               contact=a.contact, force=a.force)
++    from .checks import format_checks
++    print(format_checks(r["checks"]))
++    print(f"exported {r['out']} ({len(r['files'])} files, checks {r['checks']['status']}, "
++          f"numpy runner vs TorchScript max err {r['max_abs_err']:.1e}, commands {r['commands']})")
++    print("hand in the whole folder; model.card summarises it")
++    return 0
++
++
++def cmd_teleop(cfg, a):
++    import os
++
++    from .teleop import teleop
++    assets = cfg.get_path("paths", "assets_dir")
++    if assets and not os.environ.get("DHAV_ASSETS_DIR"):
++        os.environ["DHAV_ASSETS_DIR"] = str(assets)
++    return teleop(a.policy, a.env, headless=a.headless, script=a.script, video=a.video, seconds=a.seconds,
++                  suite=a.suite or cfg["envsuite"].get("suite_version"), deploy=a.deploy,
++                  history_init=a.history_init, vx_max=a.vx_max, vy_max=a.vy_max, wz_max=a.wz_max)
++
++
+ def cmd_doctor(cfg, a):
+     from .doctor import doctor
+     return doctor(cfg)
+@@ -254,7 +292,30 @@ def build_parser() -> argparse.ArgumentParser:
+     p = sp.add_parser("eval", help="evaluate any policy with envsuite")
+     p.add_argument("policy"); p.add_argument("--out", default="results"); p.add_argument("--scenarios")
+     p.add_argument("--seed", type=int, default=0); p.add_argument("--episodes", type=int, default=1)
+-    p.add_argument("--no-video", action="store_true"); p.set_defaults(fn=cmd_eval)
++    p.add_argument("--no-video", action="store_true")
++    p.add_argument("--suite", help="suite version (default envsuite.suite_version in xfarm.yaml)")
++    p.set_defaults(fn=cmd_eval)
++
++    p = sp.add_parser("check", help="deployability checks: one 16-output net, 50 Hz, CPU latency, action std")
++    p.add_argument("policy", help="policy.pt, its folder, or a run folder")
++    p.add_argument("--deploy"); p.add_argument("--checkpoint", help="training model_*.pt (for action std)")
++    p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_check)
++
++    p = sp.add_parser("export", help="submission folder: TorchScript + architecture/runner + model.card")
++    p.add_argument("src", help="run folder, policy folder or policy.pt"); p.add_argument("--out", required=True)
++    p.add_argument("--name"); p.add_argument("--checkpoint"); p.add_argument("--deploy")
++    p.add_argument("--contact", default="<team>", help="team contact for the card (default <team>)")
++    p.add_argument("--force", action="store_true"); p.set_defaults(fn=cmd_export)
++
++    p = sp.add_parser("teleop", help="drive a policy by keyboard/gamepad in the MuJoCo viewer")
++    p.add_argument("policy"); p.add_argument("--env", default="flat_tracking", help="envsuite scenario terrain")
++    p.add_argument("--headless", action="store_true", help="scripted drive, no viewer")
++    p.add_argument("--script", help="headless commands 'sec:vx,vy,yaw;...' as -1..1 stick fractions")
++    p.add_argument("--video", help="headless: write an mp4"); p.add_argument("--seconds", type=float)
++    p.add_argument("--suite"); p.add_argument("--deploy")
++    p.add_argument("--history-init", choices=["current", "zeros", "deploy"])
++    p.add_argument("--vx-max", type=float); p.add_argument("--vy-max", type=float); p.add_argument("--wz-max", type=float)
++    p.set_defaults(fn=cmd_teleop)
+ 
+     p = sp.add_parser("run-job", help="(remote entrypoint) run one job JSON")
+     p.add_argument("job"); p.add_argument("--out", required=True); p.add_argument("--device", default="auto")
+@@ -278,11 +339,13 @@ def build_parser() -> argparse.ArgumentParser:
+     p.set_defaults(fn=cmd_worker)
+ 
+     p = sp.add_parser("results", help="local runs + leaderboard"); p.add_argument("name", nargs="?")
+-    p.add_argument("--top", type=int, default=15); p.set_defaults(fn=cmd_results)
++    p.add_argument("--top", type=int, default=15); p.add_argument("--suite", help="only this suite version")
++    p.set_defaults(fn=cmd_results)
+     p = sp.add_parser("publish", help="add a run to the benchmarks clone + regenerate LEADERBOARD.md")
+     p.add_argument("run"); p.add_argument("--push", action="store_true")
+     p.add_argument("--allow-partial", action="store_true"); p.set_defaults(fn=cmd_publish)
+-    p = sp.add_parser("leaderboard", help="regenerate LEADERBOARD.md"); p.set_defaults(fn=cmd_leaderboard)
++    p = sp.add_parser("leaderboard", help="regenerate LEADERBOARD.md (one section per suite version)")
++    p.add_argument("--suite", help="print only this suite version"); p.set_defaults(fn=cmd_leaderboard)
+     p = sp.add_parser("promote", help="gate vs baseline, then queue a full PARAM run")
+     p.add_argument("name"); p.add_argument("--run"); p.add_argument("--dry-run", action="store_true")
+     p.add_argument("--force", action="store_true", help="admin override of a failed gate")
+diff --git a/xfarm/config.py b/xfarm/config.py
+index 22899fe..f36c1df 100644
+--- a/xfarm/config.py
++++ b/xfarm/config.py
+@@ -27,8 +27,8 @@ DEFAULTS: dict[str, Any] = {
+     },
+     "envsuite": {
+         "git": "https://github.com/energy-dust/environments",
+-        "tag": "v1.0.0",
+-        "suite_version": "v1",
++        "tag": "v1.1.0",
++        "suite_version": "v1.1",     # leaderboard section + gate key; "v1" still evaluates
+     },
+     "queue": {
+         "mode": "branch",
+@@ -83,6 +83,14 @@ DEFAULTS: dict[str, Any] = {
+         "allow_extra_falls": 0,
+         "baseline": "leaderboard",  # or a path to a results.json
+     },
++    "checks": {                      # `xfarm smoke` / `xfarm check` deployability checks
++        "act_dim": 16,               # one network, 16 outputs (12 leg position + 4 wheel velocity)
++        "policy_hz": 50.0,           # organiser policy rate (deploy.yaml policy_dt = 0.02)
++        "target_budget_ms": 20.0,    # one 50 Hz tick on the onboard computer (Raspberry Pi 4B)
++        "laptop_budget_ms": 5.0,     # assumed ~4x slower target: <= 5 ms on one laptop CPU thread
++        "max_action_std": 0.5,       # warn above this mean PPO action std (policy still exploring)
++        "latency_iters": 300,
++    },
+ }
+ 
+ ENV_SHORTCUTS = {
+diff --git a/xfarm/doctor.py b/xfarm/doctor.py
+index d2c5bea..5d5d34c 100644
+--- a/xfarm/doctor.py
++++ b/xfarm/doctor.py
+@@ -46,8 +46,17 @@ def checks(cfg: Config) -> list[tuple[str, bool | None, str]]:
+         want = cfg["envsuite"]["tag"].lstrip("v")
+         out.append(("envsuite", envsuite.__version__ == want,
+                     f"{envsuite.__version__} suite {envsuite.SUITE_VERSION} (pinned {cfg['envsuite']['tag']})"))
++        sv = cfg["envsuite"].get("suite_version")
++        have = tuple(getattr(envsuite, "SUITES", (envsuite.SUITE_VERSION,)))
++        out.append(("eval suite", (not sv or sv in have),
++                    f"{sv or envsuite.SUITE_VERSION} (envsuite knows {', '.join(have)})"))
+     except Exception as e:  # noqa: BLE001
+         out.append(("envsuite", False, f"import failed: {e}"))
++    try:
++        import pygame  # noqa: F401
++        out.append(("pygame", True, "gamepad teleop available"))
++    except Exception:  # noqa: BLE001
++        out.append(("pygame", None, "optional (gamepad for xfarm teleop): uv sync --extra teleop"))
+     for mod in ("mjlab", "torch"):
+         try:
+             m = importlib.import_module(mod)
+diff --git a/xfarm/evaluate.py b/xfarm/evaluate.py
+index dbfd9eb..504dad8 100644
+--- a/xfarm/evaluate.py
++++ b/xfarm/evaluate.py
+@@ -7,14 +7,32 @@ import os
+ from pathlib import Path
+ 
+ from .config import Config
++from .results import dash_time
+ 
+ 
+ def suite_info() -> dict:
+     import envsuite
+     return {"envsuite_version": envsuite.__version__, "suite_version": envsuite.SUITE_VERSION,
++            "suites": list(getattr(envsuite, "SUITES", (envsuite.SUITE_VERSION,))),
+             "scenarios": envsuite.list_scenarios()}
+ 
+ 
++def pinned_suite(cfg: Config | None, suite: str | None = None) -> str | None:
++    """The suite to evaluate: explicit > config ``envsuite.suite_version`` > envsuite default.
++
++    envsuite >= 1.1 evaluates every older suite too (``SUITES``); 1.0 only knows ``v1``.
++    """
++    import envsuite
++    want = suite or (cfg["envsuite"].get("suite_version") if cfg is not None else None)
++    if not want:
++        return None
++    have = tuple(getattr(envsuite, "SUITES", (envsuite.SUITE_VERSION,)))
++    if want not in have:
++        raise RuntimeError(f"envsuite {envsuite.__version__} has suites {list(have)}, not the pinned {want}; "
++                           "reinstall (uv sync, then xfarm doctor)")
++    return want
++
++
+ def find_policy(path: Path) -> Path:
+     """Accept a policy file or a dir containing policy.pt / policy.onnx / policy.py."""
+     path = Path(path)
+@@ -27,21 +45,21 @@ def find_policy(path: Path) -> Path:
+ 
+ 
+ def run_eval(cfg: Config | None, policy: str | Path, out_dir: Path, scenarios=None, seed: int = 0,
+-             video: bool = True, episodes: int = 1) -> dict:
++             video: bool = True, episodes: int = 1, suite: str | None = None) -> dict:
++    """Evaluate on the pinned suite (``envsuite.suite_version``, default v1.1)."""
+     import envsuite
+     if cfg is not None:
+         assets = cfg.get_path("paths", "assets_dir")
+         if assets:
+             os.environ.setdefault("DHAV_ASSETS_DIR", str(assets))
+-        want = cfg["envsuite"].get("suite_version")
+-        if want and envsuite.SUITE_VERSION != want:
+-            raise RuntimeError(f"envsuite suite {envsuite.SUITE_VERSION} != pinned {want}; reinstall (xfarm doctor)")
++    want = pinned_suite(cfg, suite)
+     spec = policy
+     if isinstance(policy, (str, Path)) and Path(policy).exists():
+         spec = str(find_policy(Path(policy)))
+     out_dir = Path(out_dir)
++    kw = {"suite": want} if want and hasattr(envsuite, "SUITES") else {}
+     res = envsuite.evaluate(spec, scenarios=scenarios, out_dir=str(out_dir), seed=seed,
+-                            video=video, episodes=episodes)
++                            video=video, episodes=episodes, **kw)
+     if not (out_dir / "results.json").is_file():  # be robust to suites that only return
+         (out_dir / "results.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+     return res
+@@ -49,5 +67,8 @@ def run_eval(cfg: Config | None, policy: str | Path, out_dir: Path, scenarios=No
+ 
+ def summary_line(res: dict) -> str:
+     a = res.get("aggregate", {})
+-    return (f"score={a.get('score')} falls={a.get('falls')} rmse_vx={a.get('mean_rmse_vx')} "
+-            f"cot={a.get('mean_cot')} ({len(res.get('scenarios', {}))} scenarios)")
++    line = (f"suite={res.get('suite_version')} score={a.get('score')} falls={a.get('falls')} "
++            f"rmse_vx={a.get('mean_rmse_vx')} cot={a.get('mean_cot')} ({len(res.get('scenarios', {}))} scenarios)")
++    if "dash_100m" in (res.get("scenarios") or {}):
++        line += f" dash_100m={dash_time(res)}s"
++    return line
+diff --git a/xfarm/experiment.py b/xfarm/experiment.py
+index 7375a46..f1a1c80 100644
+--- a/xfarm/experiment.py
++++ b/xfarm/experiment.py
+@@ -63,6 +63,22 @@ def validate(exp: dict) -> list[str]:
+             errs.append(f"algo.{k} must be a positive int")
+     if not isinstance((exp.get("task") or {}).get("num_envs"), int):
+         errs.append("task.num_envs must be an int")
++    pd = exp.get("pd_gains", "unchanged")
++    if pd not in (None, "unchanged"):
++        errs.append("pd_gains: the robot's PD gains are fixed by the rules; leave it 'unchanged'")
++    for k in ((exp.get("overrides") or {}).get("env") or {}):
++        if any(w in str(k).lower() for w in ("stiffness", "damping", "actuator")):
++            errs.append(f"overrides.env.{k}: PD gains / actuators are fixed by the rules")
++    sl = (exp.get("terrain") or {}).get("max_slope_deg")
++    if sl is not None and not (isinstance(sl, (int, float)) and 0 < sl < 60):
++        errs.append("terrain.max_slope_deg must be a number of degrees in (0, 60)")
++    com = (exp.get("domain_rand") or {}).get("com_offset_m")
++    vals = com if isinstance(com, list) else [com]
++    if com is not None and not all(isinstance(v, (int, float)) and 0 <= v <= 0.05 for v in vals):
++        errs.append("domain_rand.com_offset_m must be metres in [0, 0.05] (a few mm per the rules)")
++    hi = (exp.get("obs") or {}).get("history_init", "current")
++    if hi not in ("current", "zeros"):
++        errs.append("obs.history_init must be 'current' or 'zeros'")
+     b = (exp.get("budget") or {}).get("gpu_hours")
+     if not isinstance(b, (int, float)) or b <= 0:
+         errs.append("budget.gpu_hours must be > 0")
+diff --git a/xfarm/export.py b/xfarm/export.py
+new file mode 100644
+index 0000000..c255ed7
+--- /dev/null
++++ b/xfarm/export.py
+@@ -0,0 +1,337 @@
++"""``xfarm export <run|policy dir|policy.pt> --out DIR``: a submission folder for the robot.
++
++Writes:
++
++* ``policy.pt``          TorchScript actor (one network, obs -> 16 actions), CPU
++* ``policy.onnx``        copied when the run has one
++* ``deploy.yaml``        the training deploy spec, plus ``commands`` (vx/vy/yaw max) and
++                         ``history_backfill_first_frame`` (history init = current)
++* ``architecture.json``  layers, activation, normaliser, obs/action layout
++* ``actor_weights.npz``  the same weights as plain arrays
++* ``architecture.py``    a torch ``nn.Module`` that rebuilds the actor from the npz
++* ``runner.py``          numpy-only 50 Hz runner (obs history + action -> joint targets)
++* ``model.card``         auto-filled from ``xfarm/templates/model.card``
++* ``SHA256SUMS``
++
++The numpy forward in ``runner.py`` is checked against the TorchScript forward
++on random inputs before anything is written as "verified".
++"""
++
++from __future__ import annotations
++
++import datetime as dt
++import hashlib
++import json
++import shutil
++import string
++from importlib import resources
++from pathlib import Path
++from typing import Any
++
++import yaml
++
++from . import __version__
++from .checks import format_checks, locate, run_checks
++
++ACTIVATIONS = {"ELU": "elu", "ReLU": "relu", "Tanh": "tanh", "LeakyReLU": "leaky_relu", "SiLU": "silu",
++               "Sigmoid": "sigmoid", "Softsign": "softsign", "Identity": "identity", "Mish": "mish"}
++# observation term -> width for the DHAV-Hy actor (wheel joint positions are zeroed, not dropped)
++TERM_DIMS = {"generated_commands": 3, "builtin_sensor": 3, "projected_gravity": 3,
++             "joint_pos_rel_without_wheel": 16, "joint_pos_rel": 16, "joint_vel_rel": 16,
++             "last_action": 16, "base_ang_vel": 3, "base_lin_vel": 3}
++
++
++# ----------------------------------------------------------------------------- network
++def describe(module) -> dict:
++    """Layers, activation and observation normaliser of an exported rsl_rl MLP actor."""
++    sd = {k: v.detach().cpu().numpy() for k, v in module.state_dict().items()}
++    kinds = {n: getattr(m, "original_name", type(m).__name__) for n, m in module.named_modules()}
++    lin = [n for n, k in kinds.items() if k == "Linear"]
++    acts = sorted({ACTIVATIONS.get(k, k) for k in kinds.values()
++                   if k in ACTIVATIONS and k != "Identity"})
++    unknown = sorted({k for n, k in kinds.items() if n and k not in ACTIVATIONS and k not in (
++        "Linear", "MLP", "Sequential", "EmpiricalNormalization", "_IdentityDeterministicOutput",
++        "_TorchMLPModel", "TorchMLPModel")})
++    layers = [{"name": n, "in": int(sd[f"{n}.weight"].shape[1]), "out": int(sd[f"{n}.weight"].shape[0])}
++              for n in lin]
++    norm = {"type": "identity"}
++    mean = next((k for k in sd if k.endswith(("_mean", ".mean"))), None)
++    std = next((k for k in sd if k.endswith(("_std", ".std"))), None)
++    if mean and std and "normalizer" in mean:
++        eps = 1e-2
++        try:
++            eps = float(module.obs_normalizer.eps)
++        except Exception:  # noqa: BLE001 - attribute not scripted
++            pass
++        norm = {"type": "empirical", "mean_key": mean, "std_key": std, "eps": eps,
++                "formula": "(x - mean) / (std + eps)"}
++    return {"layers": layers, "activation": acts[0] if len(acts) == 1 else (acts or ["identity"]),
++            "normalizer": norm, "unknown_modules": unknown,
++            "params": int(sum(v.size for v in sd.values())), "_sd": sd}
++
++
++def _act(name: str, x):
++    import numpy as np
++    if name == "elu":
++        return np.where(x > 0, x, np.expm1(np.minimum(x, 0)))
++    if name == "relu":
++        return np.maximum(x, 0)
++    if name == "tanh":
++        return np.tanh(x)
++    if name == "leaky_relu":
++        return np.where(x > 0, x, 0.01 * x)
++    if name == "silu":
++        return x / (1 + np.exp(-x))
++    if name == "sigmoid":
++        return 1 / (1 + np.exp(-x))
++    if name == "softsign":
++        return x / (1 + np.abs(x))
++    if name == "mish":
++        return x * np.tanh(np.log1p(np.exp(x)))
++    return x
++
++
++def numpy_forward(arch: dict, w: dict, x):
++    import numpy as np
++    x = np.asarray(x, dtype=np.float32)
++    n = arch["normalizer"]
++    if n["type"] == "empirical":
++        x = (x - w["obs_mean"]) / (w["obs_std"] + n["eps"])
++    k = len(arch["layers"])
++    for i in range(k):
++        x = x @ w[f"W{i}"].T + w[f"b{i}"]
++        if i < k - 1:
++            x = _act(arch["activation"], x)
++    return x
++
++
++# ----------------------------------------------------------------------------- deploy.yaml
++def _speed_params(run: Path | None, exp: dict | None) -> dict:
++    """speed_levels params actually used in training (env.yaml dump), else the experiment's."""
++    if run is not None:
++        envy = run / "train" / "params" / "env.yaml"
++        if envy.is_file():
++            try:
++                env = yaml.safe_load(envy.read_text(encoding="utf-8")) or {}
++                p = ((env.get("curriculum") or {}).get("speed_levels") or {}).get("params") or {}
++                if p:
++                    return p
++            except yaml.YAMLError:
++                pass
++    return ((exp or {}).get("curriculum") or {}).get("speed") or {}
++
++
++def command_limits(run: Path | None, exp: dict | None, deploy: dict) -> tuple[dict, str]:
++    """vx/vy/yaw max for RC stick = 1.0: deploy.yaml commands > speed curriculum > suite default."""
++    try:
++        from envsuite.suites import DEFAULT_VX_MAX, DEFAULT_VY_MAX, DEFAULT_WZ_MAX
++    except Exception:  # noqa: BLE001
++        DEFAULT_VX_MAX, DEFAULT_VY_MAX, DEFAULT_WZ_MAX = 3.0, 0.5, 1.0
++    have = deploy.get("commands") if isinstance(deploy.get("commands"), dict) else {}
++    if all(have.get(k) for k in ("vx_max", "vy_max", "wz_max")):
++        return {k: float(have[k]) for k in ("vx_max", "vy_max", "wz_max")}, "deploy.yaml"
++    sp = _speed_params(run, exp)
++    out = {"vx_max": sp.get("x_max"), "vy_max": sp.get("y_cap"), "wz_max": sp.get("yaw_cap")}
++    src = "speed curriculum" if any(v is not None for v in out.values()) else "suite default"
++    for k, d in (("vx_max", DEFAULT_VX_MAX), ("vy_max", DEFAULT_VY_MAX), ("wz_max", DEFAULT_WZ_MAX)):
++        v = have.get(k) if have.get(k) is not None else out[k]
++        out[k] = abs(float(v)) if v is not None else float(d)
++    return out, src
++
++
++def finalize_deploy(deploy: dict, run: Path | None, exp: dict | None) -> tuple[dict, str]:
++    d = dict(deploy)
++    lim, src = command_limits(run, exp, d)
++    d["commands"] = {**(d.get("commands") if isinstance(d.get("commands"), dict) else {}), **lim}
++    hi = (((exp or {}).get("obs") or {}).get("history_init")) or "current"
++    d["history_backfill_first_frame"] = hi == "current"
++    d.setdefault("policy_dt", 0.02)
++    return d, src
++
++
++# ----------------------------------------------------------------------------- run metadata
++def _read_json(p: Path) -> dict:
++    try:
++        return json.loads(p.read_text(encoding="utf-8"))
++    except (OSError, ValueError):
++        return {}
++
++
++def _run_meta(run: Path | None) -> dict:
++    if run is None:
++        return {}
++    meta = {"job": _read_json(run / "job_result.json"), "results": _read_json(run / "eval" / "results.json")}
++    cfg = run / "experiment" / "config.yaml"
++    if cfg.is_file():
++        try:
++            from .experiment import parse
++            meta["exp"] = parse({"config.yaml": cfg.read_text(encoding="utf-8")})
++        except Exception:  # noqa: BLE001
++            meta["exp"] = yaml.safe_load(cfg.read_text(encoding="utf-8")) or {}
++    return meta
++
++
++def _sha(p: Path) -> str:
++    h = hashlib.sha256()
++    with open(p, "rb") as f:
++        for chunk in iter(lambda: f.read(1 << 20), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++def _eval_block(res: dict) -> str:
++    if not res:
++        return "Not evaluated yet: `xfarm eval <run>`."
++    a = res.get("aggregate") or {}
++    rows = ["| Scenario | Score | Falls | Note |", "|---|---|---|---|"]
++    for name, s in sorted((res.get("scenarios") or {}).items()):
++        note = ""
++        d = s.get("dash") or {}
++        if d:
++            note = (f"100 m in {d['time_to_distance_s']} s" if d.get("crossed")
++                    else f"reached {d.get('progress_m')} m")
++        sa = s.get("aggregate", s)
++        rows.append(f"| {name} | {sa.get('score', s.get('score'))} | {sa.get('falls', s.get('falls'))} | {note} |")
++    return f"Overall score **{a.get('score')}**, falls {a.get('falls')}.\n\n" + "\n".join(rows)
++
++
++# ----------------------------------------------------------------------------- main
++def export(src: Path, out: Path, cfg=None, name: str | None = None, checkpoint: Path | None = None,
++           deploy: Path | None = None, contact: str = "<team>", force: bool = False) -> dict:
++    import numpy as np
++    import torch
++
++    src = Path(src)
++    loc = locate(src)
++    if deploy:
++        loc["deploy"] = Path(deploy)
++    if checkpoint:
++        loc["checkpoint"] = Path(checkpoint)
++    if loc["policy"] is None:
++        raise FileNotFoundError(f"no policy.pt under {src}")
++    out = Path(out)
++    if out.exists() and any(out.iterdir()) and not force:
++        raise FileExistsError(f"{out} is not empty (use --force)")
++    out.mkdir(parents=True, exist_ok=True)
++    meta = _run_meta(loc["run"])
++    exp = meta.get("exp")
++
++    import warnings
++    warnings.filterwarnings("ignore", message=".*torch.jit.*deprecated", category=FutureWarning)
++    module = torch.jit.load(str(loc["policy"]), map_location="cpu").eval()
++    info = describe(module)
++    sd = info.pop("_sd")
++    if info["unknown_modules"]:
++        print(f"[xfarm][warn] modules the numpy runner does not know: {info['unknown_modules']}")
++    if isinstance(info["activation"], list):
++        raise ValueError(f"mixed activations {info['activation']}: the numpy runner needs one")
++
++    dep_raw = yaml.safe_load(loc["deploy"].read_text(encoding="utf-8")) if loc["deploy"] else {}
++    if not dep_raw:
++        print("[xfarm][warn] no deploy.yaml found; writing a minimal one (pass --deploy)")
++    dep, cmd_src = finalize_deploy(dep_raw or {}, loc["run"], exp)
++    obs_dim = info["layers"][0]["in"]
++    act_dim = info["layers"][-1]["out"]
++
++    # weights
++    w: dict[str, Any] = {}
++    for i, layer in enumerate(info["layers"]):
++        w[f"W{i}"] = sd[f"{layer['name']}.weight"].astype(np.float32)
++        w[f"b{i}"] = sd[f"{layer['name']}.bias"].astype(np.float32)
++    if info["normalizer"]["type"] == "empirical":
++        w["obs_mean"] = sd[info["normalizer"]["mean_key"]].reshape(-1).astype(np.float32)
++        w["obs_std"] = sd[info["normalizer"]["std_key"]].reshape(-1).astype(np.float32)
++
++    # verify numpy == TorchScript
++    rng = np.random.default_rng(0)
++    x = rng.standard_normal((64, obs_dim)).astype(np.float32)
++    with torch.no_grad():
++        ref = module(torch.from_numpy(x)).numpy()
++    err = float(np.max(np.abs(numpy_forward(info, w, x) - ref)))
++    verified = err < 1e-4
++
++    arch = {"format": "xfarm-actor/1", "networks": 1, "obs_dim": obs_dim, "act_dim": act_dim,
++            "layers": [{"in": la["in"], "out": la["out"]} for la in info["layers"]],
++            "activation": info["activation"], "normalizer": {k: v for k, v in info["normalizer"].items()
++                                                              if not k.endswith("_key")},
++            "params": info["params"], "recurrent": False,
++            "numpy_matches_torchscript": verified, "numpy_max_abs_err": err,
++            "policy_dt": dep.get("policy_dt"), "history_size": dep.get("history_size"),
++            "num_one_step_obs": dep.get("num_one_step_obs"),
++            "history_layout": dep.get("history_layout", "term_major_oldest_first"),
++            "history_backfill_first_frame": dep.get("history_backfill_first_frame")}
++
++    shutil.copy2(loc["policy"], out / "policy.pt")
++    onnx = loc["policy"].with_suffix(".onnx")
++    if onnx.is_file():
++        shutil.copy2(onnx, out / "policy.onnx")
++    (out / "deploy.yaml").write_text(yaml.safe_dump(dep, sort_keys=False), encoding="utf-8")
++    (out / "architecture.json").write_text(json.dumps(arch, indent=2) + "\n", encoding="utf-8")
++    np.savez(out / "actor_weights.npz", **w)
++    for f in ("architecture.py", "runner.py"):
++        (out / f).write_text(resources.files("xfarm.templates").joinpath(f"export_{f}").read_text(encoding="utf-8"),
++                             encoding="utf-8")
++
++    chk = run_checks(out, cfg, deploy=out / "deploy.yaml", checkpoint=loc["checkpoint"])
++    card = _card(out, name or (exp or {}).get("name") or src.stem, meta, arch, dep, cmd_src, chk, contact)
++    (out / "model.card").write_text(card, encoding="utf-8")
++    files = sorted(p for p in out.iterdir() if p.is_file() and p.name != "SHA256SUMS")
++    (out / "SHA256SUMS").write_text("".join(f"{_sha(p)}  {p.name}\n" for p in files), encoding="utf-8")
++    if not verified:
++        print(f"[xfarm][warn] numpy runner differs from TorchScript by {err:.2e}; use policy.pt")
++    return {"out": str(out), "files": [p.name for p in files] + ["SHA256SUMS"], "verified": verified,
++            "max_abs_err": err, "checks": chk, "commands": dep["commands"], "command_source": cmd_src}
++
++
++def _fmt(v, pattern: str) -> str:
++    return "task default" if v is None else pattern.format(v)
++
++
++def _card(out: Path, name: str, meta: dict, arch: dict, dep: dict, cmd_src: str, chk: dict,
++          contact: str) -> str:
++    job, res, exp = meta.get("job") or {}, meta.get("results") or {}, meta.get("exp") or {}
++    tr = job.get("train") or {}
++    cur = exp.get("curriculum") or {}
++    sf = cur.get("speed_first") or {}
++    sp = cur.get("speed") or {}
++    curriculum = (f"speed {sp.get('x_min', '?')} -> {sp.get('x_max', '?')} m/s"
++                  + (f", speed-first (terrain after vx {sf.get('terrain_after_vx')} m/s)" if sf.get("enabled") else "")
++                  + (", terrain levels" if cur.get("terrain", True) else ", no terrain curriculum")) if exp else "n/a"
++    try:
++        import envsuite
++        ev_v, suite_v = envsuite.__version__, envsuite.SUITE_VERSION
++    except Exception:  # noqa: BLE001
++        ev_v, suite_v = "n/a", "n/a"
++    files = "\n".join(f"- `{p.name}`" for p in sorted(out.iterdir()) if p.is_file()) + "\n- `model.card`\n- `SHA256SUMS`"
++    layers = " -> ".join([str(arch["obs_dim"])] + [str(la["out"]) for la in arch["layers"]])
++    lat = next((c for c in chk["checks"] if c["name"] == "latency"), {})
++    notes = [(f"numpy runner {'matches' if arch['numpy_matches_torchscript'] else 'DIFFERS FROM'} "
++              f"TorchScript (max abs err {arch['numpy_max_abs_err']:.1e}).")]
++    if lat.get("p99_ms") is not None:
++        notes.append(f"Latency p99 {lat['p99_ms']} ms on one laptop CPU thread against a "
++                     f"{lat.get('laptop_budget_ms')} ms budget (assumes the Raspberry Pi 4B is about 4x slower "
++                     f"than the laptop, for its {lat.get('target_budget_ms')} ms tick).")
++    vals = {
++        "name": name, "sha256": _sha(out / "policy.pt"), "date": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
++        "xfarm_version": __version__, "experiment": exp.get("name", name), "commit": job.get("commit") or "n/a",
++        "contact": contact, "networks": "1 (feed-forward, no recurrent state)", "architecture": f"MLP {layers}",
++        "activation": arch["activation"], "normalizer": arch["normalizer"]["type"],
++        "params": f"{arch['params']:,}", "obs_dim": arch["obs_dim"],
++        "one_step_obs": dep.get("num_one_step_obs", "?"), "history_size": dep.get("history_size", "?"),
++        "history_layout": dep.get("history_layout", "term_major_oldest_first"),
++        "history_init": "current (first frame repeated)" if dep.get("history_backfill_first_frame") else "zeros",
++        "act_dim": arch["act_dim"], "policy_dt": dep.get("policy_dt"),
++        "policy_hz": round(1 / float(dep["policy_dt"]), 2) if dep.get("policy_dt") else "?",
++        "vx_max": dep["commands"]["vx_max"], "vy_max": dep["commands"]["vy_max"],
++        "wz_max": dep["commands"]["wz_max"], "cmd_source": cmd_src,
++        "checks": "```\n" + format_checks(chk) + "\n```", "iterations": tr.get("iterations", "n/a"),
++        "num_envs": tr.get("num_envs", "n/a"), "device": tr.get("device", "n/a"),
++        "train_seconds": tr.get("train_seconds", "n/a"),
++        "max_slope": _fmt((exp.get("terrain") or {}).get("max_slope_deg"), "{} deg"),
++        "com_offset": _fmt((exp.get("domain_rand") or {}).get("com_offset_m"), "+/- {} m"),
++        "curriculum": curriculum, "envsuite_version": res.get("envsuite_version", ev_v),
++        "suite_version": res.get("suite_version", suite_v), "eval": _eval_block(res), "files": files,
++        "notes": "\n".join(f"- {n}" for n in notes),
++    }
++    tpl = resources.files("xfarm.templates").joinpath("model.card").read_text(encoding="utf-8")
++    return string.Template(tpl).safe_substitute(vals)
+diff --git a/xfarm/results.py b/xfarm/results.py
+index 7af4c4f..ddf7623 100644
+--- a/xfarm/results.py
++++ b/xfarm/results.py
+@@ -29,6 +29,16 @@ def full_suite(e: dict) -> bool:
+     return bool(e["results"]["aggregate"].get("complete_suite", True))
+ 
+ 
++def suite_of(e: dict) -> str | None:
++    return e["results"].get("suite_version")
++
++
++def dash_time(res: dict, scenario: str = "dash_100m") -> float | None:
++    """Time to the 100 m mark (s) from a v1.1 results dict; None if not run or not crossed."""
++    d = ((res.get("scenarios") or {}).get(scenario) or {}).get("dash") or {}
++    return d.get("time_to_distance_s") if d.get("crossed") else None
++
++
+ def ranked(entries: list[dict], suite_version: str | None = None) -> list[dict]:
+     es = [e for e in entries if full_suite(e)
+           and (suite_version is None or e["results"].get("suite_version") == suite_version)]
+@@ -43,22 +53,27 @@ def render_leaderboard(entries: list[dict], suite_version: str | None = None) ->
+     rows = ranked(entries, suite_version)
+     lines = ["# Leaderboard", "",
+              "Generated by `xfarm publish` from `runs/*/*/results.json`. Do not edit by hand.",
+-             "Score: 0-100 from the frozen eval suite (higher is better). Full-suite runs only.", ""]
++             "Score: 0-100 from the frozen eval suite (higher is better). Full-suite runs only.",
++             "Each suite version is ranked separately: scores from different suites are not comparable.", ""]
+     by_suite: dict[str, list[dict]] = {}
+     for e in rows:
+         by_suite.setdefault(e["results"].get("suite_version", "?"), []).append(e)
+     if not rows:
+         lines.append("_No full-suite runs yet._")
+     for sv, es in sorted(by_suite.items(), reverse=True):
++        dash = any("dash_100m" in (e["results"].get("scenarios") or {}) for e in es)
+         lines += [f"## Suite {sv}", "",
+-                  "| # | Experiment | Run | Score | Falls | RMSE vx | CoT | Compute | envsuite | Date | Videos |",
+-                  "|---|---|---|---|---|---|---|---|---|---|---|"]
++                  "| # | Experiment | Run | Score | Falls | " + ("Dash 100 m | " if dash else "")
++                  + "RMSE vx | CoT | Compute | envsuite | Date | Videos |",
++                  "|---|---|---|---|---|" + ("---|" if dash else "") + "---|---|---|---|---|---|"]
+         for i, e in enumerate(es, 1):
+             a, m = e["results"]["aggregate"], e["meta"]
+             link = (m.get("artifacts") or {}).get("folder")
+             vids = f"[drive]({link})" if link else "-"
++            dt = dash_time(e["results"])
++            dcol = (f"{dt:.2f} s | " if dt is not None else "- | ") if dash else ""
+             lines.append(f"| {i} | {e['experiment']} | `{e['run_id']}` | {_fmt(a.get('score'))} | {a.get('falls')} | "
+-                         f"{_fmt(a.get('mean_rmse_vx'))} | {_fmt(a.get('mean_cot'))} | {m.get('compute', '-')} | "
++                         f"{dcol}{_fmt(a.get('mean_rmse_vx'))} | {_fmt(a.get('mean_cot'))} | {m.get('compute', '-')} | "
+                          f"{e['results'].get('envsuite_version', '-')} | {str(m.get('published', '-'))[:10]} | {vids} |")
+         lines.append("")
+     return "\n".join(lines).rstrip() + "\n"
+@@ -97,5 +112,6 @@ def local_runs(runs_dir: Path, experiment: str | None = None) -> list[dict]:
+             continue
+         jr = json.loads(p.read_text(encoding="utf-8"))
+         out.append({"experiment": p.parent.parent.name, "run_id": p.parent.name, "dir": p.parent,
+-                    "status": jr.get("status"), "profile": jr.get("profile"), "aggregate": jr.get("aggregate") or {}})
++                    "status": jr.get("status"), "profile": jr.get("profile"), "aggregate": jr.get("aggregate") or {},
++                    "suite": jr.get("suite_version") or "-"})
+     return out
+diff --git a/xfarm/runjob.py b/xfarm/runjob.py
+index dd31637..2e92c3e 100644
+--- a/xfarm/runjob.py
++++ b/xfarm/runjob.py
+@@ -18,6 +18,18 @@ from .evaluate import run_eval, summary_line
+ from .experiment import apply_profile, materialize, parse
+ 
+ 
++def _checks(cfg: Config, out_dir: Path) -> dict | None:
++    """Deployability checks (one 16-output net, 50 Hz, CPU latency, action std); never fatal."""
++    try:
++        from .checks import format_checks, run_checks
++        chk = run_checks(out_dir, cfg)
++        print("[xfarm] checks:\n" + format_checks(chk))
++        return {"status": chk["status"], "checks": chk["checks"]}
++    except Exception as e:  # noqa: BLE001
++        print(f"[xfarm][warn] checks failed to run: {e}")
++        return None
++
++
+ def execute(cfg: Config, job: dict, out_dir: Path, device: str = "auto", skip_eval: bool = False) -> dict:
+     out_dir = Path(out_dir)
+     out_dir.mkdir(parents=True, exist_ok=True)
+@@ -30,6 +42,7 @@ def execute(cfg: Config, job: dict, out_dir: Path, device: str = "auto", skip_ev
+         from .train import train
+         tl = job.get("time_limit_min") or exp["budget"].get("time_limit_min")
+         result["train"] = train(cfg, exp, exp_path, out_dir, device=device, time_limit_min=tl)
++        result["checks"] = _checks(cfg, out_dir)
+         if not skip_eval:
+             ev = exp["eval"]
+             res = run_eval(cfg, out_dir / "policy" / "policy.pt", out_dir / "eval", scenarios=ev.get("scenarios"),
+@@ -37,6 +50,7 @@ def execute(cfg: Config, job: dict, out_dir: Path, device: str = "auto", skip_ev
+                            episodes=int(ev.get("episodes", 1)))
+             result["aggregate"] = res.get("aggregate")
+             result["envsuite_version"] = res.get("envsuite_version")
++            result["suite_version"] = res.get("suite_version")
+             print(f"[xfarm] eval: {summary_line(res)}")
+         result["status"] = "done"
+     except Exception as e:  # noqa: BLE001
+diff --git a/xfarm/teleop.py b/xfarm/teleop.py
+new file mode 100644
+index 0000000..25bd0d2
+--- /dev/null
++++ b/xfarm/teleop.py
+@@ -0,0 +1,433 @@
++"""``xfarm teleop <policy>``: drive a trained policy by hand in MuJoCo.
++
++Commands are RC-style stick fractions in -1..1 (forward vx 0..1 at full
++stick, vy and yaw both ways), scaled by the policy's command limits exactly
++as suite v1.1 does: explicit flags > ``deploy.yaml`` ``commands:`` >
++envsuite ``config.yaml`` ``commands:`` > suite default (3.0 m/s, 0.5 m/s,
++1.0 rad/s). The simulation is the evaluation one (same model, hardware
++limits, DC-motor clip, observation history and reset rule), so what you
++feel here is what the suite scores.
++
++Input:
++* keyboard in the MuJoCo viewer window (see ``KEY_HELP``);
++* a gamepad via ``pygame`` when installed (``pip install 'xfarm[teleop]'``):
++  left stick = vx / vy, right stick X = yaw, button A/0 = stop, B/1 = reset
++  (``XFARM_PAD_YAW_AXIS`` picks the yaw axis if your pad maps it elsewhere).
++
++Without a display (SSH, CI, a headless GPU box) it falls back to a scripted
++drive that prints telemetry and can record ``--video``. On macOS the viewer
++needs ``mjpython`` (shipped with mujoco); teleop re-launches itself under it.
++"""
++
++from __future__ import annotations
++
++import math
++import os
++import shutil
++import sys
++import time
++from dataclasses import dataclass, field
++from pathlib import Path
++
++import numpy as np
++
++STEP = 0.1          # stick fraction per key press
++DEADZONE = 0.08     # gamepad axis dead zone
++DEFAULT_SCRIPT = "2:0,0,0;4:0.3,0,0;4:0.6,0,0;3:0.3,0,0.5;3:0,0.6,0;3:0,0,0"
++
++# GLFW key codes (what mujoco.viewer passes to key_callback)
++KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT = 265, 264, 263, 262
++KEY_COMMA, KEY_PERIOD, KEY_END, KEY_HOME, KEY_DELETE = 44, 46, 269, 268, 261
++
++KEY_HELP = """keys (in the viewer window):
++  Up / Down      forward speed  +/- 10% of vx_max
++  Left / Right   yaw rate       +/- 10% of wz_max (left = counter-clockwise)
++  , / .          sideways       +/- 10% of vy_max (, = left)
++  End / Delete   stop (all commands to 0)
++  Home           reset the robot to the start pose
++gamepad: left stick vx/vy, right stick X yaw, button 0 stop, button 1 reset"""
++
++
++@dataclass
++class Command:
++    """Stick fractions; ``scaled(limits)`` gives (vx m/s, vy m/s, yaw rad/s)."""
++
++    vx: float = 0.0
++    vy: float = 0.0
++    wz: float = 0.0
++    reset: bool = False
++
++    def clip(self) -> Command:
++        self.vx, self.vy, self.wz = (float(np.clip(v, -1.0, 1.0)) for v in (self.vx, self.vy, self.wz))
++        return self
++
++    def frac(self) -> np.ndarray:
++        return np.array([self.vx, self.vy, self.wz], dtype=np.float64)
++
++    def scaled(self, limits) -> np.ndarray:
++        return self.frac() * np.asarray(limits, dtype=np.float64)
++
++
++def apply_key(cmd: Command, key: int, step: float = STEP) -> Command:
++    """Update ``cmd`` for one key press (pure; unit-tested)."""
++    if key == KEY_UP:
++        cmd.vx += step
++    elif key == KEY_DOWN:
++        cmd.vx -= step
++    elif key == KEY_LEFT:
++        cmd.wz += step
++    elif key == KEY_RIGHT:
++        cmd.wz -= step
++    elif key == KEY_COMMA:
++        cmd.vy += step
++    elif key == KEY_PERIOD:
++        cmd.vy -= step
++    elif key in (KEY_END, KEY_DELETE):
++        cmd.vx = cmd.vy = cmd.wz = 0.0
++    elif key == KEY_HOME:
++        cmd.reset = True
++    cmd.vx, cmd.vy, cmd.wz = (round(v, 3) for v in (cmd.vx, cmd.vy, cmd.wz))
++    return cmd.clip()
++
++
++def pad_yaw_axis() -> int:
++    """Right-stick X axis index: SDL joystick order differs per OS (Linux evdev puts the
++    left trigger at 2, Windows/macOS put RX there). Override with XFARM_PAD_YAW_AXIS."""
++    env = os.environ.get("XFARM_PAD_YAW_AXIS")
++    if env and env.strip().isdigit():
++        return int(env)
++    return 3 if sys.platform.startswith("linux") else 2
++
++
++def axes_to_command(axes: list[float], deadzone: float = DEADZONE,
++                    yaw_axis: int | None = None) -> Command | None:
++    """Gamepad axes -> fractions (0 LX, 1 LY, ``yaw_axis`` RX). None when centred."""
++    def dz(v):
++        return 0.0 if abs(v) < deadzone else float(v)
++    if len(axes) < 2:
++        return None
++    lx, ly = dz(axes[0]), dz(axes[1])
++    ya = pad_yaw_axis() if yaw_axis is None else int(yaw_axis)
++    rx = dz(axes[ya]) if len(axes) > ya else 0.0
++    if lx == ly == rx == 0.0:
++        return None
++    return Command(vx=-ly, vy=-lx, wz=-rx).clip()
++
++
++def parse_script(text: str) -> list[tuple[float, Command]]:
++    """``"2:0,0,0;5:0.5,0,0"`` -> [(seconds, Command)]; fractions vx,vy,yaw."""
++    out = []
++    for part in (p.strip() for p in text.split(";")):
++        if not part:
++            continue
++        dur, _, vals = part.partition(":")
++        v = [float(x) for x in vals.split(",")] if vals else []
++        v += [0.0] * (3 - len(v))
++        if float(dur) <= 0 or len(v) != 3:
++            raise ValueError(f"bad script step {part!r}; use seconds:vx,vy,yaw (fractions)")
++        out.append((float(dur), Command(*v[:3]).clip()))
++    if not out:
++        raise ValueError("empty script")
++    return out
++
++
++def display_available() -> bool:
++    if sys.platform in ("darwin", "win32"):
++        return True
++    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
++
++
++class Gamepad:
++    """Optional pygame joystick; silently absent when pygame or a pad is missing."""
++
++    def __init__(self):
++        self.js = None
++        try:
++            os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
++            import pygame
++            pygame.init()
++            pygame.joystick.init()
++            if pygame.joystick.get_count() > 0:
++                self.pg = pygame
++                self.js = pygame.joystick.Joystick(0)
++                self.js.init()
++                print(f"[teleop] gamepad: {self.js.get_name()}")
++        except Exception:  # noqa: BLE001 - pygame missing or no SDL backend
++            self.js = None
++
++    def poll(self, cmd: Command) -> Command:
++        if self.js is None:
++            return cmd
++        self.pg.event.pump()
++        if self.js.get_numbuttons() > 1 and self.js.get_button(1):
++            cmd.reset = True
++        if self.js.get_numbuttons() > 0 and self.js.get_button(0):
++            cmd.vx = cmd.vy = cmd.wz = 0.0
++            return cmd
++        pad = axes_to_command([self.js.get_axis(i) for i in range(self.js.get_numaxes())])
++        if pad is not None:
++            cmd.vx, cmd.vy, cmd.wz = pad.vx, pad.vy, pad.wz
++        return cmd
++
++
++@dataclass
++class Telemetry:
++    t: float = 0.0
++    vx: float = 0.0
++    vy: float = 0.0
++    wz: float = 0.0
++    height: float = 0.0
++    roll_deg: float = 0.0
++    pitch_deg: float = 0.0
++    x: float = 0.0
++    fell: str | None = None
++    cmd: list = field(default_factory=lambda: [0.0, 0.0, 0.0])
++
++    def line(self) -> str:
++        c = self.cmd
++        return (f"t={self.t:6.2f}s cmd=({c[0]:+.2f},{c[1]:+.2f},{c[2]:+.2f}) "
++                f"vx={self.vx:+.2f} vy={self.vy:+.2f} wz={self.wz:+.2f} x={self.x:6.1f}m "
++                f"h={self.height:.2f}m roll={self.roll_deg:+.0f} pitch={self.pitch_deg:+.0f}"
++                + (f"  FELL ({self.fell})" if self.fell else ""))
++
++
++class TeleopSim:
++    """One robot on one envsuite terrain, stepped at the policy rate."""
++
++    def __init__(self, policy, env_id: str = "flat_tracking", *, suite: str | None = None,
++                 deploy: str | None = None, assets_dir: str | None = None,
++                 history_init: str | None = None, vx_max=None, vy_max=None, wz_max=None,
++                 offscreen=(1280, 720)):
++        from envsuite.render import ensure_gl_backend
++        ensure_gl_backend()
++        import mujoco
++        from envsuite.config import load_config
++        from envsuite.contract import WHEEL_MASK, DCMotor, ObsBuilder
++        from envsuite.policy import find_deploy_yaml, load_policy
++        from envsuite.run import effective_contract
++        from envsuite.scenarios import get_env
++        from envsuite.sim import (
++            MIN_BASE_HEIGHT,
++            TILT_LIMIT_DEG,
++            Robot,
++            apply_hw_limits,
++            build_model,
++        )
++        from envsuite.suites import get_profile, resolve_command_limits
++
++        self.mj, self.wheel = mujoco, WHEEL_MASK
++        self.tilt, self.min_h = math.radians(TILT_LIMIT_DEG), MIN_BASE_HEIGHT
++        scfg = load_config(assets_dir)
++        self.profile = get_profile(suite)
++        self.env = get_env(env_id)
++        if Path(str(policy)).is_dir():          # run folder / policy folder -> policy.pt (+ its deploy.yaml)
++            from .checks import locate
++            from .evaluate import find_policy
++            loc = locate(Path(str(policy)))
++            deploy = deploy or (str(loc["deploy"]) if loc["deploy"] else None)
++            policy = str(loc["policy"] or find_policy(Path(str(policy))))
++        self.policy = load_policy(policy, deploy=deploy)
++        dep, dsrc = getattr(self.policy.contract, "deploy_raw", None), str(self.policy.contract.source)
++        if dep is None and Path(str(policy)).is_file():
++            dy = find_deploy_yaml(Path(str(policy)))
++            if dy is not None:
++                import yaml
++                dep, dsrc = yaml.safe_load(dy.read_text(encoding="utf-8")) or {}, str(dy)
++        self.limits = resolve_command_limits(dep, scfg.commands,
++                                             {"vx_max": vx_max, "vy_max": vy_max, "wz_max": wz_max},
++                                             deploy_source=dsrc,
++                                             config_source=str(scfg.config_path or "config.yaml"))
++        contract, self.history_init = effective_contract(self.policy.contract, self.profile,
++                                                         history_init or scfg.history_init)
++        self.c = c = apply_hw_limits(contract, self.profile)
++        self.m = build_model(scfg, self.env, None, offscreen=offscreen, profile=self.profile,
++                             joint_names=c.joint_names)
++        self.d = mujoco.MjData(self.m)
++        self.rb = Robot(self.m, c)
++        self.motor = DCMotor(c.effort_limit, c.saturation_effort, c.velocity_limit)
++        self.obs = ObsBuilder(c)
++        self.pos_mask = np.array([k == "position" for k in c.kind])
++        self.a2j = np.array([c.joint_names.index(n) for n in c.action_joint_order])
++        self.decim = max(1, round(c.policy_dt / self.m.opt.timestep))
++        self.dt = self.decim * self.m.opt.timestep
++        self.reset()
++
++    def reset(self):
++        mj, m, d, c, rb = self.mj, self.m, self.d, self.c, self.rb
++        mj.mj_resetData(m, d)
++        z0 = self.env.terrain.height_at(0.0, 0.0)
++        d.qpos[rb.free_q:rb.free_q + 3] = [0.0, 0.0, z0 + c.init_pos_z]
++        d.qpos[rb.free_q + 3:rb.free_q + 7] = [1, 0, 0, 0]
++        d.qpos[rb.qadr] = c.default_joint_pos
++        mj.mj_forward(m, d)
++        if hasattr(self.policy, "reset"):
++            self.policy.reset(seed=0)
++        self.obs.reset()
++        self.last_action = np.zeros(len(c.joint_names))
++        self.targets = np.where(self.pos_mask, c.default_joint_pos, 0.0)
++
++    def step(self, frac: np.ndarray) -> Telemetry:
++        """One policy step (``decim`` physics steps) with stick fractions ``frac``."""
++        mj, m, d, c, rb = self.mj, self.m, self.d, self.c, self.rb
++        cmd = np.clip(np.asarray(frac, dtype=np.float64), -1.0, 1.0) * self.limits.scale()
++        R = d.xmat[rb.base_id].reshape(3, 3)
++        q = d.qpos[rb.qadr].copy()
++        q_rel = q - c.default_joint_pos
++        q_rel[self.wheel] = 0.0
++        o = self.obs.push(cmd, R.T @ d.cvel[rb.base_id][:3], R.T @ np.array([0.0, 0.0, -1.0]),
++                          q_rel, d.qvel[rb.dadr].copy(), self.last_action, np.zeros(3))
++        a = np.asarray(self.policy.act(o), dtype=np.float64).reshape(-1)
++        if c.raw_action_clip is not None:
++            a = np.clip(a, -c.raw_action_clip, c.raw_action_clip)
++        self.last_action = a.copy()
++        a_j = np.empty_like(a)
++        a_j[self.a2j] = a
++        raw = np.where(self.pos_mask, c.default_joint_pos + a_j * c.action_scale, a_j * c.action_scale)
++        self.targets = np.clip(raw, c.target_lo, c.target_hi)
++        for _ in range(self.decim):
++            qq, vv = d.qpos[rb.qadr], d.qvel[rb.dadr]
++            tau = np.where(self.pos_mask, c.stiffness * (self.targets - qq) - c.damping * vv,
++                           c.damping * (self.targets - vv))
++            ctrl = self.motor.clip(tau, vv) / rb.gear
++            d.ctrl[rb.act] = np.where(rb.ctrl_limited, np.clip(ctrl, rb.mjcf_ctrl_lo, rb.mjcf_ctrl_hi), ctrl)
++            mj.mj_step(m, d)
++        return self.telemetry(cmd)
++
++    def telemetry(self, cmd) -> Telemetry:
++        d, rb = self.d, self.rb
++        R = d.xmat[rb.base_id].reshape(3, 3)
++        cv = d.cvel[rb.base_id]
++        off = d.subtree_com[rb.base_id] - d.xpos[rb.base_id]
++        lin_b = R.T @ (cv[3:6] - np.cross(cv[0:3], off))
++        roll = math.atan2(R[2, 1], R[2, 2])
++        pitch = -math.asin(max(-1.0, min(1.0, R[2, 0])))
++        pos = d.xpos[rb.base_id]
++        h = float(pos[2] - self.env.terrain.height_at(pos[0], pos[1]))
++        fell = None
++        if not np.all(np.isfinite(d.qpos)):
++            fell = "sim_unstable"
++        elif abs(roll) > self.tilt or abs(pitch) > self.tilt:
++            fell = "tilt"
++        elif h < self.min_h:
++            fell = "base_height"
++        return Telemetry(t=float(d.time), vx=float(lin_b[0]), vy=float(lin_b[1]), wz=float((R.T @ cv[0:3])[2]),
++                         height=h, roll_deg=math.degrees(roll), pitch_deg=math.degrees(pitch),
++                         x=float(pos[0]), fell=fell, cmd=[float(v) for v in cmd])
++
++    def banner(self) -> str:
++        lim = self.limits
++        return (f"[teleop] env {self.env.id} | suite {self.profile.version} | {1 / self.dt:.0f} Hz | "
++                f"history init {self.history_init}\n[teleop] full stick = vx {lim.vx_max:g} m/s, "
++                f"vy {lim.vy_max:g} m/s, yaw {lim.wz_max:g} rad/s ({lim.source})")
++
++
++def run_headless(sim: TeleopSim, script: str = DEFAULT_SCRIPT, video: str | None = None,
++                 seconds: float | None = None, print_every: float = 1.0) -> list[Telemetry]:
++    steps = parse_script(script)
++    writer = None
++    if video:
++        from envsuite.render import VideoWriter, probe_rendering
++        ok, msg = probe_rendering()
++        if ok:
++            Path(video).parent.mkdir(parents=True, exist_ok=True)
++            writer = VideoWriter(Path(video), 1024, 576, 25)
++        else:
++            print(f"[teleop] no offscreen rendering ({msg}); continuing without video")
++    log, t_end, next_print = [], seconds or sum(s for s, _ in steps), 0.0
++    try:
++        t, k, seg_end = 0.0, 0, steps[0][0]
++        n = 0
++        while t < t_end - 1e-9:
++            while t >= seg_end and k < len(steps) - 1:
++                k += 1
++                seg_end += steps[k][0]
++            tel = sim.step(steps[k][1].frac())
++            log.append(tel)
++            if writer is not None:
++                writer.maybe_frame(sim.m, sim.d, sim.rb.base_id, n, sim.dt, hud="teleop " + tel.line()[:60])
++            if tel.t >= next_print or tel.fell:
++                print("[teleop] " + tel.line(), flush=True)
++                next_print += print_every
++            if tel.fell:
++                sim.reset()
++                next_print = 0.0
++            t += sim.dt
++            n += 1
++    finally:
++        if writer is not None:
++            writer.close()
++            print(f"[teleop] video -> {video}")
++    return log
++
++
++def _maybe_mjpython() -> None:
++    """macOS: launch_passive needs mjpython; re-exec once if it is available."""
++    if sys.platform != "darwin" or os.environ.get("XFARM_TELEOP_REEXEC"):
++        return
++    exe = shutil.which("mjpython") or str(Path(sys.executable).with_name("mjpython"))
++    if Path(exe).is_file():
++        os.environ["XFARM_TELEOP_REEXEC"] = "1"
++        os.execv(exe, [exe, "-m", "xfarm", *sys.argv[1:]])
++
++
++def run_viewer(sim: TeleopSim, seconds: float | None = None) -> None:
++    import mujoco.viewer
++    cmd, pad = Command(), Gamepad()
++
++    def on_key(key):
++        apply_key(cmd, key)
++
++    print(KEY_HELP)
++    with mujoco.viewer.launch_passive(sim.m, sim.d, key_callback=on_key) as v:
++        v.cam.trackbodyid = sim.rb.base_id
++        v.cam.type = mujoco.mjtCamera.mjCAMERA_TRACKING
++        v.cam.distance = 3.0
++        t0, last_print = time.perf_counter(), 0.0
++        sim_t0 = sim.d.time
++        while v.is_running() and (seconds is None or sim.d.time < seconds):
++            pad.poll(cmd)
++            if cmd.reset:
++                cmd.reset = False
++                sim.reset()
++                t0, sim_t0 = time.perf_counter(), sim.d.time
++            with v.lock():
++                tel = sim.step(cmd.frac())
++            if tel.fell:
++                print(f"[teleop] fell ({tel.fell}); resetting")
++                sim.reset()
++                t0, sim_t0 = time.perf_counter(), sim.d.time
++            v.sync()
++            if time.perf_counter() - last_print > 0.5:
++                print("\r[teleop] " + tel.line() + " " * 8, end="", flush=True)
++                last_print = time.perf_counter()
++            lag = (sim.d.time - sim_t0) - (time.perf_counter() - t0)
++            if lag > 0:
++                time.sleep(lag)
++    print()
++
++
++def teleop(policy: str, env_id: str = "flat_tracking", *, headless: bool = False,
++           script: str | None = None, video: str | None = None, seconds: float | None = None,
++           **sim_kw) -> int:
++    viewer = not headless and display_available()
++    if viewer:
++        _maybe_mjpython()
++    if not viewer:
++        os.environ.setdefault("MUJOCO_GL", "egl")
++    sim = TeleopSim(policy, env_id, **sim_kw)
++    print(sim.banner())
++    if viewer:
++        try:
++            run_viewer(sim, seconds)
++            return 0
++        except Exception as e:  # noqa: BLE001 - no GL context, mjpython missing, ...
++            print(f"[teleop] viewer unavailable ({type(e).__name__}: {e}); falling back to a scripted drive")
++            if sys.platform == "darwin":
++                print("[teleop] on macOS run it with `mjpython -m xfarm teleop ...` for the viewer")
++            sim.reset()
++    else:
++        print("[teleop] no display: scripted drive (use --script 'sec:vx,vy,yaw;...', fractions)")
++    log = run_headless(sim, script or DEFAULT_SCRIPT, video=video, seconds=seconds)
++    falls = sum(1 for t in log if t.fell)
++    print(f"[teleop] done: {len(log)} steps, {log[-1].t if log else 0:.1f}s sim, falls {falls}")
++    return 0
+diff --git a/xfarm/templates/config.yaml b/xfarm/templates/config.yaml
+index afc73f7..c194f05 100644
+--- a/xfarm/templates/config.yaml
++++ b/xfarm/templates/config.yaml
+@@ -39,12 +39,27 @@ curriculum:
+     step_up: 0.10
+     step_down: 0.15
+   terrain: true      # false disables the terrain level curriculum
++  speed_first:       # hold the terrain curriculum until the speed curriculum reaches terrain_after_vx
++    enabled: false   # true -> learn to go fast on easy ground first (dash_100m), then terrain
++    terrain_after_vx: 2.0
++
++terrain:             # evaluation (suite v1.1) has slopes up to 25 deg
++  max_slope_deg: 25  # caps every sloped sub-terrain; null -> task default
+ 
+ domain_rand:                     # null -> task default
+   friction: null                 # wheel/foot friction range, task default [0.04, 1.5]
+   push: true                     # false removes the push event
+   push_interval_s: null          # e.g. [1.0, 3.0]
+   push_velocity: null            # e.g. {x: [-0.6, 0.6], y: [-0.6, 0.6]}
++  com_offset_m: 0.005            # base COM/load shift +/- m (x, y, z or one number); the
++                                 # rules allow a few mm. null -> task default (cm-scale payload)
++  mass_alpha: null               # base mass x exp(2*alpha), e.g. [-0.05, 0.1]; null -> task default
++
++pd_gains: unchanged  # the rules fix the PD gains: keep the robot's stiffness/damping
++
++obs:
++  history_init: current   # suite v1.1 resets the 6-frame history with the current frame
++                          # (zeros only changes deploy.yaml; training always backfills)
+ 
+ rewards: {}          # name: weight   or   name: {weight: w, params: {...}}
+ 
+@@ -70,6 +85,6 @@ full_run:            # used by `xfarm promote` -> PARAM
+   gpu_hours: 24
+ 
+ eval:
+-  scenarios: null    # null -> all suite scenarios
++  scenarios: null    # null -> all scenarios of the pinned suite (v1.1, incl. dash_100m)
+   episodes: 1
+   video: true
+diff --git a/xfarm/templates/export_architecture.py b/xfarm/templates/export_architecture.py
+new file mode 100644
+index 0000000..e9ac56e
+--- /dev/null
++++ b/xfarm/templates/export_architecture.py
+@@ -0,0 +1,65 @@
++"""Rebuild the exported actor as a plain torch module (no rsl_rl / mjlab needed).
++
++    from architecture import load_actor
++    actor = load_actor(".")            # reads architecture.json + actor_weights.npz
++    actions = actor(obs)               # (N, obs_dim) -> (N, act_dim)
++
++``policy.pt`` (TorchScript) is the reference; this file exists so the network can
++be inspected, re-exported or ported without the training stack.
++"""
++
++from __future__ import annotations
++
++import json
++from pathlib import Path
++
++import numpy as np
++import torch
++from torch import nn
++
++ACT = {"elu": nn.ELU, "relu": nn.ReLU, "tanh": nn.Tanh, "leaky_relu": nn.LeakyReLU, "silu": nn.SiLU,
++       "sigmoid": nn.Sigmoid, "softsign": nn.Softsign, "mish": nn.Mish, "identity": nn.Identity}
++
++
++class Actor(nn.Module):
++    def __init__(self, arch: dict):
++        super().__init__()
++        self.empirical = arch["normalizer"]["type"] == "empirical"
++        self.eps = float(arch["normalizer"].get("eps", 1e-2))
++        self.register_buffer("obs_mean", torch.zeros(arch["obs_dim"]))
++        self.register_buffer("obs_std", torch.ones(arch["obs_dim"]))
++        layers: list[nn.Module] = []
++        for i, la in enumerate(arch["layers"]):
++            layers.append(nn.Linear(la["in"], la["out"]))
++            if i < len(arch["layers"]) - 1:
++                layers.append(ACT[arch["activation"]]())
++        self.mlp = nn.Sequential(*layers)
++
++    def forward(self, x: torch.Tensor) -> torch.Tensor:
++        if self.empirical:
++            x = (x - self.obs_mean) / (self.obs_std + self.eps)
++        return self.mlp(x)
++
++
++def load_actor(folder: str | Path = ".") -> Actor:
++    folder = Path(folder)
++    arch = json.loads((folder / "architecture.json").read_text(encoding="utf-8"))
++    w = np.load(folder / "actor_weights.npz")
++    actor = Actor(arch)
++    lin = [m for m in actor.mlp if isinstance(m, nn.Linear)]
++    with torch.no_grad():
++        for i, m in enumerate(lin):
++            m.weight.copy_(torch.from_numpy(w[f"W{i}"]))
++            m.bias.copy_(torch.from_numpy(w[f"b{i}"]))
++        if actor.empirical:
++            actor.obs_mean.copy_(torch.from_numpy(w["obs_mean"]))
++            actor.obs_std.copy_(torch.from_numpy(w["obs_std"]))
++    return actor.eval()
++
++
++if __name__ == "__main__":
++    a = load_actor(Path(__file__).parent)
++    ref = torch.jit.load(str(Path(__file__).parent / "policy.pt"), map_location="cpu")
++    x = torch.randn(16, a.mlp[0].in_features)
++    with torch.no_grad():
++        print("max |architecture.py - policy.pt| =", float((a(x) - ref(x)).abs().max()))
+diff --git a/xfarm/templates/export_runner.py b/xfarm/templates/export_runner.py
+new file mode 100644
+index 0000000..e4c7bb8
+--- /dev/null
++++ b/xfarm/templates/export_runner.py
+@@ -0,0 +1,186 @@
++"""Numpy-only 50 Hz runner for the exported actor (no torch needed on the robot).
++
++    from runner import Runner
++    r = Runner(".")                                   # architecture.json, actor_weights.npz, deploy.yaml
++    r.reset()
++    every 20 ms:
++        targets = r.step(cmd=[vx, vy, wz], ang_vel=imu_gyro, gravity=projected_gravity,
++                         q=joint_pos, dq=joint_vel)
++        # targets["position"]: 16 joint position targets (legs; wheels hold nan)
++        # targets["velocity"]: 16 joint velocity targets (wheels; legs hold nan)
++
++Joint order is ``deploy.yaml`` ``joint_names``; send the targets to the robot's own
++PD loop (the PD gains are the robot's, unchanged). ``cmd`` is in m/s and rad/s;
++``Runner.rc(fx, fy, fw)`` turns 0..1 stick fractions into a command with the
++``commands`` limits in deploy.yaml. Observation history starts filled with the first
++frame (``history_backfill_first_frame``), as in training. Run ``python runner.py``
++for a timing self-test.
++"""
++
++from __future__ import annotations
++
++import json
++import time
++from pathlib import Path
++
++import numpy as np
++import yaml
++
++DIMS = {"generated_commands": 3, "builtin_sensor": 3, "projected_gravity": 3, "base_ang_vel": 3,
++        "joint_pos_rel_without_wheel": 16, "joint_pos_rel": 16, "joint_vel_rel": 16, "last_action": 16}
++
++
++def _act(name, x):
++    if name == "elu":
++        return np.where(x > 0, x, np.expm1(np.minimum(x, 0)))
++    if name == "relu":
++        return np.maximum(x, 0)
++    if name == "tanh":
++        return np.tanh(x)
++    if name == "leaky_relu":
++        return np.where(x > 0, x, 0.01 * x)
++    if name == "silu":
++        return x / (1 + np.exp(-x))
++    if name == "sigmoid":
++        return 1 / (1 + np.exp(-x))
++    if name == "softsign":
++        return x / (1 + np.abs(x))
++    if name == "mish":
++        return x * np.tanh(np.log1p(np.exp(x)))
++    return x
++
++
++class Actor:
++    def __init__(self, folder: Path):
++        self.arch = json.loads((folder / "architecture.json").read_text(encoding="utf-8"))
++        w = np.load(folder / "actor_weights.npz")
++        self.W = [w[f"W{i}"] for i in range(len(self.arch["layers"]))]
++        self.b = [w[f"b{i}"] for i in range(len(self.arch["layers"]))]
++        self.norm = self.arch["normalizer"]
++        if self.norm["type"] == "empirical":
++            self.mean, self.std = w["obs_mean"], w["obs_std"]
++
++    def __call__(self, x: np.ndarray) -> np.ndarray:
++        x = np.asarray(x, dtype=np.float32)
++        if self.norm["type"] == "empirical":
++            x = (x - self.mean) / (self.std + self.norm["eps"])
++        for i, (W, b) in enumerate(zip(self.W, self.b)):
++            x = x @ W.T + b
++            if i < len(self.W) - 1:
++                x = _act(self.arch["activation"], x)
++        return x
++
++
++class Runner:
++    def __init__(self, folder: str | Path = "."):
++        folder = Path(folder)
++        self.actor = Actor(folder)
++        d = yaml.safe_load((folder / "deploy.yaml").read_text(encoding="utf-8"))
++        self.deploy = d
++        self.joint_names = list(d["joint_names"])
++        n = len(self.joint_names)
++        self.dt = float(d.get("policy_dt", 0.02))
++        self.H = int(d.get("history_size", 1))
++        self.backfill = bool(d.get("history_backfill_first_frame", True))
++        self.raw_clip = float(d.get("raw_action_clip", 100.0))
++        self.default = np.asarray(d.get("default_joint_pos", [0.0] * n), dtype=np.float32)
++        self.wheel = np.array(["wheel" in j for j in self.joint_names])
++        # observation terms, in deploy order
++        self.terms = []
++        obs = d.get("observations") or []
++        items = list(obs.items()) if isinstance(obs, dict) else [(t.get("name", t.get("func")), t) for t in obs]
++        for name, t in items:
++            func = t.get("func", name)
++            if func not in DIMS:
++                raise ValueError(f"unknown observation term {name} ({func}); extend DIMS")
++            lo, hi = (t.get("clip") or [-1e9, 1e9])
++            self.terms.append({"name": name, "func": func, "dim": DIMS[func], "scale": float(t.get("scale", 1.0)),
++                               "clip": (float(lo), float(hi)), "params": t.get("params") or {}})
++        # action layout: groups in order; each joint is position or velocity
++        order, kind, scale, lo, hi = [], [], [], [], []
++        for g in (d.get("actions") or {}).values():
++            sc = g.get("scale", 1.0)
++            for i, j in enumerate(g["joint_names"]):
++                order.append(j)
++                kind.append(g["kind"])
++                scale.append(sc[i] if isinstance(sc, list) else sc)
++                c = (g.get("clip") or {}).get(j, [-np.inf, np.inf])
++                lo.append(c[0])
++                hi.append(c[1])
++        self.a_idx = np.array([self.joint_names.index(j) for j in order])
++        self.a_kind = np.array(kind)
++        self.a_scale = np.array(scale, dtype=np.float32)
++        self.a_lo, self.a_hi = np.array(lo, dtype=np.float32), np.array(hi, dtype=np.float32)
++        c = d.get("commands") or {}
++        self.limits = np.array([c.get("vx_max", 3.0), c.get("vy_max", 0.5), c.get("wz_max", 1.0)], dtype=np.float32)
++        self.pose_cmd = np.zeros(3, dtype=np.float32)   # base_pose command (height/pitch/roll offsets), 0 = nominal
++        self.reset()
++
++    def rc(self, fx: float, fy: float = 0.0, fw: float = 0.0) -> np.ndarray:
++        """Stick fractions (-1..1, forward 0..1) -> [vx, vy, wz] with the deploy.yaml limits."""
++        return np.clip(np.array([fx, fy, fw], dtype=np.float32), -1, 1) * self.limits
++
++    def reset(self):
++        self.hist = None
++        self.last_action = np.zeros(len(self.a_idx), dtype=np.float32)
++
++    def _frame(self, cmd, ang_vel, gravity, q, dq) -> list[np.ndarray]:
++        q_rel = np.asarray(q, dtype=np.float32) - self.default
++        out = []
++        for t in self.terms:
++            f = t["func"]
++            if f == "generated_commands":
++                v = (self.pose_cmd if t["params"].get("command_name") == "base_pose"
++                     else np.asarray(cmd, dtype=np.float32))
++            elif f in ("builtin_sensor", "base_ang_vel"):
++                v = np.asarray(ang_vel, dtype=np.float32)
++            elif f == "projected_gravity":
++                v = np.asarray(gravity, dtype=np.float32)
++            elif f == "joint_pos_rel_without_wheel":
++                v = np.where(self.wheel, 0.0, q_rel)
++            elif f == "joint_pos_rel":
++                v = q_rel
++            elif f == "joint_vel_rel":
++                v = np.asarray(dq, dtype=np.float32)
++            else:  # last_action
++                v = self.last_action
++            out.append(np.clip(v * t["scale"], *t["clip"]).astype(np.float32))
++        return out
++
++    def observation(self, cmd, ang_vel, gravity, q, dq) -> np.ndarray:
++        frame = self._frame(cmd, ang_vel, gravity, q, dq)
++        if self.hist is None:   # first frame after reset
++            self.hist = [np.stack([f if self.backfill else np.zeros_like(f)] * self.H) for f in frame]
++        for i, f in enumerate(frame):
++            self.hist[i] = np.concatenate([self.hist[i][1:], f[None]], axis=0)
++        # term-major, oldest first
++        return np.concatenate([h.reshape(-1) for h in self.hist])[None]
++
++    def step(self, cmd, ang_vel, gravity, q, dq) -> dict:
++        obs = self.observation(cmd, ang_vel, gravity, q, dq)
++        a = np.clip(self.actor(obs)[0], -self.raw_clip, self.raw_clip)
++        self.last_action = a.astype(np.float32)
++        n = len(self.joint_names)
++        pos = np.full(n, np.nan, dtype=np.float32)
++        vel = np.full(n, np.nan, dtype=np.float32)
++        tgt = a * self.a_scale
++        p = self.a_kind == "position"
++        pos[self.a_idx[p]] = self.default[self.a_idx[p]] + tgt[p]
++        vel[self.a_idx[~p]] = np.clip(tgt[~p], self.a_lo[~p], self.a_hi[~p])
++        return {"position": pos, "velocity": vel, "action": a, "obs": obs[0]}
++
++
++if __name__ == "__main__":
++    here = Path(__file__).parent
++    r = Runner(here)
++    n = len(r.joint_names)
++    z3, zn = np.zeros(3), np.zeros(n)
++    g = np.array([0.0, 0.0, -1.0])
++    ts = []
++    for _ in range(500):
++        t0 = time.perf_counter()
++        r.step(r.rc(0.5), z3, g, r.default, zn)
++        ts.append((time.perf_counter() - t0) * 1e3)
++    ts.sort()
++    print(f"obs {r.actor.arch['obs_dim']} -> act {r.actor.arch['act_dim']} at {1 / r.dt:.0f} Hz; "
++          f"step p50 {ts[len(ts) // 2]:.3f} ms, p99 {ts[int(0.99 * len(ts))]:.3f} ms (budget {r.dt * 1e3:.0f} ms)")
+diff --git a/xfarm/templates/model.card b/xfarm/templates/model.card
+new file mode 100644
+index 0000000..7876c9e
+--- /dev/null
++++ b/xfarm/templates/model.card
+@@ -0,0 +1,51 @@
++# Model card: ${name}
++
++| Field | Value |
++|---|---|
++| Policy file | `policy.pt` (TorchScript, CPU) |
++| SHA-256 | `${sha256}` |
++| Exported | ${date} by xfarm ${xfarm_version} |
++| Experiment | `${experiment}` (commit `${commit}`) |
++| Team / contact | ${contact} |
++
++## Interface
++
++| Field | Value |
++|---|---|
++| Networks | ${networks} |
++| Architecture | ${architecture} |
++| Activation / obs normalisation | ${activation} / ${normalizer} |
++| Parameters | ${params} |
++| Observation | ${obs_dim} = ${one_step_obs} per step x ${history_size} steps (`${history_layout}`) |
++| History on reset | ${history_init} |
++| Action | ${act_dim}: 12 leg joint position offsets + 4 wheel velocity targets, joint order in `deploy.yaml` |
++| Policy rate | ${policy_hz} Hz (`policy_dt` ${policy_dt} s) |
++| Command limits (RC stick 1.0) | vx ${vx_max} m/s, vy ${vy_max} m/s, yaw ${wz_max} rad/s (${cmd_source}) |
++| PD gains | unchanged from the robot defaults in `deploy.yaml` |
++
++## Checks (`xfarm check`)
++
++${checks}
++
++## Training
++
++| Field | Value |
++|---|---|
++| Iterations | ${iterations} |
++| Parallel envs | ${num_envs} |
++| Device / wall time | ${device} / ${train_seconds} s |
++| Max slope trained | ${max_slope} |
++| COM randomisation | ${com_offset} |
++| Curriculum | ${curriculum} |
++
++## Evaluation (envsuite ${envsuite_version}, suite ${suite_version})
++
++${eval}
++
++## Files
++
++${files}
++
++## Notes
++
++${notes}
+diff --git a/xfarm/train.py b/xfarm/train.py
+index b9d2dcc..9aadb2c 100644
+--- a/xfarm/train.py
++++ b/xfarm/train.py
+@@ -31,6 +31,30 @@ def _get(container: Any, key: str):
+     return getattr(container, key, None)
+ 
+ 
++def speed_first_terrain_levels(env, env_ids, terrain_after_vx: float, inner=None,
++                               command_name: str = "twist", **inner_params):
++    """Speed-first curriculum: terrain levels stay frozen until the speed curriculum's
++    forward cap (``speed_levels``) reaches ``terrain_after_vx`` m/s, then the wrapped
++    terrain curriculum (``inner``, normally ``terrain_levels_vel``) runs as usual."""
++    import torch
++    cap = getattr(env, "_xt_speed_cap_x", None)
++    if cap is None:
++        cap = env.command_manager.get_term(command_name).cfg.ranges.lin_vel_x[1]
++    if float(cap) + 1e-6 < float(terrain_after_vx):
++        levels = env.scene.terrain.terrain_levels.float()
++        return {"mean": torch.mean(levels), "max": torch.max(levels), "gated": torch.tensor(1.0)}
++    out = inner(env, env_ids, command_name=command_name, **inner_params)
++    if isinstance(out, dict):
++        out = {**out, "gated": torch.tensor(0.0)}
++    return out
++
++
++def _sub_terrains(env_cfg: Any) -> dict:
++    terrain = getattr(getattr(env_cfg, "scene", None), "terrain", None)
++    gen = getattr(terrain, "terrain_generator", None)
++    return dict(getattr(gen, "sub_terrains", None) or {})
++
++
+ def apply_experiment(env_cfg: Any, agent_cfg: Any, exp: dict) -> list[str]:
+     """Map config.yaml knobs onto the mjlab env cfg and rsl_rl agent cfg.
+ 
+@@ -79,6 +103,34 @@ def apply_experiment(env_cfg: Any, agent_cfg: Any, exp: dict) -> list[str]:
+             term.params = {**(term.params or {}), **cur["speed"]}
+     if cur.get("terrain") is False:
+         curr.pop("terrain_levels", None)
++    sf = cur.get("speed_first") or {}
++    if sf.get("enabled"):
++        term = curr.get("terrain_levels")
++        if term is None:
++            warn.append("curriculum.speed_first: task has no 'terrain_levels' curriculum")
++        elif "speed_levels" not in curr:
++            warn.append("curriculum.speed_first: task has no 'speed_levels' curriculum to wait for")
++        elif term.func is not speed_first_terrain_levels:
++            term.params = {**(term.params or {}), "inner": term.func,
++                           "terrain_after_vx": float(sf.get("terrain_after_vx", 2.0))}
++            term.func = speed_first_terrain_levels
++
++    if ((exp.get("obs") or {}).get("history_init") or "current") != "current":
++        warn.append("obs.history_init: zeros only changes deploy.yaml; mjlab training still backfills "
++                    "the history with the first frame (suite v1.1 resets with the current frame)")
++
++    ter = exp.get("terrain") or {}
++    if ter.get("max_slope_deg") is not None:
++        import math
++        tan = math.tan(math.radians(float(ter["max_slope_deg"])))
++        hit = 0
++        for sub in _sub_terrains(env_cfg).values():
++            rng = getattr(sub, "slope_range", None)
++            if rng is not None:
++                sub.slope_range = (float(rng[0]), round(tan, 4))
++                hit += 1
++        if not hit:
++            warn.append("terrain.max_slope_deg: task terrain has no sub-terrain with slope_range")
+ 
+     dr = exp.get("domain_rand") or {}
+     ev = env_cfg.events
+@@ -87,6 +139,20 @@ def apply_experiment(env_cfg: Any, agent_cfg: Any, exp: dict) -> list[str]:
+             ev["foot_friction"].params["ranges"] = tuple(dr["friction"])
+         else:
+             warn.append("domain_rand.friction: no 'foot_friction' event")
++    com = dr.get("com_offset_m")
++    if com is not None or dr.get("mass_alpha") is not None:
++        term = ev.get("base_inertia")
++        if term is None:
++            warn.append("domain_rand.com_offset_m/mass_alpha: no 'base_inertia' (payload) event")
++        else:
++            prm = dict(term.params or {})
++            if com is not None:
++                c = [float(com)] * 3 if isinstance(com, (int, float)) else [float(v) for v in com]
++                for i, k in enumerate(("t1_range", "t2_range", "t3_range")):
++                    prm[k] = (-c[i], c[i])     # pseudo-inertia t = COM shift in metres (body frame)
++            if dr.get("mass_alpha") is not None:
++                prm["alpha_range"] = tuple(float(v) for v in dr["mass_alpha"])  # mass x exp(2*alpha)
++            term.params = prm
+     if dr.get("push") is False:
+         ev.pop("push_robot", None)
+     elif "push_robot" in ev:
+@@ -193,7 +259,7 @@ def train(cfg: Config, exp: dict, exp_dir: Path, out_dir: Path, device: str = "a
+             break
+     ckpt = log_dir / f"model_{done}.pt"
+     runner.save(str(ckpt))
+-    info = export(runner, log_dir, out_dir / "policy", obs_dim)
++    info = export(runner, log_dir, out_dir / "policy", obs_dim, exp=exp)
+     env.close()
+     summary = {"iterations": done, "planned_iterations": total,
+                "stopped_early": stopped_early, "num_envs": env_cfg.scene.num_envs, "device": device,
+@@ -203,8 +269,12 @@ def train(cfg: Config, exp: dict, exp_dir: Path, out_dir: Path, device: str = "a
+     return summary
+ 
+ 
+-def export(runner, log_dir: Path, dest: Path, obs_dim: int) -> dict:
+-    """policy.pt (TorchScript) + policy.onnx + deploy.yaml + agent.yaml, loadable by envsuite."""
++def export(runner, log_dir: Path, dest: Path, obs_dim: int, exp: dict | None = None) -> dict:
++    """policy.pt (TorchScript) + policy.onnx + deploy.yaml + agent.yaml, loadable by envsuite.
++
++    deploy.yaml gains ``commands`` (vx/vy/yaw max at full stick, from the speed
++    curriculum) and ``history_backfill_first_frame`` (``obs.history_init``), which
++    envsuite v1.1 reads. ``xfarm export`` builds the full submission folder."""
+     dest.mkdir(parents=True, exist_ok=True)
+     runner.export_policy_to_jit(str(dest), "policy.pt")
+     onnx_ok = True
+@@ -217,6 +287,14 @@ def export(runner, log_dir: Path, dest: Path, obs_dim: int) -> dict:
+         src = log_dir / "params" / name
+         if src.is_file():
+             shutil.copy2(src, dest / name)
++    dy = dest / "deploy.yaml"
++    if dy.is_file():
++        import yaml
++
++        from .export import finalize_deploy
++        dep, src = finalize_deploy(yaml.safe_load(dy.read_text(encoding="utf-8")) or {}, log_dir.parent, exp)
++        dy.write_text(yaml.safe_dump(dep, sort_keys=False), encoding="utf-8")
++        print(f"[xfarm] deploy.yaml commands {dep['commands']} ({src})")
+     info = {"policy_dir": "policy", "obs_dim": obs_dim, "onnx": onnx_ok,
+             "deploy_yaml": (dest / "deploy.yaml").is_file()}
+     try:
+-- 
+2.47.3
+

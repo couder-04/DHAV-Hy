@@ -1,0 +1,42 @@
+# Fill this in before training: `xfarm train` and `xfarm submit` refuse until it is complete.
+# Check it any time with: xfarm card $name
+# For rewards, losses, architecture and hyperparameters, write the text here or name a file in this folder.
+
+policy_name: ""
+summary: ""             # what is new in this run, in a sentence or two
+papers: []              # links to the papers used, or write: papers: none
+
+architecture: ""        # layers, inputs and outputs; e.g. "MLP [512, 256, 128], elu" or architecture.md
+rewards: ""             # every reward term and its weight; e.g. rewards.md
+losses: ""              # every loss and its weight; e.g. losses.md
+hyperparameters: config.yaml
+
+simulator: mjlab        # mjlab | mujoco | isaac. mujoco and isaac need `entry`.
+entry: ""               # your own training script in this folder. Leave empty for xfarm's PPO loop.
+                        # It reads XFARM_OUT, XFARM_BOTS, XFARM_BOT_DISTRIBUTION and XFARM_SIMULATOR.
+                        # To get graphs and saturation flags, append one JSON line per iteration to
+                        # $XFARM_OUT/metrics.jsonl: {"iteration": 1, "loss/value": 0.2, "reward/track": 1.3}
+
+bots: auto              # the most that fit in the chosen GPU's free memory, or a number like 4096
+iterations: 2000
+
+# How many bots train on which terrain. Leave it empty for the task's default split.
+# `xfarm terrains $name` lists the terrains and their current bots. A terrain left out gets none.
+# Use shares adding up to 1, or bot counts adding up to `bots`:
+#   bot_distribution: {flat: 1096, random_rough: 2000, drop2m: 1000}
+bot_distribution: {}
+
+target_speed_mps: 3.5
+gpu: auto               # auto | a100 | h100 | rudra
+
+# resume: model_500.pt   # continue a run from a checkpoint in this folder
+# To start from another run's weights instead, set warm_start in config.yaml.
+
+checkpoints:
+  every_iterations: 100
+  on_saturation: true   # also save one when a loss or the total reward goes flat
+
+saturation:             # optional: how flat counts as flat
+  window: 100
+  tol: 0.01
+  min_iterations: 300

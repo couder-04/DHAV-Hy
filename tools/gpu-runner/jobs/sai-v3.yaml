@@ -1,0 +1,10 @@
+goal: "sai: unified-v3: continue job 1106 (its judged best, stage0 iteration 1250) with its stage-1 settings for 12 h on 16384 robots, fixing what its tests showed: knees off the ground in hard stops, holding still after a stop, less drift with the stick centred, ramps at dash speed, self-contact, the torque-time gate, slow-command tracking; then judge and farm score"
+submitter: sai
+code: release-src/unified-v3
+setup: "uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126 && uv pip install -q --python .venv/bin/python jax==0.12.0.1 jaxlib==0.12.0.1 jax-cuda12-plugin==0.12.0.1 jax-cuda12-pjrt==0.12.0.1 mujoco>=4.0.0 mujoco-mjx>=4.0.0 numpy==2.5.4 PyYAML cma imageio imageio-ffmpeg pillow scipy matplotlib"
+command: ITERS=6000 BUDGET_H=12 ENVS=16384 STAGES=1:6000 SKIP_FARM=0 bash run_job.sh
+est_hours: 13.5
+est_vram_gib: 30
+gpus: 1
+cpus: 16
+server: rudra

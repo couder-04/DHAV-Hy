@@ -1,0 +1,203 @@
+{
+ "suite_version": "v1.2.2",
+ "episodes": 3,
+ "aggregate": {
+  "score": 53.059,
+  "falls": 9,
+  "mean_rmse_vx": 0.4224,
+  "mean_cot": 0.5845,
+  "scenarios_run": 21,
+  "complete_suite": true,
+  "leg_collision_steps": 2,
+  "unscored_run": [
+   "stress_stairs",
+   "stress_drop"
+  ],
+  "simple_sum": 4.488,
+  "domains": {
+   "speed": 0.0,
+   "tracking": 0.7531,
+   "controllability": 0.4802,
+   "stability": 0.9597,
+   "efficiency": 0.6565,
+   "self_collision": 0.8187,
+   "robustness": 0.8198
+  }
+ },
+ "gate": false,
+ "gate_reason_count": 50,
+ "gate_reason_kinds": {
+  "torque>80% of available for >0.1 s": 50
+ },
+ "gate_reason_scenarios": [
+  "cmd_sweep_flat",
+  "terrain_sweep_flat",
+  "terrain_sweep_uneven"
+ ],
+ "per_scenario": {
+  "cmd_sweep_flat": {
+   "episodes": 123,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 123
+   }
+  },
+  "terrain_sweep_flat": {
+   "episodes": 51,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 51
+   }
+  },
+  "terrain_sweep_uneven": {
+   "episodes": 51,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 51
+   }
+  },
+  "terrain_sweep_stairs": {
+   "episodes": 51,
+   "not_survived": 2,
+   "terminations": {
+    "timeout": 49,
+    "tilt": 2
+   }
+  },
+  "top_speed_fine": {
+   "episodes": 63,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 63
+   }
+  },
+  "dash_standing": {
+   "episodes": 3,
+   "not_survived": 3,
+   "terminations": {
+    "lane_exit": 3
+   }
+  },
+  "dash_standing_payload": {
+   "episodes": 3,
+   "not_survived": 3,
+   "terminations": {
+    "lane_exit": 3
+   }
+  },
+  "turn_at_speed": {
+   "episodes": 9,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 9
+   }
+  },
+  "composite_60s": {
+   "episodes": 3,
+   "not_survived": 0,
+   "terminations": {
+    "completed": 3
+   }
+  },
+  "stress_payload_mass": {
+   "episodes": 15,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 15
+   }
+  },
+  "stress_payload_com": {
+   "episodes": 24,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 24
+   }
+  },
+  "stress_voltage": {
+   "episodes": 12,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 12
+   }
+  },
+  "stress_kt": {
+   "episodes": 9,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 9
+   }
+  },
+  "stress_kp": {
+   "episodes": 9,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 9
+   }
+  },
+  "stress_cmd_delay": {
+   "episodes": 15,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 15
+   }
+  },
+  "stress_obs_delay": {
+   "episodes": 9,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 9
+   }
+  },
+  "stress_friction": {
+   "episodes": 15,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 15
+   }
+  },
+  "stress_push": {
+   "episodes": 15,
+   "not_survived": 7,
+   "terminations": {
+    "timeout": 8,
+    "tilt": 7
+   }
+  },
+  "stress_rolling": {
+   "episodes": 12,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 12
+   }
+  },
+  "stress_obstacle": {
+   "episodes": 12,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 12
+   }
+  },
+  "stress_slope": {
+   "episodes": 12,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 12
+   }
+  },
+  "stress_stairs": {
+   "episodes": 12,
+   "not_survived": 0,
+   "terminations": {
+    "timeout": 12
+   }
+  },
+  "stress_drop": {
+   "episodes": 15,
+   "not_survived": 3,
+   "terminations": {
+    "timeout": 12,
+    "tilt": 3
+   }
+  }
+ }
+}

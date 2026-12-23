@@ -1,0 +1,345 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,array}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newcommand{\dt}{\Delta t}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\Nrm}{\mathcal{N}}
+\newcommand{\Unif}{\mathcal{U}}
+
+\title{DHAV-Hy Sim-to-Real Benchmark\\ Mathematical Reference}
+\author{\texttt{dhav-sim2real-bench}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This document states, equation by equation, what the benchmark simulates and how it scores a policy.
+Every formula corresponds to code: the frozen physics and contract in \texttt{contract.py} / \texttt{sim.py},
+the real-world effects in \texttt{realism.py}, and the scoring in \texttt{real\_bench.py}.
+\textbf{All factor ranges in Section~\ref{sec:ranges} are assumed values, not measurements of any robot.}
+\end{abstract}
+
+\tableofcontents
+
+%--------------------------------------------------------------------
+\section{Notation and timing}
+Joints $i=1,\dots,16$ in the order FL, FR, RL, RR legs, each (hip, thigh, calf, wheel).
+$q_i$ is the joint angle, $\dot q_i$ its velocity, $\tau_i$ the torque at the joint.
+$\mathcal{L}$ is the set of 12 leg joints, $\mathcal{W}$ the 4 wheel joints.
+The physics step is $\dt$ (default $0.5$\,ms); the policy runs every $T_\pi=0.02$\,s, so each policy period contains
+$N_0 = T_\pi/\dt = 40$ physics steps. Actions are held (zero-order hold) between policy steps.
+
+%--------------------------------------------------------------------
+\section{Frozen simulator physics (the contract)}
+\subsection{Policy I/O}
+The policy action $a\in\mathbb{R}^{16}$ is clipped to $[-100,100]$ and turned into joint targets
+\begin{align}
+q^\ast_i &= \clip\!\big(q^{\mathrm{def}}_i + s_i a_i,\; q^{\mathrm{lo}}_i,\; q^{\mathrm{hi}}_i\big), & i\in\mathcal{L},\\
+\omega^\ast_i &= s_i a_i, & i\in\mathcal{W},
+\end{align}
+with scales $s=0.125$ (hip), $0.25$ (thigh), $0.25$ (calf), $5.0$ (wheel).
+The single-step observation (60 numbers) is
+\begin{equation}
+o_t=\big[\,c_t,\; 0.25\,\omega_t,\; g_t,\; (q_t-q^{\mathrm{def}})_{\mathcal{L}}\text{ with wheels zeroed},\; 0.05\,\dot q_t,\; a_{t-1},\; p_t\,\big],
+\end{equation}
+where $c_t$ is the velocity command (3), $\omega_t$ the base angular velocity in the body frame (3),
+$g_t=R^\top(0,0,-1)^\top$ the projected gravity (3), and $p_t$ the pose command (3).
+$H$ such frames are stacked (default $H=6$; a policy's \texttt{deploy.yaml} may override the layout).
+
+\subsection{Joint torque law}
+Legs use a position PD law, wheels a velocity law, evaluated every physics step:
+\begin{align}
+\tau^{\mathrm{cmd}}_i &= k_{p,i}\,(q^\ast_i - q_i) - k_{d,i}\,\dot q_i, & i\in\mathcal{L},\\
+\tau^{\mathrm{cmd}}_i &= k_{d,i}\,(\omega^\ast_i - \dot q_i), & i\in\mathcal{W}.
+\end{align}
+
+\subsection{DC-motor torque--speed limit}
+Each actuator has a peak (current-limit) torque $\tau_{\max}$, a stall torque $\tau_{\mathrm{sat}}$ and a no-load speed $v_{nl}$.
+The corner speed is $v_c = v_{nl}\,(1+\tau_{\max}/\tau_{\mathrm{sat}})$. With $v=\clip(\dot q,-v_c,v_c)$,
+\begin{align}
+\tau^{+} &= \min\!\Big(\tau_{\mathrm{sat}}\big(1-\tfrac{v}{v_{nl}}\big),\ \tau_{\max}\Big), &
+\tau^{-} &= \max\!\Big(\tau_{\mathrm{sat}}\big(-1-\tfrac{v}{v_{nl}}\big),\ -\tau_{\max}\Big),\\
+\tau_i &= \clip\big(\tau^{\mathrm{cmd}}_i,\ \tau^{-}_i,\ \tau^{+}_i\big).
+\end{align}
+The \emph{current limit} of the real driver is the $\tau_{\max}$ term. Suite v1.1+ also caps torques at
+$(40,40,80,40)$\,N\,m and speeds at $(19,19,9.5,40)$\,rad/s for (hip, thigh, calf, wheel).
+A step counts as \emph{torque-saturated} when $\tau_i\neq\tau^{\mathrm{cmd}}_i$ for any joint.
+
+\subsection{Termination}
+A trial ends early with: \texttt{tilt} if $\max(|\text{roll}|,|\text{pitch}|)\ge 70^\circ$; \texttt{base\_height} if the trunk
+origin is less than $0.15$\,m above local ground; \texttt{trunk\_contact} if the trunk touches the terrain;
+\texttt{off\_course} if $|y|>y_{\max}$ (3\,m for the benchmark scenarios); \texttt{sim\_unstable} if the state is not finite;
+\texttt{completed} on reaching the course end, otherwise \texttt{timeout}.
+
+%--------------------------------------------------------------------
+\section{Supply, motor and delay stress (suite \texttt{Stress})}
+With voltage factor $f_V$, torque-constant factor $f_k$ and leg stiffness factor $f_{kp}$:
+\begin{equation}
+\tau_{\mathrm{sat}}' = \tau_{\mathrm{sat}} f_V f_k,\qquad
+v_{nl}' = v_{nl}\,\frac{f_V}{f_k},\qquad
+\tau_{\max}' = \tau_{\max} f_k,\qquad
+k_{p,i}' = f_{kp}\,k_{p,i}\ (i\in\mathcal{L}).
+\end{equation}
+A command delay $d$ makes the PD law use the target recorded $d$ seconds earlier (linear interpolation of the target history), separately for legs ($d_L$) and wheels ($d_W$).
+An observation delay $d_o$ replaces the observation by the one from $\lceil d_o/T_\pi\rfloor$ policy steps ago.
+
+\subsection{Baseline sensor noise}
+In suite v1.2+ every trial adds Gaussian noise before the policy sees the data:
+$\omega\leftarrow\omega+\Nrm(0,0.02^2)$, $g\leftarrow g+\Nrm(0,0.01^2)$, $q\leftarrow q+\Nrm(0,0.003^2)$, $\dot q\leftarrow\dot q+\Nrm(0,0.05^2)$,
+and the initial leg joints are offset by $\Unif(-0.02,0.02)$\,rad.
+
+%--------------------------------------------------------------------
+\section{Real-world effects (\texttt{realism.py})}
+\label{sec:effects}
+All effects default to off and are applied only if a field of \texttt{Realism} is non-zero.
+Random quantities marked ``per trial'' are drawn once from a generator seeded by the trial seed, so results are reproducible.
+
+\subsection{Sensing pipeline}
+For a leg joint, the value the policy finally sees is built in this order:
+\begin{equation}
+q \xrightarrow{\text{compliance}} y \xrightarrow{\text{backlash}} s \xrightarrow{+\text{Gaussian noise}} \xrightarrow{\text{offset, quantisation}} \tilde q \xrightarrow{\text{stale-frame drop}} \xrightarrow{\text{obs.\ delay}}\ \text{policy}.
+\end{equation}
+
+\paragraph{Transmission compliance.} The motor-side encoder reads the output angle plus the deflection under load,
+\begin{equation}
+y_t = q_t + c\,\tau_{t-1},\qquad c\ \text{in rad/(N\,m)},\ \text{legs only}.
+\end{equation}
+
+\paragraph{Backlash (gear play).} With total play $b$ the reading is a hysteresis (play operator):
+\begin{equation}
+s_t=\clip\!\big(s_{t-1},\ y_t-\tfrac{b}{2},\ y_t+\tfrac{b}{2}\big),\qquad s_0=y_0 .
+\end{equation}
+Inside the gap the reading does not move; after a reversal it lags the true angle by up to $b/2$.
+The same hysteresis value is used by the PD law inside each physics step.
+\emph{Simplification:} only the measurement is affected; the torque reaching the output is not delayed through the gap.
+
+\paragraph{Encoder offset and quantisation.}
+\begin{equation}
+\tilde q_i=\operatorname{round}\!\Big(\frac{s_i+o_i}{\Delta}\Big)\Delta,\qquad o_i\sim\Nrm(0,\sigma_o^2)\ \text{per trial, per leg joint},
+\end{equation}
+where $\Delta$ is the encoder resolution ($\Delta=0$ means continuous).
+
+\paragraph{IMU bias.}
+\begin{equation}
+\tilde\omega=\omega+b_g,\quad b_g\sim\Nrm(0,\sigma_g^2 I_3);\qquad
+\tilde g=g+b_a,\quad b_a\sim\Nrm(0,\sigma_a^2 I_3)\quad\text{(per trial)}.
+\end{equation}
+
+\paragraph{Dropped (stale) frames.} With probability $p$ per policy step, the policy receives the previous observation again
+instead of the new one.
+
+\subsection{Timing}
+\paragraph{Command-delay jitter.} Each policy step the leg and wheel command delays grow by $\epsilon\sim\Unif(0,J)$:
+$d_L\!\to d_L+\epsilon$, $d_W\!\to d_W+\epsilon$.
+
+\paragraph{Action filter.} A first-order filter between policy and actuator, with $\lambda\in[0,1)$:
+\begin{equation}
+\tilde a_t=\lambda\,\tilde a_{t-1}+(1-\lambda)\,a_t,\qquad \tilde a_0=a_0 .
+\end{equation}
+The \emph{unfiltered} $a_t$ is what the policy sees as $a_{t-1}$ in its next observation.
+
+\paragraph{Control-rate jitter.} The number of physics steps in policy period $t$ is
+\begin{equation}
+n_t=\max\!\big(1,\ \operatorname{round}(N_0\,(1+\varepsilon_t))\big),\qquad \varepsilon_t\sim\Unif(-j,j).
+\end{equation}
+
+\subsection{Actuation}
+\paragraph{Strength mismatch.} Per joint and trial, $\sigma_i=\clip(\Nrm(1,s^2),0.5,1.5)$ and $\tau_i\leftarrow\sigma_i\tau_i$.
+
+\paragraph{Coulomb joint friction (legs).} $\tau_i\leftarrow\tau_i-\mu_j\tanh(\dot q_i/0.05)$.
+
+\paragraph{Battery sag.} The supply-voltage factor falls with the previous policy step's mechanical power
+$P_{t-1}=\sum_i|\tau_i\dot q_i|$\,(W):
+\begin{equation}
+f_{V,t}=f_V\cdot\clip\!\Big(1-\kappa\,\frac{P_{t-1}}{1000},\ 0.5,\ 1\Big),
+\end{equation}
+and the DC-motor limit of Section~2.3 is rebuilt with $f_{V,t}$. $\kappa$ is the fraction lost per kW.
+
+\paragraph{Thermal derating.} Each joint has a winding temperature $T_i$ (initial value $T_0$, the swept parameter):
+\begin{align}
+\sigma_T(T)&=1-(1-\sigma_{\min})\,\clip\!\Big(\frac{T-T_{\mathrm{on}}}{T_{\mathrm{off}}-T_{\mathrm{on}}},0,1\Big),\qquad \tau_i\leftarrow\sigma_T(T_i)\,\tau_i,\\
+C\,\dot T_i&=k_{\mathrm{loss}}\,\tau_i^{2}-\frac{T_i-T_a}{R},
+\end{align}
+with the assumed constants $T_a=25^\circ$C, $T_{\mathrm{on}}=80^\circ$C, $T_{\mathrm{off}}=120^\circ$C, $\sigma_{\min}=0.5$,
+$k_{\mathrm{loss}}=0.05$\,W/(N\,m)$^2$, $C=80$\,J/K, $R=1.2$\,K/W (thermal time constant $RC=96$\,s). Heating uses the already-derated torque.
+
+\subsection{Dynamics}
+\paragraph{Air drag and wind.} With trunk velocity $v$ (world frame) and wind $w$, a force is applied at the trunk:
+\begin{equation}
+F_{\mathrm{drag}}=-k_d\,\lVert v-w\rVert\,(v-w).
+\end{equation}
+
+\paragraph{Mass and COM error.} Per trial: $m\leftarrow s_m m$, $I\leftarrow s_m I$ with $s_m=\clip(\Nrm(1,\sigma_m^2),0.5,1.5)$;
+the trunk centre of mass moves by $\delta\sim\Nrm(0,\sigma_c^2 I_3)$.
+
+\paragraph{Cable drag.} A constant-magnitude horizontal force opposing motion (smoothed near zero speed):
+\begin{equation}
+F_{xy}=-f_c\,\tanh\!\Big(\frac{\lVert v_{xy}\rVert}{0.1}\Big)\frac{v_{xy}}{\lVert v_{xy}\rVert}.
+\end{equation}
+
+\paragraph{Cable tug.} A random, time-correlated horizontal force from an Ornstein--Uhlenbeck process with correlation time $\tau_c=0.5$\,s,
+discretised at the physics step:
+\begin{equation}
+x_{k+1}=x_k-\frac{\dt}{\tau_c}x_k+\sigma_t\sqrt{\frac{2\dt}{\tau_c}}\,\xi_k,\quad \xi_k\sim\Nrm(0,I_2),\qquad F_{xy}\mathrel{+}=x_k .
+\end{equation}
+
+\subsection{Contact (tyre and ground lumped together)}
+Applied to the ground geometry, because the terrain's contact parameters take priority over the wheel's:
+\begin{equation}
+\mu'=\max(1-\ell,\,0.05)\,\mu,\qquad \tau_s'=(1+x)\,\tau_s,\qquad \mu_{\mathrm{roll}}=\rho,\quad \mu_{\mathrm{torsion}}=0 ,
+\end{equation}
+where $\ell$ is the fraction of sliding friction lost (wheel slip), $\tau_s$ the contact solver time constant
+(tyre/ground softness $x$), and $\rho$ the rolling-friction coefficient (the contact dimension is raised to 6; torsional friction is set to zero
+so that only rolling resistance changes, not turning resistance).
+
+\subsection{Simulator sensitivity (perturbs the simulator, not the robot)}
+\begin{equation}
+n=\max\!\Big(1,\operatorname{round}\frac{T_\pi}{s_{t}\,\dt_0}\Big),\quad \dt'=\frac{T_\pi}{n},\qquad
+\text{iterations}'=\max(1,\operatorname{round}(s_{i}\cdot 100)),
+\end{equation}
+so the policy period stays an exact multiple of the physics step. A policy that only works at one step size or with an exact contact solve is flagged.
+
+%--------------------------------------------------------------------
+\section{Benchmark scoring}
+\subsection{Scenarios}
+\texttt{flat\_cruise} (2\,m/s, 8\,s), \texttt{ripples} (4\,cm sinusoid, wavelength 0.9\,m, 1\,m/s), \texttt{curbs} (five 8\,cm curbs, 1\,m/s),
+\texttt{push} (three 1\,m/s sideways kicks, 1\,m/s). Each starts with a 1\,s stand.
+The ripple profile is
+\begin{equation}
+z(x)=\tfrac12 A\Big(1-\cos\tfrac{2\pi (x-x_0)}{\lambda}\Big)\,\clip\!\Big(\frac{x-x_0}{2},0,1\Big),\quad A=0.04,\ \lambda=0.9,\ x_0=2\,\text{m}.
+\end{equation}
+A push of $\Delta v$ over duration $T_p$ applies a force of magnitude $m\,\Delta v/T_p$ in the given direction.
+
+\subsection{Original environments, stress composition and cost}
+Any environment of the upstream suite can be used as a scenario. Three things are defined for them.
+
+\paragraph{Command conversion.} Environments whose commands are fractions $f$ are converted to m/s before the trial:
+\begin{align}
+v_x&=f_x\,v_x^{\max},\quad v_y=f_y\,v_y^{\max},\quad \omega_z=f_z\,\omega_z^{\max} &&\text{(rc mode)},\\
+v_x&=f_x\,v^{\mathrm{mrs}} &&\text{(mrs mode; lateral and yaw stay absolute)},
+\end{align}
+with $v^{\mathrm{mrs}}$ defaulting to $v_x^{\max}$ when no top speed was measured.
+
+\paragraph{Trial sampling.} An environment with $n$ trials is represented by $m=\min(n,m_{\max})$ of them, at the indices
+\begin{equation}
+i_k=\operatorname{round}\!\Big(k\,\frac{n-1}{m-1}\Big),\qquad k=0,\dots,m-1,\qquad (m_{\max}=3\text{ by default}),
+\end{equation}
+so the first and the last trial are always included; $m_{\max}\le0$ keeps all trials.
+
+\paragraph{Stress composition (the environment's own stress is never overwritten).} For each field $\varphi$ of the stress
+(voltage, torque constant, kp scale: nominal $1$; command and observation delays: nominal $0$), with environment value $\varphi_e$,
+factor value $\varphi_f$ and nominal $n_\varphi$:
+\begin{equation}
+\varphi=\begin{cases}
+\varphi_e & \varphi_f=n_\varphi,\\
+\varphi_f & \varphi_e=n_\varphi,\\
+\varphi_e\,\varphi_f & \text{both set, } n_\varphi=1\ \text{(gains)},\\
+\varphi_e+\varphi_f & \text{both set, } n_\varphi=0\ \text{(delays)}.
+\end{cases}
+\end{equation}
+
+\paragraph{Cost estimate (\texttt{--dry-run}).} With $S$ scenarios of simulated length $T_s$, $L$ total factor levels, $N_c$ combined points and
+$N_a$ worst-case evaluations (at least 6), $q$ seeds, and $w$ workers,
+\begin{equation}
+t_{\mathrm{wall}}\approx\frac{c}{w}\sum_{s=1}^{S}T_s\,\big(q(1+L)+N_c+N_a\big),\qquad c\approx0.4\ \text{CPU-s per simulated second}.
+\end{equation}
+$c$ is a rule of thumb measured on one laptop; it depends on the policy and machine.
+
+\subsection{Trial outcome}
+Let $\theta_{\max}$ be the largest $|\text{roll}|$ or $|\text{pitch}|$, $T$ the trial length and $t_{\mathrm{end}}$ the time it ended. The \emph{progress ratio} over the measured steps is
+\begin{equation}
+\rho=\clip\!\Big(\frac{\overline{v_x}}{\overline{v_x^{\mathrm{cmd}}}},\,-1,\,1.5\Big)\quad(\rho=1\text{ if }\overline{v^{\mathrm{cmd}}_x}\le 0.1).
+\end{equation}
+\begin{align}
+\text{fell}&=\big[\text{termination}\in\{\texttt{tilt},\texttt{base\_height},\texttt{trunk\_contact},\texttt{sim\_unstable}\}\big],\\
+\text{success}&=\big[\text{termination}\in\{\texttt{timeout},\texttt{completed}\}\big]\wedge\big[\rho\ge 0.5\big],\\
+\text{badness }b&=\begin{cases}10+\big(1-\min(t_{\mathrm{end}}/T,1)\big)&\text{if fell},\\[2pt]
+\theta_{\max}/70^\circ+\big(1-\clip(\rho,0,1)\big)&\text{otherwise.}\end{cases}
+\end{align}
+Surviving but standing still is therefore \emph{not} a success.
+
+\subsection{One-at-a-time sweep and margin}
+For factor $f$ with levels $x_f^1,\dots,x_f^L$ (mild $\to$ severe), let $r_{f,\ell}$ be the success rate at level $\ell$ over the
+\emph{scored scenarios}: those the policy passes with no factor applied (nominal pass rate $\ge0.9$).
+Scenarios failed at nominal are reported separately as baseline problems. The \emph{margin} is
+\begin{equation}
+m_f=\max\{k:\ r_{f,j}\ge 0.9\ \ \forall j\le k\}\quad(m_f=0\text{ if } r_{f,1}<0.9),
+\end{equation}
+the number of consecutive passing levels counted from the mildest.
+
+\subsection{Combined stress}
+All $K$ factors are varied at once. Point $i$ uses a Halton sequence: with prime $p_d$ for factor $d$ and radical inverse $\phi_p(n)=\sum_k d_k p^{-k-1}$ where $n=\sum_k d_k p^k$,
+\begin{equation}
+u_{i,d}=\big(\phi_{p_d}(i+1)+\varsigma_d\big)\bmod 1,\qquad \varsigma\sim\Unif(0,1)^K\ \text{(seeded shift)},
+\end{equation}
+and each factor takes the value
+\begin{equation}
+x_{f}=x_f^{0}+u_{i,f}\,\big(x_f^{\ell^\ast}-x_f^{0}\big),
+\end{equation}
+where $x_f^0$ is the nominal value and $\ell^\ast$ the chosen severity level (default 2nd level). The success rate carries a Wilson 95\% interval:
+\begin{equation}
+\hat p=\frac{k}{n},\quad
+\Big[\frac{\hat p+\frac{z^2}{2n}\mp z\sqrt{\frac{\hat p(1-\hat p)}{n}+\frac{z^2}{4n^2}}}{1+\frac{z^2}{n}}\Big],\quad z=1.96 .
+\end{equation}
+
+\subsection{Worst-case (adversarial) search}
+With budget $B$: $n_0=\max(4,\lfloor 2B/3\rfloor)$ uniform random points $u\in[0,1]^K$ at level $\ell^\ast$ (default 3rd level), scored by mean badness
+$\bar b$ over the scenarios; then $n_1=\max(2,B-n_0)$ Gaussian perturbations of the best point,
+$u'=\clip(u^{\mathrm{best}}+\Nrm(0,0.15^2 I),0,1)$. The point with the highest $\bar b$ is reported with its factor values and the five largest-$u$ factors.
+
+\subsection{Release gates}
+\begin{center}\small
+\begin{tabular}{@{}llr@{}}\toprule
+Gate & Condition & Threshold\\\midrule
+baseline & success rate with no factor applied & $\ge 0.9$\\
+margin & every factor: $m_f$ & $\ge 2$ levels\\
+combined & success rate of the combined set & $\ge 0.8$\\
+parity & $\max|a_{\mathrm{float32}}-a_{\mathrm{float64}}|$ on a recorded rollout & $\le 10^{-3}$\\\bottomrule
+\end{tabular}
+\end{center}
+The overall verdict is PASS only if every gate passes. A PASS means the policy tolerates the \emph{assumed} ranges; it is not a guarantee of hardware success.
+
+%--------------------------------------------------------------------
+\section{Factor ranges (all assumed)}
+\label{sec:ranges}
+Four levels, mild $\to$ severe, from \texttt{envsuite/factors.py}. Replace them with measured values through a \texttt{ranges.yaml}.
+\begin{center}\footnotesize
+\begin{tabular}{@{}lllr@{}}\toprule
+Factor & Group & Levels & Unit\\\midrule
+supply\_voltage & actuation & 0.95, 0.85, 0.75, 0.65 & $\times$ nominal\\
+torque\_constant & actuation & 0.95, 0.85, 0.75, 0.65 & $\times$ nominal\\
+leg\_kp & actuation & 0.9, 0.75, 0.6, 0.5 & $\times$ nominal\\
+strength\_mismatch & actuation & 0.03, 0.06, 0.10, 0.15 & std\\
+joint\_friction & actuation & 0.2, 0.5, 1.0, 2.0 & N\,m\\
+battery\_sag & actuation & 0.02, 0.05, 0.10, 0.15 & V-frac/kW\\
+backlash & actuation & 0.002, 0.005, 0.01, 0.02 & rad\\
+joint\_compliance & actuation & 0.0002, 0.0005, 0.001, 0.002 & rad/(N\,m)\\
+thermal\_derating & actuation & 85, 95, 105, 115 & $^\circ$C at start\\
+cmd\_delay\_leg / wheel & timing & 0.01, 0.02, 0.04, 0.06 & s\\
+obs\_delay & timing & 0.01, 0.02, 0.04, 0.06 & s\\
+cmd\_jitter & timing & 0.005, 0.01, 0.02, 0.04 & s\\
+frame\_drop & timing & 0.01, 0.03, 0.06, 0.10 & prob.\\
+action\_filter & timing & 0.2, 0.4, 0.6, 0.8 & $\lambda$\\
+control\_rate\_jitter & timing & 0.05, 0.1, 0.2, 0.3 & fraction\\
+gyro\_bias & sensing & 0.005, 0.01, 0.02, 0.04 & rad/s\\
+gravity\_bias & sensing & 0.005, 0.01, 0.02, 0.04 & unit vec.\\
+encoder\_offset & sensing & 0.005, 0.01, 0.02, 0.04 & rad\\
+encoder\_quant & sensing & 0.0005, 0.001, 0.003, 0.006 & rad\\
+air\_drag & dynamics & 0.2, 0.5, 1.0, 2.0 & N/(m/s)$^2$\\
+trunk\_mass\_error & dynamics & 0.03, 0.06, 0.10, 0.15 & std\\
+trunk\_com\_error & dynamics & 0.005, 0.01, 0.02, 0.03 & m\\
+cable\_drag & dynamics & 1, 3, 6, 10 & N\\
+cable\_tug & dynamics & 1, 2, 4, 8 & N std\\
+wheel\_slip & contact & 0.2, 0.4, 0.55, 0.7 & friction lost\\
+rolling\_resistance & contact & 0.001, 0.003, 0.006, 0.012 & m\\
+tyre\_softness & contact & 0.5, 1, 2, 4 & $\tau_s$ extra\\
+sim\_timestep & simulator & 0.5, 2, 4, 8 & $\times$ $\dt$\\
+solver\_iterations & simulator & 0.5, 0.25, 0.1, 0.05 & $\times$ iterations\\\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}

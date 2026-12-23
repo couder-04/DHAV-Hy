@@ -1,0 +1,70 @@
+\section{Problem and design limits}\label{sec:problem}
+Rules follow the organisers \cite{guidelines}; later rulings: Appendix~\ref{sec:app-problem}.
+
+\subsection{Interface and objective}
+A 60-dimensional frame consisting of velocity command, body angular rate, gravity direction, joint positions and velocities, as well as previous action and pose command is read by the policy every 20ms (Appendix~\ref{sec:app-problem}). It produces an action $a_t\in\mathbb{R}^{16}$ consisting of target positions for 12 leg joints and target speeds for 4 wheels. Target positions are tracked using fixed gain PD control.
+\begin{align}
+  \tau_j &= K_{p,j}\big(q^0_j+s_ja_j - q_j\big) - K_{d,j}\dot{q}_j, \label{eq:leg-pd-form} \\
+  \dot{q}^{*}_{w} &= \operatorname{clip}(s_w a_w, - \Omega_{\mathrm{cmd}}, \Omega_{\mathrm{cmd}}), \label{eq:wheel-vel-form}
+\end{align}
+Here $q^0_j$ represents the standing pose, $s_j, s_w$ are action scales, $K_p=40, K_d=1$ are joint gains, and $\Omega_{\mathrm{cmd}}$ is a software saturation on the wheel speed. Neither control law accounts for back-EMF, battery level, rate limits or any other mechanical limitations of the actuator (see \hyperref[sec:app-actuator-fidelity]{Appendix~\ref*{sec:app-actuator-fidelity}} for actual behavior limits of the actuators). Friction, load, slope and velocity of the robot’s body are not measured.
+
+Training can be formulated as a constrained RL problem \cite{cmdp}: maximize expected discounted reward with the expected discounted costs within budget constraints,
+\begin{align}
+  \max_{\theta}\; J_R(\pi_\theta) &= \mathbb{E}_{w\sim\mathcal{W},\,\pi_\theta}\!\Big[\sum_{t} \gamma^t r_t\Big] \nonumber \\
+  \text{s.t.}\quad J_{C_j}(\pi_\theta) &= \mathbb{E}_{w\sim\mathcal{W},\,\pi_\theta}\!\Big[\sum_{t} \gamma^t c_{j,t}\Big] \leq d_j,\quad j=1,\dots,M.
+  \label{eq:cmdp}
+\end{align}
+In our setup, the history of previous frames is given to the policy $\pi_\theta$ as input. $w$ is the simulated world representing physical elements such as friction, payload, terrain, external pushes, motor dynamics, and latency, drawn from the domain $\mathcal{W}$. $r_t$ represents the reward for tracking the command, and $c_{j,t}$ with budget $d_j$, represents various safety costs including tilt, self-collision, leg contacts, and joint torque limits. Self-collisions and falls terminate the episode. Table~\ref{tab:requirements} compares the rules given by the organizers to our design.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Organiser rules and how the design addresses them \cite{guidelines}.}\label{tab:requirements}
+\begin{tabularx}{\linewidth}{@{}L{0.22\linewidth}L{0.30\linewidth}Y@{}}
+\toprule
+Rule & Number & Design \\
+\midrule
+One policy & one TorchScript file \texttt{final.pt} & Exports each stage to one file (Section~\ref{sec:method}) \\
+Control rate & 16 control commands at 50\,Hz on Raspberry Pi grade hardware & Pi timing (Section~\ref{sec:transfer-validation}) \\
+Safety shutdown & pitch or roll above 70$^\circ$ & falls abort the run \\
+Payload & $\geq 10$ kg payload, center of mass shifted by $\pm 7$ cm on x and y axes, and $+14$ cm on the z axis & randomly shifted (Table~\ref{tab:payload-margins}) \\
+Terrain & 250 N force push on the side for 0.1 s; flat ground with up to 10 cm obstacles & randomly chosen (Section~\ref{sec:training}) \\
+Efficiency and tracking & cost of transport $P/(mgv)$ minimized; ability to track lateral and yaw directions & tracking error, control input saturation and effort used \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Why the legs must contribute}
+Using wheel radius $r_w=0.086$~m and organizers’ measurements of loaded wheel speed of 33--35~rad/s \cite{organiser-rulings}, the maximum speed for rolling is
+\begin{equation}
+ v_{\mathrm{roll}} = r_w\omega_w = 2.84\text{--}3.01~\mathrm{m/s}.
+ \label{eq:wheel-limit}
+\end{equation}
+To travel faster the leg sweep is used to move the loaded wheel backwards, giving $v_x\simeq r_w\omega_w+u$. To reach 8 m/s about 5 m/s sweep speed is required. One rule must be applied to both types of travel.
+
+\paragraph{Stride speed budget.} For a stride $S$, with frequency $f$ and duty factor $D$ (duration of stance/duration of cycle), body speed is roughly $v \simeq u = S f / D$.
+\begin{align}
+  v &\simeq \omega_w R + u, \qquad u(\alpha) = \frac{S(\alpha)\,f(\alpha)}{D}, \nonumber \\
+  S(\alpha) &= S\alpha, \nonumber \\
+  f(\alpha) &= f_{\mathrm{low}} + (f - f_{\mathrm{low}})\alpha,
+  \label{eq:stride-budget}
+\end{align}
+where $\omega_w$ is wheel speed, wheel radius $R=0.086$~m and $\alpha \in [0,1]$ is the rolling portion ($\alpha = 0$) or the stepping portion ($\alpha = 1$) of the motion (refer to \hyperref[sec:app-stride-validity]{Appendix~\ref*{sec:app-stride-validity}} for details and mathematical proof). In our fastest stepping gait ($S=0.202$~m, $f=4.86$~Hz, $D=0.225$), maximum speed during a stride was $u \approx 4.37~\mathrm{m\,s^{-1}}$ and stance time was 46 ms. Limiting the movement of the legs was rotation of thighs at $12~\mathrm{rad\,s^{-1}}$, with corresponding torque of 15 Nm (37%). At 6 m/s, wheel rotation rate is approximately $19~\mathrm{rad\,s^{-1}}$ leaving 58% available wheel torque. Given these limits, highest possible speed achievable by this system, as verified in \cite{deepak-report}, is 6.2 to 6.6 m/s (peak speed 6.5 to 6.8 m/s).
+
+\paragraph{Worst-case payload margins.}
+Since the center of mass moves both higher and closer to the wheels, the lateral tip over limit $a_y^{\max} = g\, b/h$, and the braking tip over limit $a_x^{\max} = g\,\ell_f/h$, both decrease, where $b$ and $\ell_f$ are the horizontal distances from the center of mass to the outer edge of the wheel line and to the point of contact of the front wheel(s), respectively, with center of mass height represented by $h$. As demonstrated in Table~\ref{tab:payload-margins}, lateral tip over limit of the payload with the highest center of mass is reduced by more than 50%. Deceleration limit is 3.5 m/s2. This is maintained, and angular rate of the vehicle is constrained by the turn guard to $\omega_z^{\mathrm{safe}}(v) = a_{\lim}/v$ where $a_{\lim} = 2.0$ to $2.5~\mathrm{m\,s^{-2}}$.
+
+\begin{table}[htbp]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \caption{Static limits of nominal robot and robot with maximum payload.}
+  \label{tab:payload-margins}
+  \begin{tabularx}{\linewidth}{@{}XrrX@{}}
+    \toprule
+    Parameter & Nominal (\SI{22.9}{kg}) & Worst Case (\SI{+10}{kg}) & Application \\
+    \midrule
+    Max. lateral tip-over limit $a_y^{\max}$ & $5.49~\mathrm{m\,s^{-2}}$ & $2.54~\mathrm{m\,s^{-2}}$ & Turn limit $\omega_z^{\mathrm{safe}} = a_{\lim}/v$ \\
+    Max. braking pitch-over limit $a_x^{\max}$ & $7.21~\mathrm{m\,s^{-2}}$ & $3.77~\mathrm{m\,s^{-2}}$ & Braking acceleration $3.5~\mathrm{m\,s^{-2}}$ \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

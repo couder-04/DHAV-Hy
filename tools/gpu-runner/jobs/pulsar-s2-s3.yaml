@@ -1,0 +1,9 @@
+goal: Train & ablate Stage 2 (ESIKF+GMO, beta-NLL, SwAV) and Stage 3 (conformal CVaR shield + active roll banking) across fresh MuJoCo episodes, T1-T8 edge sweeps, and envsuite_measured v1.2.2
+submitter: builder
+code: release-src/pulsar-s2-s3
+command: python -m pulsar_policy.a100_s2_s3_suite --train-eps 360 --val-eps 90 --ood-eps 90 --epochs 35 --out $XTERRA_OUT
+est_hours: 0.5
+est_vram_gib: 3.0
+gpus: 1
+cpus: 16
+server: a100

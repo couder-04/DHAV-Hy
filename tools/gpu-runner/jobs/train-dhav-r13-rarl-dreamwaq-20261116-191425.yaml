@@ -1,0 +1,14 @@
+goal: Train DHAV-Hy round 13 adversarial training with a learned estimator (from scratch)
+  + DHAV-Hy round 12
+submitter: team
+code: release-src/train-dhav-r13-rarl-dreamwaq-20261116-191425
+command: python train_job.py dhav-r13-rarl-dreamwaq
+est_hours: 40.36
+bots: 16000
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 2
+cpus: 8
+server: rudra
+gpu_mode: pair
+command2: python train_job.py dhav-r12-unified

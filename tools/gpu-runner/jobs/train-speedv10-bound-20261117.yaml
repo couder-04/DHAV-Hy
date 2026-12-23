@@ -1,0 +1,12 @@
+goal: "recurrent wheeled-quadruped policy speedv10 (bound): the policy learns a fast stride; a bound stride generator is added to its actions only during training, weight 1 -> 0 over iterations 600-2200, last 800 iterations without it; speed grid starts at 4 m/s; shipped policy is plain (60-number frame, no clock). Warm start speedv7b (xterra_1151 model_4599), 3000 iterations, up to 24576 robots, grid to 7 m/s, evaluator torque rule, heading hold, braking to 0 and reverse, stair cap 4 m/s; speed sweeps 1-8 m/s of the policy alone"
+submitter: team
+code: release-src/train-speedv9-20261116-060104
+setup: "bash setup.sh"
+command: PATTERN=bound bash run_job_gait.sh
+est_hours: 16.5
+bots: 24576
+vram_base_gib: 1.0
+vram_per_bot_mib: 2.6
+gpus: 1
+cpus: 16
+server: rudra

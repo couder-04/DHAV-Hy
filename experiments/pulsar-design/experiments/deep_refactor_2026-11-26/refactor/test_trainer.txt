@@ -1,0 +1,42 @@
+WARNING:s2.trainer:checkpoint generations rejected: [('slot1', 'SHA-256 a6bd1abb5f56 != sidecar e8e03cd28237')]
+WARNING:s2.trainer:checkpoint generations rejected: [('slot1', 'SHA-256 a6bd1abb5f56 != sidecar e8e03cd28237')]
+WARNING:s2.trainer:checkpoint generations rejected: [('slot0', 'SHA-256 137931f6d003 != sidecar 0020ccf0fb6e'), ('slot1', 'SHA-256 6d75ff0b2304 != sidecar e8e03cd28237')]
+INFO:s2.train:run t_mlp5_s0 (trainer) config {"name": "t_mlp5_s0", "arch": "mlp5", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"age": true, "events": true, "thin_filter": true}, "net": {"hidden": [16]}, "train": {"updates": 2, "log_every": 2, "seed": 0, "ckpt_every_s": 1000000000.0, "fit_subset": 4}}
+2026-11-26 00:11:33,308 s2.train run t_mlp5_s0 (trainer) config {"name": "t_mlp5_s0", "arch": "mlp5", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"age": true, "events": true, "thin_filter": true}, "net": {"hidden": [16]}, "train": {"updates": 2, "log_every": 2, "seed": 0, "ckpt_every_s": 1000000000.0, "fit_subset": 4}}
+INFO:s2.trainer:prepared 93723b978bf6: 556 channels, 6 guesses; {'train': (19, 1140), 'val_fit': (2, 120), 'val_score': (2, 120), 'val_heldout': (10, 600)}
+2026-11-26 00:11:33,340 s2.trainer prepared 93723b978bf6: 556 channels, 6 guesses; {'train': (19, 1140), 'val_fit': (2, 120), 'val_score': (2, 120), 'val_heldout': (10, 600)}
+{"run": "t_mlp5_s0", "out": "/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/test_trainer/cli_pack", "updates": 2, "ticks": 799, "sets": {"val_score": {"episodes": 2, "rows": 65, "file": "val_score_pred.npz"}, "val_heldout": {"episodes": 10, "rows": 600, "file": "val_heldout_pred.npz"}}}
+[pass] sampler: pure function of (train keys, seed, update); every epoch a permutation; seeds differ
+       12 batches of 8 over 19 episodes: identical in any call order; epochs are permutations
+[pass] schedule: linear warm-up over 5 % of the updates, cosine to 0.05 x lr, monotone after the peak
+       lr[0] = 2.0e-05, peak at update 49, last 5.00e-05 (end 5.0e-05)
+[pass] N6: arms h1, mlp5, tcn get identical update and tick counts and the same episode stream (receipt)
+       8 updates, 3200 ticks, 18322 labels for all; params {'h1': 178377, 'mlp5': 44665, 'tcn': 399647}
+[pass] exact accumulation: micro-batches 1 / 2 / 4 / 8 give the full-batch gradient (relative 1e-5) and loss
+       max relative gradient difference: tcn 1.6e-07, mean of micro means 2.1e-01, lru 3.4e-07, h1 2.2e-07; weights after 3 updates 5.0e-06
+[pass] no per-batch host sync: device-to-host reads from trainer / nets / guesser code do not grow with updates
+       host reads per run: {3: 52, 9: 52} (one log step, the end checkpoint, calibration and predictions)
+[pass] kill and resume: a run killed before update 9 (checkpoints at 3 and 6, log at 8) resumes at 6, ends bit-equal
+       resumed at 6 (line 8 rewritten once); weights, predictions and metrics lines equal the uninterrupted run
+[pass] corruption: a flipped byte skips that generation (older one used, same end); both bad -> error; another resume key -> error
+       slot1 rejected (SHA-256 a6bd1abb5f56 != sidecar e8e03cd2...), resumed from slot0 at 3; both bad and wrong key refused
+[pass] DONE: a finished run is skipped (no retraining); another config on the same folder is refused
+       skip by DONE + file hashes; other lr refused; a damaged file reopens the run
+[pass] sealed test: PackedSource, prepare and a run open nothing under test_sealed; --pack --final is refused
+       0 opens under test_sealed (open, io.open, os.open, listdir, scandir, np.load); runs with it locked
+[pass] metrics.jsonl and DONE.json: every field present, updates 2, 4, ...; prediction files pass load_pred
+       4 lines, 14 fields each; DONE has 27 fields; both sets load
+[pass] predictions: every supervised tick (50 Hz, before the cut) of val_score and val_heldout; events and labels as the pack; no other set
+       rows = supervised ticks per episode; scored sets have 55 cut rows; train: 182 cut rows left out
+[pass] calibration: c_k = sqrt(mean z^2) on val_fit (independent recompute); scored on val_score, not refitted
+       c_k {'vx': 0.867, 'payload': 3.141, 'motor': 2.81}; val_score mean z^2 after {'vx': 1.239, 'payload': 0.117, 'motor': 0.124}
+[pass] inputs: fill entries and rows after the cut are 0 after scaling; the NaN frame is held, its row unsupervised
+       435600 fill entries and 256 rows after cuts are exactly 0; NaN frame row in train masked
+[pass] h1 arm: streaming (reset + step) equals forward to 1e-5; causal (a changed suffix moves no earlier output)
+       stream vs forward 1.0e-06; prefix change 0.0; suffix moved 4.84
+[pass] precision: bf16 branch runs (autocast forward only), finite loss, same updates and ticks as fp32
+       bf16 loss 2.423; resume keys differ by precision
+[pass] train.py --pack runs the trainer (DONE.json); retired paths are refused (fade A, fade C, net.temporal)
+       DONE with 2 updates; refused: ['fade method A (theory T*) was ', 'fade method C (learned fades, ', 'net.temporal (legacy SequenceG']
+[pass] experiments: net_screen = 10 arms x 3 seeds (+ curve) as trainer configs, one budget; fade_round on h1
+       30 screen runs; fade round 12 runs; plan() 42 runs

@@ -1,0 +1,11 @@
+Full run ${PULSAR_LOCAL}/deep/.venv/bin/python -B ${PULSAR_LOCAL}/pulsar-design-wt/design/experiments/s2_reference_2026-11-26/repredict.py
+lru_s0 first batch versus trainer max difference 0
+lru_s0 calibration max difference {'absolute_difference': 2.3003786111530644e-05, 'field': '/sets/val_heldout/before/stickiness/mean_z2', 'local': 244.16953320334105, 'stored': 244.16951019955494}
+lru_s0 fit gain max difference {'absolute_difference': 5.646111584489688e-06, 'field': '/stickiness', 'local': 2.4390456461115844, 'stored': 2.43904}
+lru_s0 {'val_fit': {'episodes': 2103, 'rows': 965454}, 'val_score': {'episodes': 2102, 'rows': 969563}, 'val_heldout': {'episodes': 3755, 'rows': 1752465}}; 549.8s; {'calibration': {'absolute_difference': 2.3003786111530644e-05, 'field': '/sets/val_heldout/before/stickiness/mean_z2', 'local': 244.16953320334105, 'stored': 244.16951019955494}, 'fit_gain': {'absolute_difference': 5.646111584489688e-06, 'field': '/stickiness', 'local': 2.4390456461115844, 'stored': 2.43904}}
+lru_s0 finished scoring in 596.0s
+lru_wide_s0 first batch versus trainer max difference 0
+lru_wide_s0 calibration max difference {'absolute_difference': 5.575361569754023e-06, 'field': '/sets/val_heldout/before/stickiness/mean_z2', 'local': 283.9405544329889, 'stored': 283.94054885762733}
+lru_wide_s0 fit gain max difference {'absolute_difference': 4.978416582535061e-06, 'field': '/height', 'local': -2.1977949784165824, 'stored': -2.19779}
+lru_wide_s0 {'val_fit': {'episodes': 2103, 'rows': 965454}, 'val_score': {'episodes': 2102, 'rows': 969563}, 'val_heldout': {'episodes': 3755, 'rows': 1752465}}; 588.0s; {'calibration': {'absolute_difference': 5.575361569754023e-06, 'field': '/sets/val_heldout/before/stickiness/mean_z2', 'local': 283.9405544329889, 'stored': 283.94054885762733}, 'fit_gain': {'absolute_difference': 4.978416582535061e-06, 'field': '/height', 'local': -2.1977949784165824, 'stored': -2.19779}}
+lru_wide_s0 finished scoring in 633.0s

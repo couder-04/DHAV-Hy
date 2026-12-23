@@ -1,0 +1,16 @@
+[project]
+name = "xterra-dhavhy-submission"
+version = "1.0.0"
+description = "DHAV-Hy wheeled-legged composite locomotion policy (xTerra end-term submission)"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+# Google Python Style Guide via pycodestyle, pyflakes, bugbear, isort and pydocstyle (google convention).
+select = ["E", "W", "F", "B", "I", "D", "N"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"

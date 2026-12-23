@@ -1,0 +1,49 @@
+{
+  "case": {
+    "id": "std/hold_5",
+    "catalog": "std",
+    "backend": "drive",
+    "scorer": "bench_std",
+    "spec": {
+      "track": 6,
+      "secs": 30,
+      "cmd": "2:5,0",
+      "steer": true,
+      "kind": "hold",
+      "v": 5,
+      "t_cmd": 2.0
+    },
+    "exact": true,
+    "pin": {}
+  },
+  "seed": 0,
+  "profile": "off",
+  "realism": "off",
+  "batch": null,
+  "set_id": null,
+  "factors": {
+    "realism": "off"
+  },
+  "pinned": [],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47012,
+    "target_port": 47013,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "execution": {
+    "policy_sha256": "1eab865abf863f70dc02fc44827633a94de9292eb11097fd93fcf5f3dcdf7767",
+    "deploy_sha": "16690f74bcf8d21736b20c1de87fdf09c78da528f3aa1b260c8dc70bdd1b6941",
+    "threads": 1,
+    "load_sim": "off"
+  },
+  "policy": "policies/dhav_hy_rarl/MODEL_B/final.pt"
+}

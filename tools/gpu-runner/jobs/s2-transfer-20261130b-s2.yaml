@@ -1,0 +1,9 @@
+goal: "S2 transfer study, seed 2 (rerun of xterra_1314, which hit GPU out-of-memory on the shared a100): same tasks; data now kept on CPU, tasks retry on OOM"
+submitter: sai
+code: release-src/s2-transfer-20261130b
+command: "cd stage2/runs/s2_recurrent_fix && S2FIX_WORKERS=4 S2FIX_CPUS=15 OMP_NUM_THREADS=1 python job.py --seeds 2"
+est_hours: 8
+est_vram_gib: 4
+gpus: 1
+cpus: 16
+server: a100

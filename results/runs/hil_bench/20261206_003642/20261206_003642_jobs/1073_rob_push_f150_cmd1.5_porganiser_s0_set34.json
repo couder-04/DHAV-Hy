@@ -1,0 +1,88 @@
+{
+  "case": {
+    "id": "rob/push_f150_cmd1.5",
+    "catalog": "rob",
+    "backend": "drive",
+    "scorer": "om",
+    "spec": {
+      "track": 0,
+      "secs": 6.0,
+      "cmd": "0:1.5,0",
+      "steer": true,
+      "kind": "run",
+      "pushes": [
+        [
+          2.0,
+          [
+            0.0,
+            150.0,
+            0.0
+          ],
+          0.1
+        ]
+      ]
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 4,
+  "set_id": 34,
+  "set_name": "harsh_payload",
+  "factors": {
+    "motor_strength_global": 0.85,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "motor_strength_global": 0.85,
+      "wheel_vnl": 34.0
+    },
+    "s2r": {},
+    "rz": {},
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {
+    "payload": "rob/push_f150_cmd1.5 defines its own payload; the case keeps it"
+  },
+  "pinned": [
+    "load_sim",
+    "motor_strength_global",
+    "payload",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "10.42.0.2",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "7b07433f99f59b2cca7e381c625f741b710743f36549d2c6a3d0bc12a44a3c3e",
+    "deploy_sha": "137ed5b703e997c150ea5eb1acdfb213db9e2d79cda78d5261853376e31e6818",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "../../light-matter/FINAL_V3_ORIG_STAIR_V2_BUNDLE/policy/final.pt",
+  "stress": [],
+  "ideal": ""
+}

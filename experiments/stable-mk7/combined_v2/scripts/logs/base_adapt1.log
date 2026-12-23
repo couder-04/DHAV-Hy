@@ -1,0 +1,8 @@
+Failed to import warp: No module named 'warp'
+Failed to import mujoco_warp: No module named 'warp'
+warm start (mk9): ../MK8_results/mk8_seed1_it600_weights.pt
+it     1 | fall 0.000 push-fall 0.000 | rew 0.140 | err cruise vx nan turn wz nan side vy nan stand v nan | h_err 0.018 hip 0.033 knee 0.033 lr 0.261 jacc 37.6 sat80 0.01 lvl 3.8 | kl 0.0383 lr 5.0e-05 V 1.303 | std 0.40/0.20 | 0.6 min | SPRINT vx -0.38/2.76 flight 0.00 short 0.00 prior 0.59 skid 0.00
+it     5 | fall 0.014 push-fall 0.002 | rew 0.144 | err cruise vx 0.61 turn wz 0.18 side vy 0.18 stand v 0.03 | h_err 0.020 hip 0.054 knee 0.042 lr 0.177 jacc 39.3 sat80 0.03 lvl 3.8 | kl 0.0088 lr 5.0e-05 V 0.738 | std 0.40/0.20 | 1.1 min | SPRINT vx 0.78/2.75 flight 0.00 short 0.00 prior 0.59 skid 0.00
+it    10 | fall 0.043 push-fall 0.003 | rew 0.142 | err cruise vx 0.57 turn wz 0.18 side vy 0.17 stand v 0.03 | h_err 0.020 hip 0.055 knee -0.008 lr 0.094 jacc 39.4 sat80 0.03 lvl 3.8 | kl 0.0119 lr 5.0e-05 V 2.350 | std 0.40/0.20 | 1.8 min | SPRINT vx 0.54/2.75 flight 0.00 short 0.00 prior 0.59 skid 0.01
+it    15 | fall 0.087 push-fall 0.018 | rew 0.147 | err cruise vx 0.65 turn wz 0.18 side vy 0.17 stand v 0.03 | h_err 0.021 hip 0.056 knee -0.546 lr 0.171 jacc 40.5 sat80 0.03 lvl 3.8 | kl 0.0041 lr 5.0e-05 V 1.046 | std 0.40/0.20 | 2.4 min | SPRINT vx 0.40/2.75 flight 0.00 short 0.00 prior 0.59 skid 0.01
+it    20 | fall 0.037 push-fall 0.005 | rew 0.149 | err cruise vx 0.75 turn wz 0.18 side vy 0.17 stand v 0.03 | h_err 0.021 hip 0.056 knee -0.210 lr 0.173 jacc 40.2 sat80 0.03 lvl 3.8 | kl 0.0034 lr 5.0e-05 V 1.184 | std 0.40/0.20 | 3.0 min | SPRINT vx 0.15/2.75 flight 0.00 short 0.00 prior 0.59 skid 0.01

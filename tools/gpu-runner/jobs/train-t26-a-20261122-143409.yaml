@@ -1,0 +1,11 @@
+goal: Train t26-node
+submitter: team
+code: release-src/train-t26-a-20261122-143409
+command: python train_job.py t26-a
+est_hours: 1.55
+bots: 4096
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

@@ -1,0 +1,31 @@
+\section{Comparison policies}
+\label{sec:baselines}\label{sec:reference}\label{sec:starter}\label{sec:selected}
+We compare against the organisers' starter example and four earlier team policy families, P1--P4, the only team policies with an independent record (organiser evaluation or model card). Other names are development builds; Table~\ref{tab:policy-names} defines them all.
+
+\paragraph{Baselines.} The \emph{starter example} is the organisers' 512--256--128 network on six 60-value frames, trained up to 1.0~m/s, with no falls in nine flat trials \cite{starter-card}. \textbf{P1}, the selected high-speed policy, reached a 9.13~m/s peak in the organisers' record with five falls and six self-contacts; its architecture is unrecorded \cite{board-selected}. \textbf{P2} is a hybrid gait: a fixed gait generator sets the rhythm and a learned network adds corrections; its model card records six 100~m dashes in 15.92--16.26~s with no falls \cite{hybrid-card,gait-experiments}. \textbf{P3} is a sprint composite of five specialist networks with a router choosing by commanded speed and estimated roughness; it reached 9.18~m/s in an organiser evaluation \cite{sprint-record,sprint-feedback}. \textbf{P4} is a compact network (ten-frame input; 768, 512, 256 hidden units) trained by distillation, then PPO with safety costs; its model card reports no falls or self-contact in three 85-case batteries and one fall in 12 steep-ramp cases \cite{compact-card}.
+
+\begin{table*}[t]
+\centering
+\caption{Policy names. P1--P4 are baselines; the rest are development builds.}
+\label{tab:policy-names}\label{tab:build-names}
+\begin{tabularx}{\textwidth}{@{}L{0.21\textwidth}YL{0.17\textwidth}@{}}
+\toprule
+Name & Description & Results in \\
+\midrule
+Starter example & Organisers' example & Section~\ref{sec:baselines} \\
+P1 & Selected high-speed policy (snapshot B10) & Table~\ref{tab:board} \\
+P2; F3v7--F3v9 & Hybrid gait; F3v7--F3v9 versions, F3v9-vkp kept & Section~\ref{sec:t22-frontier} \\
+P3; F5, F7e, F13f & Sprint composite; F5, F7e, F13f builds (F13f is P3). \emph{F13f fast path}: F13f flattened to one module & Sections~\ref{sec:transfer-validation}, \ref{sec:history} \\
+P4 & Compact single network & Section~\ref{sec:baselines} \\
+Combined V2 & Router: base, fast-trot, $25^\circ$ slope hold (MK42) & Sections~\ref{sec:transfer-validation}, \ref{sec:selection} \\
+Single network & Plain Pi network (3.97~MB) & Sections~\ref{sec:transfer-validation}, \ref{sec:selection} \\
+Gear composite & Speed-gear expert networks in one file & Sections~\ref{sec:transfer-validation}, \ref{sec:selection} \\
+MK line (MK6--MK9) & PPO policies; v23 on the organisers' physics & Sections~\ref{sec:team-rewards}, \ref{sec:transfer-validation} \\
+V3, V4, V5 & Three-expert composite. V3 picks the expert by hand-written rules (\emph{PitchFast}, \emph{HoldFast}); V4 uses a learned supervisor; V5 rebuilds V4 & Section~\ref{sec:transfer-validation} \\
+Adversarial policies & Two RARL policies \cite{rarl} & Section~\ref{sec:transfer-validation} \\
+Rolling u30, u90 & Staged rolling checkpoints, 30 and 90 updates & Section~\ref{sec:deployability} \\
+Stage 1F & Network distilled from five specialists plus S2 & Section~\ref{sec:stage1f} \\
+Finalist, Retrain-1, SC-Term & Late policies with self-collision termination, knee barrier & Section~\ref{sec:verified-finalists} \\
+\bottomrule
+\end{tabularx}
+\end{table*}

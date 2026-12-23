@@ -1,0 +1,184 @@
+dark/submission gait and policy  —  BT2_20_R6_CBF_WIN35_WTX
+==========================================================
+Sources: dark/submission/MODEL_CARD.md, dark/submission/deploy.yaml,
+         dark/submission/agent.yaml, dark/configs/supervisor_settings.txt,
+         dark/runners/build_neon_v5_sup.py, dark/runners/export_neon_v5.py,
+         dark/train/high_ws/training_envs/tcn_graft.py,
+         dark/train/high_ws/training_envs/train_vest_v2.py
+
+One TorchScript module, final.pt. 50 Hz. (1, 360) -> (1, 16).
+The driver does not swap policies. reset() clears internal state;
+a zero last-action frame does the same.
+
+Boxes in a row are one layer. Arrows are the tick order or a gait edge.
+Ticks are 20 ms.
+
+
+--------------------------------------------------------------------------------
+1. Gait supervisor
+   Four states. Up-shifts wait for measured speed. The incoming expert's
+   command starts at that speed and then slews. Cubic smoothstep.
+   Only the two experts in a fade run. The one leaving keeps its command.
+--------------------------------------------------------------------------------
+
+  speed source
+    ROLL, CLIMB    wheel odometry (two lowest wheels)
+    MID, HIGH      vest estimate, then a 70 ms filter (vh_f)
+
+  payload (calf sag). Sets heavy; only a quiet standstill can clear it.
+    standstill sag > 0.21 rad
+    rolling sag    > 0.29 rad
+    heavy may stay in MID (permit_heavy = 1)
+    heavy cannot enter HIGH (permit_heavy_high = 0)
+
+                         cmd >= 2.8 m/s for 3 ticks
+                         wheels >= 1.8 m/s
+                         dwell >= 25 ticks
+                         slope permit, gallop not locked
+                         fade 10 ticks = 0.2 s
+                    +-----------------------------+
+                    |                             |
+                    v                             |
+  +------------------------+    fade 0.2 s    +------------------------+    fade 0.8 s    +------------------------+
+  | ROLL                   | <--------------- | MID                    | <--------------- | HIGH                   |
+  | 0 to 2.4 m/s           | est < 1.6 m/s    | gallop, cap 7.5 m/s    | cmd < 6.5 m/s    | sprint                 |
+  | reverse to 1.5 m/s     | quiet 15 ticks   | release cmd < 2.3      | or vh_f < 4.0    | floor 5.5 m/s          |
+  | wheel odometry         | and brake >= 10  | estimator speed        | then est < 6.3   | command up to 11 m/s   |
+  | slope cap 1.3 m/s      | or timeout 200   |                      | or timeout 5/30 | estimator speed        |
+  | above 0.14 rad         | or stall         |                      | fade 40 ticks    |                      |
+  +-----------+------------+                  +------------------------+                  +------------------------+
+              |                                     ^
+              | |v| < 1.0 m/s                        | cmd >= 7.5 for 3 ticks
+              | step > 0.07 m for 10 ticks          | raw vest >= 4.6 m/s
+              | or blocked 60 ticks                 | smooth 20 ticks, dwell 25
+              | or |slope| > 0.21 rad for 25        | |gx|,|gy| <= 0.22
+              | fade 0.2 s                          | payload clear
+              v                                     | fade 40 ticks = 0.8 s
+  +------------------------+                        |
+  | CLIMB                  | -----------------------+  (only via ROLL -> MID -> HIGH)
+  | steps, steep slopes    |
+  | from ROLL only         |
+  | steep > 0.30 rad:      |
+  |   command cap 0.6 m/s  |
+  | back to ROLL:          |
+  |   flat 100 ticks and   |
+  |   in climb >= 75 ticks |
+  | fade 0.2 s             |
+  +------------------------+
+
+  MID -> ROLL stall: vh_f < 3.2 m/s, command at least 2 m/s above it,
+  dwell already >= 75, for 100 ticks. Sets gallop_lock until cmd < 2.3.
+
+  HIGH ripple trip: filtered ripple > 0.95, or instant > 1.60.
+  Drops the sprint permit for 45 ticks.
+  Leaving HIGH because vh_f < 4.0 also locks HIGH out for 150 ticks.
+
+  Slope permit for a gallop:
+    on wheels, flat or uphill     |slope| < 0.14 rad
+    on wheels, downhill           |slope| < 0.10 rad
+    already galloping             |slope| < 0.30 rad
+
+  Command slew, one place (m/s per tick):
+    away from zero                0.12   (6 m/s^2)
+    toward zero, ROLL / CLIMB    0.05   (2.5 m/s^2)
+    toward zero, MID / HIGH      0.12
+  Gallop braking starts from measured speed + 0.3 m/s, not from an
+  unreachable command. MID never commands more than 2 m/s below
+  the measured speed.
+
+  Compiled and switched off in this export:
+    high_net2 (use_high2 = 0)     second sprint net, same TCN
+    launch_k = 0                  MID pitch levelling
+    xf_abort_r = 0                reverse a MID->HIGH fade on a push
+
+
+--------------------------------------------------------------------------------
+2. Deployed policy, one tick
+--------------------------------------------------------------------------------
+
+  +------------------------------------------------------------------+
+  | 1  observation, 360                                              |
+  |    6 frames x 60, term-major, oldest first                      |
+  |    command 3 | gyro 3 | gravity 3 | joint pos 16 | joint vel 16 |
+  |    last action 16 | pose 3                                       |
+  |    supervisor undoes deploy scales: gyro x4, joint velocity x20 |
+  +-------------------------------+----------------------------------+
+                                  |
+          +-----------------------+------------------------+
+          |                       |                        |
+          v                       v                        v
+  +----------------+    +------------------+    +----------------------+
+  | 2a vest        |    | 2b wheels        |    | 2c body              |
+  | 480 -> 256     |    | two lowest wheels|    | slope filter, 1 s    |
+  | -> 128 -> 1    |    | forward speed    |    | ripple 0.95 / 1.60   |
+  | LayerNorm SiLU |    | step height      |    | calf-sag payload     |
+  | 70 ms filter   |    | ROLL, CLIMB      |    |                      |
+  | MID, HIGH      |    |                  |    |                      |
+  +----------------+    +------------------+    +----------------------+
+          |                       |                        |
+          +-----------------------+------------------------+
+                                  |
+                                  v
+  +------------------------------------------------------------------+
+  | 3  slew (above) and heading                                      |
+  |    standstill: gyro bias, clamp ±0.06 rad/s, mount tilt ≤ 5 deg  |
+  |    straight line: yaw PI, kp 5, ki 2                             |
+  |    at ≥ 2.6 m/s a yaw rate > 2.5 rad/s pauses the hold 75 ticks  |
+  |    then ramps it back over 50 ticks                              |
+  +-------------------------------+----------------------------------+
+                                  |
+                                  v
+  +------------------------------------------------------------------+
+  | 4  experts. Active gait, plus the one it is leaving.             |
+  |    Each reads its own last action while it runs, and the blended |
+  |    action while it does not. HIGH's 25-frame ring updates always.|
+  +----------+-------------+---------------------------+-------------+
+             |             |                           |             |
+             v             v                           v             v
+  +----------------+ +----------------+ +----------------------+ +------------------+
+  | ROLL net       | | MID net        | | HIGH net             | | CLIMB net        |
+  | V5_MID100      | | ULTRA_MID_BT2  | | ULTRA_HIGH_BT2       | | V5_MID100 stair  |
+  | stateful roll  | | model 20       | | model 20             | | MLP              |
+  | phase and gate | |                | |                      | | affine adapter   |
+  | reset on       | | 360 -> 512     | | ring 25 x 60         | | legs: a - g*dq   |
+  | re-entry       | | -> 256 -> 128  | | conv 60->64 k5 s2    | | wheels: mix dq   |
+  | own 6-frame    | | -> 16          | | conv 64->64 k3 s2    | |   with a*5       |
+  | action history | | ELU            | | conv 64->32 k3       | | vy clamp ±0.3    |
+  |                | | mean action    | | linear 96 -> z 32    | | wz clamp ±0.8    |
+  |                | | cap 7.5 m/s    | | z added at first ELU | |                  |
+  |                | |                | | 360 -> 512 -> 256    | |                  |
+  |                | |                | | -> 128 -> 16, ELU    | |                  |
+  +--------+-------+ +--------+-------+ +----------+-----------+ +--------+---------+
+           |                  |                     |                     |
+           +------------------+---------------------+---------------------+
+                                  |
+                                  v
+  +------------------------------------------------------------------+
+  | 5  blend and guards                                              |
+  |    cubic smoothstep of the two live experts                     |
+  |    parking brake: wheels only, |v| < 0.2 m/s, command idle      |
+  |      10 ticks, ROLL (and CLIMB only if hold_in_climb, which is  |
+  |      off). Drift hold, fade-in 0.1 per tick.                    |
+  |    wheel-pair barrier, both sides                                |
+  |      look-ahead 1.5 ticks = 30 ms, and only inside 0.30 m       |
+  |      push starts at 0.205 m, high gain inside 0.188 m           |
+  |      slopes 0.8 and 6.0, cap 2.5 (3.5 inside the hard distance) |
+  |      corrects the front and rear thigh targets                  |
+  +-------------------------------+----------------------------------+
+                                  |
+                                  v
+  +------------------------------------------------------------------+
+  | 16 targets, per leg hip, thigh, calf, wheel                     |
+  | runner scales, after the module:                                 |
+  |   hips ×0.125                                                    |
+  |   thigh and calf ×0.25, plus the default pose                    |
+  |   wheels ×5, clip ±45 rad/s                                      |
+  +------------------------------------------------------------------+
+
+  vest input 480 = the 360-d observation plus two EMAs of the newest
+  60-d frame (blend 0.074 and 0.020 per tick).
+
+  The critic in agent.yaml (MLP 512-256-128) is training only.
+  It is not in final.pt. Deploy emits the Gaussian mean.
+
+  HIGH temporal lengths: 25 -> 11 -> 5 -> 3, then 32 channels x 3 = 96.

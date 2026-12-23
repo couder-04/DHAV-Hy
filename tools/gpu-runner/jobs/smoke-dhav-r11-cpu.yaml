@@ -1,0 +1,8 @@
+goal: CPU smoke test of the dhav r11 training env (new terms, terrain grid, 64 envs)
+submitter: team
+code: release-src/dhav-r11-smoke
+command: python3 run.py
+est_hours: 0.5
+gpus: 0
+cpus: 8
+server: a100

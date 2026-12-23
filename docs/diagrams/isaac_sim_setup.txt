@@ -1,0 +1,83 @@
+═══════════════════════════════════════════════════════════════════════════════
+                    ISAAC SIM POLICY BENCH  (isaac-policy-bench)
+═══════════════════════════════════════════════════════════════════════════════
+
+Sources: isaac-policy-bench/README.md, docs/BENCHMARK.md,
+         core/episode.py, scripts/isaac_backend.py,
+         locomotion-report/Rudraneel/isaac_sim_benchmark_documentation.tex
+
+The policy and the hardware model run in Python. PhysX only integrates
+the robot and the ground.
+
+  laptop                                              GPU instance (Isaac Sim 5.1.0)
+  ──────                                              ──────────────────────────────
+  policy_add.py  ── final.pt + deploy.yaml ──┐
+  fetch robot    ── MJCF / URDF / meshes ────┤
+  pytest                                      ├── push ──►  convert_robot.py ──► dhav1w.usd
+                                              │             build_field.py   ──► field USD
+                                              │                    │
+                                              │                    ▼
+                                              │             run_policy.py
+                                              │                    │
+  dash_report.py ◄── metrics, video, falls ───┘◄── pull ──── results/
+
+
+One episode is core/episode.py. Isaac and MuJoCo both implement the same
+backend, so the loop above the physics step is identical. Physics is 1 kHz.
+The policy runs every 20th step (50 Hz).
+
+                         IsaacBackend                         MuJoCo backend
+                         PhysX 5, TGS, 1 ms                   same Backend interface
+                         joint drives off (k=0, b=0)          native damping + rolling friction
+                         USD field + /World/dhav
+                                    ▲
+                                    │ state()  q, dq, IMU, wheel loads
+                                    │ apply_torque(16) + wheel wrench + base force
+                                    │ step()  1 ms
+                                    │
+  ┌─────────────────────────────────┴──────────────────────────────────┐
+  │ episode.py                                                          │
+  │                                                                     │
+  │  command (vx, vy, wz)          profile: ideal | rpi4 | nominal      │
+  │         │                      (delay, dropout, IMU, encoders,      │
+  │         ▼                       strength, kp/kd, mass, friction)    │
+  │  1 kHz state ring ── obs delay 0–10 ms, IMU extra 0–5 ms            │
+  │         │                                                           │
+  │         ▼                                                           │
+  │  SensorCorruptor ── gyro, tilt, encoder noise, backlash, quant      │
+  │         │                                                           │
+  │         ▼                                                           │
+  │  frame 60  ×  history 6  =  obs 360                                 │
+  │  [cmd, gyro, gravity, Δq, dq, last action, phase]                   │
+  │         │                                                           │
+  │         ▼                                                           │
+  │  TorchScript policy  ──►  action 16                                 │
+  │         │          DeployWrapper (arming, e-stop, slew, soft limits)│
+  │         ▼                                                           │
+  │  targets: legs = q0 + scale·a     wheels = clip(scale·a, ±45 rad/s) │
+  │         │                                                           │
+  │         ▼                                                           │
+  │  action delay line  (0–20 ms + jitter, 1 ms steps)                  │
+  │         │                                                           │
+  │         ▼   ×20 substeps                                            │
+  │  PD torque ── legs: kp·e − kd·dq     wheels: kd·(ω_cmd − dq)        │
+  │       − MJCF damping/friction (Isaac only; MuJoCo has it built in)  │
+  │       − extra joint loss                                            │
+  │       clip by P50 envelope × strength × battery × heat              │
+  │         │                                                           │
+  │         ├── rolling resistance, mud drag, suction, Bekker rut       │
+  │         └── air drag on the base                                    │
+  │                                                                     │
+  │  fall: tilt > 60° or base z < 0.15 m                                │
+  │  dash: x = −50 m → +50 m, lane 1.22 m                               │
+  └─────────────────────────────────────────────────────────────────────┘
+
+  ground under each wheel (amateur pitch)
+  ────────────────────────────────────────
+  height grid 0.25 m  ── same mesh for the collider and the visual
+  μ, moisture, mud    ── sampled at (x, y); wet preset adds lane patches
+  soft contact        ── stiffness written onto the wheel material each policy step
+
+PhysX has no rolling-friction contact parameter, so rolling resistance is an
+extra wheel torque. Soft contact, slip friction, mud, and air drag are the
+same explicit models on both backends.

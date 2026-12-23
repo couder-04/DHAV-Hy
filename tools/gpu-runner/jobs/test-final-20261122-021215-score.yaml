@@ -1,0 +1,10 @@
+goal: Reference score on farm_real
+submitter: team
+code: release-src/test-final-20261122-021215
+command: PYTHONPATH=.:$PYTHONPATH python -m envsuite run --policy final.pt --deploy
+  deploy.yaml --farm farm_real --scenarios composite_60s,course_grass,course_marble,cross_slope_5deg,dash_standing_payload,hard_stop_flat,lateral_shuffle,low_friction,stand_push_250n,steps_10cm,stress_cmd_delay,stress_friction,stress_kp,stress_kt,stress_obs_delay,stress_obstacle,stress_payload_com,stress_payload_mass,stress_push,stress_rolling,stress_slope,stress_voltage,terrain_sweep_uneven,turn_at_speed
+  --no-video --workers 16 --plots first --out $XTERRA_OUT/reference
+est_hours: 1.04
+gpus: 0
+cpus: 16
+server: a100

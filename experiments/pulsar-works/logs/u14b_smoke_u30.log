@@ -1,0 +1,93 @@
+[INFO] Reading deploy descriptor: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/deploy.yaml
+[INFO] Actuator model: DC motor torque-speed curve (deploy.yaml); per-joint JOINT-side parameters:
+         hip/thigh x8         tau_lim= 40.0 N.m  sat= 40.0  v_nl= 19.03 rad/s  v_corner= 38.06  [deploy.yaml]
+         calf x4              tau_lim= 80.0 N.m  sat= 80.0  v_nl=  9.52 rad/s  v_corner= 19.03  [deploy.yaml]
+         wheel x4             tau_lim= 14.0 N.m  sat= 14.0  v_nl= 45.00 rad/s  v_corner= 90.00  [deploy.yaml]
+[INFO] Raw action clip: ±100 (training wrapper contract)
+[INFO] std_push_5: policy history layout: term_major_oldest_first
+/workspace/eval_bundle/official_bench_package/vendor_dark_main/scripts/sim2sim_mujoco_dhav1w.py:696: UserWarning: 'torch.load' received a zip file that looks like a TorchScript archive dispatching to 'torch.jit.load' (call 'torch.jit.load' directly to silence this warning)
+  ckpt = torch.load(policy_path, map_location="cpu", weights_only=False)
+[INFO] Reading deploy descriptor: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/deploy.yaml
+[INFO] Loaded TorchScript policy: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/final.pt
+[WARN] height minimum -0.3 m is below the trained 0 m; the lowest height commands extrapolate.
+[INFO] 6-D command policy: pose command (height, pitch, roll) = (+0.00 m from nominal → 0.44 m absolute, 0.00 rad, 0.00 rad) — held constant across the battery.
+[INFO] Actuator model: DC motor torque-speed curve (deploy.yaml); per-joint JOINT-side parameters:
+         hip/thigh x8         tau_lim= 40.0 N.m  sat= 40.0  v_nl= 19.03 rad/s  v_corner= 38.06  [deploy.yaml]
+         calf x4              tau_lim= 80.0 N.m  sat= 80.0  v_nl=  9.52 rad/s  v_corner= 19.03  [deploy.yaml]
+         wheel x4             tau_lim= 14.0 N.m  sat= 14.0  v_nl= 45.00 rad/s  v_corner= 90.00  [deploy.yaml]
+[INFO] Raw action clip: ±100 (training wrapper contract)
+[INFO] std_dash100: policy history layout: term_major_oldest_first
+/workspace/eval_bundle/official_bench_package/vendor_dark_main/scripts/sim2sim_mujoco_dhav1w.py:696: UserWarning: 'torch.load' received a zip file that looks like a TorchScript archive dispatching to 'torch.jit.load' (call 'torch.jit.load' directly to silence this warning)
+  ckpt = torch.load(policy_path, map_location="cpu", weights_only=False)
+[INFO] Loaded TorchScript policy: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/final.pt
+[WARN] height minimum -0.3 m is below the trained 0 m; the lowest height commands extrapolate.
+[INFO] 6-D command policy: pose command (height, pitch, roll) = (+0.00 m from nominal → 0.44 m absolute, 0.00 rad, 0.00 rad) — held constant across the battery.
+[INFO] Reading deploy descriptor: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/deploy.yaml
+[INFO] Reading deploy descriptor: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/deploy.yaml
+[INFO] Actuator model: DC motor torque-speed curve (deploy.yaml); per-joint JOINT-side parameters:
+         hip/thigh x8         tau_lim= 40.0 N.m  sat= 40.0  v_nl= 19.03 rad/s  v_corner= 38.06  [deploy.yaml]
+         calf x4              tau_lim= 80.0 N.m  sat= 80.0  v_nl=  9.52 rad/s  v_corner= 19.03  [deploy.yaml]
+         wheel x4             tau_lim= 14.0 N.m  sat= 14.0  v_nl= 45.00 rad/s  v_corner= 90.00  [deploy.yaml]
+[INFO] Raw action clip: ±100 (training wrapper contract)
+[INFO] std_rough_6: policy history layout: term_major_oldest_first
+[INFO] Actuator model: DC motor torque-speed curve (deploy.yaml); per-joint JOINT-side parameters:
+         hip/thigh x8         tau_lim= 40.0 N.m  sat= 40.0  v_nl= 19.03 rad/s  v_corner= 38.06  [deploy.yaml]
+         calf x4              tau_lim= 80.0 N.m  sat= 80.0  v_nl=  9.52 rad/s  v_corner= 19.03  [deploy.yaml]
+         wheel x4             tau_lim= 14.0 N.m  sat= 14.0  v_nl= 45.00 rad/s  v_corner= 90.00  [deploy.yaml]
+[INFO] Raw action clip: ±100 (training wrapper contract)
+[INFO] std_hold_7: policy history layout: term_major_oldest_first
+/workspace/eval_bundle/official_bench_package/vendor_dark_main/scripts/sim2sim_mujoco_dhav1w.py:696: UserWarning: 'torch.load' received a zip file that looks like a TorchScript archive dispatching to 'torch.jit.load' (call 'torch.jit.load' directly to silence this warning)
+  ckpt = torch.load(policy_path, map_location="cpu", weights_only=False)
+/workspace/eval_bundle/official_bench_package/vendor_dark_main/scripts/sim2sim_mujoco_dhav1w.py:696: UserWarning: 'torch.load' received a zip file that looks like a TorchScript archive dispatching to 'torch.jit.load' (call 'torch.jit.load' directly to silence this warning)
+  ckpt = torch.load(policy_path, map_location="cpu", weights_only=False)
+[INFO] Reading deploy descriptor: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/deploy.yaml
+[INFO] Reading deploy descriptor: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/deploy.yaml
+[INFO] Reading deploy descriptor: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/deploy.yaml
+[INFO] Actuator model: DC motor torque-speed curve (deploy.yaml); per-joint JOINT-side parameters:
+         hip/thigh x8         tau_lim= 40.0 N.m  sat= 40.0  v_nl= 19.03 rad/s  v_corner= 38.06  [deploy.yaml]
+         calf x4              tau_lim= 80.0 N.m  sat= 80.0  v_nl=  9.52 rad/s  v_corner= 19.03  [deploy.yaml]
+         wheel x4             tau_lim= 14.0 N.m  sat= 14.0  v_nl= 45.00 rad/s  v_corner= 90.00  [deploy.yaml]
+[INFO] Raw action clip: ±100 (training wrapper contract)
+[INFO] std_regear_7: policy history layout: term_major_oldest_first
+[INFO] Actuator model: DC motor torque-speed curve (deploy.yaml); per-joint JOINT-side parameters:
+         hip/thigh x8         tau_lim= 40.0 N.m  sat= 40.0  v_nl= 19.03 rad/s  v_corner= 38.06  [deploy.yaml]
+         calf x4              tau_lim= 80.0 N.m  sat= 80.0  v_nl=  9.52 rad/s  v_corner= 19.03  [deploy.yaml]
+         wheel x4             tau_lim= 14.0 N.m  sat= 14.0  v_nl= 45.00 rad/s  v_corner= 90.00  [deploy.yaml]
+[INFO] Raw action clip: ±100 (training wrapper contract)
+[INFO] std_hold_5: policy history layout: term_major_oldest_first
+/workspace/eval_bundle/official_bench_package/vendor_dark_main/scripts/sim2sim_mujoco_dhav1w.py:696: UserWarning: 'torch.load' received a zip file that looks like a TorchScript archive dispatching to 'torch.jit.load' (call 'torch.jit.load' directly to silence this warning)
+  ckpt = torch.load(policy_path, map_location="cpu", weights_only=False)
+[INFO] Loaded TorchScript policy: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/final.pt
+[WARN] height minimum -0.3 m is below the trained 0 m; the lowest height commands extrapolate.
+[INFO] 6-D command policy: pose command (height, pitch, roll) = (+0.00 m from nominal → 0.44 m absolute, 0.00 rad, 0.00 rad) — held constant across the battery.
+[INFO] Loaded TorchScript policy: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/final.pt
+[WARN] height minimum -0.3 m is below the trained 0 m; the lowest height commands extrapolate.
+[INFO] 6-D command policy: pose command (height, pitch, roll) = (+0.00 m from nominal → 0.44 m absolute, 0.00 rad, 0.00 rad) — held constant across the battery.
+/workspace/eval_bundle/official_bench_package/vendor_dark_main/scripts/sim2sim_mujoco_dhav1w.py:696: UserWarning: 'torch.load' received a zip file that looks like a TorchScript archive dispatching to 'torch.jit.load' (call 'torch.jit.load' directly to silence this warning)
+  ckpt = torch.load(policy_path, map_location="cpu", weights_only=False)
+[INFO] Actuator model: DC motor torque-speed curve (deploy.yaml); per-joint JOINT-side parameters:
+         hip/thigh x8         tau_lim= 40.0 N.m  sat= 40.0  v_nl= 19.03 rad/s  v_corner= 38.06  [deploy.yaml]
+         calf x4              tau_lim= 80.0 N.m  sat= 80.0  v_nl=  9.52 rad/s  v_corner= 19.03  [deploy.yaml]
+         wheel x4             tau_lim= 14.0 N.m  sat= 14.0  v_nl= 45.00 rad/s  v_corner= 90.00  [deploy.yaml]
+[INFO] Raw action clip: ±100 (training wrapper contract)
+[INFO] std_dash100_steer: policy history layout: term_major_oldest_first
+/workspace/eval_bundle/official_bench_package/vendor_dark_main/scripts/sim2sim_mujoco_dhav1w.py:696: UserWarning: 'torch.load' received a zip file that looks like a TorchScript archive dispatching to 'torch.jit.load' (call 'torch.jit.load' directly to silence this warning)
+  ckpt = torch.load(policy_path, map_location="cpu", weights_only=False)
+[INFO] Loaded TorchScript policy: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/final.pt
+[WARN] height minimum -0.3 m is below the trained 0 m; the lowest height commands extrapolate.
+[INFO] 6-D command policy: pose command (height, pitch, roll) = (+0.00 m from nominal → 0.44 m absolute, 0.00 rad, 0.00 rad) — held constant across the battery.
+[INFO] Loaded TorchScript policy: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/final.pt
+[WARN] height minimum -0.3 m is below the trained 0 m; the lowest height commands extrapolate.
+[INFO] 6-D command policy: pose command (height, pitch, roll) = (+0.00 m from nominal → 0.44 m absolute, 0.00 rad, 0.00 rad) — held constant across the battery.
+[INFO] Loaded TorchScript policy: /workspace/xterra_s4/results/u14b_speedup_u13b/exported_u30/final.pt
+[WARN] height minimum -0.3 m is below the trained 0 m; the lowest height commands extrapolate.
+[INFO] 6-D command policy: pose command (height, pitch, roll) = (+0.00 m from nominal → 0.44 m absolute, 0.00 rad, 0.00 rad) — held constant across the battery.
+=== SMOKE PROXY (exported_u30, delay=25ms) ===
+  std_hold_5         fell=False sc=  0 knee=0.251m mech= 1.1% hip=0.104 str=0.422m dwell=   0ms(        ) v_m=2.23 v_pk=2.53 lane=3.10m x= 26.4m
+  std_dash100        fell=False sc=  0 knee=0.234m mech=40.5% hip=0.121 str=0.360m dwell=   0ms(        ) v_m=2.47 v_pk=2.80 lane=4.23m x= 34.5m
+  std_dash100_steer  fell=False sc=  0 knee=0.233m mech=41.5% hip=0.146 str=0.360m dwell=   0ms(        ) v_m=2.47 v_pk=2.78 lane=4.30m x= 34.4m
+  std_regear_7       fell=False sc=  0 knee=0.233m mech= 2.4% hip=0.165 str=0.341m dwell=  40ms(RL_calf ) v_m=2.15 v_pk=3.91 lane=11.69m x= 32.1m
+  std_hold_7         fell=False sc=  0 knee=0.246m mech= 1.6% hip=0.108 str=0.364m dwell=   0ms(        ) v_m=2.43 v_pk=2.74 lane=7.09m x= 28.3m
+  std_push_5         fell=False sc=  0 knee=0.251m mech= 1.8% hip=0.321 str=0.436m dwell=   0ms(        ) v_m=2.26 v_pk=2.56 lane=8.67m x= 15.4m
+  std_rough_6        fell=False sc=  0 knee=0.251m mech= 1.1% hip=0.131 str=0.409m dwell=   0ms(        ) v_m=2.30 v_pk=2.63 lane=2.36m x= 27.5m
+TOTAL: fell=0/7  sc_runs=0/7  knee<0.12=0/7  mech>0=7/7  hip>0.15=2/7  stride<0.24=0/7  dwell>100ms=0/7

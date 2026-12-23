@@ -1,0 +1,2075 @@
+{
+  "analysis": {
+    "acf": {
+      "dtype": "<f8",
+      "sha256": "6137e727ecba71af56d28919b4c353daa0583d6448a07f759a6f5548b74ae3ed",
+      "shape": [
+        8,
+        1
+      ]
+    },
+    "correlation_steps": "43ccc5d7010c17b7521897e52194dc373f0eb57ac5a827c96a26caaa47f2b92a",
+    "coverage": "af50d0ad942b25a0ea2438c113c79de6ad6dc8bfd55298e862e0bed71f8bc279",
+    "icc": "970845f2068d637d32037d2c3fbfa5c719353d574b29d1ff2bf279d173a3cdba",
+    "mi": "d6b0f2d998c23b70b136a18da9a84dfee5882ca5900ebaa212314482419bc70c",
+    "summary": "46f7181da139d77816572e9ccfe8e4acd3c55b55ea21570425fd42daee57438e"
+  },
+  "bundles": {
+    "features": {
+      "X": {
+        "dtype": "<f4",
+        "sha256": "34fc8f45e2c310745cb8e97866b6604a2638420b4b494fcc84738333d2657a88",
+        "shape": [
+          30,
+          1218
+        ]
+      },
+      "Y": {
+        "dtype": "<f4",
+        "sha256": "8533660904d51930dae5fca0e5cd98d2a7e38d52298b4ebd38730216d4b7e1db",
+        "shape": [
+          30,
+          7
+        ]
+      },
+      "act": {
+        "dtype": "<f4",
+        "sha256": "86a15e55aa2bd1c87cea05a5e79fa480f0118b41f964340369a8bb34f59e08c8",
+        "shape": [
+          30,
+          16
+        ]
+      },
+      "epi": {
+        "dtype": "<i8",
+        "sha256": "76d6e19f61bff98111c4888ef7ca23d4248002c38ef5e95c566c728fdf6ff6a7",
+        "shape": [
+          30
+        ]
+      },
+      "event_names": "dc7c19e4d7bc1d937727eef366487736d334ce9c5a671630a78a60f3bc6f9d9a",
+      "events": {
+        "dtype": "<f4",
+        "sha256": "e6557b0045219b01d97ed672787e935155616fbc69a3b5e572d1d7a736123188",
+        "shape": [
+          30,
+          4
+        ]
+      },
+      "guesses": "6f4b5cc29e850528d6252aa93c82e5ebe6174be89fceede7b3f10edc96788ae3",
+      "has_nxt": {
+        "dtype": "|b1",
+        "sha256": "f6e2d2358d2aef6e94affec40347fbcefe1b10e8c520255ded3b3f4df12a94a2",
+        "shape": [
+          30
+        ]
+      },
+      "kinds": "5e7a4f7cfe2f7ecfedc12f9494b557a8c3d8a466fa0bbe2bbc6e68a567975bee",
+      "layer_cols": "33e363d7737cfdb13a49a99a219b86534241bdd44ac021b7d68432940b9182a6",
+      "nxt": {
+        "dtype": "<f4",
+        "sha256": "1eb00929cd92b6252e1134f0065453c2ee4519eb95624f113d005eb8ad27b8de",
+        "shape": [
+          30,
+          38
+        ]
+      },
+      "t": {
+        "dtype": "<f4",
+        "sha256": "ee0b19ab01e78185dc1660405e7ad124ff617ae22df2766924f56c3cc2a6cff0",
+        "shape": [
+          30
+        ]
+      },
+      "tick": {
+        "dtype": "<i8",
+        "sha256": "892e7da3cd5a1af64f2e6029b5511904aa0248bb40fe673c6e28f8a57ebbd690",
+        "shape": [
+          30
+        ]
+      }
+    },
+    "fill_statistics": {
+      "mean": {
+        "dtype": "<f8",
+        "sha256": "3e31b535833569772dbfe9c512aada0acdf08655fd7ea3d2816545cb4696f4bb",
+        "shape": [
+          60
+        ]
+      },
+      "std": {
+        "dtype": "<f8",
+        "sha256": "9199f1516d473c85c9c9e7c30803d36a159638ccb60f5abd7c33522142e6725a",
+        "shape": [
+          60
+        ]
+      }
+    },
+    "sequences": [
+      [
+        {
+          "act": {
+            "dtype": "<f4",
+            "sha256": "6d568f49dc966b9e8d2da2e9042dd05f2c03fe44261603fa4a07c9d319041434",
+            "shape": [
+              52,
+              16
+            ]
+          },
+          "ch": {
+            "dtype": "<f4",
+            "sha256": "0aa21bdf7a20917451b3edc4268b82584a355819d27edbb048c14ed592bef98e",
+            "shape": [
+              52,
+              60
+            ]
+          },
+          "epi": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+          "events": {
+            "dtype": "<f4",
+            "sha256": "26a28cca8c07c08a8e0a3d3403f89a37ec98830efd77801e18bc2e9486a59eef",
+            "shape": [
+              52,
+              4
+            ]
+          },
+          "f12": {
+            "dtype": "<f4",
+            "sha256": "583d56d6100a192b40ad626f7fef7f37e89e96956581b28a9a8b8d3e956822b7",
+            "shape": [
+              52,
+              1080
+            ]
+          },
+          "has_nxt": {
+            "dtype": "|b1",
+            "sha256": "3cb851092ccb9cb033a4d75fae578f3317c9bc4afc903b04401220499b1ad7e3",
+            "shape": [
+              52
+            ]
+          },
+          "nxt": {
+            "dtype": "<f4",
+            "sha256": "d865e5bdb09ef8f185e410851f01e7433f212a4fb632025461dab25d821ff3fb",
+            "shape": [
+              52,
+              38
+            ]
+          },
+          "t": {
+            "dtype": "<f4",
+            "sha256": "db3dff44bb6df20632d9e3a2d0c5b6367f9fa10f2a8ea679f7fd49eeec606145",
+            "shape": [
+              52
+            ]
+          },
+          "tick": {
+            "dtype": "<i8",
+            "sha256": "7f50558bae343ae4b3cc1d4a7b8134e838cd46a2b2ca55649b1caadcbf8daa0d",
+            "shape": [
+              52
+            ]
+          },
+          "valid": {
+            "dtype": "|b1",
+            "sha256": "2716be875dcc0703cbbf5f3d7782f108c4260e6413e416c1578fb1dc47f07c8d",
+            "shape": [
+              52
+            ]
+          },
+          "y": {
+            "dtype": "<f4",
+            "sha256": "bf7efcf339dd5dc9554e768e3edccd4f8eaf9eb2803d400e4cccb7b2bdf49a64",
+            "shape": [
+              52,
+              7
+            ]
+          }
+        },
+        {
+          "act": {
+            "dtype": "<f4",
+            "sha256": "79e576ab58c98a5c194c7d51b8f3e1babb584b04b4fe3abd4cf5a51a688f3213",
+            "shape": [
+              52,
+              16
+            ]
+          },
+          "ch": {
+            "dtype": "<f4",
+            "sha256": "5f01e2e5c8cb62faeb0d1a2e6de537163949e26d766770738408ed5afcca1ba7",
+            "shape": [
+              52,
+              60
+            ]
+          },
+          "epi": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "events": {
+            "dtype": "<f4",
+            "sha256": "fc4ac999b63071069849b4aacdd94e77e23e6d978bc03487e4d55eac6c66fa47",
+            "shape": [
+              52,
+              4
+            ]
+          },
+          "f12": {
+            "dtype": "<f4",
+            "sha256": "e70bc56ba8254c41f5208719dd8b8dee22683f8eb63bf55f26a235ae2d105578",
+            "shape": [
+              52,
+              1080
+            ]
+          },
+          "has_nxt": {
+            "dtype": "|b1",
+            "sha256": "c9d6b71ddb12ea95e93e7d9c58f5a4f11616f8b1e6b499bcbcf533aa999d065b",
+            "shape": [
+              52
+            ]
+          },
+          "nxt": {
+            "dtype": "<f4",
+            "sha256": "85bfc17275dbff1345f56261be37ad90578485a0cbc5d5c0eff492018fc4a28f",
+            "shape": [
+              52,
+              38
+            ]
+          },
+          "t": {
+            "dtype": "<f4",
+            "sha256": "db3dff44bb6df20632d9e3a2d0c5b6367f9fa10f2a8ea679f7fd49eeec606145",
+            "shape": [
+              52
+            ]
+          },
+          "tick": {
+            "dtype": "<i8",
+            "sha256": "7f50558bae343ae4b3cc1d4a7b8134e838cd46a2b2ca55649b1caadcbf8daa0d",
+            "shape": [
+              52
+            ]
+          },
+          "valid": {
+            "dtype": "|b1",
+            "sha256": "c9d6b71ddb12ea95e93e7d9c58f5a4f11616f8b1e6b499bcbcf533aa999d065b",
+            "shape": [
+              52
+            ]
+          },
+          "y": {
+            "dtype": "<f4",
+            "sha256": "b91c32d581f0e04f58f6538826509266c773c0ffb62a1a971b40880a981bfa8a",
+            "shape": [
+              52,
+              7
+            ]
+          }
+        },
+        {
+          "act": {
+            "dtype": "<f4",
+            "sha256": "cf6b664b3aabb44516f807866c8b37f9413157c88e529e086689bebede9762db",
+            "shape": [
+              52,
+              16
+            ]
+          },
+          "ch": {
+            "dtype": "<f4",
+            "sha256": "f1c1d67f0d8fff25a23eb6f11ee9310cf21953c4a585209c36ef9010a350afc9",
+            "shape": [
+              52,
+              60
+            ]
+          },
+          "epi": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "events": {
+            "dtype": "<f4",
+            "sha256": "fc4ac999b63071069849b4aacdd94e77e23e6d978bc03487e4d55eac6c66fa47",
+            "shape": [
+              52,
+              4
+            ]
+          },
+          "f12": {
+            "dtype": "<f4",
+            "sha256": "4780af90190bbe0bd3144f8ba714d586985952aa88036400802882a9f00c22c4",
+            "shape": [
+              52,
+              1080
+            ]
+          },
+          "has_nxt": {
+            "dtype": "|b1",
+            "sha256": "89993991c575aaa0a1aa9d8223152f581e3fd9fa6a01a480f1f9f9eb4f003c21",
+            "shape": [
+              52
+            ]
+          },
+          "nxt": {
+            "dtype": "<f4",
+            "sha256": "624654e39fdb2c93f524e67927b8ce07029842a272bc27b237850fc30b426233",
+            "shape": [
+              52,
+              38
+            ]
+          },
+          "t": {
+            "dtype": "<f4",
+            "sha256": "db3dff44bb6df20632d9e3a2d0c5b6367f9fa10f2a8ea679f7fd49eeec606145",
+            "shape": [
+              52
+            ]
+          },
+          "tick": {
+            "dtype": "<i8",
+            "sha256": "7f50558bae343ae4b3cc1d4a7b8134e838cd46a2b2ca55649b1caadcbf8daa0d",
+            "shape": [
+              52
+            ]
+          },
+          "valid": {
+            "dtype": "|b1",
+            "sha256": "89993991c575aaa0a1aa9d8223152f581e3fd9fa6a01a480f1f9f9eb4f003c21",
+            "shape": [
+              52
+            ]
+          },
+          "y": {
+            "dtype": "<f4",
+            "sha256": "5c11699b3fbaae6023e5748fae1e68007b0bb08d6a73fc6b4140dca91fe3d4a1",
+            "shape": [
+              52,
+              7
+            ]
+          }
+        }
+      ],
+      [
+        {
+          "act": {
+            "dtype": "<f4",
+            "sha256": "6d568f49dc966b9e8d2da2e9042dd05f2c03fe44261603fa4a07c9d319041434",
+            "shape": [
+              52,
+              16
+            ]
+          },
+          "ch": {
+            "dtype": "<f4",
+            "sha256": "0aa21bdf7a20917451b3edc4268b82584a355819d27edbb048c14ed592bef98e",
+            "shape": [
+              52,
+              60
+            ]
+          },
+          "epi": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
+          "events": {
+            "dtype": "<f4",
+            "sha256": "26a28cca8c07c08a8e0a3d3403f89a37ec98830efd77801e18bc2e9486a59eef",
+            "shape": [
+              52,
+              4
+            ]
+          },
+          "f12": {
+            "dtype": "<f4",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "shape": [
+              52,
+              0
+            ]
+          },
+          "has_nxt": {
+            "dtype": "|b1",
+            "sha256": "3cb851092ccb9cb033a4d75fae578f3317c9bc4afc903b04401220499b1ad7e3",
+            "shape": [
+              52
+            ]
+          },
+          "nxt": {
+            "dtype": "<f4",
+            "sha256": "d865e5bdb09ef8f185e410851f01e7433f212a4fb632025461dab25d821ff3fb",
+            "shape": [
+              52,
+              38
+            ]
+          },
+          "t": {
+            "dtype": "<f4",
+            "sha256": "db3dff44bb6df20632d9e3a2d0c5b6367f9fa10f2a8ea679f7fd49eeec606145",
+            "shape": [
+              52
+            ]
+          },
+          "tick": {
+            "dtype": "<i8",
+            "sha256": "7f50558bae343ae4b3cc1d4a7b8134e838cd46a2b2ca55649b1caadcbf8daa0d",
+            "shape": [
+              52
+            ]
+          },
+          "valid": {
+            "dtype": "|b1",
+            "sha256": "2716be875dcc0703cbbf5f3d7782f108c4260e6413e416c1578fb1dc47f07c8d",
+            "shape": [
+              52
+            ]
+          },
+          "y": {
+            "dtype": "<f4",
+            "sha256": "bf7efcf339dd5dc9554e768e3edccd4f8eaf9eb2803d400e4cccb7b2bdf49a64",
+            "shape": [
+              52,
+              7
+            ]
+          }
+        },
+        {
+          "act": {
+            "dtype": "<f4",
+            "sha256": "79e576ab58c98a5c194c7d51b8f3e1babb584b04b4fe3abd4cf5a51a688f3213",
+            "shape": [
+              52,
+              16
+            ]
+          },
+          "ch": {
+            "dtype": "<f4",
+            "sha256": "5f01e2e5c8cb62faeb0d1a2e6de537163949e26d766770738408ed5afcca1ba7",
+            "shape": [
+              52,
+              60
+            ]
+          },
+          "epi": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "events": {
+            "dtype": "<f4",
+            "sha256": "fc4ac999b63071069849b4aacdd94e77e23e6d978bc03487e4d55eac6c66fa47",
+            "shape": [
+              52,
+              4
+            ]
+          },
+          "f12": {
+            "dtype": "<f4",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "shape": [
+              52,
+              0
+            ]
+          },
+          "has_nxt": {
+            "dtype": "|b1",
+            "sha256": "c9d6b71ddb12ea95e93e7d9c58f5a4f11616f8b1e6b499bcbcf533aa999d065b",
+            "shape": [
+              52
+            ]
+          },
+          "nxt": {
+            "dtype": "<f4",
+            "sha256": "85bfc17275dbff1345f56261be37ad90578485a0cbc5d5c0eff492018fc4a28f",
+            "shape": [
+              52,
+              38
+            ]
+          },
+          "t": {
+            "dtype": "<f4",
+            "sha256": "db3dff44bb6df20632d9e3a2d0c5b6367f9fa10f2a8ea679f7fd49eeec606145",
+            "shape": [
+              52
+            ]
+          },
+          "tick": {
+            "dtype": "<i8",
+            "sha256": "7f50558bae343ae4b3cc1d4a7b8134e838cd46a2b2ca55649b1caadcbf8daa0d",
+            "shape": [
+              52
+            ]
+          },
+          "valid": {
+            "dtype": "|b1",
+            "sha256": "c9d6b71ddb12ea95e93e7d9c58f5a4f11616f8b1e6b499bcbcf533aa999d065b",
+            "shape": [
+              52
+            ]
+          },
+          "y": {
+            "dtype": "<f4",
+            "sha256": "b91c32d581f0e04f58f6538826509266c773c0ffb62a1a971b40880a981bfa8a",
+            "shape": [
+              52,
+              7
+            ]
+          }
+        },
+        {
+          "act": {
+            "dtype": "<f4",
+            "sha256": "cf6b664b3aabb44516f807866c8b37f9413157c88e529e086689bebede9762db",
+            "shape": [
+              52,
+              16
+            ]
+          },
+          "ch": {
+            "dtype": "<f4",
+            "sha256": "f1c1d67f0d8fff25a23eb6f11ee9310cf21953c4a585209c36ef9010a350afc9",
+            "shape": [
+              52,
+              60
+            ]
+          },
+          "epi": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+          "events": {
+            "dtype": "<f4",
+            "sha256": "fc4ac999b63071069849b4aacdd94e77e23e6d978bc03487e4d55eac6c66fa47",
+            "shape": [
+              52,
+              4
+            ]
+          },
+          "f12": {
+            "dtype": "<f4",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "shape": [
+              52,
+              0
+            ]
+          },
+          "has_nxt": {
+            "dtype": "|b1",
+            "sha256": "89993991c575aaa0a1aa9d8223152f581e3fd9fa6a01a480f1f9f9eb4f003c21",
+            "shape": [
+              52
+            ]
+          },
+          "nxt": {
+            "dtype": "<f4",
+            "sha256": "624654e39fdb2c93f524e67927b8ce07029842a272bc27b237850fc30b426233",
+            "shape": [
+              52,
+              38
+            ]
+          },
+          "t": {
+            "dtype": "<f4",
+            "sha256": "db3dff44bb6df20632d9e3a2d0c5b6367f9fa10f2a8ea679f7fd49eeec606145",
+            "shape": [
+              52
+            ]
+          },
+          "tick": {
+            "dtype": "<i8",
+            "sha256": "7f50558bae343ae4b3cc1d4a7b8134e838cd46a2b2ca55649b1caadcbf8daa0d",
+            "shape": [
+              52
+            ]
+          },
+          "valid": {
+            "dtype": "|b1",
+            "sha256": "89993991c575aaa0a1aa9d8223152f581e3fd9fa6a01a480f1f9f9eb4f003c21",
+            "shape": [
+              52
+            ]
+          },
+          "y": {
+            "dtype": "<f4",
+            "sha256": "5c11699b3fbaae6023e5748fae1e68007b0bb08d6a73fc6b4140dca91fe3d4a1",
+            "shape": [
+              52,
+              7
+            ]
+          }
+        }
+      ]
+    ]
+  },
+  "cleaning": {
+    "checks_json": "9b9a263afa1308da5c94fa2b8f52a53fe87e98c904f8d400a580e69e22590f4e",
+    "filters": {
+      "counts": "12fc173f87a00cb0d599bab1918b2b95ca2f26ad5c78ac1517c19f33abce1e60",
+      "episode_blowup": {
+        "dtype": "|b1",
+        "sha256": "d32df8d91dd01baee3d75ff111d2ab3543e6b76f6c6b6f8aca24f1d7d507a615",
+        "shape": [
+          34
+        ]
+      },
+      "episode_cut": {
+        "dtype": "<i8",
+        "sha256": "81c57b2f1b786ab9011fa37f08728676bf4bed0a1cdcbab8ca80f6786ee94573",
+        "shape": [
+          34
+        ]
+      },
+      "row_ok": {
+        "dtype": "|b1",
+        "sha256": "79da17f28e73dd68e4caafdbf12855c70e7ce03b00a5580783f402969706cc69",
+        "shape": [
+          2040
+        ]
+      },
+      "train_rows": {
+        "dtype": "|b1",
+        "sha256": "5d79c6835835b963b3cafc9f1e6468a64a9d841b89d6905bed7860b29b137e93",
+        "shape": [
+          2040
+        ]
+      }
+    },
+    "filters_npz": {
+      "episode_blowup": {
+        "dtype": "|b1",
+        "sha256": "d32df8d91dd01baee3d75ff111d2ab3543e6b76f6c6b6f8aca24f1d7d507a615",
+        "shape": [
+          34
+        ]
+      },
+      "episode_cut": {
+        "dtype": "<i8",
+        "sha256": "81c57b2f1b786ab9011fa37f08728676bf4bed0a1cdcbab8ca80f6786ee94573",
+        "shape": [
+          34
+        ]
+      },
+      "row_ok": {
+        "dtype": "|b1",
+        "sha256": "79da17f28e73dd68e4caafdbf12855c70e7ce03b00a5580783f402969706cc69",
+        "shape": [
+          2040
+        ]
+      },
+      "train_rows": {
+        "dtype": "|b1",
+        "sha256": "5d79c6835835b963b3cafc9f1e6468a64a9d841b89d6905bed7860b29b137e93",
+        "shape": [
+          2040
+        ]
+      }
+    },
+    "head_masks": "b5fbdd24736358bac40146bd0c1b4ceed7ad2d288930aebb76d1b6aafc69f371",
+    "masks_json": "b5fbdd24736358bac40146bd0c1b4ceed7ad2d288930aebb76d1b6aafc69f371",
+    "packed": "e2421a2c2d6153a83040d1881b5158d519bf527c224f13041048772eb207563c",
+    "packed_filters": {
+      "counts": "12fc173f87a00cb0d599bab1918b2b95ca2f26ad5c78ac1517c19f33abce1e60",
+      "episode_blowup": {
+        "dtype": "|b1",
+        "sha256": "d32df8d91dd01baee3d75ff111d2ab3543e6b76f6c6b6f8aca24f1d7d507a615",
+        "shape": [
+          34
+        ]
+      },
+      "episode_cut": {
+        "dtype": "<i8",
+        "sha256": "81c57b2f1b786ab9011fa37f08728676bf4bed0a1cdcbab8ca80f6786ee94573",
+        "shape": [
+          34
+        ]
+      },
+      "row_ok": {
+        "dtype": "|b1",
+        "sha256": "79da17f28e73dd68e4caafdbf12855c70e7ce03b00a5580783f402969706cc69",
+        "shape": [
+          2040
+        ]
+      },
+      "train_rows": {
+        "dtype": "|b1",
+        "sha256": "5d79c6835835b963b3cafc9f1e6468a64a9d841b89d6905bed7860b29b137e93",
+        "shape": [
+          2040
+        ]
+      }
+    },
+    "raw": "aad2278ecd11b5344c7ac7494108fc91aa3e6fb3807496a489f79e63ae828ea6",
+    "verdicts": [
+      "FAIL",
+      "FAIL"
+    ]
+  },
+  "episodes": {
+    "cache_key": "c068ba0a0c124a5f8abbc51c6030c0d0205811d5258e4a3f35ef9a1385614b71",
+    "load": {
+      "clean": {
+        "dtype": "<f4",
+        "sha256": "9e7c7f4559f8e1c2a6477238025f0315d7ce7e39755b56d19652c53efcc9ff5c",
+        "shape": [
+          2400,
+          60
+        ]
+      },
+      "digest": "0da7113cf866fcf097018d4877e014c656cf631fcdbb64c854001397a6154a74",
+      "epi": {
+        "dtype": "<i8",
+        "sha256": "c786c09e049df7bcc96def2ff42ebfb94a716e5411354601024ea140e6805815",
+        "shape": [
+          2400
+        ]
+      },
+      "phys": "1111bcec49e40747662131aa5c3dda75e74342a713855295bfd1acc2fe384c94",
+      "seen": {
+        "dtype": "<f4",
+        "sha256": "08d7b670deede8e1ddb86dc320482073cd10776bea8fe2be19a8e4319ec4adb7",
+        "shape": [
+          2400,
+          60
+        ]
+      },
+      "sent": {
+        "dtype": "<f4",
+        "sha256": "7abefe7f0e613f53b079ed384b88305bc36114cea84a0eb1bc38e4c88a409907",
+        "shape": [
+          2400,
+          16
+        ]
+      },
+      "t": {
+        "dtype": "<f4",
+        "sha256": "53ab64fea9c80b13cb5a497750562e2b818ec10957355c0c9d27148d9028904e",
+        "shape": [
+          2400
+        ]
+      },
+      "truth": {
+        "dtype": "<f4",
+        "sha256": "4e8f30f5932944653eb358de252780156f3eb637cbdbdf606c31972427b81a0e",
+        "shape": [
+          2400,
+          67
+        ]
+      },
+      "world_epi": {
+        "dtype": "<i8",
+        "sha256": "1e97def46ef14b33f86ec1c9260f37ba36df48f5d6f7c1f53af37a66fbc0c8d9",
+        "shape": [
+          42
+        ]
+      },
+      "world_names": "266e8da3b98357487285c82c1b6cc6a35f3b66fe5d8a95fead3255bdd8e9d99d",
+      "worlds": {
+        "dtype": "<f8",
+        "sha256": "bf0e6df7ee12afea7e6b75a9be03d93722476cf14ff97c86061a4f85582b71a5",
+        "shape": [
+          42,
+          75
+        ]
+      }
+    }
+  },
+  "labels": {
+    "M1": [
+      {
+        "dtype": "<f8",
+        "sha256": "285e4eb5a8eb5605087d588a6bf4ae969ca8e567a71f5899d507f1e0cb692ecf",
+        "shape": [
+          2400,
+          7
+        ]
+      },
+      {
+        "dtype": "<f8",
+        "sha256": "458c1bfa1abc6f10c33f25b493bb539d12253875f248d265c2698643e174ae86",
+        "shape": [
+          343,
+          7
+        ]
+      }
+    ],
+    "M2": [
+      {
+        "dtype": "<f8",
+        "sha256": "4a12340687bd960f287fe6441b230b40b82a56ccabe0decc611b35452ddc0d58",
+        "shape": [
+          2400,
+          7
+        ]
+      },
+      {
+        "dtype": "<f8",
+        "sha256": "f9c726e59b8fe59cbe8d19732938efb27764c00b4ab86f07f0393825c38c18eb",
+        "shape": [
+          343,
+          7
+        ]
+      }
+    ],
+    "M3": [
+      {
+        "dtype": "<f8",
+        "sha256": "efedc265d411ae28129b41018b4a2643b745600f5689f44171e1a8cb999054a9",
+        "shape": [
+          2400,
+          7
+        ]
+      },
+      {
+        "dtype": "<f8",
+        "sha256": "488ab375bb822ce77c0afdc3b26c8f6ab6bf64a1282c9567eb245ea03b0afef5",
+        "shape": [
+          343,
+          7
+        ]
+      }
+    ],
+    "blowup": {
+      "fall": {
+        "dtype": "<f8",
+        "sha256": "274f8fdc333da925ac450c1042758e2d048a3d8309c65ee7d6eb92af8dbf240d",
+        "shape": [
+          60
+        ]
+      },
+      "fall_clock_from_truth": {
+        "dtype": "<f8",
+        "sha256": "274f8fdc333da925ac450c1042758e2d048a3d8309c65ee7d6eb92af8dbf240d",
+        "shape": [
+          60
+        ]
+      },
+      "labels": {
+        "dtype": "<f8",
+        "sha256": "0709583072a6565a9a7f48a160ac0d253a7dd80ce0ca3cce3b1fb2740a007607",
+        "shape": [
+          60,
+          7
+        ]
+      },
+      "names": [
+        "t_since_start",
+        "slip_seen",
+        "sat_seen",
+        "t_to_fall"
+      ],
+      "tags": {
+        "dtype": "<f8",
+        "sha256": "b6d04620fe1559cc520c7539f2b4d76dc1436a4843b3cf4b84e20f02d7e1a63c",
+        "shape": [
+          60,
+          4
+        ]
+      }
+    },
+    "censored": {
+      "fall": {
+        "dtype": "<f8",
+        "sha256": "4bc2e7993344ee456f032dc8810877afe1e540c4e5454fd50cacd75798e58eb1",
+        "shape": [
+          60
+        ]
+      },
+      "fall_clock_from_truth": {
+        "dtype": "<f8",
+        "sha256": "2ae9158f36e93264af2b1f4b770a0b6ad7f35c7a9d5df82c46ff2af1b72a85af",
+        "shape": [
+          60
+        ]
+      },
+      "labels": {
+        "dtype": "<f8",
+        "sha256": "53470ee2dfac3c1fabb51b6f88a6c8847b747a97eb27c3dad269ab8065210973",
+        "shape": [
+          60,
+          7
+        ]
+      },
+      "names": [
+        "t_since_start",
+        "slip_seen",
+        "sat_seen",
+        "t_to_fall"
+      ],
+      "tags": {
+        "dtype": "<f8",
+        "sha256": "b6d04620fe1559cc520c7539f2b4d76dc1436a4843b3cf4b84e20f02d7e1a63c",
+        "shape": [
+          60,
+          4
+        ]
+      }
+    },
+    "fall": {
+      "fall": {
+        "dtype": "<f8",
+        "sha256": "5f937faf0bd2316444a8c8af06d59a04f7a39fceab58c40b369ff65293b3e62a",
+        "shape": [
+          60
+        ]
+      },
+      "fall_clock_from_truth": {
+        "dtype": "<f8",
+        "sha256": "5f937faf0bd2316444a8c8af06d59a04f7a39fceab58c40b369ff65293b3e62a",
+        "shape": [
+          60
+        ]
+      },
+      "labels": {
+        "dtype": "<f8",
+        "sha256": "9fad414cc360dc3a2e35bf30acae254bd2e7c2bab9c78547d6962dbd44e13604",
+        "shape": [
+          60,
+          7
+        ]
+      },
+      "names": [
+        "t_since_start",
+        "slip_seen",
+        "sat_seen",
+        "t_to_fall"
+      ],
+      "tags": {
+        "dtype": "<f8",
+        "sha256": "c35574a92079fb299bf5324334663ffc095ede8148985d13d5783be0e8126cb0",
+        "shape": [
+          60,
+          4
+        ]
+      }
+    },
+    "push": [
+      {
+        "dtype": "<f4",
+        "sha256": "58efd27f485467057e934c3ead20ae12bfa6e5e811a7f83eaa8bf822574c4aec",
+        "shape": [
+          4
+        ]
+      },
+      {
+        "dtype": "<f4",
+        "sha256": "63ed380e752311ea7bb2b6310bd93a1097865074679cb83c7d82dea429afed2c",
+        "shape": [
+          4
+        ]
+      },
+      {
+        "dtype": "<f4",
+        "sha256": "66976d64253b7340aa48195fd0c3bd24328c13554ec369b50354977170d80328",
+        "shape": [
+          4
+        ]
+      },
+      {
+        "dtype": "<f4",
+        "sha256": "58efd27f485467057e934c3ead20ae12bfa6e5e811a7f83eaa8bf822574c4aec",
+        "shape": [
+          4
+        ]
+      }
+    ],
+    "use": {
+      "dtype": "<f4",
+      "sha256": "e51da48258fed2eab7cc10a85836f7fc600544b8dade025d12b78eaa7b3e6bf7",
+      "shape": [
+        6
+      ]
+    }
+  },
+  "old_pack": {
+    "pack": {
+      "arrays": {
+        "act": {
+          "dtype": "<f4",
+          "sha256": "3ffec085259c6fc4812d6257a2d3633bd0f2abd7f08a63b42947dbcd09c9c0d4",
+          "shape": [
+            1380,
+            16
+          ]
+        },
+        "clean": {
+          "dtype": "<f4",
+          "sha256": "0f96b3e905a33759c04ccba03a6a12da41186f126ee08218f7b0239b497de9c1",
+          "shape": [
+            1380,
+            60
+          ]
+        },
+        "derived": {
+          "dtype": "<f4",
+          "sha256": "9018b8a3b8d4871ef447195cd4f0784d5177c59a4be8e134485a03aed8b016b0",
+          "shape": [
+            1380,
+            3
+          ]
+        },
+        "epi_driver": {
+          "dtype": "<i2",
+          "sha256": "cad36e85cc16b1865a8fe1b86bc3baedc1b68695be68956a2da31f0f8e8b997e",
+          "shape": [
+            23
+          ]
+        },
+        "epi_key": {
+          "dtype": "<U19",
+          "sha256": "6ebb6d74108996ad9440ffd1470dcd455759630d7231213770091636808eaf7d",
+          "shape": [
+            23
+          ]
+        },
+        "epi_offsets": {
+          "dtype": "<i8",
+          "sha256": "bee48d2e4b695a21fc87d300832772aed30f35742fcda2ec2d1bd7ab5b414e4c",
+          "shape": [
+            24
+          ]
+        },
+        "epi_period": {
+          "dtype": "<f8",
+          "sha256": "18f1edfc6b4aa0caf9090c887f5d64eb5d8791ad7d6abfab6e1e2a4f235cdc7d",
+          "shape": [
+            23
+          ]
+        },
+        "epi_seed": {
+          "dtype": "<i8",
+          "sha256": "283f79cbc551fdd7c26f98e4714415452b7ef27a029e91e90b55bc4bee9fe506",
+          "shape": [
+            23
+          ]
+        },
+        "epi_set": {
+          "dtype": "|i1",
+          "sha256": "48f70a197b7d55fe175a4935b3053ef5d256120eca5ac8a6ba8e5e3a4e9f1ec5",
+          "shape": [
+            23
+          ]
+        },
+        "events": {
+          "dtype": "<f4",
+          "sha256": "5fe3ecdc4805119913f6319daf44a13d4ca8cdfa00c257a05e198dcad2789070",
+          "shape": [
+            1380,
+            4
+          ]
+        },
+        "seen": {
+          "dtype": "<f4",
+          "sha256": "d06016ed2a05302968809acbd644ee3a1eb9e8b32a4be35308f787502c4f6480",
+          "shape": [
+            1380,
+            60
+          ]
+        },
+        "t": {
+          "dtype": "<f4",
+          "sha256": "955193bffa19aa97bac0faa769407a8faf95b53a481662267d771aaee7fd24eb",
+          "shape": [
+            1380
+          ]
+        },
+        "tick": {
+          "dtype": "<i4",
+          "sha256": "c53a271a09840477ef8fb3cfd6b1ff9ba7c4e84d83bf56a0f6105c4ed033d98c",
+          "shape": [
+            1380
+          ]
+        },
+        "truth": {
+          "dtype": "<f4",
+          "sha256": "3cd5d67c0a435745ba24b313ea8e62e5135cfa368a146abf59a3b4322a841fc1",
+          "shape": [
+            1380,
+            67
+          ]
+        },
+        "world": {
+          "dtype": "<f8",
+          "sha256": "2f2f0124fd5bcd9221b8fd6c1a97b8b7d019430c27cea2c78f33dca47310b450",
+          "shape": [
+            23,
+            76
+          ]
+        }
+      },
+      "manifest": "2a54604491f5bc2122ab6fdd15452e51a9e4605d7cd6b1f4bacb943695d59b97",
+      "verified": true
+    },
+    "sealed": {
+      "arrays": {
+        "act": {
+          "dtype": "<f4",
+          "sha256": "6bdba633760594f19426dafc2e92121c6cd1af3a9b7c9bcbedd958a6e29824bd",
+          "shape": [
+            240,
+            16
+          ]
+        },
+        "clean": {
+          "dtype": "<f4",
+          "sha256": "80cea496154dad9099ca5399b440363bb927c74b295ebb62ff66640cc0ad4cb8",
+          "shape": [
+            240,
+            60
+          ]
+        },
+        "derived": {
+          "dtype": "<f4",
+          "sha256": "6e2bdd92b1779fd51b414e7eebc4f3a7a887373ae8b7f4442986d9d97f545ef7",
+          "shape": [
+            240,
+            3
+          ]
+        },
+        "epi_driver": {
+          "dtype": "<i2",
+          "sha256": "7b593fb3ec29defccff14f1579ab19b632be2ce7c24e3ebf410c93f90a9737fe",
+          "shape": [
+            4
+          ]
+        },
+        "epi_key_sha256": {
+          "dtype": "<U64",
+          "sha256": "db82bd6291cab6d24f4603c1deef3fa7e481ed7b41ac7a633b77b93e8d82e15c",
+          "shape": [
+            4
+          ]
+        },
+        "epi_offsets": {
+          "dtype": "<i8",
+          "sha256": "a851185843102f372fbe9a9832e4b8cf94111dab3a1d35c11864d7c269c1d1b9",
+          "shape": [
+            5
+          ]
+        },
+        "epi_period": {
+          "dtype": "<f8",
+          "sha256": "ca9d56c606bf22368b686ec367ff1fa3a3748e5a8d8ad9eecc31f6c69a184278",
+          "shape": [
+            4
+          ]
+        },
+        "epi_seed": {
+          "dtype": "<i8",
+          "sha256": "811bf217bfc20cb90b2311e54d984a6e7d1119ecba427982dc7a42ec5453f583",
+          "shape": [
+            4
+          ]
+        },
+        "epi_set": {
+          "dtype": "|i1",
+          "sha256": "ad95131bc0b799c0b1af477fb14fcf26a6a9f76079e48bf090acb7e8367bfd0e",
+          "shape": [
+            4
+          ]
+        },
+        "events": {
+          "dtype": "<f4",
+          "sha256": "677f9436228c4558c710aa07dfadc207ed972621fd9be4512415242d89b38768",
+          "shape": [
+            240,
+            4
+          ]
+        },
+        "seen": {
+          "dtype": "<f4",
+          "sha256": "0dec97e1b422c4c387aceabc68fb42077d20280d13dad13ea415f482e122e0ed",
+          "shape": [
+            240,
+            60
+          ]
+        },
+        "t": {
+          "dtype": "<f4",
+          "sha256": "6141aa9f121297df70969bc79e3b7f73853f2227bb1f041c6a9f08efb8e49e7d",
+          "shape": [
+            240
+          ]
+        },
+        "tick": {
+          "dtype": "<i4",
+          "sha256": "0461c02d5022eb68cbbeef0ae0feda91e62aa0e3a6592d546939f02e737593ba",
+          "shape": [
+            240
+          ]
+        },
+        "truth": {
+          "dtype": "<f4",
+          "sha256": "f3968e42599bf30a99868e481e04609f03b4698a99b46b7b1a16dfa3cef75e96",
+          "shape": [
+            240,
+            67
+          ]
+        },
+        "world": {
+          "dtype": "<f8",
+          "sha256": "c31dbf074b518a5251aaf30b76b0eff60a2b24a81b13b2c4c2d945c71742a66a",
+          "shape": [
+            4,
+            76
+          ]
+        }
+      },
+      "manifest": "c2150cff2d214fb5272b93fd0c4f1133b5426c90f96ebbabdeb3bf9df95da0c8",
+      "verified": true
+    },
+    "view": {
+      "train": {
+        "data": {
+          "clean": {
+            "dtype": "<f4",
+            "sha256": "9b07e6288407a2c8038155ee4957b8fcb23fa37b442c677b92ff6ffe3aec1fff",
+            "shape": [
+              780,
+              60
+            ]
+          },
+          "digest": "d7b2591f7a5beec16f283215c8fc62940d32a8a4fb5b30452688b37036f90f5b",
+          "epi": {
+            "dtype": "<i8",
+            "sha256": "8fdf238bf5ebd36e5e73623c8f271b635585765f4c12ce47135d6ec50b0703f5",
+            "shape": [
+              780
+            ]
+          },
+          "phys": "1111bcec49e40747662131aa5c3dda75e74342a713855295bfd1acc2fe384c94",
+          "seen": {
+            "dtype": "<f4",
+            "sha256": "9bc9f73f4d17a804dad2be2a397bd1ed97451ee9a9e97371e1a04f54ccd205ca",
+            "shape": [
+              780,
+              60
+            ]
+          },
+          "sent": {
+            "dtype": "<f4",
+            "sha256": "e2366946ec99582c5478f283519eba6fba6ad6aa2e3e5a89ce5dec532a98e0a0",
+            "shape": [
+              780,
+              16
+            ]
+          },
+          "t": {
+            "dtype": "<f4",
+            "sha256": "b26ec23d23b0cc913c39ab78b35df40905ff39e01dd238852ed644f6eee852c5",
+            "shape": [
+              780
+            ]
+          },
+          "truth": {
+            "dtype": "<f4",
+            "sha256": "30bf67f7999b2a0b0bd72920b0d7ecf8d7bf4830838f2bb6765d55de06321f84",
+            "shape": [
+              780,
+              67
+            ]
+          },
+          "world_epi": {
+            "dtype": "<i8",
+            "sha256": "a7faea8a5bd1c39394100748901c085c64514864ec7a262dc9df7a6f44394979",
+            "shape": [
+              13
+            ]
+          },
+          "world_names": "60588dcf95253774414b490833d29d17465ae4ca6b3c11a941e6f250f4ce2c01",
+          "worlds": {
+            "dtype": "<f8",
+            "sha256": "953ca0a329d196a937ac435ca6e255c22dec06cc6e172dc91e751f4db98bec7e",
+            "shape": [
+              13,
+              76
+            ]
+          }
+        },
+        "episodes": "81f75f1be5fd8c1e0e1568db54d8ab49656e8986db23fad8aca119fcf19fa2f9",
+        "mask": {
+          "dtype": "|b1",
+          "sha256": "d714eed9aab1e7e8df7991a0c8391bfa1a6770eb5d55649035398fd39edb26ca",
+          "shape": [
+            1380
+          ]
+        }
+      },
+      "val_fit": {
+        "data": {
+          "clean": {
+            "dtype": "<f4",
+            "sha256": "b30cab2527a159884a8a37d6f384c808ff3fafb06ffb75ec125c4d24046ba0fb",
+            "shape": [
+              120,
+              60
+            ]
+          },
+          "digest": "d7b2591f7a5beec16f283215c8fc62940d32a8a4fb5b30452688b37036f90f5b",
+          "epi": {
+            "dtype": "<i8",
+            "sha256": "07c4b9caa964ac75521ffd942b84047469cea2609376b5327a314084361da319",
+            "shape": [
+              120
+            ]
+          },
+          "phys": "1111bcec49e40747662131aa5c3dda75e74342a713855295bfd1acc2fe384c94",
+          "seen": {
+            "dtype": "<f4",
+            "sha256": "1060ef7eda3ca3a4fe532dd86eecd785a805c0acabe3d00b5ba4875aa3a11d7d",
+            "shape": [
+              120,
+              60
+            ]
+          },
+          "sent": {
+            "dtype": "<f4",
+            "sha256": "1e55ea3f8d49d88df1a6b9772b0a129ce52792f2c38748a542174e9c2282890b",
+            "shape": [
+              120,
+              16
+            ]
+          },
+          "t": {
+            "dtype": "<f4",
+            "sha256": "2416d81290f0ad5ef39e74d5f417a7298f9d294b6a40b3ea3985c468e0299295",
+            "shape": [
+              120
+            ]
+          },
+          "truth": {
+            "dtype": "<f4",
+            "sha256": "9f081607e9a40ada8d2cdabbfb46bb8bac4ebdd95229549ad8f520c61472a189",
+            "shape": [
+              120,
+              67
+            ]
+          },
+          "world_epi": {
+            "dtype": "<i8",
+            "sha256": "48dd7f2f739b640c1e5e8bd1d31c3c4f9efbb99023e2298aaf25abb6103b33a1",
+            "shape": [
+              2
+            ]
+          },
+          "world_names": "60588dcf95253774414b490833d29d17465ae4ca6b3c11a941e6f250f4ce2c01",
+          "worlds": {
+            "dtype": "<f8",
+            "sha256": "f794def98eba1463290698a30a5190f12d3b42c0488d39d5184c2f76fc700bab",
+            "shape": [
+              2,
+              76
+            ]
+          }
+        },
+        "episodes": "dd2c61e73822802a4fb4f5f6a9289d00bd3afa0e863d823ea566a27cdcf9ad21",
+        "mask": {
+          "dtype": "|b1",
+          "sha256": "25b9119cba89c412eef942b316c789e7910c83c202d602e91677c9ef7250d3d6",
+          "shape": [
+            1380
+          ]
+        }
+      },
+      "val_heldout": {
+        "data": {
+          "clean": {
+            "dtype": "<f4",
+            "sha256": "2dcb97366a81f4691426ac123b269a4ede6412a2b0b8255bf0994e1e2c3a5bee",
+            "shape": [
+              420,
+              60
+            ]
+          },
+          "digest": "d7b2591f7a5beec16f283215c8fc62940d32a8a4fb5b30452688b37036f90f5b",
+          "epi": {
+            "dtype": "<i8",
+            "sha256": "3cd553d10a780ef89f230669704af5162749f67e2c62ebd78e6888e2d4ac4e2b",
+            "shape": [
+              420
+            ]
+          },
+          "phys": "1111bcec49e40747662131aa5c3dda75e74342a713855295bfd1acc2fe384c94",
+          "seen": {
+            "dtype": "<f4",
+            "sha256": "b94982b86315546ff608a6e9f830ce7dfefebc72fa1af0b5744d021f226c6b1f",
+            "shape": [
+              420,
+              60
+            ]
+          },
+          "sent": {
+            "dtype": "<f4",
+            "sha256": "cfbda5f3b9e6a9546b9d732914fec0fbc03244db2354b7421acca02d67ee1039",
+            "shape": [
+              420,
+              16
+            ]
+          },
+          "t": {
+            "dtype": "<f4",
+            "sha256": "813b99f4153e08d5afa9fccf9a10bc9fbcd7d3c39eda73921ff181f0e01d87f3",
+            "shape": [
+              420
+            ]
+          },
+          "truth": {
+            "dtype": "<f4",
+            "sha256": "659526ce4a810b1154114c122600485a0da7d468fa0a72946ec98cbe8ce1747f",
+            "shape": [
+              420,
+              67
+            ]
+          },
+          "world_epi": {
+            "dtype": "<i8",
+            "sha256": "cac854c6e739eb6b159e7d64117c0ddb052d515271184d70642ef3b450f8d11d",
+            "shape": [
+              7
+            ]
+          },
+          "world_names": "60588dcf95253774414b490833d29d17465ae4ca6b3c11a941e6f250f4ce2c01",
+          "worlds": {
+            "dtype": "<f8",
+            "sha256": "003b3f68d9106d0be4c66d8c366d5d04d2120416586e10de1cd8fb413d5f11e3",
+            "shape": [
+              7,
+              76
+            ]
+          }
+        },
+        "episodes": "14bda5a9b7537f692c0b27a89852d8c2185746720bf4f94edd99c071099267fd",
+        "mask": {
+          "dtype": "|b1",
+          "sha256": "a128b0f8bb66708c2aa02ccab7924810c16d8d733c0f798d02c64078f2f432c6",
+          "shape": [
+            1380
+          ]
+        }
+      },
+      "val_score": {
+        "data": {
+          "clean": {
+            "dtype": "<f4",
+            "sha256": "8b490878f6b1649afab209cf92309129d3297880d3b63207b46cea1d22733552",
+            "shape": [
+              60,
+              60
+            ]
+          },
+          "digest": "d7b2591f7a5beec16f283215c8fc62940d32a8a4fb5b30452688b37036f90f5b",
+          "epi": {
+            "dtype": "<i8",
+            "sha256": "7a37427edb3ccd77266190eaac23d95bcbde0ab4cb583dd915ab3852c19f4008",
+            "shape": [
+              60
+            ]
+          },
+          "phys": "1111bcec49e40747662131aa5c3dda75e74342a713855295bfd1acc2fe384c94",
+          "seen": {
+            "dtype": "<f4",
+            "sha256": "cc56e0f38b49ce531604846c71b8e6a526773d0a8ac79e05dbc2a2ec14595be6",
+            "shape": [
+              60,
+              60
+            ]
+          },
+          "sent": {
+            "dtype": "<f4",
+            "sha256": "d8dc7291c4d93419fe5e337de58e71d8402cc2af542469513827839633c71960",
+            "shape": [
+              60,
+              16
+            ]
+          },
+          "t": {
+            "dtype": "<f4",
+            "sha256": "059d47906b000ff1fa49a6d2fc456fa0f163b47f99801bca8a7dc795b6cd1cb2",
+            "shape": [
+              60
+            ]
+          },
+          "truth": {
+            "dtype": "<f4",
+            "sha256": "fc8aac6067141076bb458e897a9454d1d500aa0269d3ced91a96c254c9a5977c",
+            "shape": [
+              60,
+              67
+            ]
+          },
+          "world_epi": {
+            "dtype": "<i8",
+            "sha256": "5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448",
+            "shape": [
+              1
+            ]
+          },
+          "world_names": "60588dcf95253774414b490833d29d17465ae4ca6b3c11a941e6f250f4ce2c01",
+          "worlds": {
+            "dtype": "<f8",
+            "sha256": "bb886366300fdaa27cd6bb180ee439faa20e942290a1b7ff8019ff93020706a5",
+            "shape": [
+              1,
+              76
+            ]
+          }
+        },
+        "episodes": "239d0704df44c2498827c7cd97096e410058a5f0b533b854a0053b3c6f75a4e4",
+        "mask": {
+          "dtype": "|b1",
+          "sha256": "77e657a0c1dfa466d18de47928c3a41992bb717cff3b4e8b29771fd8115f5faa",
+          "shape": [
+            1380
+          ]
+        }
+      }
+    }
+  },
+  "pack": {
+    "arrays": {
+      "act": {
+        "dtype": "<f4",
+        "sha256": "c3e1ed46980b6263dad258f57ed107810409501f55f238160824bfb99ee495b7",
+        "shape": [
+          2040,
+          16
+        ]
+      },
+      "clean": {
+        "dtype": "<f4",
+        "sha256": "2f0928482339aaae3a9903a4ac7c3d21659d5559c2e2100390d9e1cde6559ff2",
+        "shape": [
+          2040,
+          60
+        ]
+      },
+      "derived": {
+        "dtype": "<f4",
+        "sha256": "4a682d900c3c583462303cc35abd0985215ad71fd3dcababfce8a9074a192754",
+        "shape": [
+          2040,
+          3
+        ]
+      },
+      "epi_driver": {
+        "dtype": "<i2",
+        "sha256": "fe38c6a1010c6dae0134d1dabee346ba83008bc790b840bd0a7c8334454247f1",
+        "shape": [
+          34
+        ]
+      },
+      "epi_key": {
+        "dtype": "<U19",
+        "sha256": "cac9bde2daa8e4df9f3b857d76bb03e7b67dca0df863d461a65a26cb27c1b1de",
+        "shape": [
+          34
+        ]
+      },
+      "epi_offsets": {
+        "dtype": "<i8",
+        "sha256": "8d65fa56c0c10e9f10fa89a4ad0a9f147321c34ae462f1a2f03f6c12e9a3f2b0",
+        "shape": [
+          35
+        ]
+      },
+      "epi_period": {
+        "dtype": "<f8",
+        "sha256": "85ab00fbe36c94df8592dceeb80858b0c5494fcbbb9540d097e457cbab2e9a4b",
+        "shape": [
+          34
+        ]
+      },
+      "epi_seed": {
+        "dtype": "<i8",
+        "sha256": "ab8642ca04411c5b6217b14b17805f9fb2ad0ddf302562f0053d74cec6cf539b",
+        "shape": [
+          34
+        ]
+      },
+      "epi_set": {
+        "dtype": "|i1",
+        "sha256": "1acbc4c693337e487bbf18c5e0496b6abf16cd0f4cc2beee9f31aede5f47e7c7",
+        "shape": [
+          34
+        ]
+      },
+      "events": {
+        "dtype": "<f4",
+        "sha256": "1f56987b547d234ab9476c4d8f6717f69e570b79252e94e35bfab59c2e579132",
+        "shape": [
+          2040,
+          4
+        ]
+      },
+      "seen": {
+        "dtype": "<f4",
+        "sha256": "708e50b46037eff0c31f4df070832f09877428f93140a6805b2754eb96047ef8",
+        "shape": [
+          2040,
+          60
+        ]
+      },
+      "t": {
+        "dtype": "<f4",
+        "sha256": "2c4984b3be4a884d78f2241fc740b51d15d41d6839c9ded8e7dd7cbf3ff45518",
+        "shape": [
+          2040
+        ]
+      },
+      "tick": {
+        "dtype": "<i4",
+        "sha256": "8602081f9157bde2a0305b8e1d55a8ca8de510037e6b8a7a450b855a3d3337dd",
+        "shape": [
+          2040
+        ]
+      },
+      "truth": {
+        "dtype": "<f4",
+        "sha256": "5f016bcb8005a8f778b62d059e9d17e07f7f2c712d26956295510663425c4437",
+        "shape": [
+          2040,
+          67
+        ]
+      },
+      "world": {
+        "dtype": "<f8",
+        "sha256": "2f7f2712e61cf6f6b524353d6704bd59a20f172ed98565a1d3768f9bd0497cea",
+        "shape": [
+          34,
+          76
+        ]
+      }
+    },
+    "manifest": "634d7e4110c9dcc001459304ad71b91138327774efc95f834586b46b59f3a1ae",
+    "verified": true
+  },
+  "sealed": {
+    "arrays": {
+      "act": {
+        "dtype": "<f4",
+        "sha256": "7514e7c98b4aed270dcf5dbd32e48c7980efa28c273a93c94b5d6a7e03dcda3d",
+        "shape": [
+          360,
+          16
+        ]
+      },
+      "clean": {
+        "dtype": "<f4",
+        "sha256": "42b8d0d31bd84937455ebdd1e93cad1b594ebf16b47bd324ee317614138ff283",
+        "shape": [
+          360,
+          60
+        ]
+      },
+      "derived": {
+        "dtype": "<f4",
+        "sha256": "3e816a2eab3ecc637efb95a63c59cec3b9585e2aeb7b84827d47984f5a4696e1",
+        "shape": [
+          360,
+          3
+        ]
+      },
+      "epi_driver": {
+        "dtype": "<i2",
+        "sha256": "4802b0f360e97e23683cec51882d8a41ea212fdba57746d3b27765936a299362",
+        "shape": [
+          6
+        ]
+      },
+      "epi_key_sha256": {
+        "dtype": "<U64",
+        "sha256": "e450178edbc025a07662e3fb2e00ac4de65780a4181dd4482c024325eee46943",
+        "shape": [
+          6
+        ]
+      },
+      "epi_offsets": {
+        "dtype": "<i8",
+        "sha256": "5c7a604b634bd7cad1abd02b57aa8f866b6094c8f3bd426045a93dd0888b07cb",
+        "shape": [
+          7
+        ]
+      },
+      "epi_period": {
+        "dtype": "<f8",
+        "sha256": "4a59705568d166037d101f0b46c6ceddf7840214b8fdddeb69ace7e388ef1f8f",
+        "shape": [
+          6
+        ]
+      },
+      "epi_seed": {
+        "dtype": "<i8",
+        "sha256": "8a5b6219dab1f15cbc61affdd388e0ed8d7def568dedb215908d0ec42e23098b",
+        "shape": [
+          6
+        ]
+      },
+      "epi_set": {
+        "dtype": "|i1",
+        "sha256": "ce8bee525d6736e9825261b19a9b51719f9dc4bb728e95cf7067a2142b03b362",
+        "shape": [
+          6
+        ]
+      },
+      "events": {
+        "dtype": "<f4",
+        "sha256": "bb29e3390187ee149ed8d9eb5e0fedc535d8ae2300b8f8d44db5e46ba4f15dc0",
+        "shape": [
+          360,
+          4
+        ]
+      },
+      "seen": {
+        "dtype": "<f4",
+        "sha256": "393a865525b8f9f08a2110b40e01993abe843bb8b8337c2a1a0e1ba1b7689571",
+        "shape": [
+          360,
+          60
+        ]
+      },
+      "t": {
+        "dtype": "<f4",
+        "sha256": "0424368b2a3bc80bd62695494cbbdafd1e0c52b7290389d38cb9b1ae2eea5bce",
+        "shape": [
+          360
+        ]
+      },
+      "tick": {
+        "dtype": "<i4",
+        "sha256": "8c314f86c2a49c3a95743b0a7dd3562a03ecd8c7c7c996976b02eb8a2803f65d",
+        "shape": [
+          360
+        ]
+      },
+      "truth": {
+        "dtype": "<f4",
+        "sha256": "2675e5142b5c59c68c2f8689b9a6329f5e4976ab0da31e7a4f793391eee98d0c",
+        "shape": [
+          360,
+          67
+        ]
+      },
+      "world": {
+        "dtype": "<f8",
+        "sha256": "2f2e53e5931798110eba4ea78d7708a03ec793d9b7167ada165065eac0ac412d",
+        "shape": [
+          6,
+          76
+        ]
+      }
+    },
+    "manifest": "e1fb30c4e82cfd7d31efcb500c49f05c83f85d5cfbc9a4553ba019921876ffd1",
+    "verified": true
+  },
+  "split": {
+    "json": "91d6f6cf58003613654fdf7f7f937d0094f9fae68f6013a5e41054abbfc788c9",
+    "split_hash": "21de352639a0e413fcc10ff45cee8f9e169ff65cb72a00fe7aea0303321fea6b"
+  },
+  "validate": {
+    "falls_summary": {
+      "exit_code": 0,
+      "stderr": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+      "stdout": "e886512d013ea800c7e271704eae15cc1010002d57476ac55d35f2d1b76a4aa7"
+    },
+    "invalid": {
+      "exit_code": 1,
+      "stderr": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+      "stdout": "b40f3966d947c27cafa1fcafd845b53533279031009e1ad4dab19ffe223a998e"
+    },
+    "valid": {
+      "exit_code": 0,
+      "stderr": "12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
+      "stdout": "adc1399948502a1d917ea65fdc70f262146c67d067e3f45c8aa032012a95ec64"
+    }
+  },
+  "view": {
+    "train": {
+      "data": {
+        "clean": {
+          "dtype": "<f4",
+          "sha256": "a6b57cbf2f4a639f60521c75cb874e7cc8757dcfa28abe7fd79245b85a162748",
+          "shape": [
+            1200,
+            60
+          ]
+        },
+        "digest": "f2de700aca9e45d5fea24bcd8373024e4c9f7627a9ab76d5e5da3b66dc4e1d0a",
+        "epi": {
+          "dtype": "<i8",
+          "sha256": "0bbd232d717c1a46dd62f9f8ac8a598b8e70d155b8d535d3b3f3c203fe5fae7d",
+          "shape": [
+            1200
+          ]
+        },
+        "phys": "1111bcec49e40747662131aa5c3dda75e74342a713855295bfd1acc2fe384c94",
+        "seen": {
+          "dtype": "<f4",
+          "sha256": "52b07bd6726aae08ef034a4d36aaa83ee4f315acc8c765142976857109d755fe",
+          "shape": [
+            1200,
+            60
+          ]
+        },
+        "sent": {
+          "dtype": "<f4",
+          "sha256": "b58744a9f563969f7ab8dc28b6286379e5a760e1a3fbf56740027c569a9976cb",
+          "shape": [
+            1200,
+            16
+          ]
+        },
+        "t": {
+          "dtype": "<f4",
+          "sha256": "a7e0b7034c0c2e53381bd20806b8fa94de44f75fc64181385d75980a52db271b",
+          "shape": [
+            1200
+          ]
+        },
+        "truth": {
+          "dtype": "<f4",
+          "sha256": "aa35ed1e91e73f7ea7794f82f2f2eb4d531a66d28973340392146cdf3487665e",
+          "shape": [
+            1200,
+            67
+          ]
+        },
+        "world_epi": {
+          "dtype": "<i8",
+          "sha256": "380a882c707c3f091941d98c70251e4a2ecd2374f12ebec09cc0398d628de5c1",
+          "shape": [
+            20
+          ]
+        },
+        "world_names": "60588dcf95253774414b490833d29d17465ae4ca6b3c11a941e6f250f4ce2c01",
+        "worlds": {
+          "dtype": "<f8",
+          "sha256": "ea5316a45c70a8710859596f5868bb317276161c05d55aa03d611086b926463e",
+          "shape": [
+            20,
+            76
+          ]
+        }
+      },
+      "episodes": "8a215453d15b73e97c65d85e6c9693e3db3c9887de25cb200401a888bcaf4aa8",
+      "mask": {
+        "dtype": "|b1",
+        "sha256": "165d3786080964ad711e42c169e613d34137f95dca967279922f034e2468a302",
+        "shape": [
+          2040
+        ]
+      }
+    },
+    "val_fit": {
+      "data": {
+        "clean": {
+          "dtype": "<f4",
+          "sha256": "578eb5bda50faf7e8fb937a54394193ddb46346106d4797482adcb442f6d2651",
+          "shape": [
+            120,
+            60
+          ]
+        },
+        "digest": "f2de700aca9e45d5fea24bcd8373024e4c9f7627a9ab76d5e5da3b66dc4e1d0a",
+        "epi": {
+          "dtype": "<i8",
+          "sha256": "15b9c15548262a71d206cfbb6c5e8055e2f72988a595c68e21544a48dda07cf2",
+          "shape": [
+            120
+          ]
+        },
+        "phys": "1111bcec49e40747662131aa5c3dda75e74342a713855295bfd1acc2fe384c94",
+        "seen": {
+          "dtype": "<f4",
+          "sha256": "7d07906dcec10992b2e256c2d0982d98485b8eac8efc600fb125a74b40488e43",
+          "shape": [
+            120,
+            60
+          ]
+        },
+        "sent": {
+          "dtype": "<f4",
+          "sha256": "7c71b9a156adda6f3affc31d3845b34d869f5651b172edaa15e8c5505a495b62",
+          "shape": [
+            120,
+            16
+          ]
+        },
+        "t": {
+          "dtype": "<f4",
+          "sha256": "d3b2c1d867b86e68122d8232239dd42ece2dfc804265a8c9e4964e721f50b1fb",
+          "shape": [
+            120
+          ]
+        },
+        "truth": {
+          "dtype": "<f4",
+          "sha256": "72356a8bfc96c36f2de01cf5c0c9329084ed44a5da965d940ff7f5e02c4cdff6",
+          "shape": [
+            120,
+            67
+          ]
+        },
+        "world_epi": {
+          "dtype": "<i8",
+          "sha256": "3446e7c5ffe921a5816acf2001a4e0ffe0785284d5648a50674d39b06642d150",
+          "shape": [
+            2
+          ]
+        },
+        "world_names": "60588dcf95253774414b490833d29d17465ae4ca6b3c11a941e6f250f4ce2c01",
+        "worlds": {
+          "dtype": "<f8",
+          "sha256": "fc7fb0f69d4d8a9a65633233be206df83d5a03bcd21d9673e5fa19ad672961ac",
+          "shape": [
+            2,
+            76
+          ]
+        }
+      },
+      "episodes": "f429449846ce269cfa1308ab948b16fdb887af73c58aef2979bc6c7502493bef",
+      "mask": {
+        "dtype": "|b1",
+        "sha256": "b1b64337ad9b3989ee2e13d56316a576a9c8f37298c3d8b23d2642dd575d6f50",
+        "shape": [
+          2040
+        ]
+      }
+    },
+    "val_heldout": {
+      "data": {
+        "clean": {
+          "dtype": "<f4",
+          "sha256": "1b882f1dbf516b20393fb1502b9af969b0ff737539790369412469e34de0506f",
+          "shape": [
+            600,
+            60
+          ]
+        },
+        "digest": "f2de700aca9e45d5fea24bcd8373024e4c9f7627a9ab76d5e5da3b66dc4e1d0a",
+        "epi": {
+          "dtype": "<i8",
+          "sha256": "0c711dc9f1f07793777ee6da4300fac7eb5372806dd6d5165ddd7c063d53f131",
+          "shape": [
+            600
+          ]
+        },
+        "phys": "1111bcec49e40747662131aa5c3dda75e74342a713855295bfd1acc2fe384c94",
+        "seen": {
+          "dtype": "<f4",
+          "sha256": "e3ee5c94e68b7620ff7c5ccb4b9b3811f549725919d2e3069d61cac16c36f700",
+          "shape": [
+            600,
+            60
+          ]
+        },
+        "sent": {
+          "dtype": "<f4",
+          "sha256": "1c96756651cb1e7e5675e6efb9552d7a16be86e7244c022bb531d3b12b4c7691",
+          "shape": [
+            600,
+            16
+          ]
+        },
+        "t": {
+          "dtype": "<f4",
+          "sha256": "f8873ecf4072875d3f7e42f2f2f01f9027d97c232fba2a438f979bb3342f611a",
+          "shape": [
+            600
+          ]
+        },
+        "truth": {
+          "dtype": "<f4",
+          "sha256": "9a06c22175ef8e2b379c956a545a57d5bd1e9a672e77bbbb650977f57702f8b6",
+          "shape": [
+            600,
+            67
+          ]
+        },
+        "world_epi": {
+          "dtype": "<i8",
+          "sha256": "6b403a577d166cd66ff71965868f604911328d34b696bcf68ccc01f53d3c2b3a",
+          "shape": [
+            10
+          ]
+        },
+        "world_names": "60588dcf95253774414b490833d29d17465ae4ca6b3c11a941e6f250f4ce2c01",
+        "worlds": {
+          "dtype": "<f8",
+          "sha256": "192a849821b74335254978b5d345e9d7a43f56a22f349c011aa77e4053fe204a",
+          "shape": [
+            10,
+            76
+          ]
+        }
+      },
+      "episodes": "bcff0fb402ed4b045fb19fa5b9c0f6e9adc49f6a7bbc283b17158eed69b7845e",
+      "mask": {
+        "dtype": "|b1",
+        "sha256": "5e7bd97bb58f14645dde2c5e89129172647923d498a9f171ef7b5c835aa06f5f",
+        "shape": [
+          2040
+        ]
+      }
+    },
+    "val_score": {
+      "data": {
+        "clean": {
+          "dtype": "<f4",
+          "sha256": "e86371c8ea30e90c18e709dd2de2a6107066e0b280d6414970844a6104fcd4c0",
+          "shape": [
+            120,
+            60
+          ]
+        },
+        "digest": "f2de700aca9e45d5fea24bcd8373024e4c9f7627a9ab76d5e5da3b66dc4e1d0a",
+        "epi": {
+          "dtype": "<i8",
+          "sha256": "0c3a564195d8eb454aa5cca96c6a654ab005cd22050cfb10541d0845a0be2c70",
+          "shape": [
+            120
+          ]
+        },
+        "phys": "1111bcec49e40747662131aa5c3dda75e74342a713855295bfd1acc2fe384c94",
+        "seen": {
+          "dtype": "<f4",
+          "sha256": "62aa405e9d2e2d99ff2b6af20f9391ff256b985b81bba1324f9065be3b61abd2",
+          "shape": [
+            120,
+            60
+          ]
+        },
+        "sent": {
+          "dtype": "<f4",
+          "sha256": "e813ede882f0da11de0d9bb9d3dfa973aa4df985aa8a103a7e9dcc6b71e84f33",
+          "shape": [
+            120,
+            16
+          ]
+        },
+        "t": {
+          "dtype": "<f4",
+          "sha256": "38200d25a8f5a478c020f9f91a40f7e554664b4fe8091b7e7a079ea2b43c1df8",
+          "shape": [
+            120
+          ]
+        },
+        "truth": {
+          "dtype": "<f4",
+          "sha256": "1336ae8ec88052ee4e97f6beabb1bd875cf48c53a02a0d224140d8c71360719d",
+          "shape": [
+            120,
+            67
+          ]
+        },
+        "world_epi": {
+          "dtype": "<i8",
+          "sha256": "49782ba3622027bcde851abeaca87b801f23d9697858dbd017ddda10aa4693a2",
+          "shape": [
+            2
+          ]
+        },
+        "world_names": "60588dcf95253774414b490833d29d17465ae4ca6b3c11a941e6f250f4ce2c01",
+        "worlds": {
+          "dtype": "<f8",
+          "sha256": "dabd4470106e5e2185fb144039b6e6843f04916dfba63bd796f524fc72c3917a",
+          "shape": [
+            2,
+            76
+          ]
+        }
+      },
+      "episodes": "cae2984cffb46405429633589513be8a12f949948146714076bd37f215261c80",
+      "mask": {
+        "dtype": "|b1",
+        "sha256": "0c13540bdbe42516eac507f4a98e5f3769b7dcdc84f4392695140ddb8b032f99",
+        "shape": [
+          2040
+        ]
+      }
+    }
+  }
+}

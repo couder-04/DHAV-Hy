@@ -1,0 +1,79 @@
+\section{Extended figures}\label{sec:extended-figures}
+
+\subsection{S2 estimator experiments (Section~\ref{sec:s2})}
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{figures/s2-round2-transfer.pdf}
+  \caption{Round 2, mean gain over heads, three seeds per point. Controls, the
+  attention reference and the two collapsed W7 arms (LRU and store) are omitted.}
+  \label{xfig:s2-round2}
+  \par\vspace{4pt}\noindent\rule{\linewidth}{0.4pt}
+\end{figure}
+
+\begin{figure*}[!tp]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{figures/s2-heldout.png}
+  \caption{Round 3 mean NLL difference versus N1, over 57 heads and
+  three seeds; negative favours the variant.}
+  \label{xfig:deep-s2-heldout}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{figure*}[!tp]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{figures/s2-grip-observability.pdf}
+  \caption{Left: measured breakaway on the one-wheel rig (rigid floor; not
+  repeated on the full robot). Right: relative information about friction in
+  the brush model.}
+  \label{xfig:s2-physics}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\subsection{Reward-interaction study and training lines (Section~\ref{sec:training})}
+\begin{figure*}[!tp]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{reward/mk6_learning.png}
+  \caption{MK6 training with the original reward set. Faint lines: individual iterations; solid: 25-iteration moving average. Top speed stays flat for about 1,700 iterations while the reward oscillates (bottom right: 50-iteration rolling standard deviation).}
+  \label{xfig:rw-mk6-learning}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{figure*}[!tp]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{reward/loss_share.png}
+  \caption{Weighted magnitude share $s_k$ (Eq.~\ref{eq:rw-share}) of the ten largest channels. Blue: incentives; red: penalties.}
+  \label{xfig:rw-share}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{figure*}[!tp]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{reward/compare_mk6_mk8.png}
+  \caption{Training under the original reward (MK6) and the redesigned reward (MK8, two seeds), 50-iteration smoothing: fall fraction, approximate KL per update (axis cut at $0.05$; MK8 seed~1 shows an early spike to $0.16$), and fraction of leg-torque samples above $80\%$ of the limit.}
+  \label{xfig:rw-compare}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\linewidth]{report/mk-gate-progression.pdf}
+  \caption{Checks passed on the 314-check gate at the MK8 and MK9 milestones.}
+  \label{xfig:mk-gate}
+\end{figure}
+
+\subsection{Comparison-policy benches (Section~\ref{sec:baselines})}
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{census-f5-f7e.pdf}
+\caption{Falls in the team stress census by ground, F5 against F7e. Each build ran 2,592 cases (12 grounds $\times$ 3 loads $\times$ 4 disturbances $\times$ 9 manoeuvres $\times$ 2 physics presets, ideal and realistic), 216 per ground. Counts from per-case result files.}
+\label{xfig:census}
+  \par\vspace{4pt}\noindent\rule{\linewidth}{0.4pt}
+\end{figure}
+
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{supervisor-bench86.pdf}
+\caption{Every V3, V4 and V5 build on the team's 86-case organiser-rule bench, oldest first (5--6 December), names as recorded. Counts from each build's benchmark report; full pass includes the task criteria; falls and self-contact count runs.}
+\label{xfig:bench86}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}

@@ -1,0 +1,171 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.85in]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=green!50!black,
+    urlcolor=blue!70!black,
+    pdftitle={DHAV-Hy Isaac Sim Sim-to-Real Benchmark and Evaluation Pipeline},
+    pdfauthor={DHAV-Hy Sim-to-Real Evaluation Team}
+}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\title{\textbf{A Physics-Grounded Sim-to-Real Benchmark and Evaluation Pipeline for Wheel-Legged Quadruped Locomotion in NVIDIA Isaac Sim}}
+\author{DHAV-Hy Sim-to-Real Evaluation Pipeline Documentation}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+% ==============================================================================
+\section{System Architecture and Robot Specification}
+% ==============================================================================
+
+\subsection{Simulation Timing and Backend Parity}
+The evaluation loop (\texttt{core/episode.py}) runs a deterministic $50\,\text{Hz}$ policy step ($\Delta t_{\text{pol}} = 0.02\,\text{s}$) subdivided into $D = 20$ physics substeps ($\Delta t = 0.001\,\text{s}$, $1\,\text{kHz}$). It has been ensured that both the Isaac Sim~5.1.0 backend and the MuJoCo backend implement the same \texttt{Backend} interface, reading identical seeded terrain height grids, surface fields, and perturbation draws to ensure we can maintain and compare similar Physics.
+
+In Isaac Sim~5.1.0, the field USD stage (\texttt{core/field\_usd.py}) configures \texttt{PhysxSceneAPI} with the Temporal Gauss--Seidel solver. PhysX internal joint drives are disabled (stiffness $= 0$, damping $= 0$ in \texttt{scripts/convert\_robot.py}) so that PD control, actuator torque-speed envelopes, and passive joint damping/friction are computed explicitly in Python at $1\,\text{kHz}$ and applied as joint efforts. Wheel colliders use \texttt{physxCollision:contactOffset = 0.005}\,m, \texttt{restOffset = 0.0}\,m, and \texttt{frictionCombineMode = "multiply"}.
+
+%------
+
+\subsection{DHAV-Hy Physical Parameters}
+The robot model (\texttt{configs/robot.yaml}) has 16 actuated degrees of freedom ordered as 4 legs $\times$ (\texttt{hip}, \texttt{thigh}, \texttt{calf}, \texttt{wheel}) for \{\texttt{FL}, \texttt{FR}, \texttt{RL}, \texttt{RR}\}. Key physical constants are listed in Table~\ref{tab:robot_params}.
+
+
+\begin{table}[h]
+\centering
+\caption{DHAV-Hy robot physical and control parameters (\texttt{configs/robot.yaml}).}
+\label{tab:robot_params}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} \\
+\midrule
+Total MJCF mass $M_0$ & $22.9138\,\text{kg}$ \\
+Wheel radius $R_w$ & $0.086\,\text{m}$ \\
+Initial standing height $z_0$ & $0.45\,\text{m}$ \\
+Default joint angles $\mathbf{q}_0$ & $[0, 0.65, -1.44, 0]_{\text{F}}, [0, 0.87, -1.3753, 0]_{\text{R}}$ \\
+PD proportional gains $k_p$ & $[40.0, 40.0, 40.0, 0.0]$ per leg \\
+PD derivative gains $k_d$ & $[1.15, 0.20, 0.05, 0.90]$ per leg \\
+Effort limits $\tau_{\text{eff}}$ & $[40.0, 40.0, 80.0, 14.0]\,\text{N}\cdot\text{m}$ \\
+Velocity limits $\omega_{\text{lim}}$ & $[19.0315, 19.0315, 9.51575, 45.0]\,\text{rad/s}$ \\
+Action scales $\mathbf{s}_a$ & $[0.125, 0.25, 0.25, 5.0]$ per leg \\
+MJCF passive damping $b_0$ & $0.1\,\text{N}\cdot\text{m}\cdot\text{s/rad}$ (legs), $0.03389$ (wheels) \\
+MJCF Coulomb friction $f_0$ & $0.2\,\text{N}\cdot\text{m}$ (all 16 joints) \\
+Armature $I_a$ & $0.013841\,\text{kg}\cdot\text{m}^2$ (legs), $0.01$ (wheels) \\
+Command twist bounds & $v_x \in [-1.5, 11.0]$, $v_y, \omega_z \in [-0.5, 0.5]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%------
+
+% ==============================================================================
+\section{Sim-to-Real Perturbation Profiles and Sensor Models}
+% ==============================================================================
+
+\subsection{Measured Raspberry Pi 4 Compute Profile (\texttt{rpi4})}
+To isolate onboard compute latency from unmeasured mechanical/sensor uncertainty, the \texttt{rpi4} profile in \texttt{core/perturb.py} uses timing measurements collected on a \textbf{Raspberry Pi~4 Model~B Rev~1.5} (\texttt{Linux 7.3.0-1004-raspi}, \texttt{performance} governor at $1800\,\text{MHz}$):
+\begin{itemize}[leftmargin=1.5em]
+\item $50\,\text{Hz}$ scheduling jitter ($\Delta t - 20.0\,\text{ms}$, $7{,}499$ ticks): $p_{50} = -0.001\,\text{ms}$, $p_{95} = 0.047\,\text{ms}$, $p_{99} = 0.070\,\text{ms}$, $\max = 0.107\,\text{ms}$; overrun rate $>15\,\text{ms}$ was $0.0\%$.
+\item Non-policy Python overhead: $p_{50} = 0.939\,\text{ms}$, $p_{95} = 1.262\,\text{ms}$, $\max = 1.703\,\text{ms}$.
+\item Isolated TorchScript policy inference ($2{,}000$ calls): $p_{50} = 5.853\,\text{ms}$, $p_{95} = 6.950\,\text{ms}$, $p_{99} = 7.173\,\text{ms}$ pre-soak ($p_{95} = 7.404\,\text{ms}$ post-soak at $63.3^\circ\text{C}$).
+\end{itemize}
+Summing non-policy overhead and policy inference yields the \texttt{RPI4} profile:
+\begin{equation}
+\texttt{action\_delay\_ms} \sim \mathcal{U}(5.5, 8.5),\quad \texttt{action\_jitter\_ms} = 1.5\,\text{ms},\quad \texttt{frame\_dropout} = 0.0,
+\end{equation}
+with all other perturbation terms kept at ideal values.
+
+%-------------------------
+
+\subsection{The 31-Parameter \texttt{nominal} Hardware Profile}
+The \texttt{nominal} profile (\texttt{core/perturb.py}) samples one hardware realization per episode seed from 31 parameters spanning timing, IMU, encoders, actuators, contact, and inertial properties (Table~\ref{tab:nominal}).
+
+\begin{table*}[t]
+\centering
+\caption{Complete \texttt{nominal} perturbation specification in \texttt{core/perturb.py}.}
+\label{tab:nominal}
+\small
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\toprule
+\textbf{Group} & \textbf{Parameter} & \textbf{Range / Value} & \textbf{Mechanism} \\
+\midrule
+Timing & \texttt{action\_delay\_ms} & $\mathcal{U}(0.0, 20.0)\,\text{ms}$ & Command-to-actuator delay \\
+ & \texttt{action\_jitter\_ms} & $2.0\,\text{ms}$ & Per-step uniform jitter $\pm 2\,\text{ms}$ \\
+ & \texttt{obs\_delay\_ms} & $\mathcal{U}(0.0, 10.0)\,\text{ms}$ & $1\,\text{kHz}$ state-ring delay \\
+ & \texttt{imu\_delay\_extra\_ms} & $\mathcal{U}(0.0, 5.0)\,\text{ms}$ & Async IMU bus delay above obs delay \\
+ & \texttt{frame\_dropout} & $0.01$ & Probability of holding last obs \\
+ & \texttt{burst\_dropout\_max} & $3$ & Max consecutive dropped frames \\
+ & \texttt{step\_overrun\_prob} & $0.005$ & Prob. $50\,\text{Hz}$ step holds prev action \\
+\midrule
+IMU & \texttt{gyro\_noise\_std} & $0.010\,\text{rad/s}$ & White Gaussian angular-rate noise \\
+ & \texttt{gyro\_bias} & $\pm 0.020\,\text{rad/s}$ & Constant per-axis bias \\
+ & \texttt{gyro\_walk\_per\_sqrt\_step} & $2\times 10^{-5}\,\text{rad/s}$ & Random-walk drift per policy step \\
+ & \texttt{tilt\_deg} & $\pm 2.0^\circ$ & 3-axis mounting rotation $R_{\text{tilt}}$ \\
+ & \texttt{proj\_grav\_noise} & $0.02$ & Stochastic AHRS gravity noise \\
+ & \texttt{imu\_accel\_leak} & $0.01\,\text{s}^2/\text{m}$ & Linear-accel leak into $\tilde{\mathbf{g}}_b$ \\
+\midrule
+Encoders & \texttt{joint\_pos\_noise} & $0.001\,\text{rad}$ & White Gaussian encoder noise \\
+ & \texttt{joint\_pos\_quant} & $0.0005\,\text{rad}$ & Uniform quantization step \\
+ & \texttt{joint\_pos\_bias} & $\pm 0.02\,\text{rad}$ & Leg homing/zero offset (0 on wheels) \\
+ & \texttt{joint\_vel\_noise} & $0.05\,\text{rad/s}$ & Velocity differentiation noise \\
+\midrule
+Actuators & \texttt{strength} & $\mathcal{U}(0.85, 1.05)$ & Per-joint torque limit multiplier \\
+ & \texttt{kp\_err}, \texttt{kd\_err} & $\pm 0.10$ & Per-joint PD gain scale $\mathcal{U}(0.9, 1.1)$ \\
+ & \texttt{battery\_sag} & $\mathcal{U}(0.0, 0.10)$ & Linear torque drop over \texttt{sag\_time\_s}$=60\,\text{s}$ \\
+ & \texttt{torque\_lag\_ms} & $\mathcal{U}(0.0, 3.0)\,\text{ms}$ & First-order current-loop lag \\
+ & \texttt{pd\_vel\_lpf\_hz} & $\mathcal{U}(80.0, 200.0)\,\text{Hz}$ & $1\,\text{kHz}$ PD velocity LPF cutoff \\
+ & \texttt{backlash\_deg} & $\mathcal{U}(0.0, 0.5)^\circ$ & Leg gear backlash deadband \\
+ & \texttt{joint\_compliance} & $\mathcal{U}(0.0, 0.0005)\,\text{rad/(N}\cdot\text{m)}$ & Leg transmission flex $\Delta q = c\,\tau$ \\
+ & \texttt{leg\_damping}, \texttt{leg\_friction} & $\mathcal{U}(0.0, 0.30)$ & Extra leg damping / Coulomb friction \\
+ & \texttt{wheel\_damping}, \texttt{wheel\_friction} & $\mathcal{U}(0.0, 0.05)$, $\mathcal{U}(0.0, 0.10)$ & Extra wheel damping / friction \\
+\midrule
+Body/Ground & \texttt{ground\_friction\_scale} & $\mathcal{U}(0.85, 1.10)$ & Global friction multiplier \\
+ & \texttt{rolling\_scale} & $\mathcal{U}(0.5, 1.5)$ & Global rolling-resistance multiplier \\
+ & \texttt{mass\_err\_kg} & $\pm 1.5\,\text{kg}$ & Base mass error (with inertia scaling) \\
+ & \texttt{com\_err\_m} & $\pm 0.02\,\text{m}$ & 3D base CoM offset \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+%----------------------
+\clearpage
+
+\subsection{Sensor Corruption Equations (\texttt{SensorCorruptor})}
+On non-dropped steps, \texttt{SensorCorruptor} corrupts the $1\,\text{kHz}$-delayed state $(\mathbf{q}_o, \dot{\mathbf{q}}_o)$ and IMU state $(\boldsymbol{\omega}_{b,i}, \mathbf{g}_{b,i}, \mathbf{a}_{b,i})$ as:
+\begin{align}
+\tilde{\boldsymbol{\omega}}_b &= R_{\text{tilt}}\,\boldsymbol{\omega}_{b,i} + \mathbf{b}_{\text{gyro}} + \mathbf{w}_k + \sigma_{\text{gyro}}\,\boldsymbol{\xi}_1, \qquad \mathbf{w}_k = \mathbf{w}_{k-1} + \sigma_{\text{walk}}\,\boldsymbol{\xi}_2, \\
+\tilde{\mathbf{g}}_b &= \frac{R_{\text{tilt}}\,\mathbf{g}_{b,i} + \lambda_{\text{leak}}\,R_{\text{tilt}}\,\mathbf{a}_{b,i} + \sigma_g\,\boldsymbol{\xi}_3}{\|R_{\text{tilt}}\,\mathbf{g}_{b,i} + \lambda_{\text{leak}}\,R_{\text{tilt}}\,\mathbf{a}_{b,i} + \sigma_g\,\boldsymbol{\xi}_3\|_2},
+\end{align}
+where $\mathbf{a}_{b,i} = R(\mathbf{q}_{\text{quat},i})^\top (\mathbf{v}_{\text{lin},i} - \mathbf{v}_{\text{lin},i-1})/\Delta t_{\text{pol}}$ models AHRS tilt contamination under longitudinal acceleration. Leg encoder readings apply hysteretic backlash clamping ($|q_i - q_{\text{enc},i}| \le \beta$), transmission compliance ($+c_{\text{comp}}\,\tau_i$), homing bias, Gaussian noise, and quantization $\operatorname{round}(\cdot / \Delta q_{\text{quant}})\,\Delta q_{\text{quant}}$.
+
+%==============================================================================
+\section{Real-Life Environment Models and Formulations}
+% ==============================================================================
+
+
+\subsection{Literature Review and Evidence Provenance}
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{FIFA Natural-Pitch Rating System (v1.0, May 2022):} Evenness is measured with a $3\,\text{m}$ straightedge; deviations $\le 10\,\text{mm}$, $>20\,\text{mm}$, and $>30\,\text{mm}$ score $10$, $5$, and $1$ points respectively. Vertical deformation of $4.0$--$11.0\,\text{mm}$ defines top natural turf ($3.0$--$14.0\,\text{mm}$ acceptable). This anchors our terrain roughness ($20$--$40\,\text{mm}$ worst-case straightedge deviation for a non-professional pitch) and vertical contact stiffness ($2$--$25\,\text{mm}$ static sinkage under a $56\,\text{N}$ wheel load).
+\item \textbf{Pytka, Laskowski, and Tarkowski (2017):} \emph{A new method for testing and evaluating grassy airfields}, Sci.\ J.\ Silesian Univ.\ Tech.\ Transport 95, doi:\texttt{10.20858/sjsutst.2017.95.16}. Establishes qualitatively that moisture is the dominant factor degrading wheel braking friction on grass while increasing wheel sinkage and rolling resistance.
+\item \textbf{Hoerner (1951) / arXiv:2104.11976:} Experimental drag coefficient of a sharp-edged bluff cube is $C_d = 1.05$ at $\text{Re} \approx 1.5$--$1.6\times 10^5$ ($1.06$ in simulation), with insensitivity to Reynolds number. Together with ISA sea-level air density $\rho = 1.225\,\text{kg/m}^3$ and computed frontal projection $A = 0.087\,\text{m}^2$ (\texttt{scripts/frontal\_area.py}: $0.449\,\text{m} \times 0.497\,\text{m}$), this yields $C_d A = 0.09135\,\text{m}^2$.
+\item \textbf{MDPI \emph{Coatings} 15(4):375 (2025):} Confirms qualitatively that rubber--soil adhesion rises with moisture up to the liquid limit, without standardized $\text{kPa}$ constants.
+\item \textbf{Engineering ToolBox (rolling resistance):} Quotes rolling resistance coefficients $C_{rr} \in [0.2, 0.4]$ for pneumatic tyres on loose sand, anchoring the mud viscous-drag cap at $0.3\,N$.
+\end{enumerate}
+
+\end{document}

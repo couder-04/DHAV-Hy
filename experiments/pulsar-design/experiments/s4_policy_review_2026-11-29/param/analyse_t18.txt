@@ -1,0 +1,226 @@
+trials 9774, runs 18, falls 297
+
+== Falls per scenario (falls / trials over all runs), worst first ==
+stress_push                82 /  270  ( 30.4 %)
+stress_stairs              51 /  216  ( 23.6 %)
+stress_slope               47 /  216  ( 21.8 %)
+stress_drop                54 /  270  ( 20.0 %)
+terrain_sweep_stairs       54 /  918  (  5.9 %)
+stress_cmd_delay            1 /  270  (  0.4 %)
+cmd_sweep_flat              6 / 2214  (  0.3 %)
+terrain_sweep_uneven        2 /  918  (  0.2 %)
+composite_60s               0 /   54  (  0.0 %)
+dash_standing               0 /   54  (  0.0 %)
+dash_standing_payload       0 /   54  (  0.0 %)
+stress_friction             0 /  270  (  0.0 %)
+stress_kp                   0 /  162  (  0.0 %)
+stress_kt                   0 /  162  (  0.0 %)
+stress_obs_delay            0 /  162  (  0.0 %)
+stress_obstacle             0 /  216  (  0.0 %)
+stress_payload_com          0 /  432  (  0.0 %)
+stress_payload_mass         0 /  270  (  0.0 %)
+stress_rolling              0 /  216  (  0.0 %)
+stress_voltage              0 /  216  (  0.0 %)
+terrain_sweep_flat          0 /  918  (  0.0 %)
+top_speed_fine              0 / 1134  (  0.0 %)
+turn_at_speed               0 /  162  (  0.0 %)
+
+== Termination reasons ==
+[('timeout', 9360), ('tilt', 259), ('completed', 86), ('lane_exit', 31), ('base_height', 22), ('trunk_contact', 16)]
+
+== Falls per arm (mean over seeds of falls / trials) ==
+A0             53 / 1629  (  3.3 %)
+A1             42 / 1629  (  2.6 %)
+A2a            64 / 1629  (  3.9 %)
+A2b            43 / 1629  (  2.6 %)
+C_full         39 / 1629  (  2.4 %)
+C_nostairs     56 / 1629  (  3.4 %)
+
+== What differs between fallen and survived trials ==
+max_pitch_deg                falls   30.883 (n 297)  no-fall    7.038 (n 9477)  r +0.56
+max_roll_deg                 falls   56.334 (n 297)  no-fall    7.346 (n 9477)  r +0.79
+min_height_m                 falls    0.285 (n 297)  no-fall    0.356 (n 9477)  r -0.23
+joint_limit_frac             falls    0.715 (n 297)  no-fall    0.766 (n 9477)  r -0.03
+torque_saturation_frac       falls    0.410 (n 297)  no-fall    0.266 (n 9477)  r +0.10
+speed_over_limit_ratio       falls    1.145 (n 297)  no-fall    0.994 (n 9477)  r +0.09
+overspeed_frac               falls    0.040 (n 297)  no-fall    0.018 (n 9477)  r +0.08
+leg_collision_frac           falls    0.005 (n 297)  no-fall    0.000 (n 9477)  r +0.12
+max_forward_speed_mps        falls    1.738 (n 297)  no-fall    2.108 (n 9477)  r -0.05
+total_mass_kg                falls   22.914 (n 297)  no-fall   23.769 (n 9477)  r -0.05
+torque_ratio_FL_calf         falls    0.677 (n 297)  no-fall    0.456 (n 9477)  r +0.18
+torque_ratio_RL_calf         falls    0.676 (n 297)  no-fall    0.566 (n 9477)  r +0.09
+torque_ratio_FL_thigh        falls    0.918 (n 297)  no-fall    0.767 (n 9477)  r +0.10
+speed_ratio_FL_calf          falls    1.037 (n 297)  no-fall    0.822 (n 9477)  r +0.11
+speed_ratio_FL_wheel         falls    0.955 (n 297)  no-fall    0.833 (n 9477)  r +0.06
+speed_ratio_RL_wheel         falls    0.931 (n 297)  no-fall    0.681 (n 9477)  r +0.14
+
+== Command at the moment of the fall (unfinished segment) ==
+ 79  stress_push            stress point       cmd vx 2.0 vy 0.0 wz 0.0
+ 54  stress_drop            stress point       cmd vx 2.0 vy 0.0 wz 0.0
+ 48  stress_stairs          stress point       cmd vx 2.0 vy 0.0 wz 0.0
+ 45  stress_slope           stress point       cmd vx 2.0 vy 0.0 wz 0.0
+ 11  terrain_sweep_stairs   cmd                cmd vx 4.25 vy 0.0 wz 0.0
+ 11  terrain_sweep_stairs   stand              cmd vx 0.0 vy 0.0 wz 0.0
+  7  terrain_sweep_stairs   cmd                cmd vx 3.75 vy 0.0 wz 0.0
+  7  terrain_sweep_stairs   cmd                cmd vx 4.0 vy 0.0 wz 0.0
+  5  terrain_sweep_stairs   cmd                cmd vx 2.75 vy 0.0 wz 0.0
+  4  terrain_sweep_stairs   cmd                cmd vx 3.5 vy 0.0 wz 0.0
+  3  stress_push            stand              cmd vx 0.0 vy 0.0 wz 0.0
+  3  terrain_sweep_stairs   cmd                cmd vx 2.5 vy 0.0 wz 0.0
+  3  terrain_sweep_stairs   cmd                cmd vx 3.0 vy 0.0 wz 0.0
+  3  cmd_sweep_flat         cmd                cmd vx 0.0 vy 0.0 wz 0.5
+  2  stress_slope           stand              cmd vx 0.0 vy 0.0 wz 0.0
+  2  stress_stairs          stand              cmd vx 0.0 vy 0.0 wz 0.0
+  2  terrain_sweep_stairs   cmd                cmd vx 3.25 vy 0.0 wz 0.0
+  2  cmd_sweep_flat         cmd                cmd vx 0.0 vy 0.0 wz 1.0
+  1  terrain_sweep_uneven   cmd                cmd vx 3.75 vy 0.0 wz 0.0
+  1  cmd_sweep_flat         cmd                cmd vx 0.0 vy 0.0 wz 1.5
+  1  stress_stairs                             cmd vx  vy  wz 
+  1  stress_cmd_delay       stress point       cmd vx 2.0 vy 0.0 wz 0.0
+  1  terrain_sweep_stairs   cmd                cmd vx 2.25 vy 0.0 wz 0.0
+  1  terrain_sweep_uneven   cmd                cmd vx 3.0 vy 0.0 wz 0.0
+
+== Joint-limit hits: which joints (share of trials touching each joint's limit) ==
+RL_calf_joint     8817 / 9774
+RR_calf_joint     8744 / 9774
+FL_calf_joint     8471 / 9774
+FR_calf_joint     8353 / 9774
+FL_thigh_joint      59 / 9774
+FR_thigh_joint      32 / 9774
+RL_thigh_joint      28 / 9774
+RL_hip_joint        27 / 9774
+RR_thigh_joint      22 / 9774
+FR_hip_joint        21 / 9774
+FL_hip_joint         7 / 9774
+RR_hip_joint         4 / 9774
+
+== Standing dash: progress speed per run (does the policy start from standing?) ==
+A0_s0            dash_standing          dash               lane_exit progress 3.13 m/s  max vx 3.31
+A0_s0            dash_standing_payload  dash               completed progress 2.67 m/s  max vx 3.19
+A0_s0            dash_standing_payload  dash               completed progress 2.67 m/s  max vx 3.19
+A0_s0            dash_standing_payload  dash               completed progress 2.67 m/s  max vx 3.19
+A0_s0            dash_standing          dash               lane_exit progress 3.12 m/s  max vx 3.31
+A0_s0            dash_standing          dash               lane_exit progress 3.13 m/s  max vx 3.31
+A0_s1            dash_standing          dash               lane_exit progress 3.11 m/s  max vx 3.22
+A0_s1            dash_standing_payload  dash               completed progress 2.66 m/s  max vx 3.20
+A0_s1            dash_standing_payload  dash               completed progress 2.66 m/s  max vx 3.20
+A0_s1            dash_standing_payload  dash               completed progress 2.66 m/s  max vx 3.20
+A0_s1            dash_standing          dash               completed progress 2.66 m/s  max vx 3.20
+A0_s1            dash_standing          dash               lane_exit progress 3.10 m/s  max vx 3.20
+A0_s2            dash_standing          dash               completed progress 2.66 m/s  max vx 3.21
+A0_s2            dash_standing_payload  dash               completed progress 2.66 m/s  max vx 3.19
+A0_s2            dash_standing_payload  dash               completed progress 2.66 m/s  max vx 3.18
+A0_s2            dash_standing_payload  dash               completed progress 2.66 m/s  max vx 3.19
+A0_s2            dash_standing          dash               completed progress 2.66 m/s  max vx 3.21
+A0_s2            dash_standing          dash               completed progress 2.66 m/s  max vx 3.21
+A1_s0            dash_standing          dash               completed progress 2.67 m/s  max vx 3.21
+A1_s0            dash_standing_payload  dash               lane_exit progress 4.49 m/s  max vx 6.22
+A1_s0            dash_standing_payload  dash               lane_exit progress 4.50 m/s  max vx 6.23
+A1_s0            dash_standing_payload  dash               lane_exit progress 4.63 m/s  max vx 6.23
+A1_s0            dash_standing          dash               completed progress 2.67 m/s  max vx 3.21
+A1_s0            dash_standing          dash               completed progress 2.67 m/s  max vx 3.21
+A1_s1            dash_standing          dash               timeout   progress 0.25 m/s  max vx 0.27
+A1_s1            dash_standing_payload  dash               lane_exit progress 0.29 m/s  max vx 0.30
+A1_s1            dash_standing_payload  dash               lane_exit progress 0.29 m/s  max vx 0.30
+A1_s1            dash_standing_payload  dash               lane_exit progress 0.29 m/s  max vx 0.30
+A1_s1            dash_standing          dash               timeout   progress 0.25 m/s  max vx 0.27
+A1_s1            dash_standing          dash               timeout   progress 0.25 m/s  max vx 0.27
+A1_s2            dash_standing          dash               timeout   progress 0.23 m/s  max vx 0.29
+A1_s2            dash_standing_payload  dash               timeout   progress 0.23 m/s  max vx 0.29
+A1_s2            dash_standing_payload  dash               timeout   progress 0.22 m/s  max vx 0.28
+A1_s2            dash_standing_payload  dash               timeout   progress 0.22 m/s  max vx 0.27
+A1_s2            dash_standing          dash               timeout   progress 0.23 m/s  max vx 0.27
+A1_s2            dash_standing          dash               timeout   progress 0.23 m/s  max vx 0.29
+A2a_s0           dash_standing          dash               timeout   progress 0.25 m/s  max vx 0.30
+A2a_s0           dash_standing_payload  dash               timeout   progress 0.23 m/s  max vx 0.31
+A2a_s0           dash_standing_payload  dash               timeout   progress 0.23 m/s  max vx 0.30
+A2a_s0           dash_standing_payload  dash               timeout   progress 0.23 m/s  max vx 0.29
+A2a_s0           dash_standing          dash               timeout   progress 0.24 m/s  max vx 0.29
+A2a_s0           dash_standing          dash               timeout   progress 0.25 m/s  max vx 0.30
+A2a_s1           dash_standing          dash               timeout   progress 0.23 m/s  max vx 0.27
+A2a_s1           dash_standing_payload  dash               timeout   progress 0.23 m/s  max vx 0.28
+A2a_s1           dash_standing_payload  dash               timeout   progress 0.23 m/s  max vx 0.28
+A2a_s1           dash_standing_payload  dash               timeout   progress 0.23 m/s  max vx 0.27
+A2a_s1           dash_standing          dash               timeout   progress 0.23 m/s  max vx 0.26
+A2a_s1           dash_standing          dash               timeout   progress 0.23 m/s  max vx 0.27
+A2a_s2           dash_standing          dash               lane_exit progress 3.09 m/s  max vx 3.22
+A2a_s2           dash_standing_payload  dash               completed progress 2.65 m/s  max vx 3.22
+A2a_s2           dash_standing_payload  dash               completed progress 2.65 m/s  max vx 3.22
+A2a_s2           dash_standing_payload  dash               completed progress 2.65 m/s  max vx 3.22
+A2a_s2           dash_standing          dash               lane_exit progress 3.09 m/s  max vx 3.22
+A2a_s2           dash_standing          dash               lane_exit progress 3.09 m/s  max vx 3.23
+A2b_s0           dash_standing          dash               completed progress 2.69 m/s  max vx 3.18
+A2b_s0           dash_standing_payload  dash               completed progress 2.68 m/s  max vx 3.19
+A2b_s0           dash_standing_payload  dash               completed progress 2.68 m/s  max vx 3.19
+A2b_s0           dash_standing_payload  dash               completed progress 2.68 m/s  max vx 3.19
+A2b_s0           dash_standing          dash               completed progress 2.69 m/s  max vx 3.18
+A2b_s0           dash_standing          dash               completed progress 2.69 m/s  max vx 3.18
+A2b_s1           dash_standing          dash               lane_exit progress 3.08 m/s  max vx 3.20
+A2b_s1           dash_standing_payload  dash               lane_exit progress 3.03 m/s  max vx 3.21
+A2b_s1           dash_standing_payload  dash               lane_exit progress 3.02 m/s  max vx 3.21
+A2b_s1           dash_standing_payload  dash               lane_exit progress 3.01 m/s  max vx 3.21
+A2b_s1           dash_standing          dash               lane_exit progress 3.07 m/s  max vx 3.20
+A2b_s1           dash_standing          dash               lane_exit progress 3.08 m/s  max vx 3.20
+A2b_s2           dash_standing          dash               lane_exit progress 3.16 m/s  max vx 3.30
+A2b_s2           dash_standing_payload  dash               completed progress 2.66 m/s  max vx 3.19
+A2b_s2           dash_standing_payload  dash               completed progress 2.66 m/s  max vx 3.19
+A2b_s2           dash_standing_payload  dash               completed progress 2.66 m/s  max vx 3.19
+A2b_s2           dash_standing          dash               lane_exit progress 3.16 m/s  max vx 3.29
+A2b_s2           dash_standing          dash               lane_exit progress 3.14 m/s  max vx 3.29
+C_full_s0        dash_standing          dash               timeout   progress 0.22 m/s  max vx 0.27
+C_full_s0        dash_standing_payload  dash               timeout   progress 0.19 m/s  max vx 0.22
+C_full_s0        dash_standing_payload  dash               timeout   progress 0.19 m/s  max vx 0.21
+C_full_s0        dash_standing_payload  dash               timeout   progress 0.18 m/s  max vx 0.20
+C_full_s0        dash_standing          dash               timeout   progress 0.22 m/s  max vx 0.27
+C_full_s0        dash_standing          dash               timeout   progress 0.22 m/s  max vx 0.27
+C_full_s1        dash_standing          dash               lane_exit progress 0.24 m/s  max vx 0.27
+C_full_s1        dash_standing_payload  dash               timeout   progress 0.21 m/s  max vx 0.27
+C_full_s1        dash_standing_payload  dash               timeout   progress 0.21 m/s  max vx 0.26
+C_full_s1        dash_standing_payload  dash               timeout   progress 0.21 m/s  max vx 0.26
+C_full_s1        dash_standing          dash               timeout   progress 0.22 m/s  max vx 0.27
+C_full_s1        dash_standing          dash               timeout   progress 0.24 m/s  max vx 0.27
+C_full_s2        dash_standing          dash               completed progress 4.36 m/s  max vx 6.72
+C_full_s2        dash_standing_payload  dash               completed progress 4.17 m/s  max vx 6.13
+C_full_s2        dash_standing_payload  dash               lane_exit progress 5.40 m/s  max vx 6.13
+C_full_s2        dash_standing_payload  dash               completed progress 4.26 m/s  max vx 6.13
+C_full_s2        dash_standing          dash               lane_exit progress 5.76 m/s  max vx 6.79
+C_full_s2        dash_standing          dash               completed progress 4.37 m/s  max vx 6.73
+C_nostairs_s0    dash_standing          dash               timeout   progress 0.27 m/s  max vx 0.29
+C_nostairs_s0    dash_standing_payload  dash               timeout   progress 0.26 m/s  max vx 0.29
+C_nostairs_s0    dash_standing_payload  dash               timeout   progress 0.26 m/s  max vx 0.29
+C_nostairs_s0    dash_standing_payload  dash               timeout   progress 0.25 m/s  max vx 0.27
+C_nostairs_s0    dash_standing          dash               timeout   progress 0.26 m/s  max vx 0.29
+C_nostairs_s0    dash_standing          dash               timeout   progress 0.26 m/s  max vx 0.29
+C_nostairs_s1    dash_standing          dash               timeout   progress 0.26 m/s  max vx 0.30
+C_nostairs_s1    dash_standing_payload  dash               timeout   progress 0.27 m/s  max vx 0.31
+C_nostairs_s1    dash_standing_payload  dash               timeout   progress 0.27 m/s  max vx 0.32
+C_nostairs_s1    dash_standing_payload  dash               timeout   progress 0.27 m/s  max vx 0.31
+C_nostairs_s1    dash_standing          dash               timeout   progress 0.26 m/s  max vx 0.30
+C_nostairs_s1    dash_standing          dash               timeout   progress 0.26 m/s  max vx 0.30
+C_nostairs_s2    dash_standing          dash               lane_exit progress 0.44 m/s  max vx 0.64
+C_nostairs_s2    dash_standing_payload  dash               timeout   progress 0.47 m/s  max vx 0.65
+C_nostairs_s2    dash_standing_payload  dash               lane_exit progress 0.50 m/s  max vx 0.65
+C_nostairs_s2    dash_standing_payload  dash               lane_exit progress 0.50 m/s  max vx 0.64
+C_nostairs_s2    dash_standing          dash               lane_exit progress 0.44 m/s  max vx 0.64
+C_nostairs_s2    dash_standing          dash               lane_exit progress 0.44 m/s  max vx 0.64
+
+== Training end (mean of last 50 iterations) vs evaluation falls ==
+run               its  reward  ep_len  err_vxy  err_yaw     falls
+A0_s0             500   27.88    1466    2.923    1.627   13/543 
+A0_s1             500   20.55    1460    2.959    1.733   11/543 
+A0_s2             500   17.73    1469    3.002    1.682   29/543 
+A1_s0             500   28.06    1454    3.309    1.676   15/543 
+A1_s1             500   29.62    1476    3.413    1.704   10/543 
+A1_s2             500   28.35    1469    3.354    1.685   17/543 
+A2a_s0            500   18.12    1471    3.113    1.806   16/543 
+A2a_s1            500   25.45    1464    3.013    1.660   27/543 
+A2a_s2            500   15.78    1462    3.044    1.773   21/543 
+A2b_s0            500   -1.39    1464    3.079    1.974   16/543 
+A2b_s1            500   30.82    1462    2.974    1.701   17/543 
+A2b_s2            500   16.85    1469    3.236    1.875   10/543 
+C_full_s0         500   23.92    1432    4.545    1.826   14/543 
+C_full_s1         500   24.52    1438    4.599    1.771   15/543 
+C_full_s2         500  -16.94    1439    4.846    2.019   10/543 
+C_nostairs_s0     500   34.09    1462    5.175    1.728   12/543 
+C_nostairs_s1     500   33.83    1462    5.213    1.708   27/543 
+C_nostairs_s2     500   -5.97    1452    5.502    1.955   17/543 

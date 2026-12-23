@@ -1,0 +1,111 @@
+\section{Further results}\label{sec:app-results}
+Supporting material for Section~\ref{sec:results}.
+
+\subsection{Scenario replay}
+The three team-reference peaks were 4.83~m/s (MK42 Combined V2), 4.10~m/s (single-network baseline) and 5.42~m/s (gear composite). The gear composite led on peak speed, with one self-contact row, six falls and eight leg-floor strike rows. The rolling controller at update~30 had no falls or self-contact but leg-floor strikes in 54 cases; update~90 had 22 falls, 55 self-contact rows and 66 leg-floor strike rows. A peak from an incident-free run can still reflect unintended motion: the raw u30 maximum of 2.73~m/s came from a $25^{\circ}$ ramp reverse-command case. Comparisons must use the exact scenario and speed definition \cite{replay}.
+
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{replay-incidents.pdf}
+\caption{Incident counts on the replay of the 30 November scenario list, as affected rows per panel, from per-case replay logs.}\label{fig:replay}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{test-condition-map.pdf}
+\caption{Local replay condition map for the five displayed policies. Each cell gives cases with a fall or self-contact over cases run; an episode with both counts once \cite{replay}.}
+\label{fig:condition-map}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{figure}[!tbp]
+\centering
+\includegraphics[width=\linewidth,height=0.3\textheight,keepaspectratio]{safety-radar.pdf}
+\caption{Share of clean replay rows per scenario family, and of rows free of leg-floor strikes and near misses; larger is safer. Rolling u30 is clean on every family but fails both clearance axes; MK42, the single-network baseline and the gear composite all lose the 25$^\circ$ ramp.}
+\label{fig:safety-radar}
+  \par\vspace{4pt}\noindent\rule{\linewidth}{0.4pt}
+\end{figure}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=\linewidth]{report/candidate-tradeoff.pdf}
+  \caption{Final edge candidates on the 84-case realistic suite: full-pass and hard-safety rates (bars) and total falls and self-contact runs (markers).}
+  \label{fig:candidate-tradeoff}
+\end{figure}
+
+\begin{table*}[!tp]
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.0}\setlength{\tabcolsep}{4pt}
+\caption{Results used to compare methods and choose what to carry forward, each with its own evaluation protocol.}
+\label{tab:results-summary}
+\begin{tabularx}{\textwidth}{@{} L{0.18\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X @{}}
+\toprule
+\textbf{Method or question} & \textbf{Observed result} & \textbf{Implication} \\
+\midrule
+Hybrid gait development & Within the six-run simulated dash checks, F3v7 median $17.75\,\text{s}$ improved to $16.23\,\text{s}$ for F3v9-vkp, the version kept for use (Section~\ref{sec:t22-frontier}). The promoted variant recorded $1/357$ falls across its combined local checks \cite{gait-experiments}. & Carry forward the gait and launch analysis. Per-test outcomes and protocol stay attached to the variant. \\
+RMA, context and recurrent lines & RMA and recurrent approaches tested adaptation and history conditioning. The recurrent PPO baseline reached $6.05\,\text{m/s}$ with incidents on its dated board. The team recorded an evaluator contact mismatch during its investigation \cite{collision-audit,adaptation-notes,board-history}. & Require parity and contact checks before attributing a speed improvement to architecture. \\
+Perturbation sweep and adversarial training & The perturbation sweep and separate 96-case benchmark used different event definitions and sampling distributions. The new bounded RARL trainer had smoke-test evidence at the cutoff \cite{robustness-notes}. & Carry forward joint perturbation tests and report patch exits independently. \\
+Staged estimator and actor & In S2 Round 3 N4 reduced mean NLL by $0.1799\,\text{nats/tick}$ on seen drivers and increased it by $0.5291$ on the held-out driver versus N1. The first matched replay of rolling u90 (Table~\ref{tab:policy-names}) regressed in all three incident columns \cite{training-handoff,replay}. & Promote individual estimator heads using matched tests. Keep \texttt{u90} in the training investigation. \\
+Reliability versus sprint & In the 84-case local test, MK42 led at $75$ full passes, and gear composite passed $49$. The same report records a $9.40\,\text{m/s}$ clean flat sprint for the latter under a separate protocol \cite{reward-audit}. & Retain both as distinct controls for a matched short list. \\
+Teacher--student copy & The best student had $0$ falls in $150$ runs and reached $6.57\,\text{m/s}$ at a $7\,\text{m/s}$ command. Training loss did not reveal later collapses to rolling. A fall penalty cut falls at the stop of a driven dash from $12/12$ to $1/12$ \cite{copy-programme}. & Select checkpoints by evaluator probe, penalise falls, and test with training-only controllers switched off (Section~\ref{sec:copy-programme}). \\
+Single-network sprint & Sprint v4 had $0$ of $82$ stress-gate runs with a fall or lane exit and a $13.06\,\text{s}$ ideal dash. A later single-network sprint build (smooth9) passed $60$ of $60$ cases with a $12.72\,\text{s}$ dash and a $9.32\,\text{m/s}$ peak \cite{single-net-sprint}. & Clean on their own gates only. No 86-case bench or census result is recorded for either. \\
+Supervisor rebuilds & On the 86-case bench, V4 builds reached at most $63$ full passes ($13$ falls), and the build with the fewest falls had $7$ ($58$ passes). V5 builds had $58$ and $59$ passes \cite{supervisor-bench}. & No V3--V5 build is fall-free on this bench. \\
+Embedded execution & Flattening the wrappers cut paced Pi deadline misses (Table~\ref{tab:pi-latency}). Archived HIL runs show p99 above $20\,\text{ms}$, with checkpoint identity unresolved \cite{speed-notes,hil-runs}. & Benchmark the exact checkpoint under load at $50\,\text{Hz}$, including deadline misses and I/O. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{release-candidate-stage1f.pdf}
+\caption{Stage 1F. (a) Totals over the 216-run battery, Stage 1E against Stage 1F. (b) Commanded against sustained speed on every flat run: the policy either rolls near the wheel-only ceiling or gallops at about 8~m/s, rarely in between.}
+\label{fig:stage1f}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{table*}[!tp]
+\centering\small
+\caption{Review-meet deployability criteria and the evidence recorded for each. ``Gap'' marks a criterion with no measurement in our records.}\label{tab:deployability}
+\begin{tabularx}{\linewidth}{@{}L{0.22\linewidth}YL{0.13\linewidth}@{}}
+\toprule
+Criterion & Evidence & Status \\
+\midrule
+No fall or self-contact & Four of five replayed policies had none on flat, payload and push rows; every fall of the three team references was on ramps (Figure~\ref{fig:deployability-heatmap}). P1's organiser record has falls and self-contact (Table~\ref{tab:board}). & Met on flat; not met on ramps or by P1 \\
+Self-collision margin & The replay's near-miss flag fired on 16 rows for the gear composite and 59 for rolling u30. & Partly met \\
+Body height; knees and wheels clear of the ground & The three team references struck the floor only on the eight $25^\circ$ rows. Rolling u30 and u90 struck it on 54 and 66 rows. Rolling-training median base height fell from 0.41 to 0.30~m \cite{training-handoff}. & Not met by the rolling line \\
+Stance at zero command & On a $15^\circ$ ramp with zero forward command, MK42, single-network and gear composite held position (mean $|v_x| \le 0.001$~m/s). On $25^\circ$, MK42 slid back at 0.25~m/s and both it and the gear composite fell in both seeds. Rolling u30 moved at 1.8--2.3~m/s with zero command. & Not met on steep ramps \\
+Push recovery & Replay pushes were 150~N with no falls for four policies. The world sampler covers the organiser's 25~N\,s push (Section~\ref{sec:method}), but no replay applied it. & Gap at 250~N \\
+10~kg payload with CoM offset & No falls on the 22 centred-payload replay rows. P3 fell with an offset payload in organiser evaluation (Section~\ref{sec:history}). & Partly met \\
+Lateral and yaw tracking & The common replay contains only forward commands. & Gap \\
+Smoothness, nosedive, wheel placement, hip spread & No metric logged. & Gap \\
+Derated motors & Re-tested on the P50 envelope and derated wheel (Section~\ref{sec:transfer-validation}) \cite{plant-re-audit}. & Addressed in simulation \\
+Unknown friction & Randomised in transfer profiles \cite{sprint-record}. & Addressed in simulation \\
+Real-time on the Pi & The flattened export missed the 20~ms deadline on 21 of 6,000 calls. P1 itself has not been timed on the board (Table~\ref{tab:pi-latency}). & Partly met \\
+Cost of transport & Combined V2 recorded CoT 0.40 at a 2.5~m/s command and 0.81--0.88 at 4.0--7.9~m/s with the uploaded damping \cite{gain-review}. & Measured, flat only \\
+\bottomrule
+\end{tabularx}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{table*}
+
+\subsection{Ablations}
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{ablation-grid.pdf}
+\caption{Ablations of Table~\ref{tab:ablations}, before (grey) and after the change, coloured by kind of factor. The three largest effects come from the plant and the interface.}
+\label{fig:ablation-grid}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\subsection{Stage 1F details}
+The six organiser-list falls are all on reverse or zero-command ramps ($15^\circ$ at $-1$~m/s, $25^\circ$ at 0 and $-1$~m/s), with peak tilts of 16.5 to 34.7$^\circ$, and are flagged by the organiser slide-back and fall rules, not by the robot lying down. The six self-contact rows are the flat +9, +10 and +11~m/s commands, one to three ticks each, with peaks of 7.75 to 8.10~m/s.
+
+On the Isaac Sim bench of Section~\ref{sec:transfer-validation}, with the Raspberry Pi timing profile and an 11~m/s command, the Stage 1F file neither fell nor self-contacted on a marble floor or a dry, uneven pitch (closest approach 33.0 and 31.7~mm), with median step compute of 2.7--2.8~ms. It still failed the run: it stayed in rolling mode at 2.47 and 2.30~m/s, covered only 64 and 70~m of the 100~m, and drifted left by 57 and 27$^\circ$ of heading until it left the lane \cite{release-1f}.
+
+\subsection{Organiser snapshots}
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{organiser-snapshots.pdf}
+\caption{Peak forward speed by organiser snapshot. Highlighted: P1, the selected policy, and P2, the clean historical baseline.}\label{fig:board}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}

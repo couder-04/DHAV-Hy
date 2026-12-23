@@ -1,0 +1,12 @@
+goal: "recurrent wheeled-quadruped policy speedv7b: continue speedv6 model_2600 for 2000 iterations on up to 16384 robots (full A100 80 GB) with lower exploration noise (wheel std 0.8, entropy 0.005); retry of xterra_1150 (disk quota) with a small environment"
+submitter: team
+code: release-src/train-speedv7b-20261115-135829
+setup: "bash setup.sh"
+command: bash run_job.sh
+est_hours: 10
+bots: 16384
+vram_base_gib: 1.0
+vram_per_bot_mib: 4.4
+gpus: 1
+cpus: 16
+server: rudra

@@ -1,0 +1,13 @@
+goal: Train DHAV-Hy round 13b RARL fine-tune of the round 11 checkpoint (a, model
+  1500)
+submitter: team
+code: release-src/train-dhav-r13b-rarl-finetune-20261117-221742
+command: python train_job.py dhav-r13b-rarl-finetune
+est_hours: 12.11
+bots: 16000
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 2
+cpus: 8
+server: rudra
+gpu_mode: parallel

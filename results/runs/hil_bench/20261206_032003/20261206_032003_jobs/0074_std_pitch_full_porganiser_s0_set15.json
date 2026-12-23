@@ -1,0 +1,74 @@
+{
+  "case": {
+    "id": "std/pitch_full",
+    "catalog": "std",
+    "backend": "drive",
+    "scorer": "bench_std",
+    "spec": {
+      "track": 8,
+      "secs": 22,
+      "cmd": "1:11,0",
+      "steer": true,
+      "kind": "run",
+      "v": 11.0
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "off",
+  "batch": 2,
+  "set_id": 15,
+  "set_name": "hw_friction",
+  "factors": {
+    "joint_friction": 0.3,
+    "wheel_friction": 0.05,
+    "act_lag_ms": 6.0,
+    "realism": "off"
+  },
+  "plan": {
+    "flag": {
+      "act_lag_ms": 6.0
+    },
+    "s2r": {
+      "leg_friction": 0.3,
+      "wheel_friction": 0.05
+    },
+    "rz": {},
+    "es": {},
+    "event": {},
+    "pi": {}
+  },
+  "not_applied": {},
+  "pinned": [
+    "act_lag_ms",
+    "joint_friction",
+    "wheel_friction"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "43eb9758ef52a7a14a3d242c6cc713a4da81bd5a70c48c405fbc31d55adf4b31",
+    "deploy_sha": "c10f3a3879b6c0dc8a1ca4e6e50e22ca89e32da746c2f65ee5f310941eea8f53",
+    "threads": 1
+  },
+  "policy": "dark/submission/final.pt",
+  "stress": [],
+  "ideal": ""
+}

@@ -1,0 +1,47 @@
+Action Items
+[ ] Pull the updated XML and URDF fixes from the repo, and pull future updates when announced
+[ ] Submit a single end-to-end policy (.pt) plus the architecture/runner files and model.card
+[ ] Read recent research papers (preferably post-2023) to design training signal, exploration, and curriculum for high speed
+[ ] Train with a joystick or RC controller in sim to get used to the policy's idiosyncrasies before eval day
+[ ] Tag the organizer on Discord for follow-up questions, e.g. the sleep pose or observation history initialization
+[ ] Organizer to confirm how observation history is initialized at policy start (the suggestion was to fill it with the current observation)
+[ ] Organizer to share logs or an updated actuator model if they become available
+Task and Evaluation Format
+Goal: a 100 m straight-line dash, as fast as possible, then stop. Don't crash or hit walls
+The pilot gives Vx, Vy, and yaw commands on an RC-style controller. Command is a 0 to 1 mapping, where 1 equals vx_max from deploy.yml. Hold full Vx from the start line
+Leaderboard: the organizer pulls the policy from each team's fork, converts the format, and runs their evaluation script. The 4th EOD evaluation counts
+Hardware carries about 60% of the weightage. The organizer will not reduce it, since deployment is the core of robotics
+Teams will operate the robot on eval day, and the policy will already be loaded on it
+Robot starts from a standing pose. Surface will be grass or marble, depending on rain
+The clock will be run by the organizer's teammate. The course is a straight 100 m, with organizers asked to provide a good runout area
+Obstacles are only present if the ground naturally has them. Obstacle avoidance via RC input is allowed
+Scoring is per scenario, so failing safety in one scenario is not a zero overall. Scenarios won't be disclosed
+Evaluation covers velocity tracking, controllability (how reactive and fast to accelerate and decelerate), and minimal yaw drift or strafing
+Failures, Safety and Retries
+Falls are almost always treated as policy failures, so there is no second attempt if a policy fault could damage hardware
+The organizer decides the cause of failure, and their team decides on retries
+There is no safety stop beyond the controller
+On RC loss, the robot goes to the stance position defined in the repo
+Stability testing: a 250 N lateral push is applied in sim. On hardware it will be a soft push, only while standing still, and never during the dash
+Stability is easy to pass, and the organizer will warn teams that are failing. Keep action STD low to avoid erratic behavior
+Avoid self-collision during sideways motion, since the legs can come together
+Policy and Training Rules
+The policy must be end-to-end, with no switching mid-run and no hybrid or optimal-control approaches. The organizer just activates the policy
+Allowed: any RL algorithm (not just PPO), recurrence/GRU/transformer, estimators compressed into a single policy, and an asymmetric actor-critic with privileged sim info
+Hyperparameters can be changed freely. Decimation 2 or 4 is accepted, and even 10 is fine
+Priority advice: chase high speed first, even at some cost to stability, since stability is easier to add later. Training design (curriculum, architecture, critic inputs) matters
+Keep some slope in training (e.g. 25°), amount is up to the team. Harder terrain adds stability but costs exploration. A 2 m obstacle is not required but would be appreciated
+Domain randomization: the load or COM can shift or be off by a millimeter or two, so build in robustness
+Distance is not an input, only velocity
+Robot, Observations and Actions
+Observations are the same as in the repo: joint states (position and velocity) plus filtered IMU. Torque and current are not recommended, and contact must be estimated from joint states
+Previous actions and observation history are allowed
+Actions: 16 outputs. Leg angles are offsets from the stance position, and wheels take velocity targets via a PD law
+Torque limits: hip and thigh 40 Nm, knee 80 Nm, wheel 40 Nm
+Velocity limits: hip and thigh 19, knee about 9.5, wheel 40 rad/s (45 is no-load). Don't tweak PD gains much, as it may cause vibrations
+Policy runs at 50 Hz (200 Hz loop beneath it). Onboard computer is an RPi 4B and inference must fit within 20 ms. There are no sim delays, and latency is not evaluated
+Battery is 7S. Voltage sag is minor and the organizer will recharge it, so a 0.2 to 0.3 V difference is not a concern
+Actuators are in-house developed, from Extera, made in India
+No torque-speed curve is available
+Teams cannot get remote access to the robot, and LAN-based testing wouldn't help at high speed
+

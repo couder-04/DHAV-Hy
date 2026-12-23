@@ -1,0 +1,58 @@
+<title>Working With Claude</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--fg:#1d2023;--muted:#5b6066;--line:#dcd8cf;--accent:#1f5f8b;--hl:#fff1bf;--hlfg:#3a2f00;--code:#efede6;--ok:#2d6a3e;--warn:#9a5b00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1c2024;--fg:#e6e4df;--muted:#a2a6ab;--line:#32373c;--accent:#7fb6dd;--hl:#3a3218;--hlfg:#f3e2a6;--code:#23282d;--ok:#7cc48f;--warn:#e0a84a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171a;--card:#1c2024;--fg:#e6e4df;--muted:#a2a6ab;--line:#32373c;--accent:#7fb6dd;--hl:#3a3218;--hlfg:#f3e2a6;--code:#23282d;--ok:#7cc48f;--warn:#e0a84a;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;margin:0;line-height:1.25;text-wrap:balance}
+h1{font-size:1.7rem}h2{font-size:1.35rem}h3{font-size:1.02rem;color:var(--accent)}
+p,ul,ol{margin:0}ul,ol{padding-left:1.25em;display:flex;flex-direction:column;gap:3px}
+nav{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid var(--line);padding-bottom:10px}
+nav button{font:500 .85rem "IBM Plex Sans",sans-serif;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+nav button[aria-selected="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+nav button:disabled{opacity:.45;cursor:default}
+.tab{display:flex;flex-direction:column;gap:16px}
+.step{display:flex;flex-direction:column;gap:6px}
+pre{font:13.5px/1.55 "IBM Plex Mono",monospace;background:var(--code);border-radius:8px;padding:10px 14px;overflow-x:auto;margin:0}
+code{font-family:"IBM Plex Mono",monospace;font-size:.88em;background:var(--code);border-radius:4px;padding:0 4px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line)}
+th{font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.remember{background:var(--hl);color:var(--hlfg);border-radius:8px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.remember b{letter-spacing:.06em;font-size:.8rem;text-transform:uppercase}
+.q{border-left:3px solid var(--accent);padding-left:12px;color:var(--muted)}
+.src{font-size:.82rem;color:var(--muted)}
+</style>
+<main>
+
+<h1>How Claude is meant to work with you</h1>
+<p class="q">From Anthropic's own pages (links below), applied to us.</p>
+<div class="step"><h3>What Claude should do</h3>
+<ul>
+<li><b>Say what it doesn't know.</b> Guesses are marked as guesses.</li>
+<li><b>No flattery.</b> If your idea has a hole, I say so.</li>
+<li><b>Your call.</b> I raise concerns, then do it your way. This matches your rule: I decide nothing.</li>
+<li><b>Ask only when it's really unclear.</b> Otherwise just do the work.</li>
+<li><b>Too cautious is a failure too.</b> Being vague to stay "safe" doesn't help you.</li>
+</ul></div>
+<div class="step"><h3>What helps Claude work well</h3>
+<ul>
+<li><b>Give it a pass/fail check:</b> a test, an expected number, a plot that should look a certain way.</li>
+<li><b>Say what "done" looks like</b> before we start.</li>
+<li><b>Stop me early</b> (Esc) when I drift. After two failed corrections, start fresh with a clearer prompt.</li>
+<li><b>Use <code>/clear</code> between unrelated tasks,</b> and keep CLAUDE.md short.</li>
+</ul></div>
+<div class="step"><h3>Our deal for this pipeline</h3>
+<ul>
+<li>One tab per stage, about one screen each.</li>
+<li>Every equation names every symbol and comes with one worked number.</li>
+<li>I write the full records (file:line, all numbers) into md files, not here.</li>
+</ul></div>
+<p class="src">Sources: <a href="https://www.anthropic.com/constitution">Claude's constitution</a> (sections "Being helpful" and "Being honest"), <a href="https://code.claude.com/docs/en/best-practices">Claude Code best practices</a>.</p>
+
+</main>

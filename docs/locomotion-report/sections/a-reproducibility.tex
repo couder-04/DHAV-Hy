@@ -1,0 +1,59 @@
+\section{Reproducibility and source register}\label{sec:reproducibility}
+
+\subsection{Checkpoint records}
+The reference labels in Table~\ref{tab:checkpoint-records} identify the policy associated with each result. For release, record the hash of the exported policy and its deployment descriptor, then verify sequential inference parity across history backfill, resets, command transitions and moving starts \cite{guidelines}.
+
+\begin{table}[H]
+\centering\small
+\caption{Evidence available for each evaluated policy.}\label{tab:checkpoint-records}
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+Policy & Identity evidence & Engineering records \\
+\midrule
+P1 & Organiser snapshot B10 explicitly identifies the evaluated revision. & Peak and incident counts. Executable and descriptor still needed. \\
+P2 & Archived hybrid export and descriptor. & Model card, deployment interface and local dash results. \\
+P3 & Archived specialist exports and deployment descriptor. & Controller design, training record and simulator benchmarks. \\
+P4 & Archived compact single-network export and descriptor. & Training stages, architecture and local corner tests. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Experiment record}
+An experiment record needs a question, one changed factor or declared multi-factor design, a baseline, code revision, effective config and randomisation, seeds and reset convention, model and descriptor hashes, simulator/plant version, evaluation protocol, per-case logs and the selection outcome. Capture training progress as reward/cost terms, rollout count, policy KL and its tails, value losses, contact fractions and command tracking. Report median and tail latency with timing boundaries defined. For progress and safety comparisons, record the speed window, eligibility and collision thresholds explicitly.
+
+For an instrumented mechanical energy proxy, use the stated convention $\mathrm{CoT}_{\rm mech}=\int \sum_i |\tau_i\dot q_i|\,dt/(mg\,d)$ for positive path length $d$, and attach the interval and included joints. Use discharge-side measurement and a separate label when reporting electrical cost of transport. B0's C11 cost in Table~\ref{tab:b0-costs} is its per-tick training proxy.
+
+\begin{table}[H]
+\centering\small
+\caption{Source classes and what they establish.}\label{tab:sources}
+\begin{tabularx}{\linewidth}{@{}L{0.25\linewidth}Y@{}}
+\toprule
+Source class & Coverage \\
+\midrule
+Design and implementation & Staged control design, data splits, reward functions and export interface \cite{design-report,implementation,training-handoff}. \\
+Organiser evaluation & Historical policy-level peak speeds and safety incidents \cite{board-history,board-selected}. \\
+Simulation replays & Per-case speeds, ground and self-contact counts, terrain and perturbation conditions \cite{replay,plant-re-audit}. \\
+Embedded validation & Hardware-in-the-loop topology, scheduling and inference timing traces \cite{hil-runs,hil-notes}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Assets and licences}
+\begin{table}[H]
+\centering\small
+\caption{Licences and provenance relevant to the draft. The selected release determines the final dependency and data inventory.}\label{tab:licences}
+\begin{tabularx}{\linewidth}{@{}L{0.27\linewidth}Y@{}}
+\toprule
+Asset or code & Source terms and use \\
+\midrule
+DHAV-Hy description & xTerra DHAV-Hy Robot Description License. The terms specify competition and non-commercial research use and restrict redistribution. See the robot asset directory's licence in the starter-kit notice \cite{licences}. \\
+Starter-kit derivatives & Apache-2.0 in the starter-kit notice for the code outside the robot asset carve-out. Retain the licence and notice with the relevant files \cite{licences}. \\
+MuJoCo, MuJoCo Warp, Warp, mjlab & Apache-2.0. Simulator and training dependencies listed in the starter-kit notice's notices \cite{licences}. \\
+RSL-RL & BSD-3-Clause, PPO training dependency \cite{licences}. \\
+PyTorch, NumPy, Gymnasium & BSD-style for PyTorch and NumPy, MIT for Gymnasium. Resolve exact package versions and retain their bundled notices for the release \cite{licences}. \\
+xfarm & MIT declared in the package metadata. Training and evaluation infrastructure. \\
+Papers and thesis & Bibliographic links for method context. No paper figures are used in the new report. The cited thesis states copyright with non-commercial use permitted \cite{hybrid-planning}. \\
+Team checkpoints and synthetic data & Identify contributor, origin, parent checkpoint, collection simulator and permitted redistribution for each model or dataset used by the frozen candidate. The draft records the selected reference binaries and experiment sources. \\
+\bottomrule
+\end{tabularx}
+\end{table}

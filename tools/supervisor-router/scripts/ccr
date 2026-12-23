@@ -1,0 +1,202 @@
+#!/usr/bin/env bash
+# ccr: one command for day-to-day use of claude-supervisor-router.
+#
+#   ccr setup                  once per machine: check tools, create the key file,
+#                              put ccr on your PATH, start the gateway, test it
+#   ccr [claude args]          launch Claude Code in this project; starts the
+#                              gateway for its profile first if it is not up,
+#                              and offers to install the router if it is missing
+#   ccr up [public|notrain]    start a gateway in the background (default public)
+#   ccr down [public|notrain|all]
+#   ccr status                 gateways, today's usage, this project's install
+#   ccr pools [--probe]        provider pools: keys, usage, what is blocked;
+#                              --probe sends one tool call to every usable model
+#   ccr install <dir> [args]   install the router into a project (default --core)
+#   ccr off <dir> | ccr on <dir>
+#   ccr stats [args]           requests and failures per pool and real model
+#   ccr check                  quick live check of the four tiers (~8 requests)
+#
+# Gateway logs: ~/.config/claude-supervisor-router/logs/gateway-<profile>.log
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$(readlink "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/.." && pwd)"
+LOGS="${XDG_CONFIG_HOME:-$HOME/.config}/claude-supervisor-router/logs"
+
+port_of() { case "$1" in public) echo 4000 ;; notrain) echo 4001 ;; *) echo "ccr: profile must be public or notrain" >&2; exit 1 ;; esac; }
+healthy() { curl -s --max-time 3 "http://127.0.0.1:$(port_of "$1")/health/liveliness" >/dev/null 2>&1; }
+
+up() {
+  local profile="${1:-public}"
+  if healthy "$profile"; then echo "ccr: $profile gateway already running on :$(port_of "$profile")"; return 0; fi
+  mkdir -p "$LOGS"
+  echo "ccr: starting the $profile gateway (first start can take ~30s)..."
+  (nohup "$REPO/scripts/start-gateway.sh" "$profile" >"$LOGS/start-$profile.out" 2>&1 &)
+  for _ in $(seq 1 60); do
+    sleep 2
+    if healthy "$profile"; then echo "ccr: $profile gateway up on :$(port_of "$profile")"; return 0; fi
+  done
+  echo "ccr: the gateway did not come up. Last lines of $LOGS/start-$profile.out:" >&2
+  tail -5 "$LOGS/start-$profile.out" >&2
+  return 1
+}
+
+down() {
+  local which="${1:-all}"
+  for profile in public notrain; do
+    if [ "$which" = "all" ] || [ "$which" = "$profile" ]; then
+      if pkill -f "litellm --config $REPO/litellm/config.$profile.yaml" 2>/dev/null; then
+        echo "ccr: stopped the $profile gateway"
+      fi
+    fi
+  done
+}
+
+status() {
+  for profile in public notrain; do
+    if healthy "$profile"; then echo "gateway $profile: up on :$(port_of "$profile")"; else echo "gateway $profile: down"; fi
+  done
+  if [ -f .claude/settings.local.json ]; then
+    echo "this project: router installed ($(project_profile) profile, $(ls .claude/agents 2>/dev/null | wc -l | tr -d ' ') agents)"
+  elif [ -f .claude/settings.local.json.router-off ]; then
+    echo "this project: router installed but OFF (ccr on .)"
+  else
+    echo "this project: router not installed (ccr install .)"
+  fi
+  python3 "$REPO/scripts/route-stats.py" 2>/dev/null | tail -1 || true
+  echo "pools: ccr pools"
+}
+
+setup() {
+  local missing=0
+  echo "1/5 tools"
+  local tools="claude uvx python3 jq git curl"
+  # Claude Code's Bash sandbox is built in on macOS; on Linux it needs these two.
+  [ "$(uname -s)" = "Linux" ] && tools="$tools bwrap socat"
+  for tool in $tools; do
+    if command -v "$tool" >/dev/null 2>&1; then echo "  ok    $tool"; else echo "  MISSING $tool"; missing=1; fi
+  done
+  if [ "$missing" -eq 1 ]; then
+    echo "Install what is missing, then run ccr setup again." >&2
+    echo "  macOS:  brew install uv jq git" >&2
+    echo "  Linux:  sudo apt install jq git curl bubblewrap socat lsof   (Fedora: sudo dnf install ...)" >&2
+    echo "          curl -LsSf https://astral.sh/uv/install.sh | sh" >&2
+    echo "  claude: https://claude.com/claude-code" >&2
+    return 1
+  fi
+  if [ "$(uname -s)" = "Linux" ]; then
+    # The profiles set sandbox.failIfUnavailable, so Claude Code will not start
+    # without a working sandbox. Find that out now, with the fix, not later.
+    if bwrap --unshare-user --unshare-net --ro-bind / / true >/dev/null 2>&1; then
+      echo "  ok    sandbox (bubblewrap can create its namespaces)"
+    else
+      echo "  FAIL  sandbox: bubblewrap cannot create user namespaces here." >&2
+      echo "        On Ubuntu 23.10 and later AppArmor blocks it by default. Allow it for bwrap:" >&2
+      echo >&2
+      echo "          sudo tee /etc/apparmor.d/bwrap > /dev/null <<'PROFILE'" >&2
+      echo "          abi <abi/4.0>," >&2
+      echo "          include <tunables/global>" >&2
+      echo >&2
+      echo "          profile bwrap /usr/bin/bwrap flags=(unconfined) {" >&2
+      echo "            userns," >&2
+      echo "            include if exists <local/bwrap>" >&2
+      echo "          }" >&2
+      echo "          PROFILE" >&2
+      echo "          sudo systemctl reload apparmor" >&2
+      echo >&2
+      echo "        Details: https://code.claude.com/docs/en/sandboxing" >&2
+      echo "        Then run ccr setup again. Without this Claude Code refuses to start in router" >&2
+      echo "        projects, on purpose: the sandbox is what confines the free models' commands." >&2
+      return 1
+    fi
+  fi
+
+  echo "2/5 key file"
+  "$REPO/scripts/start-gateway.sh" init
+  local env_file="${XDG_CONFIG_HOME:-$HOME/.config}/claude-supervisor-router/gateway.env"
+  if ! grep -qE '^OPENROUTER_API_KEY=.' "$env_file" && [ -t 0 ]; then
+    echo "  Optional: an OpenRouter key adds a pool of 1000 requests a day (openrouter.ai/keys)."
+    echo "  Without one you run on the two keyless pools. Paste the key, or press Enter to skip:"
+    local key=""
+    read -rs key || true
+    if [ -n "$key" ]; then printf 'OPENROUTER_API_KEY=%s\n' "$key" >>"$env_file"; echo "  saved to $env_file"; fi
+  fi
+
+  echo "3/5 ccr on your PATH"
+  local bin="$HOME/.local/bin"
+  mkdir -p "$bin"
+  ln -sf "$REPO/scripts/ccr" "$bin/ccr"
+  case ":$PATH:" in
+    *":$bin:"*) echo "  ok    $bin/ccr" ;;
+    *) echo "  linked $bin/ccr, but $bin is not on your PATH. Add this to your shell profile:"
+       echo "      export PATH=\"\$HOME/.local/bin:\$PATH\"" ;;
+  esac
+
+  echo "4/5 unit tests"
+  if (cd "$REPO" && python3 -m unittest discover -s tests >/dev/null 2>&1); then echo "  ok"; else
+    echo "  FAILED. Run: cd $REPO && python3 -m unittest discover -s tests" >&2; return 1; fi
+
+  echo "5/5 gateway and live check"
+  down public >/dev/null 2>&1 || true
+  up public
+  local check_log
+  check_log="$(mktemp)"
+  check | tee "$check_log"
+  if grep -qE '^  [a-z_]+ +(fail|error) ' "$check_log"; then
+    echo
+    echo "NOTE: a tier did not pass. Free models are noisy: run 'ccr check' again in a minute."
+    echo "      If the same tier keeps failing, see 'Changing models' in docs/RUNBOOK.md."
+  fi
+  rm -f "$check_log"
+  echo
+  python3 "$REPO/scripts/pools.py"
+  echo
+  echo "Setup done. From now on, in any project folder:"
+  echo "    ccr            # first time there it offers to install; after that it just launches"
+}
+
+project_profile() {
+  python3 -c 'import json; print(json.load(open(".claude/settings.local.json")).get("env",{}).get("ROUTER_PROFILE","public"))' 2>/dev/null || echo public
+}
+
+check() {
+  healthy public || up public
+  python3 "$REPO/harness/qualify.py" --models t-fast t-code t-reason t-long --checks tool_roundtrip --no-save
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  setup) setup ;;
+  pools) shift; python3 "$REPO/scripts/pools.py" "$@" ;;
+  up) shift; up "${1:-public}" ;;
+  down) shift; down "${1:-all}" ;;
+  status) status ;;
+  install)
+    shift
+    [ $# -ge 1 ] || { echo "usage: ccr install <dir> [install.sh options]" >&2; exit 1; }
+    dir="$1"; shift
+    if [ $# -eq 0 ]; then set -- --core; fi
+    "$REPO/install.sh" "$dir" "$@"
+    ;;
+  off|on) shift; [ $# -ge 1 ] || { echo "usage: ccr $cmd <dir>" >&2; exit 1; }; "$REPO/install.sh" "$1" "--$cmd" ;;
+  stats) shift; python3 "$REPO/scripts/route-stats.py" "$@" ;;
+  check) check ;;
+  -h|--help|help) sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//' ;;
+  *)
+    if [ ! -f .claude/settings.local.json ]; then
+      if [ -f .claude/settings.local.json.router-off ]; then
+        echo "ccr: the router is switched off here. Run: ccr on ." >&2
+        exit 1
+      fi
+      if [ ! -t 0 ]; then
+        echo "ccr: the router is not installed here. Run: ccr install ." >&2
+        exit 1
+      fi
+      printf 'ccr: the router is not installed in %s. Install it now (8 core agents)? [y/N] ' "$PWD"
+      read -r answer
+      case "$answer" in y|Y|yes) "$REPO/install.sh" "$PWD" --core ;; *) exit 1 ;; esac
+    fi
+    profile="$(project_profile)"
+    healthy "$profile" || up "$profile"
+    exec "$REPO/scripts/cc.sh" "$@"
+    ;;
+esac

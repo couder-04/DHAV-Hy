@@ -1,0 +1,97 @@
+{
+  "env": {
+    "ROUTER_PROFILE": "public",
+    "CLAUDE_CODE_MAX_RETRIES": "15",
+    "ANTHROPIC_BASE_URL": "http://127.0.0.1:4000",
+    "ANTHROPIC_AUTH_TOKEN": "__LITELLM_MASTER_KEY__",
+    "ANTHROPIC_API_KEY": "",
+    "ANTHROPIC_MODEL": "t-code",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "t-reason",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "t-code",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "t-fast",
+    "CLAUDE_CODE_SUBAGENT_MODEL": "t-code",
+    "ANTHROPIC_CUSTOM_MODEL_OPTION": "t-long",
+    "CLAUDE_CODE_AUTO_MODE_MODEL": "t-fast",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "128000",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "16384",
+    "CLAUDE_CODE_DISABLE_THINKING": "1",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+    "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS": "1"
+  },
+  "permissions": {
+    "defaultMode": "acceptEdits",
+    "deny": [
+      "WebSearch",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/claude-supervisor-router/**)",
+      "Edit(./.claude/hooks/**)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/settings.local.json)",
+      "Edit(./.claude/verify.sh)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true
+  },
+  "enabledMcpjsonServers": ["context7", "github"],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/session_baseline.py\"", "timeout": 60 }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {"matcher": "Agent|EnterWorktree", "hooks": [{"type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_agent.py\"", "timeout": 10}]},
+      {
+        "matcher": "Write|Edit|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_write.py\"", "timeout": 10 }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_bash.py\"", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/format.py\"", "timeout": 30 }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/log_agent.py\"", "timeout": 10 }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/log_agent.py\"", "timeout": 10 },
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/worktree_commit.py\"", "timeout": 60 },
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/text_toolcall.py\"", "timeout": 10 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/text_toolcall.py\"", "timeout": 10 },
+          { "type": "command", "command": "\"${CLAUDE_PROJECT_DIR}/.claude/hooks/require_verify.py\"", "timeout": 600 }
+        ]
+      }
+    ]
+  }
+}

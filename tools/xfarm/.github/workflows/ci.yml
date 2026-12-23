@@ -1,0 +1,27 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash   # Git Bash on Windows; only CI glue, xfarm itself needs no shell
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # Non-mjlab suite: fake envsuite + local bare git repos; no MuJoCo, GPU, assets or network.
+      # Tests needing the private envsuite or mjlab skip themselves.
+      - run: uv venv && uv pip install pyyaml cryptography pytest numpy && uv pip install torch --index-url https://download.pytorch.org/whl/cpu && uv pip install -e . --no-deps
+      - run: git config --global user.email ci@example.com && git config --global user.name ci
+      - run: uv run --no-sync pytest -q -rs
+      - run: uv run --no-sync python -m xfarm --help

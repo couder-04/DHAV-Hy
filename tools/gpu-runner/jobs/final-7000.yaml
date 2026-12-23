@@ -1,0 +1,10 @@
+goal: "Train the single-network policy for 7000 PPO iterations in three stages at 8192 robots, then judge every candidate as a plain network"
+submitter: team
+code: release-src/final-7000b
+setup: "uv venv -q --python 3.12 .venv && uv pip install -q --python .venv/bin/python torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126 && uv pip install -q --python .venv/bin/python jax==0.12.0.1 jaxlib==0.12.0.1 jax-cuda12-plugin==0.12.0.1 jax-cuda12-pjrt==0.12.0.1 mujoco==3.17.0 mujoco-mjx==3.17.0 numpy==2.5.4 PyYAML cma imageio imageio-ffmpeg pillow scipy matplotlib"
+command: bash run_job.sh
+est_hours: 20
+est_vram_gib: 20
+gpus: 1
+cpus: 12
+server: auto

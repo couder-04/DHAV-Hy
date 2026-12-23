@@ -1,0 +1,12 @@
+goal: Train r13c adaptive adversary smoke
+submitter: team
+code: release-src/train-dhav-r13c-adapt-smoke-20261117-221845
+command: python train_job.py dhav-r13c-adapt-smoke
+est_hours: 1.0
+bots: 4096
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 2
+cpus: 8
+server: rudra
+gpu_mode: parallel

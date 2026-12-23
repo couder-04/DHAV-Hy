@@ -1,0 +1,11 @@
+goal: Train t28-seeds
+submitter: team
+code: release-src/train-t28-s-20261123-003658
+command: python train_job.py t28-s
+est_hours: 1.55
+bots: 4096
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

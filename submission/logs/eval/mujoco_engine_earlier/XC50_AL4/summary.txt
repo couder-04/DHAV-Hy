@@ -1,0 +1,8 @@
+06846a3c8a753639 ./work/ultra/h13/XC50_AL4
+bench r0: 74/86 pass, falls 2 (no-push 0), SC 4 (no-push 0)
+bench r1: 76/86 pass, falls 1 (no-push 0), SC 5 (no-push 0)
+bench r2: 74/86 pass, falls 2 (no-push 0), SC 7 (no-push 0)
+bench events: {'fall|MID|nopush': 2, 'fall|MID|push': 2, 'fall|ROLL|nopush': 1, 'sc|HIGH|push': 3, 'sc|MID|nopush': 5, 'sc|MID|push': 8}
+grid: bad 30/256 (falls 21, SC 15), bins {'<2.5': [0, 0], '2.5-3.5': [1, 66], '3.5-4.5': [23, 164], '>=4.5': [6, 26]}, gait share 1.0, vx@5 4.03
+dash: falls 0 SC 0 rear-calf dwell 6.70% over 0.143 fold-min -2.206 | cmd4:[26.06, 29.9] dwell 0.1% high 0.0 cmd7:[20.02, 23.18] dwell 4.0% high 0.0 cmd11:[15.78, 19.64] dwell 16.1% high 0.964
+limits: v11_med:19%/0.12 v11_nom:20%/0.14 v3_med:0%/0.00 v3_nom:0%/0.00 v4_med:0%/0.00 v4_nom:0%/0.00 v5_med:0%/0.00 v5_nom:2%/0.10 v6.5_med:5%/0.09 v6.5_nom:10%/0.12 v8_med:13%/0.12 v8_nom:15%/0.12

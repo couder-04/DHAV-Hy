@@ -1,0 +1,79 @@
+{
+  "case": {
+    "id": "std/temple_3",
+    "catalog": "std",
+    "backend": "drive",
+    "scorer": "bench_std",
+    "spec": {
+      "track": 5,
+      "secs": 25,
+      "cmd": "1:3,0",
+      "steer": true,
+      "kind": "course",
+      "v": 3.0
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": "track 5 'temple': 126 stairs with 7-14 cm risers (above the 10 cm obstacle spec)"
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "off",
+  "batch": 2,
+  "set_id": 13,
+  "set_name": "hw_backlash",
+  "factors": {
+    "can_write_ms": 2.0,
+    "act_lag_ms": 6.0,
+    "backlash": 0.005,
+    "joint_compliance": 0.0005,
+    "realism": "off"
+  },
+  "plan": {
+    "flag": {
+      "bus_delay_ms": 2.0,
+      "act_lag_ms": 6.0
+    },
+    "s2r": {},
+    "rz": {
+      "backlash_rad": 0.005,
+      "compliance_rad_per_nm": 0.0005
+    },
+    "es": {},
+    "event": {},
+    "pi": {}
+  },
+  "not_applied": {},
+  "pinned": [
+    "act_lag_ms",
+    "backlash",
+    "can_write_ms",
+    "joint_compliance"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [
+    "act_lag_ms 6 runs as 15.5: a command reaches the motor no sooner than 20 ms after it is sent"
+  ],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

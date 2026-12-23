@@ -1,0 +1,69 @@
+{
+  "folders": [
+    "s2_collect_5399_full"
+  ],
+  "split_hash": "f3282695f7e9032e6c6df98c92c58319fd92c5c3a57a9b5e648e3eb164b267e3",
+  "counts": {
+    "train": {
+      "episodes": 1113,
+      "rows": 515925
+    },
+    "val_fit": {
+      "episodes": 151,
+      "rows": 68053
+    },
+    "val_score": {
+      "episodes": 139,
+      "rows": 63318
+    },
+    "val_heldout": {
+      "episodes": 250,
+      "rows": 115051
+    }
+  },
+  "dropped_blowup_train": 3,
+  "screen_expected": {
+    "val_score": {
+      "episodes": 2102,
+      "rows": 969563
+    },
+    "val_heldout": {
+      "episodes": 3755,
+      "rows": 1752465
+    },
+    "train": {
+      "episodes": 16738
+    },
+    "dropped_blowup_train": 81
+  },
+  "full_screen_counts_checked": false,
+  "stage_seconds": {
+    "scalers": 7.560385168006178,
+    "gram": 20.643391325022094,
+    "solve": 2.7623236420040485,
+    "logistic": 1.7330433719907887,
+    "val_fit": 7.181002580997301,
+    "score": 15.678112841007533
+  },
+  "elapsed_s": 55.55825892902794,
+  "estimated_full_run_s": 576.0735819849077,
+  "feature_count": 1218,
+  "stride_train_rows": 129149,
+  "logistic_sample_rows": 129149,
+  "gaussian_mask_groups": 13,
+  "workers_used": 1,
+  "train_stride": 4,
+  "lambda_grid": [
+    1.0,
+    10.0,
+    100.0,
+    1000.0,
+    10000.0,
+    100000.0,
+    1000000.0
+  ],
+  "logistic_epochs": 8,
+  "logistic_l2": 0.001,
+  "logistic_seed": 812102,
+  "gain_definition": "baseline NLL minus matched prior NLL"
+}

@@ -1,0 +1,30 @@
+{
+  "multiscale": {
+    "checkpoint": "/home/sai/Desktop/RL/stage2/checkpoints/guesser_multiscale_50_multiscale_best.pt",
+    "val_nll": -41.930015563964844,
+    "mean_r2": 0.5484496242489912,
+    "mean_rmse": 0.6334820428035326,
+    "mean_coverage_68": 74.34472934472934
+  },
+  "singlescale_depth6": {
+    "checkpoint": "/home/sai/Desktop/RL/stage2/checkpoints/guesser_singlescale_6_singlescale_depth6_best.pt",
+    "val_nll": -34.957001475798776,
+    "mean_r2": 0.4653758587822868,
+    "mean_rmse": 0.6449578286459049,
+    "mean_coverage_68": 76.08618233618233
+  },
+  "singlescale_depth25": {
+    "checkpoint": "/home/sai/Desktop/RL/stage2/checkpoints/guesser_singlescale_25_singlescale_depth25_best.pt",
+    "val_nll": -36.422950627253606,
+    "mean_r2": 0.46367890098041137,
+    "mean_rmse": 0.6457343513353003,
+    "mean_coverage_68": 75.47364672364672
+  },
+  "singlescale_depth50": {
+    "checkpoint": "/home/sai/Desktop/RL/stage2/checkpoints/guesser_singlescale_50_singlescale_depth50_best.pt",
+    "val_nll": -38.43176065102602,
+    "mean_r2": 0.46327575600108895,
+    "mean_rmse": 0.6447085351165798,
+    "mean_coverage_68": 75.58048433048434
+  }
+}

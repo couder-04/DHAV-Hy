@@ -1,0 +1,56 @@
+{
+ "about": "S3 limiter values for the S4 best-of run (user approved 2 Dec 2026: 'approve do what can be done best'). Sources per value in values_b0_limiter_sources.md. conformal_k comes from conformal_k.py on the frozen S2 run, torque_headroom_margin from values_from_data.py (Q17); both are passed to build.py at export.",
+ "declared": {"vx_min_m_s": -2.0, "vx_max_m_s": 11.0, "vy_max_m_s": 1.5, "wz_max_rad_s": 2.0},
+ "ground_ahead_drop": 0.5,
+ "stance": {
+  "height_m": 0.3522,
+  "front_distance_m": 0.2439,
+  "rear_distance_m": 0.2837,
+  "track_width_m": 0.4667
+ },
+ "governor": {
+  "accel_max": [6.0, 2.0, 4.0],
+  "jerk_max": [10.0, 10.0, 20.0],
+  "use_directional_rate_limits": true
+ },
+ "stand": {"deadband": [0.05, 0.05, 0.05]},
+ "push_hold": {
+  "probability_threshold": 0.5,
+  "hold_s": 0.5,
+  "speed_cap_m_s": 1.5,
+  "use_integer_ticks": true
+ },
+ "safe_mode": {
+  "spread_threshold_by_head": {"grip": 0.2},
+  "risk_dwell_s": 0.5,
+  "exit_fraction": 0.5,
+  "exit_dwell_s": 1.0,
+  "careful_grip": 0.3,
+  "speed_cap_m_s": 2.0,
+  "use_integer_ticks": true
+ },
+ "torque_margin": {
+  "derating": [0.9, 0.9, 0.9, 0.9],
+  "friction_upper_nm": [0.2, 0.2, 0.2, 0.2]
+ },
+ "risk_selection": {
+  "risk_budget_per_s": 0.001,
+  "candidate_count": 16,
+  "use_largest_admissible": true
+ },
+ "lean_max_rad": 0.17453292519943295,
+ "stop_distance_budget_m": null,
+ "is_gravity_pitch_used": true,
+ "use_planar_command_speed": true,
+ "clamp_adverse_slope": true,
+ "b0": {
+  "reverse_cap_m_s": 2.0,
+  "lateral_cap_m_s": 1.5,
+  "use_payload_height": true,
+  "use_slope_pitch_terms": true,
+  "use_side_slope_rollover": true,
+  "use_reachable_speed_cap": true,
+  "use_torque_speed_cap": true,
+  "use_root_sum_square_spread": true
+ }
+}

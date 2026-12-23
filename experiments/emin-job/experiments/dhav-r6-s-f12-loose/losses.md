@@ -1,0 +1,1 @@
+PPO (rsl_rl): clipped surrogate 0.2, value loss 1.0, entropy 0.01, adaptive LR (desired KL 0.01). No extra losses.

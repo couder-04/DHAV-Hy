@@ -1,0 +1,11 @@
+goal: Export small TorchScript policies (3 checkpoints each) from finished jobs 1238, 1239, 1240 whose results did not sync
+submitter: team
+code: release-src/ftmeas-fetch-20261124
+command: JOBS="xterra_1238 xterra_1239 xterra_1240" python fetch_job.py
+est_hours: 0.2
+bots: 1
+vram_base_gib: 1.0
+vram_per_bot_mib: 1.0
+gpus: 1
+cpus: 2
+server: a100

@@ -1,0 +1,80 @@
+% =============================================================================
+% SECTION 2: DHAV-Hy System Architecture, Actuator Physics & Terramechanics
+% =============================================================================
+\section{DHAV-Hy Hardware Interface, Actuator Physics \& Terramechanics}
+\label{sec:physics}
+
+\subsection{Kinematic Morphology, Observation Layout \& PD Action Contract}
+
+\textbf{DHAV-Hy} has total nominal mass $M \approx 22.91\text{ kg}$ ($16$ actuated DoFs across four legs $\ell \in \{\text{FL, FR, RL, RR}\}$: 3 revolute leg joints---hip abduction/adduction, thigh flexion, calf knee flexion---plus 1 continuous driven wheel of radius $R_w = 0.086\text{ m}$, wheelbase $0.537\text{ m}$, hip-to-hip longitudinal span $0.447\text{ m}$, nominal track width $0.395\text{ m}$, and default standing trunk height $z_0 = 0.44049\text{ m}$).
+
+At every $50\text{ Hz}$ control tick ($\Delta t_{\text{policy}} = 0.02\text{ s}$; high-fidelity MuJoCo evaluation at $\Delta t_{\text{sim}} = 0.5\text{ ms}$, decimation $40$), the deployed TorchScript policy receives $x_t \in \mathbb{R}^{360}$, stacked as a 6-frame history ($k \in \{0,\dots,5\}$, oldest-first, newest at $k=5$) in \textbf{term-major} order:
+\begin{equation}
+  x_t = \Big[\,
+    \underbrace{\mathbf{c}_{t-5:t}}_{18},\;
+    \underbrace{0.25\,\boldsymbol{\omega}_{b,t-5:t}}_{18},\;
+    \underbrace{\mathbf{g}_{b,t-5:t}}_{18},\;
+    \underbrace{(\mathbf{q}-\mathbf{q}_0)_{t-5:t}}_{96},\;
+    \underbrace{0.05\,\dot{\mathbf{q}}_{t-5:t}}_{96},\;
+    \underbrace{\mathbf{a}_{t-6:t-1}}_{96},\;
+    \underbrace{\mathbf{p}^{\text{cmd}}_{t-5:t}}_{18}
+  \,\Big]^\top \in \mathbb{R}^{360},
+  \label{eq:obs_contract}
+\end{equation}
+where $\mathbf{c} = (v_x^{\text{cmd}}, v_y^{\text{cmd}}, \omega_z^{\text{cmd}})$, $\mathbf{g}_b = R_b^\top [0,0,-1]^\top$ is projected gravity, wheel position slots $\{3,7,11,15\}$ inside $\mathbf{q}-\mathbf{q}_0$ are zeroed to preserve rotational invariance, and default stance angles are $\mathbf{q}_0 = [0, 0.65, -1.44, 0]$ (front) and $[0, 0.87, -1.37528, 0]\text{ rad}$ (rear). The policy outputs $\mathbf{a}_t \in \mathbb{R}^{16}$, converted to low-level joint torques via position PD on legs and velocity PD on wheels:
+\begin{align}
+  q_j^{\text{target}} &= q_{0,j} + s_j a_j, \qquad \tau_j = K_{p,j}\!\left(q_j^{\text{target}} - q_j\right) - K_{d,j}\dot{q}_j,
+  && j \in \mathcal{J}_{\text{leg}}, \label{eq:leg_pd}\\
+  \dot{q}_w^{\text{target}} &= \operatorname{clip}(s_w a_w,\, -45,\, 45), \qquad \tau_w = K_{d,w}\!\left(\dot{q}_w^{\text{target}} - \dot{q}_w\right),
+  && w \in \mathcal{J}_{\text{wheel}}. \label{eq:wheel_pd}
+\end{align}
+In the organiser starter kit (\texttt{xterra\_loco}), nominal gains are $K_p=40$, $K_{d,\text{leg}}=1.0$, $K_{d,w}=0.5$ ($s_{\text{leg}}=0.25$, $s_w=5.0$); in the \texttt{dark} high-speed deployment specification (\texttt{submission/deploy.yaml}), tuned gains are $K_p=40$, $K_{d,\text{leg}}=[1.15, 0.20, 0.05]$ (hip, thigh, calf), and $K_{d,w}=0.90$ ($s_{\text{hip}}=0.125$ in \texttt{t27}, $0.25$ in \texttt{sf28} base). As highlighted in our S4-0 cross-repo audit (\S\ref{sec:forensics}), any specialist trained under different $K_d$ \emph{must} apply an exact analytical passive-damping shim (\S\ref{sec:sf28}) when composed into a shared deployment file.
+
+\subsection{First-Principles Proof of the 3.44\,m/s Wheel Ceiling \& >9.5\,m/s Hybrid Ceiling}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_actuator_physics.pdf}
+  \caption{\textbf{DHAV-Hy Electromechanical Actuator Envelope.} \emph{(a)} Driven wheel BLDC linear torque--speed droop ($\tau_{\text{stall}}=14\text{ N}\cdot\text{m}$, $\omega_{\text{nl}}=45\text{ rad/s}$) vs.\ passive hub drag, creating a hard zero-net-drag rolling ceiling at $3.44\text{ m/s}$ ($40\text{ rad/s}$) and an electromagnetic braking cliff above $3.87\text{ m/s}$. \emph{(b)} Organiser measured G22/P50 leg dyno curves released Nov 23, showing current-limited torque plateaus ($38.71\text{ N}\cdot\text{m}$ hip/thigh, $77.42\text{ N}\cdot\text{m}$ 2:1 geared calf) and higher high-speed extension than the nominal linear model.}
+  \label{fig:actuator_physics}
+\end{figure}
+
+\begin{mathbox}{Theorem 1: Pure Rolling Velocity Ceiling \& Stance-Leg Retraction Kinematics}
+Each wheel ($R_w = 0.086\text{ m}$) obeys the BLDC linear torque--speed envelope (corrected in \texttt{envsuite v1.2.2}) alongside viscous + Coulomb passive hub drag:
+\begin{equation}
+  \tau_{\max}(\omega_w) = \tau_{\text{stall}}\!\left(1 - \frac{|\omega_w|}{\omega_{\text{nl}}}\right) = 14.0\!\left(1 - \frac{|\omega_w|}{45.0}\right)\text{ N}\cdot\text{m},
+  \qquad
+  \tau_{\text{passive}}(\omega_w) = 0.0339\,\omega_w + 0.20\text{ N}\cdot\text{m}.
+  \label{eq:wheel_bldc}
+\end{equation}
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Zero-Net-Drag Free-Rolling Limit ($3.44\text{ m/s}$):} At $\omega_w = 40.0\text{ rad/s}$, $\tau_{\max}(40) = 1.556\text{ N}\cdot\text{m} = \tau_{\text{passive}}(40)$, yielding \textbf{zero net propulsive force} ($v_{\text{roll,free}} = 40.0 \times 0.086 = \mathbf{3.44\text{ m/s}}$). When rolling resistance $c_{rr} N \approx 0.58\text{ N}\cdot\text{m/wheel}$ is included on turf, steady four-wheel rolling caps at \textbf{3.08\,m/s}.
+  \item \textbf{Back-EMF Braking Cliff ($>3.87\text{ m/s}$):} Above $\omega_{\text{nl}} = 45.0\text{ rad/s}$ ($3.87\text{ m/s}$), $\tau_{\max}(\omega_w) < 0$ acts as an active electromagnetic brake ($-49\text{ N/wheel}$ at $4.5\text{ m/s}$, $-96\text{ N/wheel}$ at $5.5\text{ m/s}$, $-201\text{ N/wheel}$ at $7.74\text{ m/s}$).
+  \item \textbf{Mandatory Stance Axle Retraction Above $3.5\text{ m/s}$:} For the robot's CoM to translate at $V_{\text{CoM}} \in [8.5, 9.8]\text{ m/s}$ while keeping contact-patch slip near zero and wheel speed $\omega_w \le 40\text{ rad/s}$, the stance leg \emph{must} sweep its wheel hub backward relative to the trunk at:
+  \begin{equation}
+    v_{\text{axle,rel},x} = J_x(q_{\text{thigh}}, q_{\text{calf}})\begin{bmatrix}\dot{q}_{\text{thigh}}\\ \dot{q}_{\text{calf}}\end{bmatrix} \le -\!\left(V_{\text{CoM}} - R_w \omega_w\right) \approx -(V_{\text{CoM}} - 3.44\text{ m/s}) \in [-5.1,\, -6.4]\text{ m/s}.
+    \label{eq:axle_retraction}
+  \end{equation}
+\end{enumerate}
+\end{mathbox}
+
+\subsubsection{Organiser Measured Leg Dyno Curve (Nov 23 G22 / P50) \& Mirrored Braking}
+On November 23, the organisers published empirical dynamometer measurements for the hip/thigh Quasi-Direct-Drive (QDD) actuator and 2:1 geared calf actuator, replacing the early linear approximation $\tau_{\text{nom}}(\omega) = \tau_0(1 - |\omega|/\omega_{\text{nl}})$:
+\begin{align}
+  \tau_{\text{hip/thigh}}^{\text{P50}}(\omega) &= \max\!\Big(0,\; \min\!\big(38.71,\; 53.34 - 0.9759\,|\omega| - 0.04997\,\omega^2\big)\Big)\text{ N}\cdot\text{m}, \label{eq:p50_hip}\\
+  \tau_{\text{calf}}^{\text{P50}}(\omega) &= 2\,\tau_{\text{hip/thigh}}^{\text{P50}}\!\left(\frac{|\omega|}{2}\right) = \max\!\Big(0,\; \min\!\big(77.42,\; 106.68 - 0.9759\,|\omega| - 0.024985\,\omega^2\big)\Big)\text{ N}\cdot\text{m}, \label{eq:p50_calf}
+\end{align}
+with corner speeds $\omega_c = 9.94\text{ rad/s}$ (hip/thigh) and $4.97\text{ rad/s}$ (calf), and zero-torque intercepts at $24.335\text{ rad/s}$ and $12.168\text{ rad/s}$. Following review-meet hardware guidance (\emph{``for braking, flip the existing curve''}), both \texttt{sf28\_full} (\texttt{actuator\_curve.py}) and Pulsar S3 (\texttt{D37}) enforce \textbf{4-quadrant mirrored braking}: $|\tau_{\text{applied}}| \le \tau^{\text{P50}}(|\omega|)$ even in regenerative/braking quadrants ($\tau \cdot \omega < 0$), preventing policies from exploiting unrealistic infinite plug-braking torque during high-speed stops. Solving the single-leg MuJoCo Jacobian thrust LP under $F_z = 225\text{ N}$ and $\omega_w = 40\text{ rad/s}$ confirmed positive net forward thrust of \textbf{$+95.8\text{ N}$ at $8.5\text{ m/s}$}, \textbf{$+89.8\text{ N}$ at $9.0\text{ m/s}$}, and \textbf{$+84.9\text{ N}$ at $9.5\text{ m/s}$}, proving DHAV-Hy physically supports $>9.5\text{ m/s}$ locomotion.
+
+\subsection{Outdoor Venue Terramechanics: Deformable Turf, Sinkage \& Shear}
+
+Because the real-robot 100\,m dash takes place on an outdoor field (turf/grass/soil), both \texttt{dark/sf28\_full} (\texttt{terra.py}) and \texttt{deep/s0/physics.py} model deformable-ground contact mechanics via \textbf{Bekker--Wong pressure--sinkage} and \textbf{Mohr--Coulomb / Janosi--Hanamoto traction}:
+\begin{equation}
+  z_{\text{sink}} = \left(\frac{3\,W_k}{(3 - n)(k_c + b\,k_\phi)\sqrt{D_w}}\right)^{\!\frac{2}{2n+1}},
+  \qquad
+  c_{\text{rr,soil}} = \frac{(k_c + b\,k_\phi)\,z_{\text{sink}}^{n+1}}{(n + 1)\,W_k},
+  \qquad
+  \mu_{\text{eff}} = \tan\phi + \frac{c\,A_c}{W_k}\!\left(1 - e^{-j/K_s}\right),
+  \label{eq:bekker}
+\end{equation}
+where $W_k = F_z / 1000\text{ kN}$ is wheel normal load, $D_w = 2R_w = 0.172\text{ m}$, $b$ is tire width, $(k_c, k_\phi, n)$ are Bekker moduli and sinkage exponent, $(c, \phi)$ are soil cohesion and internal friction angle, and $j/K_s$ is shear displacement normalized by shear modulus. On dry sand, Eq.~\eqref{eq:bekker} predicts $z_{\text{sink}} \approx 2.4\text{ cm}$, $c_{\text{rr,soil}} \approx 0.28$, and $\mu_{\text{eff}} \approx 0.60$ (validated within $1\text{--}9\%$ of static MuJoCo equilibrium sinkage), explaining why rolling resistance rises sharply on soft turf and why high-speed bounding with controlled touchdown slip outperforms pure wheel rolling outdoors.

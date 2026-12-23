@@ -1,0 +1,3367 @@
+From 5d197b0d428d41420e62170111f26f0fc7f97b08 Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Tue, 3 Nov 2026 23:16:37 +0530
+Subject: [PATCH] Suite v1.2: benchmark scenarios, stress axes, 50 Hz step logs
+ and plots, ordered selection, domain subscores
+
+- 21 scenarios (command / terrain / fine top-speed sweeps, standing-start dash
+  with and without 10 kg, turning at speed, 60 s composite, 12 stress axes)
+- seeds 0,1,2, sensor noise, first 1 s after a command change excluded
+- falls at |roll| or |pitch| >= 70 deg
+- per-step npz logs (robot bodies only; NaN-padded so payload and no-payload
+  trials share one layout), 10 plots ([plots] extra, plot subcommand)
+- selection block (gate, robust speed, MRS, degradation, dash, hardware load,
+  tie-breaks) with rank_key / compare; domain subscores, raw metrics,
+  per-scenario scores, simple_sum; results.csv / scenarios.csv
+- section-6 reward-term reference table (envsuite.rewards)
+- second-simulator check stub; v1 / v1.1 manifests unchanged
+---
+ CHANGELOG.md                |  25 +++
+ README.md                   |  19 +-
+ docs/v1_2.md                | 205 ++++++++++++++++++++
+ envsuite/__init__.py        |  46 ++++-
+ envsuite/api.py             | 166 ++++++++++++++--
+ envsuite/cli.py             |  31 ++-
+ envsuite/manifest_v1_2.json |  60 ++++++
+ envsuite/metrics_v12.py     | 176 +++++++++++++++++
+ envsuite/plots.py           | 174 +++++++++++++++++
+ envsuite/rewards.py         | 120 ++++++++++++
+ envsuite/run.py             |  44 ++++-
+ envsuite/scenarios.py       |  85 +++++++-
+ envsuite/scenarios_v12.py   | 377 ++++++++++++++++++++++++++++++++++++
+ envsuite/selection.py       | 355 +++++++++++++++++++++++++++++++++
+ envsuite/sim.py             | 166 ++++++++++++++--
+ envsuite/steplog.py         | 318 ++++++++++++++++++++++++++++++
+ envsuite/suites.py          |  28 +++
+ envsuite/terrain.py         |  15 +-
+ pyproject.toml              |   4 +-
+ tests/test_api.py           |  12 +-
+ tests/test_smoke.py         |  12 +-
+ tests/test_v11.py           |  20 +-
+ tests/test_v12.py           | 172 ++++++++++++++++
+ uv.lock                     |   9 +-
+ 24 files changed, 2566 insertions(+), 73 deletions(-)
+ create mode 100644 docs/v1_2.md
+ create mode 100644 envsuite/manifest_v1_2.json
+ create mode 100644 envsuite/metrics_v12.py
+ create mode 100644 envsuite/plots.py
+ create mode 100644 envsuite/rewards.py
+ create mode 100644 envsuite/scenarios_v12.py
+ create mode 100644 envsuite/selection.py
+ create mode 100644 envsuite/steplog.py
+ create mode 100644 tests/test_v12.py
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 9ce7ff8..61308c7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,5 +1,30 @@
+ # Changelog
+ 
++## 1.2.0: suite v1.2
++
++New default suite `v1.2` (21 scenarios); `v1` and `v1.1` unchanged (frozen
++manifests, same numbers with `--suite`). Details: `docs/v1_2.md`.
++
++- Scenarios: `cmd_sweep_flat`, `terrain_sweep_{flat,uneven,stairs}`,
++  `top_speed_fine`, `dash_standing`, `dash_standing_payload` (10 kg at +14 cm),
++  `turn_at_speed`, `composite_60s`, 12 `stress_*` axes (payload mass / COM,
++  voltage, torque constant, Kp, command / observation delay, friction, push,
++  rolling resistance, obstacles, slope).
++- Seeds 0, 1, 2 by default (`--episodes`), per-seed sensor noise and initial
++  joint offsets; first 1 s after each command change excluded from metrics.
++- Falls at |roll| or |pitch| >= 70 deg.
++- Per-step 50 Hz logs (`logs/*.npz`) and 10 plots (`[plots]` extra, `plot` subcommand).
++  Per-body arrays cover the robot bodies only (the payload body is left out), and
++  trials of different length are NaN-padded, so payload and no-payload trials share one file layout.
++- Point metrics incl. CoT = E / (m g d) with the payload mass, torque
++  saturation vs available torque, hardware-load inputs, support margin.
++- `selection` block: gate, robust speed, MRS, degradation, dash, hardware load,
++  tie-breaks, `rank_key`; domain subscores, raw metrics, per-scenario scores,
++  `simple_sum`; `results.csv` / `scenarios.csv`.
++- `envsuite.rewards`: the section-6 reward-term table (shared with training).
++- Second-simulator check: stub (interface only).
++- CLI: `--episodes`, `--workers`, `--no-step-logs`, `--plots`, `plot`.
++
+ ## 1.1.0: suite v1.1
+ 
+ New default suite `v1.1` (16 scenarios). Suite `v1` is unchanged and still
+diff --git a/README.md b/README.md
+index da33ec6..685c0d5 100644
+--- a/README.md
++++ b/README.md
+@@ -146,6 +146,19 @@ the stop phase is over, on leaving the lane (`lane_exit`), when the robot makes
+ after 100 s of go command without reaching 100 m. Exact definitions live in
+ `envsuite/scenarios.py`; regenerate the images with `python -m envsuite.render_images`.
+ 
++## Suite v1.2
++
++Default suite from package 1.2.0: 21 benchmark scenarios (command sweep,
++terrain sweeps, fine top-speed sweep, standing-start dash with and without a
++10 kg payload, turning at speed, a 60 s composite run, 12 stress axes), seeds
++0 / 1 / 2, 50 Hz per-step logs and plots, the ordered selection block, domain
++subscores and raw metrics in `results.json` / `results.csv`. Falls at |roll| or
++|pitch| >= 70 deg. CoT = E / (m g d) = P / (m g v), m includes the payload.
++Full description, metric definitions, the reward-term table and the
++deviations: [docs/v1_2.md](docs/v1_2.md).
++
++The scenarios below are the v1 / v1.1 ones (`--suite v1.1`).
++
+ ## Suite v1.1 rules
+ 
+ These apply to every scenario when `suite="v1.1"` (the default); `suite="v1"`
+@@ -280,9 +293,9 @@ its own timestep and actuators, so official numbers always come from
+ 
+ ## Versioning
+ 
+-- Package `1.1.0` (tag `v1.1.0`): suites `v1.1` (default) and `v1`. Pin the tag when installing.
++- Package `1.2.0` (tag `v1.2.0`): suites `v1.2` (default), `v1.1` and `v1`. Pin the tag when installing.
+ - Every suite version keeps its own frozen manifest (`manifest_v1.json`,
+-  `manifest_v1_1.json`) and stays runnable with `--suite`. The v1 envs keep
++  `manifest_v1_1.json`, `manifest_v1_2.json`) and stays runnable with `--suite`. The v1 envs keep
+   their v1 digests inside v1.1; their *results* differ under v1.1 because the
+   physics rules above changed.
+ - Bug fixes that do not change episodes: patch release, same suite version.
+@@ -293,7 +306,7 @@ its own timestep and actuators, so official numbers always come from
+ ## Development
+ 
+ ```bash
+-uv sync --extra dev && uv run pytest -q    # asset-dependent tests skip without DHAV_ASSETS_DIR
++uv sync --extra dev --extra plots && uv run pytest -q    # asset-dependent tests skip without DHAV_ASSETS_DIR
+ ```
+ 
+ License: MIT (code only; the robot model is not included).
+diff --git a/docs/v1_2.md b/docs/v1_2.md
+new file mode 100644
+index 0000000..5ec5c0e
+--- /dev/null
++++ b/docs/v1_2.md
+@@ -0,0 +1,205 @@
++# Suite v1.2
++
++Suite `v1.2` (package 1.2.0) is the benchmark scenario set. It is the default;
++`v1` and `v1.1` keep their frozen manifests and numbers (`--suite v1.1`).
++
++## Run
++
++```bash
++python -m envsuite run --policy policy.pt --workers 8 --out results     # 21 scenarios x seeds 0, 1, 2
++python -m envsuite run --policy zero --scenarios stress_push --episodes 1 --no-step-logs
++python -m envsuite plot results/logs/stress_push_s0.npz --out plots     # needs the [plots] extra
++```
++
++- Seeds 0, 1, 2 (`--episodes N` uses seeds 0..N-1). Per-seed draws: sensor noise
++  (ang vel 0.02 rad/s, projected gravity 0.01, joint pos 0.003 rad, joint vel
++  0.05 rad/s, Gaussian std) and an initial joint offset (uniform +-0.02 rad).
++- Every tracking metric ignores the first 1 s after each command change.
++- A trial is a fall when |roll| or |pitch| >= 70 deg (the same threshold is the
++  training default, `envsuite.rewards.TERMINATION_TILT_DEG`), the trunk touches
++  the ground or the simulation goes NaN. No self-collision is allowed (gate) and
++  no fall recovery is required.
++- Two phases: everything except the `mrs` scenarios first, then the maximum
++  reliable speed (MRS) is computed and `dash_standing`, `dash_standing_payload`
++  and `turn_at_speed` run at it. If no MRS exists the dash uses `vx_max`
++  (flagged in `selection.mrs_used_for_dash_and_turn`).
++- `--workers N` runs (scenario, seed) jobs in N processes (spawn); about 3.5-4x
++  real time per core on a desktop CPU.
++
++## Scenarios
++
++| Scenario | Title | Trials | Sim time per seed |
++|---|---|---|---|
++| `cmd_sweep_flat` | Flat command sweep | 41 | 369 s |
++| `terrain_sweep_flat` | Terrain sweep, flat | 17 | 119 s |
++| `terrain_sweep_uneven` | Terrain sweep, uneven | 17 | 119 s |
++| `terrain_sweep_stairs` | Terrain sweep, stairs | 17 | 119 s |
++| `top_speed_fine` | Fine top-speed sweep | 21 | 273 s |
++| `dash_standing` | Standing-start dash | 1 | 107 s |
++| `dash_standing_payload` | Standing-start dash, 10 kg at +14 cm | 1 | 107 s |
++| `turn_at_speed` | Turning at speed | 3 | 69 s |
++| `composite_60s` | Composite logged run | 1 | 60 s |
++| `stress_payload_mass` | Stress: Payload mass on top | 5 | 65 s |
++| `stress_payload_com` | Stress: Payload centre-of-mass offset at 10 kg | 8 | 104 s |
++| `stress_voltage` | Stress: Battery supply-voltage factor | 4 | 52 s |
++| `stress_kt` | Stress: Motor torque-constant factor | 3 | 39 s |
++| `stress_kp` | Stress: Leg proportional-gain scale | 3 | 39 s |
++| `stress_cmd_delay` | Stress: Command delay (legs; wheels get half) | 5 | 65 s |
++| `stress_obs_delay` | Stress: Observation delay | 3 | 39 s |
++| `stress_friction` | Stress: Ground sliding friction | 5 | 65 s |
++| `stress_push` | Stress: Lateral push (velocity change) | 5 | 65 s |
++| `stress_rolling` | Stress: Rolling-resistance coefficient | 4 | 52 s |
++| `stress_obstacle` | Stress: Obstacle height (1 m blocks every 4 m) | 4 | 52 s |
++| `stress_slope` | Stress: Slope (incline from x = 3 m) | 4 | 52 s |
++
++Stress axes change one condition at a time at a fixed 2.0 m/s forward command
++on nominal ground (friction 1.0, contact priority 2). Each point is a trial with
++`meta.inside_training_range`; the first point is the nominal one. Payloads are
++boxes welded to the trunk (stress up to 20 kg, COM up to +-7 cm in x/y and
+++20 cm in z; the dash variant carries 10 kg at +14 cm). The 250 N x 0.1 s push
++is a 1.1 m/s velocity change of the trunk (`stress_push`, `composite_60s`).
++Obstacles are 1 m blocks every 4 m, up to 15 cm (10 cm inside the range).
++Friction sweeps 1.0 -> 0.08.
++
++## Per-step logs (50 Hz)
++
++`logs/<scenario>_s<seed>.npz`, one per run, arrays concatenated over trials
++(`trial_index`) plus a JSON `meta` (joint names and ranges, trials, terminations,
++what is not computable). Per step: time, command, observation as the policy saw
++it (with noise / delay), raw and clipped actions, joint targets, joint
++position / velocity / torque / available torque, wheel slip and contact forces,
++true base pose and velocities, COM, energy, mass, support-polygon margin,
++lateral load transfer, collision flags and the section-6 reward terms.
++
++`tau_avail` is a placeholder: the linear DC-motor torque-speed curve (supply
++voltage and torque constant scale it under stress), not a measured motor curve.
++Velocity estimate and latent are logged only if the policy exposes them.
++
++`envsuite.plots` makes 10 plots per log: 01 command vs speed, 02 tracking
++errors, 03 attitude, 04 height and contacts, 05 joint positions, 06 torques vs
++available torque, 07 power and CoT, 08 slip, 09 joint limits, 10 reward terms.
++`--plots first|all|none` (default: the first seed of each scenario).
++
++## Point metrics
++
++Per trial (`scenarios.<name>.points[seed][trial]`): survival, peak tilt,
++mean speed and errors over the measured part of the last segment, RMSE
++vx / vy / yaw rate, peak 0.5 s speed, path length, energy, mass,
++**CoT = E / (m g d) = P / (m g v)** with m including any attached payload
++(computed as Sum|tau qdot| dt / (g Sum m_t d_t), only when the path is > 1 m),
++torque saturation share (>= 95% of available) and the longest run above 80%
++(gate: <= 0.1 s), torque-rate / action-rate / slip RMS, peak contact force,
++support margin, lateral load transfer, self-collision seconds, trunk contact,
++NaN, yaw drift, lateral drift, reward sums; dash points add time to speed,
++100 m time, heading and lateral drift at 100 m and CoT while going.
++
++## Selection (ranking)
++
++`results.json["selection"]` is the benchmark's ordered selection; entries are
++compared lexicographically (`envsuite.selection.rank_key` / `compare`), each
++criterion quantised by a tolerance (`TOL`) so that smaller differences fall
++through to the next one:
++
++1. gate pass (any fail on a gate point fails the policy; reasons listed)
++2. robust speed: min over in-range stress points of mean(survival x speed), tol 0.05 m/s
++3. maximum reliable speed (MRS), tol 0.1 m/s
++4. degradation beyond the training ranges (lower is better), tol 0.02
++5. dash 100 m time (lower is better), tol 0.5 s
++6. hardware load index (lower is better), 5% relative tolerance
++7. tie-break: nominal top speed, then CoT
++
++The aggregate 0-100 `score` (v1.1 formula over the v1.2 scenarios) is still
++reported but does not rank v1.2 entries.
++
++## Domain subscores, raw metrics, columns
++
++`selection.domains.scores` holds seven normalised 0..1 subscores (higher is better):
++
++| domain | definition |
++|---|---|
++| speed | MRS (else nominal top speed) / 4.0 m/s, capped at 1 |
++| tracking | exp(-(RMSE vx + RMSE vy)) over in-range command-sweep points |
++| controllability | exp(-(yaw-rate RMSE over yaw sweep points and turning + dash heading drift in rad)) |
++| stability | mean survival over all non-stress points and the push axis |
++| efficiency | 1 / (1 + CoT at the nominal stress point) |
++| self_collision | exp(-total self-collision seconds) |
++| robustness | 0.5 x robust speed / 2.0 m/s + 0.5 x (1 - degradation) |
++
++`selection.domains.raw`: average speed, MRS, RMSE vx / vy / yaw rate, yaw
++drift, lateral drift, stop time, CoT, fall count, survival rate, push survival,
++self-collision seconds, robust speed, degradation.
++
++- `simple_sum`: unweighted sum of the 7 subscores (missing = 0), 0..7.
++- `scenario_scores`: per-scenario 0..100 scores.
++
++Neither enters the ranking; they are for side-by-side comparison. `results.csv`
++has one row with every column (`gate`, ranking criteria, `d_<domain>`,
++`raw_<metric>`, `s_<scenario>`, `simple_sum`, `score`);
++`scenarios.csv` has one row per scenario.
++
++## Judging weights (for reference)
++
++Final judging: 25% hidden simulation benchmark, 60% real 100 m dash (two
++attempts, best counts), 5% novelty, 10% report. Only the simulation part is
++measurable here; the dash scenarios are the closest proxy for the 60% part.
++The leaderboard order is NOT re-weighted toward the dash: it stays the ordered
++selection above.
++
++## Second simulator
++
++`second_sim` is a stub: an interface check (16 actions, 50 Hz policy, a finite
++action for a zero observation) that passes or fails the gate; no second physics
++engine runs yet.
++
++## Reward terms (section 6, reference table)
++
++Logged per step and used as xfarm's training defaults (`envsuite.rewards`):
++
++| term | group | weight | definition |
++|---|---|---|---|
++| `track_lin_vel_x_exp` | tracking | 1 | exp(-(vx - cx)^2 / s(c)^2), s(c) = 0.25 + 0.15 |c| |
++| `track_lin_vel_x_lin` | tracking | 0.3 | 1 - min(|vx - cx| / max(|cx|, 0.5), 1) |
++| `track_lin_vel_y_exp` | tracking | 1 | exp(-(vy - cy)^2 / s(c)^2) |
++| `track_lin_vel_y_lin` | tracking | 0.3 | 1 - min(|vy - cy| / max(|cy|, 0.5), 1) |
++| `track_planar_vel_1s` | tracking | 0.5 | exp(-|mean_1s(v_xy) - c_xy|^2 / s(|c|)^2) |
++| `track_yaw_rate` | tracking | 1 | exp(-(wz - cwz)^2 / 0.25) |
++| `progress` | tracking | 1 | clip(v_xy . c_xy / max(|c_xy|, 0.1)^2, -1, 1); 0 without a command |
++| `lin_vel_z_l2` | body_stability | -2 | vz^2 |
++| `ang_vel_xy_l2` | body_stability | -0.05 | wx^2 + wy^2 |
++| `orientation_l2` | body_stability | -2.5 | gx^2 + gy^2 (projected gravity) |
++| `base_height_l2` | body_stability | -5 | (h - h_nominal)^2 |
++| `leg_torque_l2` | effort | -2e-05 | sum leg tau^2 |
++| `leg_action_rate_l2` | effort | -0.08 | sum leg (a_t - a_t-1)^2 |
++| `leg_action_acc_l2` | effort | -0.04 | sum leg (a_t - 2 a_t-1 + a_t-2)^2 |
++| `wheel_action_rate_l2` | effort | -0.01 | sum wheel (a_t - a_t-1)^2 |
++| `wheel_action_acc_l2` | effort | -0.005 | sum wheel (a_t - 2 a_t-1 + a_t-2)^2 |
++| `mech_power` | effort | -5e-05 | sum |tau * qdot| |
++| `contact_force_moving` | effort | -2e-05 | sum wheel normal force^2 while |c| > 0.1 |
++| `wheel_air_time` | contact | -1 | number of wheels off the ground x dt |
++| `touchdown_count` | contact | -0.005 | wheels touching down this step |
++| `soft_landing` | contact | -0.002 | normal force at touchdown |
++| `hip_deviation` | posture | -0.1 | sum |q_hip - q_hip_default| |
++| `joint_position` | posture | -0.5 | sum (q_leg - q_default)^2 |
++| `stand_still` | posture | -0.5 | sum |q_leg - q_default| when |c| < 0.1 |
++| `motion_without_command` | posture | -0.005 | sum qdot_leg^2 when |c| < 0.1 |
++| `off_direction_motion` | posture | -0.5 | speed perpendicular to the commanded direction, squared |
++| `joint_limits` | posture | -1 | sum leg max(0, -distance to limit) |
++| `self_collision` | posture | -1 | 1 on a self-contact step |
++
++Episode termination at |roll| or |pitch| >= 70 deg.
++
++## Deviations from the benchmark text
++
++- Terrain seeds are fixed per scenario (bumps seed 1201 etc.); only noise and
++  initial offsets vary with the seed.
++- Observation delay is rounded to whole policy steps (20 ms); command delay is
++  exact (physics-step resolution).
++- Gate and degradation use the benchmark's documented training ranges, not the
++  policy's own randomisation ranges.
++- Second simulator: stub (interface check only).
++- Stress axes use a fixed 2.0 m/s command (not a fraction of the MRS).
++- Rolling resistance 0 is the nominal point (nominal ground has none).
++- Pushes are applied as an instantaneous trunk velocity change (250 N x 0.1 s
++  on the trunk is about 1.1 m/s), not a force over 0.1 s.
++- Turning and composite runs are not gate points (logged and scored only).
++- The leaderboard is not dash-weighted (judging weights documented only).
+diff --git a/envsuite/__init__.py b/envsuite/__init__.py
+index 9eaba25..7508c2b 100644
+--- a/envsuite/__init__.py
++++ b/envsuite/__init__.py
+@@ -10,9 +10,9 @@ it needs a new suite version. ``SUITE_VERSION`` is the default (latest) suite;
+ older suites stay reproducible with ``evaluate(..., suite="v1")``.
+ """
+ 
+-__version__ = "1.1.0"
+-SUITE_VERSION = "v1.1"
+-SUITES = ("v1", "v1.1")
++__version__ = "1.2.0"
++SUITE_VERSION = "v1.2"
++SUITES = ("v1", "v1.1", "v1.2")
+ 
+ ENV_IDS_V1 = (
+     "flat_speed_sweep",
+@@ -36,21 +36,49 @@ ENV_IDS_V1_1 = ENV_IDS_V1 + (
+     "lateral_shuffle",
+ )
+ 
+-ENV_IDS = ENV_IDS_V1_1
+-"""Scenario names of the default suite (``SUITE_VERSION``)."""
++ENV_IDS_V1_2_ONLY = (
++    "cmd_sweep_flat",
++    "terrain_sweep_flat",
++    "terrain_sweep_uneven",
++    "terrain_sweep_stairs",
++    "top_speed_fine",
++    "dash_standing",
++    "dash_standing_payload",
++    "turn_at_speed",
++    "composite_60s",
++    "stress_payload_mass",
++    "stress_payload_com",
++    "stress_voltage",
++    "stress_kt",
++    "stress_kp",
++    "stress_cmd_delay",
++    "stress_obs_delay",
++    "stress_friction",
++    "stress_push",
++    "stress_rolling",
++    "stress_obstacle",
++    "stress_slope",
++)
++"""Suite v1.2 is the benchmark scenario set only (the v1 / v1.1 scenarios stay
++runnable with ``suite="v1"`` / ``"v1.1"``)."""
++ENV_IDS_V1_2 = ENV_IDS_V1_2_ONLY
++
++ENV_IDS = ENV_IDS_V1_1 + ENV_IDS_V1_2_ONLY
++"""Every scenario name, in canonical order (the default suite is ``SUITE_VERSION``)."""
+ 
+ 
+ def suite_env_ids(suite: str | None = None) -> tuple[str, ...]:
+-    """Scenario names of ``suite`` ("v1" or "v1.1"; default: the latest)."""
++    """Scenario names of ``suite`` ("v1", "v1.1" or "v1.2"; default: the latest)."""
+     suite = normalise_suite(suite)
+-    return ENV_IDS_V1 if suite == "v1" else ENV_IDS_V1_1
++    return {"v1": ENV_IDS_V1, "v1.1": ENV_IDS_V1_1, "v1.2": ENV_IDS_V1_2}[suite]
+ 
+ 
+ def normalise_suite(suite: str | None) -> str:
+     if suite is None:
+         return SUITE_VERSION
+     s = str(suite).strip().lower()
+-    s = {"1": "v1", "1.0": "v1", "v1.0": "v1", "1.1": "v1.1", "v1_1": "v1.1"}.get(s, s)
++    s = {"1": "v1", "1.0": "v1", "v1.0": "v1", "1.1": "v1.1", "v1_1": "v1.1",
++         "1.2": "v1.2", "v1_2": "v1.2"}.get(s, s)
+     if s not in SUITES:
+         raise ValueError(f"unknown suite {suite!r}; choose from {list(SUITES)}")
+     return s
+@@ -76,4 +104,4 @@ def evaluate(policy, scenarios=None, out_dir="results", seed: int = 0, video: bo
+ 
+ 
+ __all__ = ["__version__", "SUITE_VERSION", "SUITES", "ENV_IDS", "ENV_IDS_V1", "ENV_IDS_V1_1",
+-           "suite_env_ids", "list_scenarios", "load_policy", "evaluate"]
++           "ENV_IDS_V1_2",           "suite_env_ids", "list_scenarios", "load_policy", "evaluate"]
+diff --git a/envsuite/api.py b/envsuite/api.py
+index 0df9760..ebdf4ec 100644
+--- a/envsuite/api.py
++++ b/envsuite/api.py
+@@ -194,10 +194,11 @@ def _platform_info() -> dict:
+ 
+ 
+ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results", seed: int = 0,
+-             video: bool = True, episodes: int = 1, *, assets_dir=None, quiet: bool = True,
++             video: bool = True, episodes: int | None = None, *, assets_dir=None, quiet: bool = True,
+              suite: str | None = None, history_init: str | None = None, deploy=None,
+              vx_max: float | None = None, vy_max: float | None = None,
+-             wz_max: float | None = None) -> dict:
++             wz_max: float | None = None, workers: int = 1, step_logs: bool = True,
++             plots: str = "first") -> dict:
+     """Evaluate ``policy`` and write ``out_dir/results.json`` (+ ``videos/<scenario>.mp4``).
+ 
+     ``policy`` is an object with ``act(obs)`` (and optional ``reset()``) or anything
+@@ -211,6 +212,14 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+     ``vy_max`` / ``wz_max`` (the full-stick command for RC scenarios; default
+     from the policy's deploy.yaml, then config.yaml ``commands:``, then the
+     suite defaults). Returns the results dict.
++
++    v1.2 options: ``episodes`` defaults to the suite's seed count (3 for v1.2,
++    1 before); ``workers`` runs (scenario, seed) jobs in that many processes
++    (policies given as a path / spec string only); ``step_logs`` writes
++    ``logs/<scenario>_s<seed>.npz``; ``plots`` ("first", "all" or "none")
++    draws the standard plots into ``plots/``. v1.2 results add the
++    ``selection`` block (benchmark section 5 order, domain subscores, raw
++    metrics, simple sum) and ``results.csv`` / ``scenarios.csv``.
+     """
+     from .config import load_config
+     from .policy import find_deploy_yaml, load_policy, policy_sha256
+@@ -227,8 +236,15 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+     bad = [s for s in names if s not in ids]
+     if bad or not names:
+         raise ValueError(f"unknown scenario(s) {bad} for suite {suite}; choose from {ids}")
++    if episodes is None:
++        episodes = profile.default_episodes
+     if episodes < 1:
+         raise ValueError("episodes must be >= 1")
++    v12 = suite == "v1.2"
++    if workers > 1 and not isinstance(policy, (str, Path)):
++        warnings.warn("workers > 1 needs a policy path or spec string; running in one process",
++                      RuntimeWarning)
++        workers = 1
+ 
+     cfg = load_config(assets_dir)
+     if isinstance(policy, (str, Path)):
+@@ -263,17 +279,55 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+     from .scenarios import get_env
+     vid_cfg = dict(cfg.video)
+     results_s, videos = {}, {}
++    docs_by: dict[str, list] = {}
++    mrs_info: dict = {}
++
++    def job(name, k, mrs):
++        first = k == 0
++        vpath = out / "videos" / f"{name}.mp4"
++        kw = dict(video=video and first, vpath=vpath if (video and first) else None,
++                  mpath=(out / "details" / f"{name}.json") if first else
++                  ((out / "details" / f"{name}_s{seed + k}.json") if v12 else None),
++                  lpath=(out / "logs" / f"{name}_s{seed + k}.npz") if (v12 and step_logs) else None,
++                  seed=seed + k, mrs=mrs)
++        return name, k, kw
++
++    def run_jobs(jobs):
++        if workers > 1 and len(jobs) > 1:
++            import multiprocessing as mp
++            from concurrent.futures import ProcessPoolExecutor
++            spec = dict(policy=str(policy), deploy=None if deploy is None else str(deploy),
++                        assets_dir=None if assets_dir is None else str(assets_dir), suite=suite,
++                        cmd_limits=cmd_limits, hist=hist, vid_cfg=vid_cfg, quiet=quiet)
++            with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("spawn")) as ex:
++                futs = [ex.submit(_worker, spec, n, k, kw) for n, k, kw in jobs]
++                for (n, k, _), f in zip(jobs, futs):
++                    docs_by.setdefault(n, {})[k] = f.result()
++        else:
++            for n, k, kw in jobs:
++                docs_by.setdefault(n, {})[k] = evaluate_env(
++                    n, pol, cfg, None, kw["video"], vid_cfg, kw["seed"], quiet=quiet,
++                    video_path=kw["vpath"], metrics_path=kw["mpath"], suite=suite,
++                    cmd_limits=cmd_limits, history_init=hist, mrs=kw["mrs"], step_log_path=kw["lpath"])
++
++    later = [n for n in names if get_env(n).command_mode == "mrs"]
++    first_ph = [n for n in names if n not in later]
++    run_jobs([job(n, k, None) for n in first_ph for k in range(episodes)])
++    if later:
++        from .selection import by_trial, mrs_from
++        pts = {n: [[t["v12"] for t in docs_by[n][k]["trials"]] for k in sorted(docs_by[n])] for n in docs_by}
++        mi = mrs_from(by_trial(pts))
++        mrs = mi["mrs_mps"]
++        if mrs is None or mrs <= 0:
++            mrs_info = {"mrs_mps": cmd_limits.vx_max, "source": "fallback: vx_max (" + mi["source"] + ")",
++                        "fallback": True}
++            mrs = cmd_limits.vx_max
++        else:
++            mrs_info = {"mrs_mps": mrs, "source": mi["source"], "fallback": False}
++        run_jobs([job(n, k, mrs) for n in later for k in range(episodes)])
+     for name in names:
+         env = get_env(name)
+-        docs = []
+-        for k in range(episodes):
+-            first = k == 0
+-            vpath = out / "videos" / f"{name}.mp4"
+-            doc = evaluate_env(name, pol, cfg, None, video and first, vid_cfg, seed + k, quiet=quiet,
+-                               video_path=vpath if (video and first) else None,
+-                               metrics_path=(out / "details" / f"{name}.json") if first else None,
+-                               suite=suite, cmd_limits=cmd_limits, history_init=hist)
+-            docs.append(doc)
++        docs = [docs_by[name][k] for k in range(episodes)]
+         if video:
+             videos[name] = f"videos/{name}.mp4"
+         results_s[name] = _summarise(env, docs, leg_penalty=profile.leg_collision_penalty)
+@@ -318,5 +372,95 @@ def evaluate(policy, scenarios: Iterable[str] | None = None, out_dir="results",
+             "friction_priority": profile.friction_priority,
+         }
+         res["aggregate"]["leg_collision_steps"] = sum(m["leg_collision_steps"] for m in results_s.values())
++    if v12:
++        res["episodes"] = episodes
++        res["seeds"] = [seed + k for k in range(episodes)]
++        res["timing"] = {"workers": workers,
++                         "sim_wall_s": round(sum(d["wall_time_s"] for v in docs_by.values() for d in v.values()), 2)}
++        _v12_block(res, docs_by, names, cmd_limits, pol, mrs_info, out, step_logs, plots)
+     (out / "results.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
++    if v12:
++        write_csv(res, out)
+     return res
++
++
++def _worker(spec, name, k, kw):
++    """Process-pool entry (spawn): reload config and policy, run one scenario seed."""
++    from .config import load_config
++    from .policy import load_policy
++    from .run import evaluate_env
++    cfg = load_config(spec["assets_dir"])
++    pol = load_policy(spec["policy"], deploy=spec["deploy"], seed=kw["seed"])
++    return evaluate_env(name, pol, cfg, None, kw["video"], spec["vid_cfg"], kw["seed"], quiet=spec["quiet"],
++                        video_path=kw["vpath"], metrics_path=kw["mpath"], suite=spec["suite"],
++                        cmd_limits=spec["cmd_limits"], history_init=spec["hist"], mrs=kw["mrs"],
++                        step_log_path=kw["lpath"])
++
++
++def second_sim_check(pol) -> dict:
++    """Second-simulator replay is a documented stub: only the interface is checked
++    (16 actions, 50 Hz policy, observation size matches the contract)."""
++    c = pol.contract
++    ok = len(c.action_joint_order) == 16 and abs(float(c.policy_dt) - 0.02) < 1e-9
++    try:
++        import numpy as np
++        a = np.asarray(pol.act(np.zeros(c.num_obs, dtype=np.float32)))
++        ok = ok and a.shape == (16,) and bool(np.all(np.isfinite(a)))
++        if hasattr(pol, "reset"):
++            pol.reset()
++    except Exception:  # noqa: BLE001
++        ok = False
++    return {"status": "stub", "engine": None, "interface_check": "pass" if ok else "fail",
++            "note": "no second simulator is bundled; replay the exported policy there before the hidden-sim round"}
++
++
++def _v12_block(res, docs_by, names, cmd_limits, pol, mrs_info, out, step_logs, plots) -> None:
++    from .selection import selection
++    pts = {n: [[t["v12"] for t in docs_by[n][k]["trials"]] for k in sorted(docs_by[n])] for n in names}
++    scen_scores = {n: res["scenarios"][n]["score"] for n in names}
++    for n in names:
++        res["scenarios"][n]["points"] = pts[n]
++    sel = selection(pts, cmd_limits.to_dict(), second_sim_check(pol), scenario_scores=scen_scores,
++                    legacy=res["scenarios"])
++    if mrs_info:
++        sel["mrs_used_for_dash_and_turn"] = mrs_info
++    res["selection"] = sel
++    res["aggregate"]["simple_sum"] = sel["simple_sum"]
++    res["aggregate"]["domains"] = sel["domains"]["scores"]
++    if step_logs:
++        res["step_logs"] = {n: [f"logs/{n}_s{res['seeds'][k]}.npz" for k in sorted(docs_by[n])] for n in names}
++    if plots and plots != "none":
++        try:
++            from .plots import plot_run
++            res["plots"] = plot_run(out, res, which=plots)
++        except ImportError as e:
++            warnings.warn(f"plots skipped ({e}); install envsuite[plots]", RuntimeWarning)
++
++
++def write_csv(res: dict, out: Path) -> None:
++    """results.csv (one summary row) and scenarios.csv (one row per scenario point)."""
++    import csv
++
++    from .selection import flat_row
++    row = flat_row(res)
++    with open(out / "results.csv", "w", newline="", encoding="utf-8") as f:
++        w = csv.DictWriter(f, fieldnames=list(row))
++        w.writeheader()
++        w.writerow(row)
++    keys = ["scenario", "seed", "trial", "axis", "value", "inside_training_range", "survival",
++            "mean_vx_mps", "rmse_vx", "rmse_vy", "rmse_wz", "peak_vx_mps", "cot", "peak_tilt_deg",
++            "sat95_share", "sat80_max_run_s", "self_collision_s", "yaw_drift_deg", "lateral_drift_m",
++            "energy_j", "mass_kg", "termination_reason"]
++    rows = []
++    for n, m in res["scenarios"].items():
++        for seed_i, tl in enumerate(m.get("points") or []):
++            for p in tl:
++                meta = p.get("meta") or {}
++                rows.append({"scenario": n, "seed": res["seeds"][seed_i], "trial": p["trial"],
++                             "axis": meta.get("axis"), "value": meta.get("value"),
++                             "inside_training_range": meta.get("inside_training_range"),
++                             **{k: p.get(k) for k in keys[6:]}})
++    with open(out / "scenarios.csv", "w", newline="", encoding="utf-8") as f:
++        w = csv.DictWriter(f, fieldnames=keys)
++        w.writeheader()
++        w.writerows(rows)
+diff --git a/envsuite/cli.py b/envsuite/cli.py
+index 9473fbd..9e36f6e 100644
+--- a/envsuite/cli.py
++++ b/envsuite/cli.py
+@@ -4,6 +4,8 @@
+     envsuite run --policy P --out DIR [--suite v1.1|v1] [--scenarios a,b] [--no-video]
+                  [--seed N] [--episodes K] [--history-init current|zeros|deploy]
+                  [--deploy deploy.yaml] [--vx-max V] [--vy-max V] [--wz-max W]
++    envsuite run ... [--workers N] [--no-step-logs] [--plots first|all|none]     (v1.2)
++    envsuite plot logs/<scenario>_s<seed>.npz [--out DIR]
+     envsuite check
+ """
+ 
+@@ -34,10 +36,25 @@ def _cmd_run(a) -> int:
+     res = evaluate(a.policy, scenarios=a.scenarios, out_dir=a.out, seed=a.seed, video=not a.no_video,
+                    episodes=a.episodes, assets_dir=a.assets_dir, quiet=False, suite=a.suite,
+                    history_init=a.history_init, deploy=a.deploy, vx_max=a.vx_max,
+-                   vy_max=a.vy_max, wz_max=a.wz_max)
++                   vy_max=a.vy_max, wz_max=a.wz_max, workers=a.workers,
++                   step_logs=not a.no_step_logs, plots=a.plots)
+     agg = res["aggregate"]
+     print(f"suite={res['suite_version']} score={agg['score']} falls={agg['falls']} "
+           f"mean_rmse_vx={agg['mean_rmse_vx']} mean_cot={agg['mean_cot']} -> {a.out}/results.json")
++    sel = res.get("selection")
++    if sel:
++        print(f"gate={'pass' if sel['gate']['pass'] else 'FAIL'} robust_speed={sel['robust_speed_mps']} "
++              f"mrs={sel['max_reliable_speed_mps']} degradation={sel['degradation']} "
++              f"dash_100m={(sel.get('dash') or {}).get('time_100m_s')} hw={sel['hardware_load_index']} "
++              f"simple_sum={sel['simple_sum']} domains={sel['domains']['scores']}")
++    return 0
++
++
++def _cmd_plot(a) -> int:
++    from .plots import plot_log
++    for p in a.logs:
++        for f in plot_log(p, a.out):
++            print(f)
+     return 0
+ 
+ 
+@@ -97,7 +114,12 @@ def main(argv=None) -> int:
+     p.add_argument("--scenarios", default=None, help="comma-separated subset (default: all)")
+     p.add_argument("--no-video", action="store_true")
+     p.add_argument("--seed", type=int, default=0)
+-    p.add_argument("--episodes", type=int, default=1)
++    p.add_argument("--episodes", type=int, default=None,
++                   help="seeds per scenario (default: the suite's, 3 for v1.2, else 1)")
++    p.add_argument("--workers", type=int, default=1, help="parallel processes (v1.2 runs; policy path/spec)")
++    p.add_argument("--no-step-logs", action="store_true", help="v1.2: skip logs/<scenario>_s<seed>.npz")
++    p.add_argument("--plots", default="first", choices=("first", "all", "none"),
++                   help="v1.2 standard plots: first seed per scenario (default), all, none")
+     p.add_argument("--assets-dir", default=None, help="robot asset folder (overrides DHAV_ASSETS_DIR)")
+     p.add_argument("--suite", default=SUITE_VERSION, help=f"suite version {SUITES} (default {SUITE_VERSION})")
+     p.add_argument("--history-init", default=None, choices=("current", "zeros", "deploy"),
+@@ -108,6 +130,11 @@ def main(argv=None) -> int:
+     p.add_argument("--wz-max", type=float, default=None, help="RC full-stick yaw rate, rad/s")
+     p.set_defaults(fn=_cmd_run)
+ 
++    p = sub.add_parser("plot", help="draw the ten standard plots from v1.2 step logs (.npz)")
++    p.add_argument("logs", nargs="+")
++    p.add_argument("--out", default="plots")
++    p.set_defaults(fn=_cmd_plot)
++
+     p = sub.add_parser("check", help="verify robot assets, MuJoCo and rendering")
+     p.add_argument("--assets-dir", default=None)
+     p.set_defaults(fn=_cmd_check)
+diff --git a/envsuite/manifest_v1_2.json b/envsuite/manifest_v1_2.json
+new file mode 100644
+index 0000000..3d8b4f0
+--- /dev/null
++++ b/envsuite/manifest_v1_2.json
+@@ -0,0 +1,60 @@
++{
++  "suite_version": "v1.2",
++  "suite_digest": "9df222d0860d250f",
++  "envs": {
++    "cmd_sweep_flat": "a89b77c2f220ecdc",
++    "terrain_sweep_flat": "5c8c4804354fbfc7",
++    "terrain_sweep_uneven": "e32b4156e83abb0d",
++    "terrain_sweep_stairs": "5ef9563acaa46b1b",
++    "top_speed_fine": "ebd6b0576b1ae2ab",
++    "dash_standing": "c9597f362a1e56f4",
++    "dash_standing_payload": "55434c17b1c6d210",
++    "turn_at_speed": "7abde685541d0c4d",
++    "composite_60s": "5c49c24121354e29",
++    "stress_payload_mass": "e91841b57016e9a2",
++    "stress_payload_com": "05e4686a3ae60bbc",
++    "stress_voltage": "ebf60224031abada",
++    "stress_kt": "cef3804cea39c872",
++    "stress_kp": "31091fe6e556a743",
++    "stress_cmd_delay": "a5e77e8e28b662ec",
++    "stress_obs_delay": "99d2280273ee7e52",
++    "stress_friction": "43dbb4712a3c7497",
++    "stress_push": "53eb3ddf2de36670",
++    "stress_rolling": "5cc532ee4cf0c98a",
++    "stress_obstacle": "b35eb5c39e9c4764",
++    "stress_slope": "9794b3bdbb823904"
++  },
++  "physics": {
++    "hw_torque_nm": [
++      40.0,
++      40.0,
++      80.0,
++      40.0
++    ],
++    "hw_velocity_rads": [
++      19.0,
++      19.0,
++      9.5,
++      40.0
++    ],
++    "joint_order_per_leg": [
++      "hip",
++      "thigh",
++      "calf",
++      "wheel"
++    ],
++    "friction_priority": 2,
++    "policy_hz": 50.0,
++    "history_init_default": "current",
++    "leg_collision_penalty": true,
++    "tilt_inclusive": true,
++    "sensor_noise": {
++      "ang_vel": 0.02,
++      "proj_grav": 0.01,
++      "joint_pos": 0.003,
++      "joint_vel": 0.05
++    },
++    "init_jitter_rad": 0.02,
++    "default_episodes": 3
++  }
++}
+diff --git a/envsuite/metrics_v12.py b/envsuite/metrics_v12.py
+new file mode 100644
+index 0000000..72a70a7
+--- /dev/null
++++ b/envsuite/metrics_v12.py
+@@ -0,0 +1,176 @@
++"""Suite v1.2 per-trial ("point") metrics, from the step record.
++
++Recorded at every point (benchmark section 4):
++
++* ``survival``: 1 if the trial ended without a fall / termination (timeout or
++  course completed) and the peak tilt stayed below 70 deg;
++* ``mean_vx_mps`` / ``mean_abs_vx_err``: forward speed and |vx - cmd| averaged
++  over the measured samples (the first 1 s after a command change excluded) of
++  the trial's last commanded segment; ``mean_abs_vy_err``, ``mean_abs_wz_err``;
++* ``peak_vx_mps``: maximum of the 0.5 s rolling mean forward speed;
++* ``cot``: Sum|tau * qdot| * dt / (g * Sum m_t * d_t) - equivalently
++  E / (m g d) = P / (m g v); m includes the payload once it is attached;
++* ``sat95_share``: share of (step, joint) samples with |tau| >= 95% of the
++  available torque; ``sat80_max_run_s``: longest contiguous time any joint
++  spent above 80% of the available torque;
++* ``peak_tilt_deg``: max(|roll|, |pitch|).
++
++Plus hardware-load inputs (torque rates, action rate, slip, peak contact
++force), support margin and lateral load transfer, and NaN / collision flags.
++"""
++
++from __future__ import annotations
++
++import math
++
++import numpy as np
++
++from .contract import WHEEL_MASK
++from .metrics import G
++from .rewards import TERMINATION_TILT_DEG
++from .sim import TrialLog
++
++SAT_HIGH, SAT_GATE = 0.95, 0.80
++GATE_RUN_S = 0.1
++SURVIVE = ("timeout", "completed")
++
++
++def _f(x, nd=4):
++    if x is None:
++        return None
++    x = float(x)
++    return round(x, nd) if math.isfinite(x) else None
++
++
++def _rolling_mean_max(v, n):
++    if len(v) == 0:
++        return None
++    if len(v) < n:
++        return float(np.mean(v))
++    c = np.cumsum(np.insert(v, 0, 0.0))
++    return float(np.max((c[n:] - c[:-n]) / n))
++
++
++def _max_run(mask: np.ndarray) -> int:
++    best = cur = 0
++    for x in mask:
++        cur = cur + 1 if x else 0
++        best = max(best, cur)
++    return best
++
++
++def point_metrics(env, trial, log: TrialLog) -> dict:
++    s = log.steps
++    n = int(s.get("_n", 0))
++    dt = log.dt
++    out: dict = {"trial": trial.name, "termination_reason": log.termination}
++    if trial.meta:
++        out["meta"] = trial.meta
++    if n == 0:
++        out.update(survival=0, nan=True)
++        return out
++    rpy = s["true_rpy"]
++    tilt = np.degrees(np.max(np.abs(rpy[:, :2]), axis=1))
++    peak_tilt = float(np.max(tilt))
++    surv = int(log.termination in SURVIVE and peak_tilt < TERMINATION_TILT_DEG)
++    v = s["true_lin_vel_b"]
++    cmd = s["cmd"][:, :3]
++    w = s["true_ang_vel_b"]
++    seg = s["seg"].astype(int)
++    meas = s["measure"].astype(bool)
++    last = len(trial.schedule) - 1
++    if env.dash is not None:
++        last = env.dash.go_segment
++    sel = meas & (seg == last)
++    out["survival"] = surv
++    out["peak_tilt_deg"] = _f(peak_tilt, 2)
++    out["episode_length_s"] = _f(n * dt, 3)
++    c_last = trial.schedule[last]
++    out["cmd"] = [c_last.vx, c_last.vy, c_last.wz]
++    if sel.any():
++        out["mean_vx_mps"] = _f(np.mean(v[sel, 0]))
++        out["mean_vy_mps"] = _f(np.mean(v[sel, 1]))
++        out["mean_wz_rads"] = _f(np.mean(w[sel, 2]))
++        out["mean_abs_vx_err"] = _f(np.mean(np.abs(v[sel, 0] - cmd[sel, 0])))
++        out["mean_abs_vy_err"] = _f(np.mean(np.abs(v[sel, 1] - cmd[sel, 1])))
++        out["mean_abs_wz_err"] = _f(np.mean(np.abs(w[sel, 2] - cmd[sel, 2])))
++        out["rmse_vx"] = _f(np.sqrt(np.mean((v[sel, 0] - cmd[sel, 0]) ** 2)))
++        out["rmse_vy"] = _f(np.sqrt(np.mean((v[sel, 1] - cmd[sel, 1]) ** 2)))
++        out["rmse_wz"] = _f(np.sqrt(np.mean((w[sel, 2] - cmd[sel, 2]) ** 2)))
++        out["measured_s"] = _f(sel.sum() * dt, 3)
++    else:
++        out["mean_vx_mps"] = 0.0 if not surv else None
++        out["measured_s"] = 0.0
++    out["peak_vx_mps"] = _f(_rolling_mean_max(v[:, 0], max(1, round(0.5 / dt))))
++    pos = s["base_pos"]
++    dd = np.linalg.norm(np.diff(pos[:, :2], axis=0), axis=1) if n > 1 else np.zeros(0)
++    mass = s["mass"][1:] if n > 1 else np.zeros(0)
++    md = float(np.sum(mass * dd))
++    out["path_length_m"] = _f(float(np.sum(dd)), 3)
++    out["energy_j"] = _f(float(s["energy_cum"][-1]), 2)
++    out["cot"] = _f(float(s["energy_cum"][-1]) / (G * md)) if np.sum(dd) > 1.0 else None
++    out["mass_kg"] = _f(float(s["mass"][-1]), 3)
++    ratio = s["tau_ratio"]
++    out["sat95_share"] = _f(float(np.mean(ratio >= SAT_HIGH)))
++    run = max(_max_run(ratio[:, j] > SAT_GATE) for j in range(ratio.shape[1]))
++    out["sat80_max_run_s"] = _f(run * dt, 3)
++    out["sat80_gate_ok"] = run * dt <= GATE_RUN_S + 1e-9
++    leg = ~WHEEL_MASK
++    tau = s["tau"]
++    if n > 2:
++        dtau = np.diff(tau, axis=0) / dt
++        out["leg_torque_rate_rms"] = _f(np.sqrt(np.mean(dtau[:, leg] ** 2)), 2)
++        out["wheel_torque_rate_rms"] = _f(np.sqrt(np.mean(dtau[:, ~leg] ** 2)), 2)
++    out["action_rate_rms"] = _f(np.sqrt(np.mean(s["action_rate"] ** 2)))
++    slip = s["wheel_slip"]
++    con = s["wheel_contact"].astype(bool)
++    out["slip_rms_mps"] = _f(np.sqrt(np.mean(slip[con] ** 2))) if con.any() else None
++    fz = s["wheel_contact_force"][:, :, 0]
++    out["peak_contact_force_n"] = _f(float(np.max(fz)), 1)
++    sm = s["support_margin"]
++    out["min_support_margin_m"] = _f(np.nanmin(sm)) if np.isfinite(sm).any() else None
++    left, right = fz[:, 0] + fz[:, 2], fz[:, 1] + fz[:, 3]
++    tot = left + right
++    ok = (tot > 1.0) & meas
++    out["max_lateral_load_transfer"] = _f(np.max(np.abs(left[ok] - right[ok]) / tot[ok])) if ok.any() else None
++    out["self_collision_s"] = _f(float(np.sum(s["self_collision"])) * dt, 3)
++    out["trunk_contact"] = bool(np.any(s["trunk_contact"])) or log.termination == "trunk_contact"
++    finite = all(np.all(np.isfinite(s[k])) for k in ("action_raw", "true_q", "true_dq", "tau"))
++    out["nan"] = (not finite) or log.termination == "sim_unstable"
++    yaw = s["true_rpy"][:, 2]
++    out["yaw_drift_deg"] = _f(math.degrees(abs(float(yaw[-1]))), 2)
++    out["lateral_drift_m"] = _f(float(pos[-1, 1]), 3)
++    out["reward_sums"] = {k[7:]: _f(float(np.sum(s[k])), 4) for k in s if k.startswith("reward/")}
++    if env.dash is not None and log.dash:
++        out["dash"] = _dash(log, s, dt)
++    return out
++
++
++def _dash(log, s, dt) -> dict:
++    d = log.dash
++    t = s["t"]
++    go = d["go_start_s"]
++    vx = s["true_lin_vel_b"][:, 0]
++    target = d["go_cmd"][0]
++    n = max(1, round(0.2 / dt))
++    c = np.cumsum(np.insert(vx, 0, 0.0))
++    roll = np.full(len(vx), np.nan)
++    if len(vx) >= n:
++        roll[n - 1:] = (c[n:] - c[:-n]) / n
++    hit = np.nonzero((t >= go) & (roll >= 0.9 * target))[0]
++    out = {"go_speed_mps": _f(target, 3),
++           "time_to_speed_s": _f(t[hit[0]] - go, 3) if len(hit) else None,
++           "crossed": d.get("t_cross_s") is not None,
++           "time_100m_s": _f(d["t_cross_s"] - go, 3) if d.get("t_cross_s") is not None else None}
++    if out["crossed"]:
++        i = int(np.searchsorted(t, d["t_cross_s"] - 1e-9))
++        i = min(i, len(t) - 1)
++        out["heading_drift_deg"] = _f(math.degrees(abs(float(s["true_rpy"][i, 2]))), 2)
++        out["lateral_drift_m"] = _f(abs(float(s["base_pos"][i, 1])), 3)
++        sel = (t >= go) & (t <= d["t_cross_s"])
++        if sel.sum() > 2:
++            dd = np.linalg.norm(np.diff(s["base_pos"][sel, :2], axis=0), axis=1)
++            e = float(s["energy_cum"][sel][-1] - s["energy_cum"][sel][0])
++            md = float(np.sum(s["mass"][sel][1:] * dd))
++            out["cot_go"] = _f(e / (G * md)) if md > 0 else None
++    return out
+diff --git a/envsuite/plots.py b/envsuite/plots.py
+new file mode 100644
+index 0000000..381f774
+--- /dev/null
++++ b/envsuite/plots.py
+@@ -0,0 +1,174 @@
++"""The ten standard per-run plots of suite v1.2 (benchmark section 2).
++
++Needs matplotlib (``pip install dhav-envsuite[plots]``). Each step log
++(``logs/<scenario>_s<seed>.npz``) gives one folder of PNGs; trials are drawn
++end to end on a common time axis with trial boundaries marked.
++
++    envsuite plot results/logs/stress_push_s0.npz --out results/plots
++"""
++
++from __future__ import annotations
++
++from pathlib import Path
++
++import numpy as np
++
++PLOTS = ("01_forward_velocity", "02_roll_pitch", "03_support_margin", "04_torque_ratio_heatmap",
++         "05_wheel_slip", "06_wheel_contact_force", "07_power_cot", "08_reward_terms",
++         "09_leg_joint_positions", "10_velocity_estimation_error")
++G = 9.81
++
++
++def _plt():
++    import matplotlib
++    matplotlib.use("Agg")
++    import matplotlib.pyplot as plt
++    return plt
++
++
++def plot_log(npz: Path, out_dir: Path) -> list[str]:
++    from .contract import WHEEL_MASK
++    from .steplog import load_npz
++    plt = _plt()
++    a, meta = load_npz(npz)
++    out_dir = Path(out_dir)
++    out_dir.mkdir(parents=True, exist_ok=True)
++    dt = float(meta.get("policy_dt", 0.02))
++    n = len(a["t"])
++    tt = np.arange(n) * dt
++    ti = a["trial_index"]
++    bounds = tt[np.nonzero(np.diff(ti))[0] + 1] if n else []
++    title = f"{meta.get('env_id')} seed {meta.get('seed')}"
++    files = []
++
++    def fig(name, rows=1):
++        f, ax = plt.subplots(rows, 1, figsize=(11, 3.2 * rows), squeeze=False)
++        for x in ax[:, 0]:
++            for b in bounds:
++                x.axvline(b, color="0.85", lw=0.6)
++            x.set_xlabel("time (s, trials end to end)")
++        f.suptitle(f"{title}: {name[3:].replace('_', ' ')}")
++        return f, ax[:, 0]
++
++    def save(f, name):
++        p = out_dir / f"{name}.png"
++        f.tight_layout()
++        f.savefig(p, dpi=90)
++        plt.close(f)
++        files.append(str(p))
++
++    vx = a["true_lin_vel_b"][:, 0]
++    f, (ax,) = fig(PLOTS[0])
++    ax.plot(tt, a["cmd"][:, 0], label="commanded", lw=1)
++    ax.plot(tt, vx, label="true", lw=0.8)
++    if "est_lin_vel" in a:
++        ax.plot(tt, a["est_lin_vel"][:, 0], label="estimated", lw=0.8)
++    ax.set_ylabel("vx (m/s)")
++    ax.legend(loc="upper right")
++    save(f, PLOTS[0])
++
++    f, (ax,) = fig(PLOTS[1])
++    rpy = np.degrees(a["true_rpy"])
++    ax.plot(tt, rpy[:, 0], label="roll")
++    ax.plot(tt, rpy[:, 1], label="pitch")
++    for s in (70, -70):
++        ax.axhline(s, color="r", ls="--", lw=1)
++    ax.set_ylabel("deg")
++    ax.legend(loc="upper right")
++    save(f, PLOTS[1])
++
++    f, (ax,) = fig(PLOTS[2])
++    ax.plot(tt, a["support_margin"])
++    ax.axhline(0, color="r", ls="--", lw=1)
++    ax.set_ylabel("COM margin inside support polygon (m)")
++    save(f, PLOTS[2])
++
++    f, (ax,) = fig(PLOTS[3])
++    im = ax.imshow(a["tau_ratio"].T, aspect="auto", origin="lower", vmin=0, vmax=1, cmap="magma",
++                   extent=[0, n * dt, -0.5, a["tau_ratio"].shape[1] - 0.5], interpolation="nearest")
++    ax.set_yticks(range(len(meta["joint_names"])))
++    ax.set_yticklabels(meta["joint_names"], fontsize=6)
++    f.colorbar(im, ax=ax, label="|tau| / available torque")
++    save(f, PLOTS[3])
++
++    f, (ax,) = fig(PLOTS[4])
++    for i, w in enumerate(meta["wheel_names"]):
++        ax.plot(tt, a["wheel_slip"][:, i], label=w, lw=0.7)
++    ax.set_ylabel("slip (m/s)")
++    ax.legend(loc="upper right")
++    save(f, PLOTS[4])
++
++    f, (ax,) = fig(PLOTS[5])
++    for i, w in enumerate(meta["wheel_names"]):
++        ax.plot(tt, a["wheel_contact_force"][:, i, 0], label=w, lw=0.7)
++    ax.set_ylabel("normal force (N)")
++    ax.legend(loc="upper right")
++    save(f, PLOTS[5])
++
++    f, (ax1, ax2) = fig(PLOTS[6], 2)
++    ax1.plot(tt, a["power_total"])
++    ax1.set_ylabel("sum |tau qdot| (W)")
++    pos = a["base_pos"]
++    dd = np.concatenate([[0], np.linalg.norm(np.diff(pos[:, :2], axis=0), axis=1)])
++    dd[np.concatenate([[False], np.diff(ti) != 0])] = 0.0
++    md = np.cumsum(a["mass"] * dd)
++    e = np.zeros(n)
++    for k in np.unique(ti):  # energy_cum restarts per trial
++        sel = ti == k
++        e[sel] = a["energy_cum"][sel]
++    ecum = np.cumsum(np.concatenate([[0], np.clip(np.diff(e), 0, None)]))
++    with np.errstate(divide="ignore", invalid="ignore"):
++        cot = np.where(md > 1.0, ecum / (G * md), np.nan)
++    ax2.plot(tt, cot)
++    ax2.set_ylabel("cumulative CoT  E/(m g d)")
++    save(f, PLOTS[6])
++
++    f, (ax,) = fig(PLOTS[7])
++    rk = sorted(k for k in a if k.startswith("reward/"))
++    if rk:
++        vals = np.vstack([a[k] for k in rk])
++        pos_v, neg_v = np.clip(vals, 0, None), np.clip(vals, None, 0)
++        ax.stackplot(tt, pos_v, labels=[k[7:] for k in rk], lw=0)
++        ax.stackplot(tt, neg_v, lw=0)
++        ax.legend(loc="upper left", fontsize=5, ncol=4)
++    ax.set_ylabel("weighted reward per step")
++    save(f, PLOTS[7])
++
++    f, (ax,) = fig(PLOTS[8])
++    leg = [j for j, w in enumerate(WHEEL_MASK) if not w]
++    rng = meta.get("joint_range") or [None] * len(meta["joint_names"])
++    for j in leg:
++        ln, = ax.plot(tt, a["true_q"][:, j], lw=0.7, label=meta["joint_names"][j])
++        if rng[j] is not None:
++            for v in rng[j]:
++                ax.axhline(v, color=ln.get_color(), ls=":", lw=0.5)
++    ax.set_ylabel("rad (limits dotted when known)")
++    ax.legend(loc="upper right", fontsize=5, ncol=3)
++    save(f, PLOTS[8])
++
++    f, (ax1, ax2) = fig(PLOTS[9], 2)
++    if "est_lin_vel" in a:
++        err = np.linalg.norm(a["est_lin_vel"][:, :2] - a["true_lin_vel_b"][:, :2], axis=1)
++        ax1.scatter(np.abs(vx), err, s=1)
++        ax2.scatter(np.max(np.abs(a["wheel_slip"]), axis=1), err, s=1)
++        ax1.set_xlabel("speed (m/s)")
++        ax2.set_xlabel("max wheel slip (m/s)")
++    else:
++        for x in (ax1, ax2):
++            x.text(0.5, 0.5, "not computable: " + meta["not_computable"]["est_lin_vel"],
++                   ha="center", va="center", transform=x.transAxes)
++    ax1.set_ylabel("|v_est - v_true| (m/s)")
++    save(f, PLOTS[9])
++    return files
++
++
++def plot_run(out: Path, res: dict, which: str = "first") -> dict:
++    out = Path(out)
++    done = {}
++    for paths in (res.get("step_logs") or {}).values():
++        for p in (paths[:1] if which == "first" else paths):
++            src = out / p
++            if src.is_file():
++                d = out / "plots" / Path(p).stem
++                done[Path(p).stem] = [str(Path(x).relative_to(out)) for x in plot_log(src, d)]
++    return done
+diff --git a/envsuite/rewards.py b/envsuite/rewards.py
+new file mode 100644
+index 0000000..04d5f5b
+--- /dev/null
++++ b/envsuite/rewards.py
+@@ -0,0 +1,120 @@
++"""Reference definitions of the benchmark's section-6 reward terms.
++
++One table (``REWARD_TERMS``) shared by the evaluator (per-step reward traces in
++the v1.2 step logs) and by xfarm (training reward defaults / override layer).
++Each term is computed per policy step from logged quantities and multiplied by
++its weight; no ``dt`` factor is applied (the trainer's own scaling may differ).
++These are reference implementations from logged data, so terms that need
++training-only state (e.g. the stumble candidate) are not part of the table.
++"""
++
++from __future__ import annotations
++
++import numpy as np
++
++# name: (group, weight, description)
++REWARD_TERMS: dict[str, tuple[str, float, str]] = {
++    "track_lin_vel_x_exp": ("tracking", 1.0, "exp(-(vx - cx)^2 / s(c)^2), s(c) = 0.25 + 0.15 |c|"),
++    "track_lin_vel_x_lin": ("tracking", 0.3, "1 - min(|vx - cx| / max(|cx|, 0.5), 1)"),
++    "track_lin_vel_y_exp": ("tracking", 1.0, "exp(-(vy - cy)^2 / s(c)^2)"),
++    "track_lin_vel_y_lin": ("tracking", 0.3, "1 - min(|vy - cy| / max(|cy|, 0.5), 1)"),
++    "track_planar_vel_1s": ("tracking", 0.5, "exp(-|mean_1s(v_xy) - c_xy|^2 / s(|c|)^2)"),
++    "track_yaw_rate": ("tracking", 1.0, "exp(-(wz - cwz)^2 / 0.25)"),
++    "progress": ("tracking", 1.0, "clip(v_xy . c_xy / max(|c_xy|, 0.1)^2, -1, 1); 0 without a command"),
++    "lin_vel_z_l2": ("body_stability", -2.0, "vz^2"),
++    "ang_vel_xy_l2": ("body_stability", -0.05, "wx^2 + wy^2"),
++    "orientation_l2": ("body_stability", -2.5, "gx^2 + gy^2 (projected gravity)"),
++    "base_height_l2": ("body_stability", -5.0, "(h - h_nominal)^2"),
++    "leg_torque_l2": ("effort", -2e-5, "sum leg tau^2"),
++    "leg_action_rate_l2": ("effort", -0.08, "sum leg (a_t - a_t-1)^2"),
++    "leg_action_acc_l2": ("effort", -0.04, "sum leg (a_t - 2 a_t-1 + a_t-2)^2"),
++    "wheel_action_rate_l2": ("effort", -0.01, "sum wheel (a_t - a_t-1)^2"),
++    "wheel_action_acc_l2": ("effort", -0.005, "sum wheel (a_t - 2 a_t-1 + a_t-2)^2"),
++    "mech_power": ("effort", -5e-5, "sum |tau * qdot|"),
++    "contact_force_moving": ("effort", -2e-5, "sum wheel normal force^2 while |c| > 0.1"),
++    "wheel_air_time": ("contact", -1.0, "number of wheels off the ground x dt"),
++    "touchdown_count": ("contact", -0.005, "wheels touching down this step"),
++    "soft_landing": ("contact", -2e-3, "normal force at touchdown"),
++    "hip_deviation": ("posture", -0.1, "sum |q_hip - q_hip_default|"),
++    "joint_position": ("posture", -0.5, "sum (q_leg - q_default)^2"),
++    "stand_still": ("posture", -0.5, "sum |q_leg - q_default| when |c| < 0.1"),
++    "motion_without_command": ("posture", -5e-3, "sum qdot_leg^2 when |c| < 0.1"),
++    "off_direction_motion": ("posture", -0.5, "speed perpendicular to the commanded direction, squared"),
++    "joint_limits": ("posture", -1.0, "sum leg max(0, -distance to limit)"),
++    "self_collision": ("posture", -1.0, "1 on a self-contact step"),
++}
++TERMINATION_TILT_DEG = 70.0
++"""Episode ends at |roll| or |pitch| >= 70 deg (training default and evaluation)."""
++
++
++def _sig(c):
++    return 0.25 + 0.15 * np.abs(c)
++
++
++def reward_terms(s: dict, c, dt: float = 0.02) -> dict[str, np.ndarray]:
++    """Weighted per-step values of every term from a StepRecorder output ``s``."""
++    from .contract import WHEEL_MASK
++    cmd = s["cmd"][:, :3]
++    v = s["true_lin_vel_b"]
++    w = s["true_ang_vel_b"]
++    g = s["true_proj_grav"]
++    n = len(cmd)
++    leg = ~WHEEL_MASK
++    a = s["action_raw"]
++    da = np.diff(a, axis=0, prepend=a[:1])
++    dda = np.diff(da, axis=0, prepend=da[:1])
++    q, dq, tau = s["true_q"], s["true_dq"], s["tau"]
++    q0 = np.asarray(c.default_joint_pos)
++    cn = np.linalg.norm(cmd[:, :2], axis=1)
++    idle = (cn < 0.1) & (np.abs(cmd[:, 2]) < 0.1)
++    k = max(1, round(1.0 / dt))
++    cs = np.cumsum(np.vstack([np.zeros((1, 2)), v[:, :2]]), axis=0)
++    idx = np.arange(1, n + 1)
++    lo = np.maximum(idx - k, 0)
++    v1s = (cs[idx] - cs[lo]) / (idx - lo)[:, None]
++    contact = s["wheel_contact"].astype(bool)
++    prev = np.vstack([contact[:1], contact[:-1]])
++    td = contact & ~prev
++    fz = s["wheel_contact_force"][:, :, 0]
++    hip = np.array([i % 4 == 0 for i in range(16)])
++    unit = np.where(cn[:, None] > 1e-6, cmd[:, :2] / np.maximum(cn, 1e-6)[:, None], 0.0)
++    perp = v[:, :2] - np.sum(v[:, :2] * unit, axis=1)[:, None] * unit
++    raw = {
++        "track_lin_vel_x_exp": np.exp(-(v[:, 0] - cmd[:, 0]) ** 2 / _sig(cmd[:, 0]) ** 2),
++        "track_lin_vel_x_lin": 1 - np.minimum(np.abs(v[:, 0] - cmd[:, 0]) / np.maximum(np.abs(cmd[:, 0]), 0.5), 1),
++        "track_lin_vel_y_exp": np.exp(-(v[:, 1] - cmd[:, 1]) ** 2 / _sig(cmd[:, 1]) ** 2),
++        "track_lin_vel_y_lin": 1 - np.minimum(np.abs(v[:, 1] - cmd[:, 1]) / np.maximum(np.abs(cmd[:, 1]), 0.5), 1),
++        "track_planar_vel_1s": np.exp(-np.sum((v1s - cmd[:, :2]) ** 2, axis=1) / _sig(cn) ** 2),
++        "track_yaw_rate": np.exp(-(w[:, 2] - cmd[:, 2]) ** 2 / 0.25),
++        "progress": np.where(cn > 0.1, np.clip(np.sum(v[:, :2] * cmd[:, :2], axis=1)
++                                               / np.maximum(cn, 0.1) ** 2, -1, 1), 0.0),
++        "lin_vel_z_l2": v[:, 2] ** 2,
++        "ang_vel_xy_l2": w[:, 0] ** 2 + w[:, 1] ** 2,
++        "orientation_l2": g[:, 0] ** 2 + g[:, 1] ** 2,
++        "base_height_l2": (s["height_above_ground"] - c.nominal_height) ** 2,
++        "leg_torque_l2": np.sum(tau[:, leg] ** 2, axis=1),
++        "leg_action_rate_l2": np.sum(da[:, leg] ** 2, axis=1),
++        "leg_action_acc_l2": np.sum(dda[:, leg] ** 2, axis=1),
++        "wheel_action_rate_l2": np.sum(da[:, ~leg] ** 2, axis=1),
++        "wheel_action_acc_l2": np.sum(dda[:, ~leg] ** 2, axis=1),
++        "mech_power": np.sum(np.abs(tau * dq), axis=1),
++        "contact_force_moving": np.where(cn > 0.1, np.sum(fz ** 2, axis=1), 0.0),
++        "wheel_air_time": np.sum(~contact, axis=1) * dt,
++        "touchdown_count": np.sum(td, axis=1).astype(float),
++        "soft_landing": np.sum(np.where(td, fz, 0.0), axis=1),
++        "hip_deviation": np.sum(np.abs(q[:, hip] - q0[hip]), axis=1),
++        "joint_position": np.sum((q[:, leg] - q0[leg]) ** 2, axis=1),
++        "stand_still": np.where(idle, np.sum(np.abs(q[:, leg] - q0[leg]), axis=1), 0.0),
++        "motion_without_command": np.where(idle, np.sum(dq[:, leg] ** 2, axis=1), 0.0),
++        "off_direction_motion": np.where(cn > 0.1, np.sum(perp ** 2, axis=1), 0.0),
++        "joint_limits": np.nansum(np.maximum(0.0, -s["joint_limit_dist"]), axis=1),
++        "self_collision": s["self_collision"].astype(float),
++    }
++    return {k: raw[k] * REWARD_TERMS[k][1] for k in REWARD_TERMS}
++
++
++def table_markdown() -> str:
++    lines = ["| term | group | weight | definition |", "|---|---|---|---|"]
++    for k, (grp, wt, desc) in REWARD_TERMS.items():
++        lines.append(f"| `{k}` | {grp} | {wt:g} | {desc} |")
++    return "\n".join(lines)
+diff --git a/envsuite/run.py b/envsuite/run.py
+index 1cc2823..7d45d4e 100644
+--- a/envsuite/run.py
++++ b/envsuite/run.py
+@@ -19,7 +19,7 @@ import mujoco  # noqa: E402
+ from dataclasses import replace  # noqa: E402
+ 
+ from .metrics import env_metrics, trial_metrics  # noqa: E402
+-from .scenarios import get_env, resolve_trial  # noqa: E402
++from .scenarios import get_env, resolve_trial, trial_terrain  # noqa: E402
+ from .sim import build_model, run_trial  # noqa: E402
+ from .suites import CommandLimits, get_profile, history_init_choice  # noqa: E402
+ 
+@@ -49,12 +49,16 @@ HEADLINE = ("fell", "termination_reason", "episode_length_s", "forward_speed_mps
+ def evaluate_env(env_id: str, policy, cfg, out_dir: Path | None, video: bool, vid_cfg: dict,
+                  seed: int, quiet: bool = False, video_path: Path | None = None,
+                  metrics_path: Path | None = None, *, suite: str | None = None,
+-                 cmd_limits: CommandLimits | None = None, history_init: str | None = None) -> dict:
++                 cmd_limits: CommandLimits | None = None, history_init: str | None = None,
++                 mrs: float | None = None, step_log_path: Path | None = None) -> dict:
+     """Run every trial of ``env_id``. Writes ``metrics.json`` (and ``video.mp4``)
+     into ``out_dir`` unless explicit ``metrics_path`` / ``video_path`` are given.
+ 
+     ``suite`` (default: the latest) selects the physics rules; ``cmd_limits``
+-    scales RC-style envs; ``history_init`` overrides the suite's reset rule."""
++    scales RC-style envs; ``history_init`` overrides the suite's reset rule.
++    v1.2: ``mrs`` (max reliable speed) resolves "mrs"-mode envs and every trial
++    gets point metrics (``trials[i]["v12"]``); ``step_log_path`` writes the
++    per-step record of every trial to one .npz file."""
+     profile = get_profile(suite)
+     if env_id not in profile.env_ids:
+         raise ValueError(f"{env_id!r} is not part of suite {profile.version}")
+@@ -74,19 +78,38 @@ def evaluate_env(env_id: str, policy, cfg, out_dir: Path | None, video: bool, vi
+         writer = VideoWriter(video_path, vid_cfg["width"], vid_cfg["height"], vid_cfg["fps"])
+     t0 = time.time()
+     results, logs = [], []
++    v12 = profile.version == "v1.2"
++    step_trials: list[dict] = []
++    rec_meta: dict = {}
+     try:
+         for i, trial0 in enumerate(env.trials):
+-            trial = resolve_trial(env, trial0, cmd_limits.scale())
++            trial = (resolve_trial(env, trial0, cmd_limits.scale(), mrs=mrs) if v12
++                     else resolve_trial(env, trial0, cmd_limits.scale()))
+             model = build_model(cfg, env, trial.payload,
+                                 offscreen=(vid_cfg["width"], vid_cfg["height"]),
+-                                profile=profile, joint_names=contract.joint_names)
++                                profile=profile, joint_names=contract.joint_names,
++                                **({"terrain": trial_terrain(env, trial)} if v12 else {}))
++            recorder = None
++            if v12:
++                from .sim import Robot, apply_hw_limits
++                from .steplog import StepRecorder
++                c_hw = apply_hw_limits(contract, profile)
++                recorder = StepRecorder(model, Robot(model, c_hw), c_hw)
+             if writer is not None:
+                 writer.new_trial()
+             trial_seed = (seed * 7919 + zlib.crc32(f"{env_id}/{trial.name}".encode())) & 0x7FFFFFFF
+             log = run_trial(model, env, trial, policy, contract, video=writer, rng_seed=trial_seed,
+-                            profile=profile)
++                            profile=profile, recorder=recorder)
+             logs.append(log)
+             results.append(trial_metrics(env, trial, log))
++            if v12:
++                from .metrics_v12 import point_metrics
++                results[-1]["v12"] = point_metrics(env, trial, log)
++                if step_log_path is not None:
++                    rec_meta = recorder.meta()
++                    step_trials.append({"name": trial.name, "seed": seed, "steps": log.steps,
++                                        "termination": log.termination, "meta": trial.meta})
++                log.steps = {}
+             if not quiet:
+                 r = results[-1]
+                 print(f"  [{env_id}/{trial.name}] {r['termination_reason']:<13s} "
+@@ -95,6 +118,11 @@ def evaluate_env(env_id: str, policy, cfg, out_dir: Path | None, video: bool, vi
+     finally:
+         if writer is not None:
+             writer.close()
++    if v12 and step_log_path is not None and step_trials:
++        from .steplog import write_npz
++        write_npz(step_log_path, step_trials, {**rec_meta, "env_id": env_id, "seed": seed,
++                                               "suite_version": profile.version,
++                                               "policy_dt": logs[0].dt})
+     head = env_metrics(env, results, logs)
+     sim_dt = model.opt.timestep
+     doc = {
+@@ -115,6 +143,10 @@ def evaluate_env(env_id: str, policy, cfg, out_dir: Path | None, video: bool, vi
+         "wall_time_s": round(time.time() - t0, 2),
+         "video": Path(video_path).name if writer is not None else None,
+     }
++    if v12 and mrs is not None and env.command_mode == "mrs":
++        doc["mrs_mps"] = mrs
++    if v12 and step_log_path is not None:
++        doc["step_log"] = Path(step_log_path).name
+     if env.command_mode == "rc":
+         doc["command_limits"] = cmd_limits.to_dict()
+     if metrics_path is not None:
+diff --git a/envsuite/scenarios.py b/envsuite/scenarios.py
+index 7ae61d0..0f3ea48 100644
+--- a/envsuite/scenarios.py
++++ b/envsuite/scenarios.py
+@@ -51,6 +51,10 @@ class Segment:
+     wz: float = 0.0
+     settle: float = 1.0
+     label: str = ""
++    wz_amp: float = 0.0
++    """v1.2: sinusoidal yaw-rate amplitude (rad/s) added to ``wz``."""
++    wz_freq: float = 0.0
++    """v1.2: frequency (Hz) of that sinusoid, phase 0 at the segment start."""
+ 
+ 
+ @dataclass(frozen=True)
+@@ -60,6 +64,24 @@ class Push:
+     t: float | None = None
+     x: float | None = None
+     label: str = ""
++    dv: float | None = None
++    """v1.2: velocity impulse in m/s. The force magnitude becomes
++    ``total mass x dv / duration`` along ``force``'s direction."""
++
++
++@dataclass(frozen=True)
++class Stress:
++    """v1.2 actuator / timing conditions of a trial (1.0 / 0 = nominal)."""
++
++    voltage: float = 1.0
++    """Battery supply-voltage factor: scales stall torque and no-load speed."""
++    kt: float = 1.0
++    """Motor torque-constant factor: scales torque limits, divides no-load speed."""
++    kp_scale: float = 1.0
++    """Leg proportional-gain scale (wheels have no P gain)."""
++    cmd_delay_leg_s: float = 0.0
++    cmd_delay_wheel_s: float = 0.0
++    obs_delay_s: float = 0.0
+ 
+ 
+ @dataclass(frozen=True)
+@@ -76,6 +98,13 @@ class Trial:
+     schedule: list[Segment]
+     pushes: list[Push] = field(default_factory=list)
+     payload: Payload | None = None
++    terrain: "Terrain | None" = None
++    """v1.2: per-trial terrain (stress axes); None uses the env's terrain."""
++    stress: Stress | None = None
++    payload_attach_s: float | None = None
++    """v1.2: the payload is (near) massless until this time, then gets its mass."""
++    meta: dict = field(default_factory=dict)
++    """v1.2: point description (axis, value, inside the training range, ...)."""
+ 
+     @property
+     def duration(self) -> float:
+@@ -119,13 +148,17 @@ class EnvSpec:
+     dash: Dash | None = None
+     since: str = "v1"
+     """First suite version containing this env."""
++    group: str = ""
++    """v1.2: benchmark section-3 scenario family ("cmd_sweep", "stress", ...)."""
++    extra: dict = field(default_factory=dict)
++    """v1.2: scenario parameters that enter the digest (e.g. the yaw sinusoid)."""
+ 
+     def to_dict(self) -> dict:
+         d = {
+             "id": self.id, "title": self.title,
+             "course_end": self.course_end, "half_width": self.half_width,
+             "terrain_digest": self.terrain.digest(),
+-            "trials": [asdict(t) for t in self.trials],
++            "trials": [_trial_dict(t) for t in self.trials],
+         }
+         # v1.1 fields: only when non-default, so v1 digests are unchanged.
+         if self.command_mode != "absolute":
+@@ -134,6 +167,8 @@ class EnvSpec:
+             d["score_kind"] = self.score_kind
+         if self.dash is not None:
+             d["dash"] = asdict(self.dash)
++        if self.extra:
++            d["extra"] = self.extra
+         return d
+ 
+     def digest(self) -> str:
+@@ -141,6 +176,37 @@ class EnvSpec:
+         return hashlib.sha256(blob).hexdigest()[:16]
+ 
+ 
++_SEG_NEW = {"wz_amp": 0.0, "wz_freq": 0.0}
++_PUSH_NEW = {"dv": None}
++
++
++def _trial_dict(t: Trial) -> dict:
++    """``asdict`` without the v1.2 fields at their defaults (frozen digests)."""
++    d = asdict(t)
++    for s in d["schedule"]:
++        for k, v in _SEG_NEW.items():
++            if s.get(k) == v:
++                s.pop(k)
++    for p in d["pushes"]:
++        for k, v in _PUSH_NEW.items():
++            if p.get(k) == v:
++                p.pop(k)
++    if t.terrain is None:
++        d.pop("terrain")
++    else:
++        d["terrain"] = t.terrain.digest()
++    for k in ("stress", "payload_attach_s"):
++        if d.get(k) is None:
++            d.pop(k)
++    if not d.get("meta"):
++        d.pop("meta")
++    return d
++
++
++def trial_terrain(env: "EnvSpec", trial: Trial) -> Terrain:
++    return trial.terrain if trial.terrain is not None else env.terrain
++
++
+ def _stand(d=1.0):
+     return Segment(d, settle=0.0, label="stand")
+ 
+@@ -451,6 +517,9 @@ _BUILDERS = {
+     "slopes_25deg": _slopes_25,
+     "lateral_shuffle": _lateral_shuffle,
+ }
++from .scenarios_v12 import BUILDERS_V12  # noqa: E402
++
++_BUILDERS.update(BUILDERS_V12)
+ assert tuple(_BUILDERS) == ENV_IDS
+ 
+ 
+@@ -461,8 +530,16 @@ def get_env(env_id: str) -> EnvSpec:
+     return _BUILDERS[env_id]()
+ 
+ 
+-def resolve_trial(env: EnvSpec, trial: Trial, cmd_scale) -> Trial:
+-    """Absolute-unit copy of ``trial``: RC fractions times ``cmd_scale`` (vx, vy, wz max)."""
++def resolve_trial(env: EnvSpec, trial: Trial, cmd_scale, mrs: float | None = None) -> Trial:
++    """Absolute-unit copy of ``trial``: RC fractions times ``cmd_scale`` (vx, vy, wz max).
++
++    ``command_mode="mrs"`` (v1.2): forward commands are fractions of the maximum
++    reliable speed ``mrs`` (m/s); lateral / yaw stay absolute."""
++    if env.command_mode == "mrs":
++        if mrs is None:
++            raise ValueError(f"{env.id} needs the maximum reliable speed (mrs=...)")
++        segs = [replace(s, vx=s.vx * float(mrs)) for s in trial.schedule]
++        return replace(trial, schedule=segs)
+     if env.command_mode != "rc":
+         return trial
+     sx, sy, sw = (float(v) for v in cmd_scale)
+@@ -491,5 +568,5 @@ def suite_manifest(suite: str | None = None) -> dict:
+             "envs": envs, "physics": physics}
+ 
+ 
+-__all__ = ["Segment", "Push", "Payload", "Trial", "Dash", "EnvSpec", "get_env", "resolve_trial",
++__all__ = ["Segment", "Push", "Stress", "Payload", "trial_terrain", "Trial", "Dash", "EnvSpec", "get_env", "resolve_trial",
+            "suite_manifest", "ENV_IDS", "ENV_IDS_V1", "SUITE_VERSION"]
+diff --git a/envsuite/scenarios_v12.py b/envsuite/scenarios_v12.py
+new file mode 100644
+index 0000000..6795ab9
+--- /dev/null
++++ b/envsuite/scenarios_v12.py
+@@ -0,0 +1,377 @@
++"""Suite v1.2 scenarios: the benchmark scenario families and stress axes.
++
++Every v1.2 trial starts from the standing pose, holds the stand for 1 s and
++then runs its commands; the first 1 s after each command change is left out of
++the tracking metrics (``Segment.settle = 1.0``). Ground contact uses an
++explicit nominal friction (sliding 1.0, torsional 0.02, rolling 0) at the v1.1
++contact priority, so the robot MJCF's own wheel friction does not leak in.
++
++Families (``EnvSpec.group``):
++
++* ``cmd_sweep``     - 41 commands (forward, backward, lateral, turning), 8 s each.
++* ``terrain_sweep`` - 17 forward commands 0.25 -> 4.25 m/s on flat, uneven and stairs, 6 s each.
++* ``top_speed``     - forward 2.0 -> 4.0 m/s in 0.1 m/s steps, 10 s each.
++* ``dash``          - standing start, step to the maximum reliable speed (MRS), 100 m;
++                      repeated with 10 kg at +14 cm.
++* ``turn``          - forward at 80 % of the MRS with a sinusoidal yaw rate (0.5 / 1.0 /
++                      1.5 rad/s amplitude, 0.2 Hz), 20 s.
++* ``composite``     - one ~60 s logged run: speed holds, lateral push, +10 kg,
++                      low-friction patch, 10 cm obstacles.
++* ``stress``        - fixed forward command (``STRESS_VX``), one axis at a time, all
++                      others nominal, 10 s per point.
++
++The ``dash`` and ``turn`` families use ``command_mode="mrs"``: their forward
++command is a fraction of the MRS measured by the ``top_speed`` family in the
++same evaluation (see envsuite.selection).
++"""
++
++from __future__ import annotations
++
++import math
++
++import numpy as np
++
++from .scenarios import (
++    PUSH_S,
++    Dash,
++    EnvSpec,
++    Payload,
++    Push,
++    Segment,
++    Stress,
++    Trial,
++)
++from .terrain import Box, Terrain, profile_hfield, rough_patch, step_boxes
++
++NOMINAL_GROUND = (1.0, 0.02, 0.0)
++"""(sliding, torsional, rolling) friction of the v1.2 nominal ground."""
++WHEEL_RADIUS = 0.086
++ROBOT_MASS_REF = 22.9
++"""Reference robot mass (kg) used only to describe push points as forces."""
++STRESS_VX = 2.0
++"""Fixed forward command (m/s) of every stress point."""
++SETTLE_S = 1.0
++STAND_S = 1.0
++HW = 3.0  # half-width of generated terrain strips
++
++LOW_FRICTION_MU = 0.3
++
++
++def _ground(**kw) -> Terrain:
++    return Terrain(plane_friction=NOMINAL_GROUND, **kw)
++
++
++def _stand() -> Segment:
++    return Segment(STAND_S, settle=0.0, label="stand")
++
++
++def _seg(d, vx=0.0, vy=0.0, wz=0.0, label="", **kw) -> Segment:
++    return Segment(d, vx=vx, vy=vy, wz=wz, settle=SETTLE_S, label=label, **kw)
++
++
++def _fmt(v: float) -> str:
++    return f"{v:+.2f}".replace("+", "p").replace("-", "m").replace(".", "_")
++
++
++# ----------------------------------------------------------------------
++# Command sweep
++# ----------------------------------------------------------------------
++def sweep_commands() -> list[tuple[float, float, float]]:
++    """The 41 (vx, vy, wz) commands of the flat command sweep."""
++    cmds = [(round(0.25 * i, 2), 0.0, 0.0) for i in range(1, 13)]           # 12 forward
++    cmds += [(-round(0.25 * i, 2), 0.0, 0.0) for i in range(1, 7)]          # 6 backward
++    cmds += [(0.0, s * v, 0.0) for v in (0.25, 0.5, 0.75, 1.0) for s in (1, -1)]  # 8 lateral
++    cmds += [(0.0, 0.0, s * w) for w in (0.5, 1.0, 1.5) for s in (1, -1)]   # 6 yaw in place
++    cmds += [(1.0, 0.0, s * w) for w in (0.5, 1.0) for s in (1, -1)]        # 4 forward + yaw
++    cmds += [(2.0, 0.0, s * 0.5) for s in (1, -1)]                          # 2 fast + yaw
++    cmds += [(1.0, s * 0.5, 0.0) for s in (1, -1)]                          # 2 diagonal
++    cmds += [(0.0, 0.0, 0.0)]                                               # 1 stand
++    assert len(cmds) == 41
++    return cmds
++
++
++def _cmd_sweep_flat() -> EnvSpec:
++    trials = []
++    for vx, vy, wz in sweep_commands():
++        name = f"vx{_fmt(vx)}_vy{_fmt(vy)}_wz{_fmt(wz)}"
++        trials.append(Trial(name, [_stand(), _seg(8.0, vx, vy, wz, label="cmd")],
++                            meta={"cmd": [vx, vy, wz]}))
++    return EnvSpec(
++        "cmd_sweep_flat", "Flat command sweep",
++        "Flat nominal ground. 41 commands (12 forward 0.25-3.0, 6 backward to -1.5, 8 lateral "
++        "up to +-1.0, 6 yaw in place up to +-1.5, 8 combined, 1 stand), each its own trial: "
++        "1 s stand then 8 s at the command. Tracking range.",
++        _ground(), trials, group="cmd_sweep", since="v1.2")
++
++
++# ----------------------------------------------------------------------
++# Terrain sweep
++# ----------------------------------------------------------------------
++TERRAIN_SWEEP_VX = tuple(round(0.25 * i, 2) for i in range(1, 18))   # 0.25 .. 4.25
++
++
++def _uneven() -> Terrain:
++    hf = rough_patch(1201, 1.0, 40.0, HW, 0.10, cell=0.2, step=0.005)
++    hf.friction = NOMINAL_GROUND
++    return _ground(hfields=[hf], plane_z=-0.003)
++
++
++def _stairs() -> Terrain:
++    pattern = [0, 1, 2, 3, 2, 1] * 6 + [0]
++    boxes, _ = step_boxes(2.0, HW, 0.10, [1.0] * len(pattern), pattern)
++    boxes = [Box(b.x0, b.x1, b.y0, b.y1, b.top, b.bottom, NOMINAL_GROUND, b.rgba, b.name)
++             for b in boxes]
++    return _ground(boxes=boxes)
++
++
++def _terrain_sweep(kind: str) -> EnvSpec:
++    terrain = {"flat": _ground, "uneven": _uneven, "stairs": _stairs}[kind]()
++    what = {"flat": "flat nominal ground",
++            "uneven": "uneven ground, random bumps up to 10 cm (0.2 m lattice, seed 1201) from x = 1 m",
++            "stairs": "10 cm stairs, 1 m treads, up three and down three, repeated from x = 2 m"}[kind]
++    trials = [Trial(f"vx{_fmt(v)}", [_stand(), _seg(6.0, v, label="cmd")], meta={"cmd": [v, 0.0, 0.0]})
++              for v in TERRAIN_SWEEP_VX]
++    return EnvSpec(
++        f"terrain_sweep_{kind}", f"Terrain sweep, {kind}",
++        f"{what[0].upper() + what[1:]}. 17 forward commands 0.25 -> 4.25 m/s, each its own trial: "
++        "1 s stand then 6 s. Survival and tracking per terrain.",
++        terrain, trials, group="terrain_sweep", since="v1.2")
++
++
++# ----------------------------------------------------------------------
++# Fine top-speed sweep
++# ----------------------------------------------------------------------
++TOP_SPEED_VX = tuple(round(2.0 + 0.1 * i, 1) for i in range(21))   # 2.0 .. 4.0
++
++
++def _top_speed_fine() -> EnvSpec:
++    trials = [Trial(f"vx{_fmt(v)}", [_stand(), Segment(2.0, vx=0.5 * v, settle=0.0, label="ramp half"),
++                                     _seg(10.0, v, label="cmd")], meta={"cmd": [v, 0.0, 0.0]})
++              for v in TOP_SPEED_VX]
++    return EnvSpec(
++        "top_speed_fine", "Fine top-speed sweep",
++        "Flat nominal ground. Forward 2.0 -> 4.0 m/s in 0.1 m/s steps, each its own trial: 1 s "
++        "stand, 2 s at half the command, 10 s at the command. Gives the exact failure speed and "
++        "the maximum reliable speed (MRS) that the dash and turning scenarios use.",
++        _ground(), trials, group="top_speed", since="v1.2")
++
++
++# ----------------------------------------------------------------------
++# Dash
++# ----------------------------------------------------------------------
++DASH_PAYLOAD = Payload(10.0, (0.0, 0.0, 0.14))
++
++
++def _dash_standing(payload: bool) -> EnvSpec:
++    d = Dash()
++    hw = 2.5
++    lane = [Box(-3.0, 130.0, -hw - 0.05, -hw, top=0.001, bottom=-0.05, rgba=(0.95, 0.95, 0.95, 1),
++                name="lane_left"),
++            Box(-3.0, 130.0, hw, hw + 0.05, top=0.001, bottom=-0.05, rgba=(0.95, 0.95, 0.95, 1),
++                name="lane_right"),
++            Box(99.9, 100.1, -hw, hw, top=0.001, bottom=-0.05, rgba=(0.85, 0.2, 0.2, 1),
++                name="mark_100m")]
++    trial = Trial("dash", [
++        Segment(1.0, settle=0.0, label="stand"),
++        Segment(d.max_go_s, vx=1.0, settle=1.0, label="go: MRS"),
++        Segment(d.stop_s, settle=0.0, label="stop"),
++    ], payload=DASH_PAYLOAD if payload else None)
++    eid = "dash_standing_payload" if payload else "dash_standing"
++    extra = " with a 10 kg payload whose centre of mass is 14 cm above the trunk origin" if payload else ""
++    return EnvSpec(
++        eid, "Standing-start dash" + (", 10 kg at +14 cm" if payload else ""),
++        f"Flat nominal ground{extra}. From standing, the forward command steps from 0 to the "
++        "maximum reliable speed (MRS) and holds it straight; at the 100 m mark it switches to "
++        "stop for 6 s. Time to speed, 100 m time, heading and lateral drift, cost of transport.",
++        _ground(boxes=lane), [trial], half_width=hw, image_x=2.0, command_mode="mrs",
++        score_kind="dash", dash=d, group="dash", since="v1.2")
++
++
++# ----------------------------------------------------------------------
++# Turning at speed
++# ----------------------------------------------------------------------
++TURN_AMPS = (0.5, 1.0, 1.5)
++TURN_FREQ = 0.2
++TURN_FRACTION = 0.8
++
++
++def _turn_at_speed() -> EnvSpec:
++    trials = []
++    for a in TURN_AMPS:
++        trials.append(Trial(f"amp{_fmt(a)}", [
++            _stand(),
++            Segment(2.0, vx=0.5 * TURN_FRACTION, settle=0.0, label="ramp"),
++            _seg(20.0, TURN_FRACTION, wz_amp=a, wz_freq=TURN_FREQ, label=f"sine yaw {a:g}"),
++        ], meta={"wz_amp": a, "wz_freq": TURN_FREQ}))
++    return EnvSpec(
++        "turn_at_speed", "Turning at speed",
++        "Flat nominal ground. Forward at 80% of the MRS with a sinusoidal yaw-rate command of "
++        "amplitude 0.5, 1.0 and 1.5 rad/s at 0.2 Hz, 20 s each (own trials, after a 2 s ramp). "
++        "Tipping margin (support-polygon margin) and lateral load transfer.",
++        _ground(), trials, command_mode="mrs", group="turn", since="v1.2",
++        extra={"fraction_of_mrs": TURN_FRACTION, "wz_freq_hz": TURN_FREQ})
++
++
++# ----------------------------------------------------------------------
++# Composite logged run
++# ----------------------------------------------------------------------
++COMPOSITE_PUSH_T = 19.0
++COMPOSITE_PAYLOAD_T = 24.0
++
++
++def _composite() -> EnvSpec:
++    holds = [(3.0, 0.5), (3.0, 1.0), (3.0, 2.0), (3.0, 2.5), (4.0, 3.0)]
++    sched = [_stand()] + [_seg(d, v, label=f"hold {v:g}") for d, v in holds]
++    sched.append(_seg(60.0 - 1.0 - sum(d for d, _ in holds), 2.0, label="cruise 2.0"))
++    F = ROBOT_MASS_REF * 1.1 / PUSH_S   # ~250 N
++    pushes = [Push((0.0, 1.0, 0.0), t=COMPOSITE_PUSH_T, dv=1.1, label="lateral push 1.1 m/s")]
++    low = Box(60.0, 75.0, -HW, HW, top=0.0, bottom=-0.05, friction=(LOW_FRICTION_MU, 0.02, 0.0),
++              rgba=(0.75, 0.85, 0.95, 1.0), name="low_friction")
++    obstacles = [Box(85.0 + 3.0 * i, 85.6 + 3.0 * i, -HW, HW, top=0.10, bottom=-0.05,
++                     friction=NOMINAL_GROUND, name=f"obstacle{i}") for i in range(5)]
++    terrain = Terrain(boxes=[low] + obstacles, plane_z=-0.002, plane_friction=NOMINAL_GROUND)
++    trial = Trial("composite", sched, pushes=pushes,
++                  payload=Payload(10.0, (0.0, 0.0, 0.14)), payload_attach_s=COMPOSITE_PAYLOAD_T,
++                  meta={"push_force_ref_n": round(F, 1)})
++    return EnvSpec(
++        "composite_60s", "Composite logged run",
++        "About 60 s on one course: speed holds at 0.5 / 1 / 2 / 2.5 / 3 m/s (3-4 s each), then "
++        f"2 m/s cruise; a lateral push of 1.1 m/s (about 250 N for 0.1 s) at t = {COMPOSITE_PUSH_T:g} s; "
++        f"10 kg at +14 cm added at t = {COMPOSITE_PAYLOAD_T:g} s; a friction-{LOW_FRICTION_MU:g} patch "
++        "at x = 60-75 m; five 10 cm obstacles at x = 85-98 m. Every per-step trace is logged.",
++        terrain, [trial], course_end=105.0, group="composite", since="v1.2", image_x=60.0)
++
++
++# ----------------------------------------------------------------------
++# Stress axes
++# ----------------------------------------------------------------------
++def _stress_sched() -> list[Segment]:
++    return [_stand(), Segment(2.0, vx=0.5 * STRESS_VX, settle=0.0, label="ramp"),
++            _seg(10.0, STRESS_VX, label="stress point")]
++
++
++def _obstacle_terrain(h: float) -> Terrain:
++    if h <= 0:
++        return _ground()
++    boxes = [Box(4.0 + 4.0 * i, 5.0 + 4.0 * i, -HW, HW, top=h, bottom=-0.05, friction=NOMINAL_GROUND,
++                 name=f"block{i}") for i in range(12)]
++    return _ground(boxes=boxes)
++
++
++def _slope_terrain(deg: float) -> Terrain:
++    if deg <= 0:
++        return _ground()
++    length = 40.0
++    xs = np.array([3.0, 3.0 + length, 3.0 + length + 0.05])
++    top = length * math.tan(math.radians(deg))
++    zs = np.array([0.0, top, top])
++    hf = profile_hfield(xs, zs, HW, res=0.05)
++    hf.friction = NOMINAL_GROUND
++    return _ground(hfields=[hf])
++
++
++# (axis, title, unit, points [(value, inside_training_range)], training range text)
++STRESS_AXES = {
++    "payload_mass": ("Payload mass on top", "kg",
++                     [(0.0, True), (5.0, True), (10.0, True), (15.0, False), (20.0, False)],
++                     "-1 to +12 kg (COM at +7 cm)"),
++    "payload_com": ("Payload centre-of-mass offset at 10 kg", "m",
++                    [((0, 0, 0.0), True), ((0, 0, 0.07), True), ((0, 0, 0.14), True), ((0, 0, 0.20), False),
++                     ((0.07, 0, 0.14), True), ((-0.07, 0, 0.14), True), ((0, 0.07, 0.14), True),
++                     ((0, -0.07, 0.14), True)],
++                    "+-7 cm horizontal; -3 to +14 cm vertical"),
++    "voltage": ("Battery supply-voltage factor", "x",
++                [(1.0, True), (0.9, True), (0.8, False), (0.7, False)], "0.85-1.05"),
++    "kt": ("Motor torque-constant factor", "x", [(1.0, True), (0.85, False), (0.7, False)], "0.9-1.1"),
++    "kp": ("Leg proportional-gain scale", "x", [(1.0, True), (0.8, False), (0.6, False)], "0.9-1.1"),
++    "cmd_delay": ("Command delay (legs; wheels get half)", "ms",
++                  [(0, True), (10, True), (20, True), (40, True), (60, False)],
++                  "legs 0-40 ms, wheels 0-20 ms"),
++    "obs_delay": ("Observation delay", "ms", [(0, True), (20, True), (40, False)], "0-20 ms"),
++    "friction": ("Ground sliding friction", "mu",
++                 [(1.0, True), (0.6, True), (0.3, True), (0.15, True), (0.08, True)], "0.04-1.5"),
++    "push": ("Lateral push (velocity change)", "m/s",
++             [(0.0, True), (0.75, True), (1.1, True), (1.5, False), (2.0, False)], "up to 1.2 m/s"),
++    "rolling": ("Rolling-resistance coefficient", "Crr",
++                [(0.0, True), (0.03, True), (0.06, False), (0.1, False)],
++                "0.006-0.058 (0 = nominal ground)"),
++    "obstacle": ("Obstacle height (1 m blocks every 4 m)", "m",
++                 [(0.0, True), (0.05, True), (0.10, True), (0.15, False)], "2-10 cm"),
++    "slope": ("Slope (incline from x = 3 m)", "deg",
++              [(0.0, True), (10.0, True), (20.0, True), (25.0, True)], "0-25 deg"),
++}
++STRESS_PUSH_TIMES = (3.0, 5.5, 8.0)
++STRESS_MASS_COM_Z = 0.07
++
++
++def _is_nominal(axis: str, value) -> bool:
++    return value == STRESS_AXES[axis][2][0][0]
++
++
++def _stress_trial(axis: str, value, inside: bool) -> Trial:
++    kw: dict = {}
++    if axis == "payload_mass":
++        if value > 0:
++            kw["payload"] = Payload(float(value), (0.0, 0.0, STRESS_MASS_COM_Z))
++    elif axis == "payload_com":
++        kw["payload"] = Payload(10.0, tuple(float(v) for v in value))
++    elif axis == "voltage":
++        kw["stress"] = Stress(voltage=float(value))
++    elif axis == "kt":
++        kw["stress"] = Stress(kt=float(value))
++    elif axis == "kp":
++        kw["stress"] = Stress(kp_scale=float(value))
++    elif axis == "cmd_delay":
++        kw["stress"] = Stress(cmd_delay_leg_s=value / 1000.0, cmd_delay_wheel_s=value / 2000.0)
++    elif axis == "obs_delay":
++        kw["stress"] = Stress(obs_delay_s=value / 1000.0)
++    elif axis == "friction":
++        kw["terrain"] = Terrain(plane_friction=(float(value), 0.02, 0.0))
++    elif axis == "push":
++        if value > 0:
++            kw["pushes"] = [Push((0.0, 1.0 if i % 2 == 0 else -1.0, 0.0), t=t, dv=float(value),
++                                 label=f"lateral {value:g} m/s")
++                            for i, t in enumerate(STRESS_PUSH_TIMES)]
++    elif axis == "rolling":
++        kw["terrain"] = Terrain(plane_friction=(1.0, 0.02, float(value) * WHEEL_RADIUS))
++    elif axis == "obstacle":
++        kw["terrain"] = _obstacle_terrain(float(value))
++    elif axis == "slope":
++        kw["terrain"] = _slope_terrain(float(value))
++    else:  # pragma: no cover
++        raise ValueError(axis)
++    if kw.get("stress") == Stress():
++        kw.pop("stress")
++    vname = "_".join(_fmt(v) for v in value) if isinstance(value, tuple) else _fmt(float(value))
++    meta = {"axis": axis, "value": list(value) if isinstance(value, tuple) else value,
++            "unit": STRESS_AXES[axis][1], "inside_training_range": bool(inside),
++            "nominal": _is_nominal(axis, value)}
++    return Trial(f"{axis}_{vname}", _stress_sched(), meta=meta, **kw)
++
++
++def _stress_env(axis: str) -> EnvSpec:
++    title, unit, points, rng = STRESS_AXES[axis]
++    trials = [_stress_trial(axis, v, inside) for v, inside in points]
++    pts = ", ".join(("(" + ", ".join(f"{c:g}" for c in v) + ")") if isinstance(v, tuple) else f"{v:g}"
++                    for v, _ in points)
++    return EnvSpec(
++        f"stress_{axis}", f"Stress: {title}",
++        f"Fixed forward command {STRESS_VX:g} m/s on nominal ground, only this axis changed: "
++        f"{title} = {pts} {unit} (training range {rng}). Each point is its own trial: 1 s stand, "
++        "2 s ramp, 10 s at the command.",
++        _ground(), trials, group="stress", since="v1.2",
++        extra={"axis": axis, "stress_vx": STRESS_VX, "training_range": rng})
++
++
++BUILDERS_V12 = {
++    "cmd_sweep_flat": _cmd_sweep_flat,
++    "terrain_sweep_flat": lambda: _terrain_sweep("flat"),
++    "terrain_sweep_uneven": lambda: _terrain_sweep("uneven"),
++    "terrain_sweep_stairs": lambda: _terrain_sweep("stairs"),
++    "top_speed_fine": _top_speed_fine,
++    "dash_standing": lambda: _dash_standing(False),
++    "dash_standing_payload": lambda: _dash_standing(True),
++    "turn_at_speed": _turn_at_speed,
++    "composite_60s": _composite,
++    **{f"stress_{a}": (lambda a=a: _stress_env(a)) for a in STRESS_AXES},
++}
+diff --git a/envsuite/selection.py b/envsuite/selection.py
+new file mode 100644
+index 0000000..7519a77
+--- /dev/null
++++ b/envsuite/selection.py
+@@ -0,0 +1,355 @@
++"""Suite v1.2 selection criteria (benchmark section 5) and domain subscores.
++
++``selection(...)`` turns the per-point metrics of every scenario and seed into
++the ``selection`` block of results.json:
++
++1. **gate** - fails on any of: survival < 1 at a gate point; any self-collision
++   or trunk contact at a gate point; tilt >= 70 deg at a gate point; torque above
++   80% of the available torque for more than 0.1 s at a gate point; any NaN /
++   unstable simulation anywhere; an interface mismatch in the second-simulator
++   check. Gate points: stress points inside the training range, command-sweep
++   and terrain-sweep points whose command is within the policy's command limits
++   (vx_max / vy_max / wz_max), and the dash runs. Training ranges are the
++   benchmark document's ranges, not the policy's own randomisation.
++2. **robust_speed** - min over in-range stress points of mean over seeds of
++   (survival x mean forward speed).
++3. **max_reliable_speed** (MRS) - highest fine-sweep command (extended below
++   2.0 m/s by the command-sweep forward points) where every seed survives and
++   |mean speed - command| <= 10% of the command, with every lower command
++   also passing.
++4. **degradation** - 1 - mean over axes of the mean retention on points beyond
++   the training range; retention = (survival x speed) / (nominal survival x
++   speed), clamped to [0, 1] (the step-function area under the curve). If the
++   nominal point moves slower than 0.1 m/s the survival ratio is used.
++5. **dash** - 100 m time (mean over seeds; not crossing counts as missing),
++   heading and lateral drift; the 10 kg variant is reported separately.
++6. **hardware_load** - mean of normalised leg / wheel torque rate, action rate,
++   slip and peak contact force over the gate points (lower is better).
++7. **tie-break** - nominal top speed, then cost of transport.
++
++``rank_key`` quantises each criterion (tolerances in ``TOL``) so that
++differences inside the tolerance fall through to the next criterion;
++``compare(a, b)`` orders two selection blocks.
++
++The domain subscores (0..1, higher is better) and their simple sum are a
++side-by-side summary only; they do not enter the ranking.
++"""
++
++from __future__ import annotations
++
++import math
++from typing import Any
++
++import numpy as np
++
++TOL = {"robust_speed": 0.05, "mrs": 0.1, "degradation": 0.02, "dash_s": 0.5, "hardware_rel": 0.05}
++MRS_ERR = 0.10
++HW_REF = {"leg_torque_rate_rms": 500.0, "wheel_torque_rate_rms": 500.0, "action_rate_rms": 1.0,
++          "slip_rms_mps": 0.3, "peak_contact_force_n": 500.0}
++SPEED_REF = 4.0
++DOMAINS = ("speed", "tracking", "controllability", "stability", "efficiency", "self_collision", "robustness")
++GATE_ENVS_CMD = ("cmd_sweep_flat", "terrain_sweep_flat", "terrain_sweep_uneven", "terrain_sweep_stairs")
++DASH_ENVS = ("dash_standing", "dash_standing_payload")
++
++
++def _mean(v):
++    v = [x for x in v if x is not None and not (isinstance(x, float) and math.isnan(x))]
++    return float(np.mean(v)) if v else None
++
++
++def _r(x, nd=4):
++    return None if x is None or (isinstance(x, float) and not math.isfinite(x)) else round(float(x), nd)
++
++
++def by_trial(points: dict[str, list[list[dict]]]) -> dict[str, dict[str, list[dict]]]:
++    """{env: {trial: [per-seed point dicts]}}."""
++    out: dict = {}
++    for env, seeds in points.items():
++        d: dict = {}
++        for seed_pts in seeds:
++            for p in seed_pts:
++                d.setdefault(p["trial"], []).append(p)
++        out[env] = d
++    return out
++
++
++def _sv(p) -> float:
++    """survival x forward speed (negative speeds count as 0)."""
++    return p.get("survival", 0) * max(0.0, p.get("mean_vx_mps") or 0.0)
++
++
++MIN_NOMINAL_SPEED = 0.1
++
++
++def _retention(ps, nom) -> float:
++    base = float(np.mean([_sv(p) for p in nom]))
++    if base >= MIN_NOMINAL_SPEED:
++        return min(1.0, max(0.0, float(np.mean([_sv(p) for p in ps])) / base))
++    # nominal point does not move: fall back to the survival ratio
++    bs = float(np.mean([p.get("survival", 0) for p in nom]))
++    return min(1.0, float(np.mean([p.get("survival", 0) for p in ps])) / bs) if bs > 0 else 0.0
++
++
++def _in_cmd_range(cmd, lim) -> bool:
++    vx, vy, wz = cmd
++    return abs(vx) <= lim["vx_max"] + 1e-9 and abs(vy) <= lim["vy_max"] + 1e-9 and abs(wz) <= lim["wz_max"] + 1e-9
++
++
++def mrs_from(points_bt: dict, cmd_limits: dict | None = None) -> dict:
++    cands: dict[float, list[dict]] = {}
++    for env in ("cmd_sweep_flat", "top_speed_fine"):
++        for ps in points_bt.get(env, {}).values():
++            c = ps[0].get("cmd") or [0, 0, 0]
++            if c[0] > 0 and c[1] == 0 and c[2] == 0 and (env == "top_speed_fine" or c[0] < 2.0 - 1e-9):
++                cands.setdefault(round(c[0], 3), []).extend(ps)
++    if "top_speed_fine" not in points_bt:
++        return {"mrs_mps": None, "source": "top_speed_fine not run", "points": {}}
++    table, mrs, ok_chain = {}, 0.0, True
++    for c in sorted(cands):
++        ps = cands[c]
++        surv = all(p.get("survival", 0) == 1 for p in ps)
++        mv = _mean([p.get("mean_vx_mps") for p in ps])
++        err = abs((mv or 0.0) - c) / c
++        passed = surv and mv is not None and err <= MRS_ERR
++        table[f"{c:g}"] = {"pass": passed, "mean_vx_mps": _r(mv), "rel_err": _r(err), "survival": surv}
++        if passed and ok_chain:
++            mrs = c
++        else:
++            ok_chain = False
++    return {"mrs_mps": mrs, "source": "cmd_sweep_flat (<2.0) + top_speed_fine", "points": table}
++
++
++def selection(points: dict[str, list[list[dict]]], cmd_limits: dict, second_sim: dict,
++              scenario_scores: dict[str, float] | None = None, legacy: dict | None = None) -> dict:
++    bt = by_trial(points)
++    lim = cmd_limits
++    fails: list[str] = []
++    gate_pts: list[tuple[str, str, list[dict]]] = []
++    for env, trials in bt.items():
++        for tn, ps in trials.items():
++            meta = ps[0].get("meta") or {}
++            if env.startswith("stress_") and meta.get("inside_training_range") or env in GATE_ENVS_CMD and _in_cmd_range(ps[0].get("cmd", [0, 0, 0]), lim) or env in DASH_ENVS:
++                gate_pts.append((env, tn, ps))
++    for env, tn, ps in gate_pts:
++        tag = f"{env}/{tn}"
++        if any(p.get("survival", 0) < 1 for p in ps):
++            fails.append(f"survival<1 at {tag}")
++        if any((p.get("self_collision_s") or 0) > 0 or p.get("trunk_contact") for p in ps):
++            fails.append(f"self-collision/trunk contact at {tag}")
++        if any((p.get("peak_tilt_deg") or 0) >= 70.0 for p in ps):
++            fails.append(f"tilt>=70deg at {tag}")
++        if any(not p.get("sat80_gate_ok", True) for p in ps):
++            fails.append(f"torque>80% of available for >0.1 s at {tag}")
++    if any(p.get("nan") for trials in bt.values() for ps in trials.values() for p in ps):
++        fails.append("NaN / unstable simulation")
++    if second_sim.get("interface_check") == "fail":
++        fails.append("second-simulator interface mismatch")
++    gate = {"pass": not fails, "reasons": fails[:50], "n_reasons": len(fails), "gate_points": len(gate_pts)}
++
++    # robust speed
++    stress_in = [ps for env, tn, ps in gate_pts if env.startswith("stress_")]
++    robust = min((float(np.mean([_sv(p) for p in ps])) for ps in stress_in), default=None)
++
++    mrs = mrs_from(bt, lim)
++
++    # degradation
++    axes = {}
++    for env, trials in bt.items():
++        if not env.startswith("stress_"):
++            continue
++        nom = [ps for ps in trials.values() if (ps[0].get("meta") or {}).get("nominal")]
++        beyond = [ps for ps in trials.values() if not (ps[0].get("meta") or {}).get("inside_training_range")]
++        if not nom or not beyond:
++            continue
++        rs = [_retention(ps, nom[0]) for ps in beyond]
++        axes[env[7:]] = _r(float(np.mean(rs)))
++    degradation = _r(1.0 - float(np.mean(list(axes.values())))) if axes else None
++
++    # dash
++    def dash_of(env):
++        ps = bt.get(env, {}).get("dash")
++        if not ps:
++            return None
++        ds = [p.get("dash") or {} for p in ps]
++        t = [d.get("time_100m_s") for d in ds]
++        return {"time_100m_s": _r(float(np.mean(t)), 3) if all(x is not None for x in t) else None,
++                "crossed_all": all(d.get("crossed") for d in ds),
++                "time_to_speed_s": _r(_mean([d.get("time_to_speed_s") for d in ds]), 3),
++                "heading_drift_deg": _r(_mean([d.get("heading_drift_deg") for d in ds]), 2),
++                "lateral_drift_m": _r(_mean([d.get("lateral_drift_m") for d in ds]), 3),
++                "cot": _r(_mean([d.get("cot_go") for d in ds])),
++                "go_speed_mps": _r(_mean([d.get("go_speed_mps") for d in ds]), 3)}
++    dash, dash_pl = dash_of("dash_standing"), dash_of("dash_standing_payload")
++
++    # hardware load
++    hw_parts = {}
++    for k in HW_REF:
++        v = _mean([p.get(k) for _, _, ps in gate_pts for p in ps])
++        hw_parts[k] = _r(v)
++    norm = [hw_parts[k] / HW_REF[k] for k in HW_REF if hw_parts[k] is not None]
++    hw = _r(float(np.mean(norm))) if norm else None
++
++    # tie-break
++    top = None
++    for tn, ps in bt.get("top_speed_fine", {}).items():
++        if all(p.get("survival") == 1 for p in ps):
++            mv = _mean([p.get("mean_vx_mps") for p in ps])
++            top = mv if top is None or (mv is not None and mv > top) else top
++    nom_cot = _mean([p.get("cot") for env, trials in bt.items() if env.startswith("stress_")
++                     for ps in trials.values() if (ps[0].get("meta") or {}).get("nominal") for p in ps])
++    sel = {
++        "gate": gate,
++        "robust_speed_mps": _r(robust),
++        "max_reliable_speed_mps": mrs["mrs_mps"],
++        "mrs_table": mrs["points"],
++        "degradation": degradation,
++        "degradation_by_axis_retention": axes,
++        "dash": dash,
++        "dash_payload": dash_pl,
++        "hardware_load_index": hw,
++        "hardware_load_parts": hw_parts,
++        "nominal_top_speed_mps": _r(top),
++        "nominal_cot": _r(nom_cot),
++        "second_sim": second_sim,
++        "training_seeds": None,
++    }
++    sel["rank_key"] = rank_key(sel)
++    sel["domains"] = domain_scores(bt, sel, lim, legacy or {})
++    sel["simple_sum"] = simple_sum(sel["domains"]["scores"])
++    if scenario_scores is not None:
++        sel["scenario_scores"] = scenario_scores
++    return sel
++
++
++def simple_sum(scores: dict) -> float:
++    """Unweighted sum of the 0..1 domain subscores (missing counts as 0), 0..7."""
++    return _r(sum((scores.get(k) or 0.0) for k in DOMAINS))
++
++
++def _q(x, step, sign=1.0):
++    if x is None:
++        return -1e9
++    return math.floor(sign * x / step + 1e-9)
++
++
++def rank_key(sel: dict) -> list:
++    """Lexicographic key, larger is better."""
++    T = TOL
++    dash_t = (sel.get("dash") or {}).get("time_100m_s")
++    hw = sel.get("hardware_load_index")
++    return [
++        1 if sel["gate"]["pass"] else 0,
++        _q(sel.get("robust_speed_mps"), T["robust_speed"]),
++        _q(sel.get("max_reliable_speed_mps"), T["mrs"]),
++        _q(sel.get("degradation"), T["degradation"], -1.0) if sel.get("degradation") is not None else -1e9,
++        _q(dash_t, T["dash_s"], -1.0) if dash_t is not None else -1e9,
++        -math.ceil(math.log(max(hw, 1e-6)) / math.log(1 + T["hardware_rel"])) if hw is not None else -1e9,
++        sel.get("nominal_top_speed_mps") if sel.get("nominal_top_speed_mps") is not None else -1e9,
++        -sel["nominal_cot"] if sel.get("nominal_cot") is not None else -1e9,
++    ]
++
++
++RANK_FIELDS = ("gate", "robust_speed", "max_reliable_speed", "degradation", "dash_100m",
++               "hardware_load", "nominal_top_speed", "cot")
++
++
++def compare(a: dict, b: dict) -> int:
++    """1 if selection block ``a`` ranks above ``b``, -1 below, 0 tie."""
++    ka, kb = rank_key(a), rank_key(b)
++    return (ka > kb) - (ka < kb)
++
++
++def deciding_criterion(a: dict, b: dict) -> str | None:
++    for name, x, y in zip(RANK_FIELDS, rank_key(a), rank_key(b)):
++        if x != y:
++            return name
++    return None
++
++
++def domain_scores(bt: dict, sel: dict, lim: dict, legacy: dict) -> dict:
++    """Normalised 0..1 domain subscores and the raw metrics behind them."""
++    cs = bt.get("cmd_sweep_flat", {})
++    inr = [p for ps in cs.values() if _in_cmd_range(ps[0].get("cmd", [0, 0, 0]), lim) for p in ps]
++    yawp = [p for ps in cs.values() if (ps[0].get("cmd") or [0, 0, 0])[2] != 0 for p in ps]
++    yawp += [p for ps in bt.get("turn_at_speed", {}).values() for p in ps]
++    nonstress = [p for env, trials in bt.items() if not env.startswith("stress_")
++                 for ps in trials.values() for p in ps]
++    allp = [p for trials in bt.values() for ps in trials.values() for p in ps]
++    rmse_vx = _mean([p.get("rmse_vx") for p in inr])
++    rmse_vy = _mean([p.get("rmse_vy") for p in inr])
++    rmse_wz = _mean([p.get("rmse_wz") for p in yawp])
++    dash = sel.get("dash") or {}
++    falls = sum(1 for p in allp if p.get("survival", 1) == 0)
++    coll = sum((p.get("self_collision_s") or 0.0) for p in allp)
++    nom_speed = _mean([p.get("mean_vx_mps") for env, trials in bt.items() if env.startswith("stress_")
++                       for ps in trials.values() if (ps[0].get("meta") or {}).get("nominal") for p in ps])
++    stop_t = ((legacy.get("dash_standing") or {}).get("dash") or {}).get("stop_time_s")
++    push = [p for ps in bt.get("stress_push", {}).values() for p in ps]
++    raw = {
++        "avg_speed_mps": _r(nom_speed),
++        "max_reliable_speed_mps": sel.get("max_reliable_speed_mps"),
++        "rmse_vx": _r(rmse_vx), "rmse_vy": _r(rmse_vy), "rmse_yaw_rate": _r(rmse_wz),
++        "yaw_drift_deg": dash.get("heading_drift_deg"), "lateral_drift_m": dash.get("lateral_drift_m"),
++        "stop_time_s": stop_t, "cot": sel.get("nominal_cot"),
++        "fall_count": falls, "points": len(allp),
++        "survival_rate": _r(1 - falls / len(allp)) if allp else None,
++        "push_survival": _r(_mean([p.get("survival") for p in push])),
++        "self_collision_s": _r(coll, 3),
++        "robust_speed_mps": sel.get("robust_speed_mps"), "degradation": sel.get("degradation"),
++    }
++    spd = sel.get("max_reliable_speed_mps")
++    if spd is None:
++        spd = sel.get("nominal_top_speed_mps")
++    yaw_term = None
++    if rmse_wz is not None:
++        hd = math.radians(dash.get("heading_drift_deg") or 0.0)
++        yaw_term = math.exp(-(rmse_wz + hd))
++    rob = None
++    if sel.get("robust_speed_mps") is not None or sel.get("degradation") is not None:
++        from .scenarios_v12 import STRESS_VX
++        a = min(1.0, (sel.get("robust_speed_mps") or 0.0) / STRESS_VX)
++        b = 1.0 - (sel.get("degradation") if sel.get("degradation") is not None else 1.0)
++        rob = 0.5 * a + 0.5 * b
++    stab = _mean([p.get("survival") for p in nonstress + push])
++    scores = {
++        "speed": _r(min(1.0, spd / SPEED_REF)) if spd is not None else None,
++        "tracking": _r(math.exp(-(rmse_vx + rmse_vy))) if rmse_vx is not None and rmse_vy is not None else None,
++        "controllability": _r(yaw_term),
++        "stability": _r(stab),
++        "efficiency": _r(1.0 / (1.0 + sel["nominal_cot"])) if sel.get("nominal_cot") is not None else None,
++        "self_collision": _r(math.exp(-coll)) if allp else None,
++        "robustness": _r(rob),
++    }
++    return {"scores": scores, "raw": raw,
++            "definitions": {
++                "speed": "MRS (else nominal top speed) / 4.0 m/s, capped at 1",
++                "tracking": "exp(-(RMSE vx + RMSE vy)) over in-range command-sweep points",
++                "controllability": "exp(-(yaw-rate RMSE over yaw sweep points and turning + dash heading drift in rad))",
++                "stability": "mean survival over all non-stress points and the push axis",
++                "efficiency": "1 / (1 + CoT at the nominal stress point)",
++                "self_collision": "exp(-total self-collision seconds)",
++                "robustness": "0.5 x robust speed / stress command + 0.5 x (1 - degradation)",
++            }}
++
++
++def flat_row(res: dict) -> dict[str, Any]:
++    """One CSV / leaderboard row: ranking, domains, raw metrics, per-scenario scores."""
++    sel = res.get("selection") or {}
++    row: dict[str, Any] = {
++        "suite": res.get("suite_version"), "gate": (sel.get("gate") or {}).get("pass"),
++        "robust_speed_mps": sel.get("robust_speed_mps"), "mrs_mps": sel.get("max_reliable_speed_mps"),
++        "degradation": sel.get("degradation"),
++        "dash_100m_s": (sel.get("dash") or {}).get("time_100m_s"),
++        "dash_payload_100m_s": (sel.get("dash_payload") or {}).get("time_100m_s"),
++        "hardware_load": sel.get("hardware_load_index"),
++        "nominal_top_speed_mps": sel.get("nominal_top_speed_mps"), "cot": sel.get("nominal_cot"),
++        "score": (res.get("aggregate") or {}).get("score"), "simple_sum": sel.get("simple_sum"),
++    }
++    dom = sel.get("domains") or {}
++    for k in DOMAINS:
++        row[f"d_{k}"] = (dom.get("scores") or {}).get(k)
++    for k, v in (dom.get("raw") or {}).items():
++        row[f"raw_{k}"] = v
++    for k, m in (res.get("scenarios") or {}).items():
++        row[f"s_{k}"] = m.get("score")
++    return row
+diff --git a/envsuite/sim.py b/envsuite/sim.py
+index 9b60bca..95f907d 100644
+--- a/envsuite/sim.py
++++ b/envsuite/sim.py
+@@ -9,6 +9,13 @@ Suite v1.1 (``SuiteProfile.hw_limits``) also caps every actuator at the
+ organiser's hardware torque and speed limits (``apply_hw_limits``), and the
+ dash envs switch from the go command to the stop command when the trunk
+ crosses the distance mark (``CommandSchedule``).
++
++Suite v1.2 adds, per trial: a terrain override, actuator / timing stress
++(``scenarios.Stress``: supply voltage, torque constant, leg Kp, command and
++observation delay), velocity-impulse pushes, a payload that is attached
++mid-run, a sinusoidal yaw-rate command, per-seed sensor noise and initial
++joint perturbation, tilt >= 70 deg as a fall, and a detailed per-step record
++(``envsuite.steplog.StepRecorder``).
+ """
+ 
+ from __future__ import annotations
+@@ -21,7 +28,7 @@ import numpy as np
+ 
+ from .config import SuiteConfig
+ from .contract import WHEEL_MASK, Contract, DCMotor, ObsBuilder
+-from .scenarios import EnvSpec, Payload, Trial
++from .scenarios import EnvSpec, Payload, Stress, Trial, trial_terrain
+ from .suites import SuiteProfile, get_profile, per_joint
+ 
+ TILT_LIMIT_DEG = 70.0     # spec: terminate beyond 70 deg of pitch or roll
+@@ -57,7 +64,8 @@ def apply_hw_limits(c: Contract, profile: SuiteProfile) -> Contract:
+ def build_model(cfg: SuiteConfig, env: EnvSpec, payload: Payload | None,
+                 offscreen: tuple[int, int] = (1280, 720),
+                 profile: SuiteProfile | None = None,
+-                joint_names: tuple[str, ...] | list[str] | None = None) -> mujoco.MjModel:
++                joint_names: tuple[str, ...] | list[str] | None = None,
++                terrain=None) -> mujoco.MjModel:
+     """Robot + terrain (+ payload). ``profile`` defaults to suite v1 physics.
+ 
+     With hardware limits on, the 16 policy actuators get ``ctrlrange`` (and
+@@ -70,7 +78,8 @@ def build_model(cfg: SuiteConfig, env: EnvSpec, payload: Payload | None,
+     spec = mujoco.MjSpec.from_file(str(cfg.robot_xml))
+     spec.modelname = f"dhav_{env.id}"
+     _add_visuals(spec, offscreen)
+-    env.terrain.add_to_spec(spec, friction_priority=profile.friction_priority)
++    (terrain if terrain is not None else env.terrain).add_to_spec(
++        spec, friction_priority=profile.friction_priority)
+     if profile.hw_limits:
+         _hw_ctrlrange(spec, profile, joint_names or Contract().joint_names)
+     if payload is not None:
+@@ -160,6 +169,15 @@ class TrialLog:
+     velocity_limit: list = field(default_factory=list)
+     dash: dict = field(default_factory=dict)
+     """Dash envs: go/cross/stop times (s) and the commanded go speed."""
++    mass_t: list = field(default_factory=list)
++    """v1.2: total robot mass (kg, payload included once attached) per step."""
++    joint_energy_j: list = field(default_factory=list)
++    """v1.2: per-joint sum of |tau * qdot| * dt (J)."""
++    steps: dict = field(default_factory=dict)
++    """v1.2: detailed per-step arrays from envsuite.steplog.StepRecorder."""
++    randomised: dict = field(default_factory=dict)
++    """v1.2: per-seed draws (noise std, initial joint offsets) and the stress setting."""
++    term_step: int = -1
+ 
+     def arrays(self) -> dict[str, np.ndarray]:
+         keys = ("t", "pos", "rpy", "lin_vel_b", "ang_vel_b", "cmd", "seg", "measure",
+@@ -223,6 +241,17 @@ class Robot:
+         self.ctrl_limited = model.actuator_ctrllimited[self.act].astype(bool)
+ 
+ 
++def _delayed(hist, t_eff: float) -> np.ndarray:
++    """Latest target issued at or before ``t_eff`` (hist: oldest first)."""
++    out = hist[0][1]
++    for ti, tg in hist:
++        if ti <= t_eff + 1e-12:
++            out = tg
++        else:
++            break
++    return out
++
++
+ def _rot_rpy(R: np.ndarray) -> tuple[float, float, float]:
+     roll = math.atan2(R[2, 1], R[2, 2])
+     pitch = -math.asin(max(-1.0, min(1.0, R[2, 0])))
+@@ -294,19 +323,47 @@ class CommandSchedule:
+         return self.n_steps
+ 
+ 
++def stress_motor(c: Contract, st: Stress | None) -> DCMotor:
++    """DC-motor law under a supply-voltage factor fV and torque-constant factor fk.
++
++    Stall torque scales with fV * fk, no-load speed with fV / fk, the
++    current-limit torque cap with fk."""
++    if st is None:
++        return DCMotor(c.effort_limit, c.saturation_effort, c.velocity_limit)
++    fv, fk = float(st.voltage), float(st.kt)
++    return DCMotor(np.asarray(c.effort_limit) * fk, np.asarray(c.saturation_effort) * fv * fk,
++                   np.asarray(c.velocity_limit) * fv / fk)
++
++
++def available_torque(motor: DCMotor, tau: np.ndarray, dq: np.ndarray) -> np.ndarray:
++    """Torque available in the direction of ``tau`` at joint speed ``dq`` (>= 0)."""
++    v = np.clip(dq, -motor.v_corner, motor.v_corner)
++    hi = np.minimum(motor.sat * (1.0 - v / motor.v_nl), motor.effort)
++    lo = np.maximum(motor.sat * (-1.0 - v / motor.v_nl), -motor.effort)
++    return np.maximum(np.where(tau >= 0, hi, -lo), 0.0)
++
++
+ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contract: Contract,
+-              video=None, rng_seed: int = 0, profile: SuiteProfile | None = None) -> TrialLog:
++              video=None, rng_seed: int = 0, profile: SuiteProfile | None = None,
++              recorder=None) -> TrialLog:
+     """Run one trial. ``video`` is an optional ``render.VideoWriter``.
+ 
+     ``trial`` must already be in absolute units (see ``scenarios.resolve_trial``).
+-    ``profile`` (default: suite v1) sets the hardware limits.
++    ``profile`` (default: suite v1) sets the hardware limits. ``recorder`` (v1.2)
++    is an ``envsuite.steplog.StepRecorder`` that gets every policy step.
+     """
+     profile = profile or get_profile("v1")
+     m = model
+     d = mujoco.MjData(m)
+     c = apply_hw_limits(contract, profile)
+     rb = Robot(m, c)
+-    motor = DCMotor(c.effort_limit, c.saturation_effort, c.velocity_limit)
++    st = trial.stress
++    motor = stress_motor(c, st)
++    terrain = trial_terrain(env, trial)
++    v12 = bool(profile.sensor_noise) or profile.tilt_inclusive
++    rng = np.random.default_rng(rng_seed)
++    noise = dict(profile.sensor_noise)
++    stiff = c.stiffness * np.where(WHEEL_MASK, 1.0, st.kp_scale if st else 1.0)
+     speed_lim = np.abs(c.velocity_limit)
+     obs_builder = ObsBuilder(c)
+     pos_mask = np.array([k == "position" for k in c.kind])
+@@ -316,13 +373,29 @@ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contrac
+     sim_dt = m.opt.timestep
+     decim = max(1, int(round(c.policy_dt / sim_dt)))
+     policy_dt = decim * sim_dt
++    delay_leg = st.cmd_delay_leg_s if st else 0.0
++    delay_wheel = st.cmd_delay_wheel_s if st else 0.0
++    obs_delay_steps = int(round((st.obs_delay_s if st else 0.0) / policy_dt))
+ 
+     # --- initial state: default stance, standing on the start pad
+     mujoco.mj_resetData(m, d)
+-    z0 = env.terrain.height_at(0.0, 0.0)
++    z0 = terrain.height_at(0.0, 0.0)
+     d.qpos[rb.free_q:rb.free_q + 3] = [0.0, 0.0, z0 + c.init_pos_z]
+     d.qpos[rb.free_q + 3:rb.free_q + 7] = [1, 0, 0, 0]
+-    d.qpos[rb.qadr] = c.default_joint_pos
++    jitter = np.zeros(len(c.joint_names))
++    if profile.init_jitter_rad:
++        jitter = np.where(WHEEL_MASK, 0.0, rng.uniform(-profile.init_jitter_rad, profile.init_jitter_rad,
++                                                       len(c.joint_names)))
++    d.qpos[rb.qadr] = c.default_joint_pos + jitter
++    # payload attached mid-run: (near) massless until trial.payload_attach_s
++    pl_body = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, "eval_payload")
++    pl_attached = True
++    if pl_body >= 0 and trial.payload_attach_s is not None:
++        pl_mass, pl_inertia = float(m.body_mass[pl_body]), m.body_inertia[pl_body].copy()
++        m.body_mass[pl_body] = 1e-6
++        m.body_inertia[pl_body] = 1e-9
++        pl_attached = False
++    mass_now = float(rb.mass) - (0.0 if pl_attached or pl_body < 0 else pl_mass)
+     mujoco.mj_forward(m, d)
+ 
+     if hasattr(policy, "reset"):
+@@ -335,8 +408,18 @@ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contrac
+     sched = CommandSchedule(env, trial, policy_dt)
+     n_steps = sched.max_steps
+ 
+-    pushes = [dict(p=p, start=p.t, fired=p.t is not None) for p in trial.pushes]
++    pushes = [dict(p=p, start=p.t, fired=p.t is not None, force=np.asarray(p.force, dtype=np.float64))
++              for p in trial.pushes]
+     log = TrialLog(trial=trial.name, dt=policy_dt, total_mass=rb.mass)
++    log.randomised = {"init_joint_offset_rad": [float(v) for v in jitter],
++                      "sensor_noise_std": noise, "stress": None if st is None else vars(st).copy(),
++                      "payload_attach_s": trial.payload_attach_s, "rng_seed": int(rng_seed)}
++    joint_energy = np.zeros(len(c.joint_names))
++    leg_mask = ~WHEEL_MASK
++    hist: list[tuple[float, np.ndarray]] = [(-1.0, targets.copy())]
++    obs_hist: list[tuple] = []
++    tau_c = np.zeros(len(c.joint_names))
++    lim_tilt = math.radians(TILT_LIMIT_DEG)
+     log.joint_limit_counts = {n: 0 for n, lim in zip(c.joint_names, rb.limited) if lim}
+     x_start = float(d.qpos[rb.free_q])
+     max_tau = np.zeros(len(c.joint_names))
+@@ -349,7 +432,12 @@ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contrac
+         k, k_start = sched.at(t, float(d.qpos[rb.free_q]) - x_start)
+         seg = trial.schedule[k]
+         cmd = np.array([seg.vx, seg.vy, seg.wz])
++        if seg.wz_amp:
++            cmd[2] += seg.wz_amp * math.sin(2 * math.pi * seg.wz_freq * (t - k_start))
+         measuring = (t - k_start) >= seg.settle
++        if not pl_attached and t >= trial.payload_attach_s - 1e-9:
++            m.body_mass[pl_body], m.body_inertia[pl_body] = pl_mass, pl_inertia
++            pl_attached, mass_now = True, float(rb.mass)
+ 
+         # --- observation
+         R = d.xmat[rb.base_id].reshape(3, 3)
+@@ -357,6 +445,16 @@ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contrac
+         ang_vel_b = R.T @ d.cvel[rb.base_id][:3]
+         q = d.qpos[rb.qadr].copy()
+         dq = d.qvel[rb.dadr].copy()
++        if noise:
++            ang_vel_b = ang_vel_b + rng.normal(0.0, noise.get("ang_vel", 0.0), 3)
++            proj_grav = proj_grav + rng.normal(0.0, noise.get("proj_grav", 0.0), 3)
++            q = q + rng.normal(0.0, noise.get("joint_pos", 0.0), q.shape)
++            dq = dq + rng.normal(0.0, noise.get("joint_vel", 0.0), dq.shape)
++        if obs_delay_steps:
++            obs_hist.append((ang_vel_b, proj_grav, q, dq))
++            if len(obs_hist) > obs_delay_steps + 1:
++                obs_hist.pop(0)
++            ang_vel_b, proj_grav, q, dq = obs_hist[0]
+         q_rel = q - c.default_joint_pos
+         q_rel[WHEEL_MASK] = 0.0
+         obs = obs_builder.push(cmd, ang_vel_b, proj_grav, q_rel, dq, last_action, np.zeros(3))
+@@ -370,6 +468,11 @@ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contrac
+         a_j[a2j] = action
+         raw_t = np.where(pos_mask, c.default_joint_pos + a_j * c.action_scale, a_j * c.action_scale)
+         targets = np.clip(raw_t, c.target_lo, c.target_hi)
++        if delay_leg or delay_wheel:
++            hist.append((t, targets.copy()))
++            keep = max(delay_leg, delay_wheel) + 2 * policy_dt
++            while len(hist) > 2 and hist[1][0] < t - keep:
++                hist.pop(0)
+ 
+         # --- position-triggered pushes
+         bx = float(d.qpos[rb.free_q])
+@@ -382,8 +485,11 @@ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contrac
+         for _ in range(decim):
+             qq = d.qpos[rb.qadr]
+             vv = d.qvel[rb.dadr]
+-            tau = np.where(pos_mask, c.stiffness * (targets - qq) - c.damping * vv,
+-                           c.damping * (targets - vv))
++            tg = targets
++            if delay_leg or delay_wheel:
++                tg = np.where(leg_mask, _delayed(hist, d.time - delay_leg), _delayed(hist, d.time - delay_wheel))
++            tau = np.where(pos_mask, stiff * (tg - qq) - c.damping * vv,
++                           c.damping * (tg - vv))
+             tau_c = motor.clip(tau, vv)
+             sat_any |= bool(np.any(np.abs(tau_c - tau) > 1e-9))
+             ctrl = tau_c / rb.gear
+@@ -393,9 +499,14 @@ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contrac
+             for p in pushes:
+                 s0 = p["start"]
+                 if s0 is not None and s0 <= d.time < s0 + p["p"].duration:
+-                    d.xfrc_applied[rb.base_id, :3] += p["p"].force
++                    f = p["force"]
++                    if p["p"].dv is not None:
++                        f = f / max(np.linalg.norm(f), 1e-12) * mass_now * p["p"].dv / p["p"].duration
++                    d.xfrc_applied[rb.base_id, :3] += f
+             mujoco.mj_step(m, d)
+-            log.energy_j += float(np.sum(np.abs(ctrl * rb.gear * d.qvel[rb.dadr]))) * sim_dt
++            pj = np.abs(ctrl * rb.gear * d.qvel[rb.dadr]) * sim_dt
++            log.energy_j += float(np.sum(pj))
++            joint_energy += pj
+             np.maximum(max_tau, np.abs(d.actuator_force[rb.act] * rb.gear), out=max_tau)
+             np.maximum(max_dq, np.abs(d.qvel[rb.dadr]), out=max_dq)
+         log.sim_steps += decim
+@@ -413,7 +524,7 @@ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contrac
+         ang_b = R.T @ cv[0:3]
+         roll, pitch, yaw = _rot_rpy(R)
+         pos = d.xpos[rb.base_id].copy()
+-        hag = float(pos[2] - env.terrain.height_at(pos[0], pos[1]))
++        hag = float(pos[2] - terrain.height_at(pos[0], pos[1]))
+         qn = d.qpos[rb.qadr]
+         over = np.maximum(rb.lo - qn, qn - rb.hi)
+         viol = rb.limited & (over > JOINT_LIMIT_TOL)
+@@ -449,13 +560,24 @@ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contrac
+         log.torque_saturated.append(sat_any)
+         log.leg_collision.append(leg_col)
+         log.overspeed.append(bool(np.any(np.abs(d.qvel[rb.dadr]) > OVERSPEED_TOL * speed_lim)))
++        if v12:
++            log.mass_t.append(mass_now)
++        if recorder is not None:
++            tau_now = d.actuator_force[rb.act] * rb.gear
++            recorder.record(m, d, step=step, t=float(d.time), seg=k, measuring=measuring, cmd=cmd,
++                            obs_ang_vel=ang_vel_b, obs_proj_grav=proj_grav, obs_q=q, obs_dq=dq,
++                            action=action, targets=targets, tau=tau_now,
++                            tau_avail=available_torque(motor, tau_now, d.qvel[rb.dadr]),
++                            joint_energy=joint_energy, mass=mass_now, policy=policy,
++                            self_col=self_col, trunk_hit=trunk_hit, leg_col=leg_col,
++                            terrain=terrain, hag=hag)
+ 
+         if video is not None:
+             video.maybe_frame(m, d, rb.base_id, step, policy_dt,
+                               hud=f"{env.id} [{trial.name}]  t={d.time:5.1f}s  cmd=({cmd[0]:.1f},{cmd[1]:.1f},{cmd[2]:.1f})  vx={lin_b[0]:.2f} m/s")
+ 
+-        lim = math.radians(TILT_LIMIT_DEG)
+-        if abs(roll) > lim or abs(pitch) > lim:
++        lim = lim_tilt
++        if (max(abs(roll), abs(pitch)) >= lim) if profile.tilt_inclusive else (abs(roll) > lim or abs(pitch) > lim):
+             log.termination = "tilt"
+             break
+         if hag < MIN_BASE_HEIGHT:
+@@ -478,8 +600,18 @@ def run_trial(model: mujoco.MjModel, env: EnvSpec, trial: Trial, policy, contrac
+                 log.termination = "stalled"
+                 break
+ 
++    log.term_step = len(log.t) - 1
++    log.joint_energy_j = [float(v) for v in joint_energy]
++    if pl_body >= 0 and trial.payload_attach_s is not None and not pl_attached:
++        m.body_mass[pl_body], m.body_inertia[pl_body] = pl_mass, pl_inertia
++    if recorder is not None:
++        log.steps = recorder.finish(log.termination)
+     for p in pushes:
+-        log.push_events.append({"label": p["p"].label, "force_n": list(p["p"].force),
++        f = p["force"]
++        if p["p"].dv is not None:
++            f = f / max(np.linalg.norm(f), 1e-12) * (log.mass_t[-1] if log.mass_t else rb.mass) * p["p"].dv / p["p"].duration
++        log.push_events.append({"label": p["p"].label, "force_n": [float(v) for v in f],
++                                **({"dv_mps": p["p"].dv} if p["p"].dv is not None else {}),
+                                 "duration_s": p["p"].duration,
+                                 "start_s": None if p["start"] is None else round(float(p["start"]), 4),
+                                 "applied": p["start"] is not None and p["start"] <= d.time})
+diff --git a/envsuite/steplog.py b/envsuite/steplog.py
+new file mode 100644
+index 0000000..6e966f6
+--- /dev/null
++++ b/envsuite/steplog.py
+@@ -0,0 +1,318 @@
++"""Suite v1.2 per-step (50 Hz) logging.
++
++``StepRecorder`` collects, at every policy step, the quantities of the
++benchmark's section 2 ("per-step logging"). ``write_npz`` stores one file per
++evaluation run (scenario x seed): every array has a leading step axis over all
++trials of the run; ``trial_index`` says which trial a step belongs to and the
++JSON ``meta`` entry carries the names, the per-trial randomised parameters,
++the termination step and cause, and which quantities could not be computed.
++
++Conventions:
++
++* world frame: x forward along the course, z up; body frame: the trunk.
++* "obs_*" are the values the policy saw (noise and delay applied), "true_*"
++  the simulator state. The policy does not observe linear velocity or yaw.
++* ``est_lin_vel`` / ``latent`` are filled only when the policy object exposes
++  ``estimated_lin_vel`` / ``latent`` after ``act()``; otherwise NaN.
++* ``tau_avail`` is the torque available in the direction of the applied torque
++  at the current joint speed, from the DC-motor linear torque-speed curve
++  (a placeholder until the measured motor curves exist).
++* wheel slip = (rolling speed - ground speed of the wheel centre) along the
++  wheel's rolling direction, sign-normalised so positive = spinning faster
++  than moving.
++* support margin: signed distance (m, positive inside) from the centre-of-mass
++  ground projection to the convex hull of the wheel contact points; NaN with
++  fewer than three wheels in contact.
++"""
++
++from __future__ import annotations
++
++import json
++import math
++from pathlib import Path
++
++import mujoco
++import numpy as np
++
++from .contract import WHEEL_MASK
++
++WHEELS = ("FL", "FR", "RL", "RR")
++NOT_COMPUTABLE = {
++    "est_lin_vel": "the policy exposes no velocity estimate (attribute estimated_lin_vel)",
++    "latent": "the policy exposes no latent (attribute latent)",
++    "obs_rpy[yaw]": "yaw is not observable from projected gravity",
++    "tau_avail": "linear DC-motor torque-speed curve placeholder, not a measured motor curve",
++    "rolling_resistance": "MuJoCo rolling friction (Crr x wheel radius) at the contact, not a measured tyre",
++}
++LATENT_MAX = 64
++
++
++def _hull(pts: np.ndarray) -> np.ndarray:
++    pts = np.unique(np.round(pts, 6), axis=0)
++    if len(pts) < 3:
++        return pts
++    pts = pts[np.lexsort((pts[:, 1], pts[:, 0]))]
++
++    def cross(o, a, b):
++        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
++    lower, upper = [], []
++    for p in pts:
++        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
++            lower.pop()
++        lower.append(p)
++    for p in pts[::-1]:
++        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
++            upper.pop()
++        upper.append(p)
++    return np.array(lower[:-1] + upper[:-1])
++
++
++def support_margin(points: np.ndarray, p: np.ndarray) -> float:
++    """Signed distance from ``p`` to the hull of ``points`` (positive inside)."""
++    if len(points) < 3:
++        return float("nan")
++    h = _hull(points)
++    if len(h) < 3:
++        return float("nan")
++    best, inside = math.inf, True
++    for i in range(len(h)):
++        a, b = h[i], h[(i + 1) % len(h)]
++        e = b - a
++        L = float(np.hypot(*e))
++        if L < 1e-9:
++            continue
++        s = (e[0] * (p[1] - a[1]) - e[1] * (p[0] - a[0])) / L   # >0 left of the edge (inside for CCW)
++        inside &= s >= 0
++        t = np.clip(np.dot(p - a, e) / (L * L), 0, 1)
++        best = min(best, float(np.hypot(*(a + t * e - p))))
++    return best if inside else -best
++
++
++class StepRecorder:
++    def __init__(self, m: mujoco.MjModel, rb, c):
++        self.m, self.rb, self.c = m, rb, c
++        self.names = list(c.joint_names)
++        self.wheel_idx = np.nonzero(WHEEL_MASK)[0]
++        self.leg_idx = np.nonzero(~WHEEL_MASK)[0]
++        self.wheel_body = []
++        self.wheel_jnt = []
++        self.wheel_r = []
++        wheel_geoms = {}
++        for i, w in enumerate(WHEELS):
++            b = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_BODY, f"{w}_wheel")
++            j = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_JOINT, f"{w}_wheel_joint")
++            self.wheel_body.append(b)
++            self.wheel_jnt.append(j)
++            r = 0.086
++            for g in range(m.ngeom):
++                if m.geom_bodyid[g] == b and (m.geom_contype[g] | m.geom_conaffinity[g]):
++                    wheel_geoms[g] = i
++                    if m.geom_type[g] == mujoco.mjtGeom.mjGEOM_CYLINDER:
++                        r = float(m.geom_size[g, 0])
++            self.wheel_r.append(r)
++        self.wheel_geoms = wheel_geoms
++        # robot links only: the eval payload body (present only in some trials) would
++        # change the body_pose width between trials of one run
++        self.bodies = sorted(b for b in rb.robot_bodies | {rb.base_id}
++                             if mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, b) != "eval_payload")
++        self.body_names = [mujoco.mj_id2name(m, mujoco.mjtObj.mjOBJ_BODY, b) or f"body{b}" for b in self.bodies]
++        self.rows: dict[str, list] = {}
++        self.prev_action = None
++        self.trial_rows: list[int] = []
++        self._f6 = np.zeros(6)
++        self._v6 = np.zeros(6)
++        self.has_est = False
++        self.has_latent = False
++
++    def _add(self, k, v):
++        self.rows.setdefault(k, []).append(v)
++
++    def record(self, m, d, *, step, t, seg, measuring, cmd, obs_ang_vel, obs_proj_grav, obs_q, obs_dq,
++               action, targets, tau, tau_avail, joint_energy, mass, policy, self_col, trunk_hit, leg_col,
++               terrain, hag):
++        rb, c = self.rb, self.c
++        b = rb.base_id
++        R = d.xmat[b].reshape(3, 3)
++        cv = d.cvel[b]
++        off = d.subtree_com[b] - d.xpos[b]
++        lin_w = cv[3:6] - np.cross(cv[0:3], off)
++        a = self._add
++        a("t", t)
++        a("step", step)
++        a("seg", seg)
++        a("measure", measuring)
++        a("cmd", [cmd[0], cmd[1], cmd[2], c.nominal_height, 0.0, 0.0])
++        a("true_lin_vel_w", lin_w)
++        a("true_lin_vel_b", R.T @ lin_w)
++        est = getattr(policy, "estimated_lin_vel", None)
++        if est is not None:
++            self.has_est = True
++        a("est_lin_vel", np.full(3, np.nan) if est is None else np.asarray(est, dtype=float).reshape(-1)[:3])
++        lat = getattr(policy, "latent", None)
++        lv = np.full(LATENT_MAX, np.nan)
++        if lat is not None:
++            self.has_latent = True
++            x = np.asarray(lat, dtype=float).reshape(-1)[:LATENT_MAX]
++            lv[:len(x)] = x
++        a("latent", lv)
++        a("true_ang_vel_b", R.T @ cv[0:3])
++        a("obs_ang_vel_b", obs_ang_vel)
++        g_true = R.T @ np.array([0.0, 0.0, -1.0])
++        a("true_proj_grav", g_true)
++        a("obs_proj_grav", obs_proj_grav)
++        roll = math.atan2(R[2, 1], R[2, 2])
++        pitch = -math.asin(max(-1.0, min(1.0, R[2, 0])))
++        yaw = math.atan2(R[1, 0], R[0, 0])
++        a("true_rpy", [roll, pitch, yaw])
++        go = np.asarray(obs_proj_grav, dtype=float)
++        a("obs_rpy", [math.atan2(-go[1], -go[2]), math.asin(max(-1.0, min(1.0, go[0]))), np.nan])
++        a("base_pos", d.xpos[b].copy())
++        a("base_quat", d.xquat[b].copy())
++        a("height_above_ground", hag)
++        mujoco.mj_subtreeVel(m, d)
++        a("com_pos", d.subtree_com[b].copy())
++        a("com_vel", d.subtree_linvel[b].copy())
++        q = d.qpos[rb.qadr]
++        dq = d.qvel[rb.dadr]
++        a("true_q", q.copy())
++        a("obs_q", obs_q)
++        a("true_dq", dq.copy())
++        a("obs_dq", obs_dq)
++        li = self.leg_idx
++        a("joint_limit_dist", np.where(rb.limited[li], np.minimum(q[li] - rb.lo[li], rb.hi[li] - q[li]), np.nan))
++        a("tau", tau)
++        a("tau_avail", tau_avail)
++        a("tau_ratio", np.abs(tau) / np.maximum(tau_avail, 1e-6))
++        act = np.asarray(action, dtype=float)
++        a("action_raw", act)
++        a("action_target", targets)
++        pa = self.prev_action if self.prev_action is not None else act
++        a("action_rate", float(np.linalg.norm(act - pa)))
++        self.prev_action = act.copy()
++        pw = tau * dq
++        a("power_joint", pw)
++        a("power_total", float(np.sum(np.abs(pw))))
++        a("energy_cum", float(np.sum(joint_energy)))
++        a("mass", mass)
++        a("wheel_speed", dq[self.wheel_idx])
++        # wheel contacts
++        fn = np.zeros((4, 3))
++        cpos = [[] for _ in range(4)]
++        for i in range(d.ncon):
++            con = d.contact[i]
++            wi = self.wheel_geoms.get(con.geom1, self.wheel_geoms.get(con.geom2))
++            if wi is None:
++                continue
++            other = con.geom2 if con.geom1 in self.wheel_geoms else con.geom1
++            if m.geom_bodyid[other] in rb.robot_bodies:
++                continue
++            mujoco.mj_contactForce(m, d, i, self._f6)
++            fn[wi] += self._f6[:3]
++            cpos[wi].append(con.pos.copy())
++        a("wheel_contact_force", fn)
++        flag = np.array([len(p) > 0 for p in cpos])
++        a("wheel_contact", flag)
++        pts = np.array([np.mean(p, axis=0)[:2] for p in cpos if p]) if flag.any() else np.zeros((0, 2))
++        a("support_margin", support_margin(pts, d.subtree_com[b][:2]))
++        slip = np.full(4, np.nan)
++        for i in range(4):
++            mujoco.mj_objectVelocity(m, d, mujoco.mjtObj.mjOBJ_BODY, self.wheel_body[i], self._v6, 0)
++            w, vc = self._v6[:3], self._v6[3:]
++            ax = d.xaxis[self.wheel_jnt[i]]
++            f = np.cross(ax, [0.0, 0.0, 1.0])
++            nf = np.linalg.norm(f)
++            if nf < 1e-6:
++                continue
++            f /= nf
++            roll_v = float(np.dot(np.cross(w, [0.0, 0.0, self.wheel_r[i]]), f))
++            ground = float(np.dot(vc, f))
++            s = roll_v - ground
++            ref = roll_v if abs(roll_v) > 1e-6 else ground
++            slip[i] = s * (1.0 if ref >= 0 else -1.0)
++        a("wheel_slip", slip)
++        a("self_collision", self_col)
++        a("trunk_contact", trunk_hit)
++        a("leg_collision", leg_col)
++        poses = np.concatenate([d.xpos[self.bodies], d.xquat[self.bodies]], axis=1)
++        a("body_pose", poses)
++
++    def finish(self, termination: str) -> dict:
++        out = {}
++        for k, v in self.rows.items():
++            arr = np.asarray(v)
++            if arr.dtype == bool:
++                out[k] = arr
++            else:
++                out[k] = arr.astype(np.float64)
++        n = len(self.rows.get("t", []))
++        out["_termination"] = termination
++        out["_n"] = n
++        from .rewards import reward_terms
++        if n:
++            for name, val in reward_terms(out, self.c, dt=self.c.policy_dt).items():
++                out[f"reward/{name}"] = val
++        self.rows = {}
++        self.prev_action = None
++        return out
++
++    def meta(self) -> dict:
++        return {"joint_names": self.names, "wheel_names": list(WHEELS), "body_names": self.body_names,
++                "has_estimated_lin_vel": self.has_est, "has_latent": self.has_latent,
++                "joint_range": [[float(lo), float(hi)] if lim else None
++                                for lo, hi, lim in zip(self.rb.lo, self.rb.hi, self.rb.limited)]}
++
++
++def write_npz(path: Path, trials: list[dict], meta: dict) -> Path:
++    """One compressed file per run: arrays concatenated over trials (float32)."""
++    path = Path(path)
++    path.parent.mkdir(parents=True, exist_ok=True)
++    keys = sorted({k for tr in trials for k in tr["steps"] if not k.startswith("_")})
++    arrays: dict[str, np.ndarray] = {}
++    idx = []
++    for i, tr in enumerate(trials):
++        idx.append(np.full(tr["steps"].get("_n", 0), i, dtype=np.int16))
++    arrays["trial_index"] = np.concatenate(idx) if idx else np.zeros(0, np.int16)
++    for k in keys:
++        parts = [tr["steps"][k] for tr in trials if k in tr["steps"] and tr["steps"].get("_n", 0)]
++        if not parts:
++            continue
++        x = np.concatenate(_pad_tail(parts))
++        if k in ("est_lin_vel", "latent") and x.dtype != bool and not np.isfinite(x).any():
++            continue  # not exposed by the policy: listed in meta["not_computable"] instead
++        arrays[k] = x if x.dtype == bool else x.astype(np.float32)
++    meta = dict(meta)
++    meta["not_computable"] = NOT_COMPUTABLE
++    meta["trials"] = [{k: v for k, v in tr.items() if k != "steps"} for tr in trials]
++    arrays["meta"] = np.array(json.dumps(meta, default=_jsonable))
++    np.savez_compressed(path, **arrays)
++    return path
++
++
++def _pad_tail(parts: list) -> list:
++    """NaN-pad 2-D+ arrays whose trailing dims differ between trials (defensive)."""
++    arrs = [np.asarray(p) for p in parts]
++    if len({a.shape[1:] for a in arrs}) <= 1 or any(a.dtype == bool or a.ndim < 2 for a in arrs):
++        return arrs
++    tail = tuple(max(a.shape[i] for a in arrs) for i in range(1, arrs[0].ndim))
++    out = []
++    for a in arrs:
++        b = np.full((a.shape[0], *tail), np.nan)
++        b[(slice(None), *(slice(0, n) for n in a.shape[1:]))] = a
++        out.append(b)
++    return out
++
++
++def _jsonable(o):
++    if isinstance(o, np.ndarray):
++        return o.tolist()
++    if isinstance(o, (np.floating, np.integer)):
++        return o.item()
++    if isinstance(o, np.bool_):
++        return bool(o)
++    return str(o)
++
++
++def load_npz(path) -> tuple[dict, dict]:
++    z = np.load(path, allow_pickle=False)
++    arrays = {k: z[k] for k in z.files if k != "meta"}
++    return arrays, json.loads(str(z["meta"]))
+diff --git a/envsuite/suites.py b/envsuite/suites.py
+index 7e6ec46..cdc1a28 100644
+--- a/envsuite/suites.py
++++ b/envsuite/suites.py
+@@ -24,6 +24,16 @@ policy's own ``deploy.yaml``:
+   - RC-style scenarios give commands as fractions 0..1 of ``vx_max`` /
+     ``vy_max`` / ``wz_max`` (see ``CommandLimits``);
+   - leg-leg contacts reduce the score (``LEG_COLLISION_PENALTY``).
++* ``v1.2`` - the benchmark scenarios (envsuite.scenarios_v12) on the v1.1
++  physics rules, plus:
++  - evaluation seeds 0, 1 and 2 for every scenario (``episodes=3``);
++  - a fall is a tilt (|roll| or |pitch|) of 70 deg **or more** (v1 / v1.1: more than 70);
++  - each seed draws small sensor noise (``SENSOR_NOISE``, Gaussian, on the
++    observed angular velocity, projected gravity, joint positions and joint
++    velocities) and a +-0.02 rad initial leg-joint perturbation, so the three
++    seeds differ; seed 0 is not noise-free;
++  - per-step 50 Hz logs (envsuite.steplog) and the section-5 selection block
++    (envsuite.selection) in results.json.
+ """
+ 
+ from __future__ import annotations
+@@ -64,6 +74,14 @@ class SuiteProfile:
+     require_policy_hz: float | None
+     history_init_default: str
+     leg_collision_penalty: bool
++    tilt_inclusive: bool = False
++    """v1.2: |roll| or |pitch| >= 70 deg is a fall (older suites: > 70)."""
++    sensor_noise: tuple[tuple[str, float], ...] = ()
++    """v1.2: per-seed Gaussian observation noise std, by observation term."""
++    init_jitter_rad: float = 0.0
++    """v1.2: uniform +- perturbation of the initial leg joint positions."""
++    default_episodes: int = 1
++    """Seeds per scenario when the caller does not say (v1.2: 3)."""
+ 
+     @property
+     def manifest_path(self) -> Path:
+@@ -79,6 +97,10 @@ class SuiteProfile:
+             "policy_hz": self.require_policy_hz,
+             "history_init_default": self.history_init_default,
+             "leg_collision_penalty": self.leg_collision_penalty,
++            **({"tilt_inclusive": True} if self.tilt_inclusive else {}),
++            **({"sensor_noise": dict(self.sensor_noise)} if self.sensor_noise else {}),
++            **({"init_jitter_rad": self.init_jitter_rad} if self.init_jitter_rad else {}),
++            **({"default_episodes": self.default_episodes} if self.default_episodes != 1 else {}),
+         }
+ 
+ 
+@@ -92,6 +114,12 @@ PROFILES = {
+                          friction_priority=2, require_policy_hz=POLICY_HZ,
+                          history_init_default="current", leg_collision_penalty=True),
+ }
++SENSOR_NOISE = (("ang_vel", 0.02), ("proj_grav", 0.01), ("joint_pos", 0.003), ("joint_vel", 0.05))
++PROFILES["v1.2"] = SuiteProfile(
++    "v1.2", suite_env_ids("v1.2"), "manifest_v1_2.json", hw_limits=True,
++    hw_torque_nm=HW_TORQUE_NM, hw_velocity_rads=HW_VELOCITY_RADS, friction_priority=2,
++    require_policy_hz=POLICY_HZ, history_init_default="current", leg_collision_penalty=True,
++    tilt_inclusive=True, sensor_noise=SENSOR_NOISE, init_jitter_rad=0.02, default_episodes=3)
+ 
+ 
+ def get_profile(suite: str | None = None) -> SuiteProfile:
+diff --git a/envsuite/terrain.py b/envsuite/terrain.py
+index 9729467..22544b1 100644
+--- a/envsuite/terrain.py
++++ b/envsuite/terrain.py
+@@ -126,7 +126,7 @@ class Terrain:
+             g = body.add_geom(name=f"{prefix}_plane", type=mujoco.mjtGeom.mjGEOM_PLANE,
+                               size=[0, 0, 0.05], pos=[0, 0, self.plane_z])
+             if self.plane_friction is not None:
+-                g.friction = [self.plane_friction, 0.005, 0.0001]
++                g.friction = _friction3(self.plane_friction)
+                 g.priority = friction_priority
+             if _has_material(spec, "envsuite_grid"):
+                 g.material = "envsuite_grid"
+@@ -141,7 +141,7 @@ class Terrain:
+                 pos=[0.5 * (b.x0 + b.x1), 0.5 * (b.y0 + b.y1), b.bottom + hz],
+                 rgba=list(b.rgba))
+             if b.friction is not None:
+-                g.friction = [b.friction, 0.005, 0.0001]
++                g.friction = _friction3(b.friction)
+                 g.priority = friction_priority
+             geoms.append(g)
+         for i, hf in enumerate(self.hfields):
+@@ -157,12 +157,21 @@ class Terrain:
+                 name=f"{name}_geom", type=mujoco.mjtGeom.mjGEOM_HFIELD, hfieldname=name,
+                 pos=[0.5 * (hf.x0 + hf.x1), 0.5 * (hf.y0 + hf.y1), 0.0], rgba=list(hf.rgba))
+             if hf.friction is not None:
+-                g.friction = [hf.friction, 0.005, 0.0001]
++                g.friction = _friction3(hf.friction)
+                 g.priority = friction_priority
+             geoms.append(g)
+         return geoms
+ 
+ 
++def _friction3(f) -> list[float]:
++    """Scalar sliding friction (torsional 0.005, rolling 1e-4) or an explicit
++    (sliding, torsional, rolling) triple (v1.2; rolling is a length in metres:
++    rolling-resistance coefficient x wheel radius)."""
++    if isinstance(f, (tuple, list)):
++        return [float(v) for v in f]
++    return [float(f), 0.005, 0.0001]
++
++
+ def _has_material(spec: mujoco.MjSpec, name: str) -> bool:
+     return any(m.name == name for m in spec.materials)
+ 
+diff --git a/pyproject.toml b/pyproject.toml
+index 8349566..9039f73 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,6 +1,6 @@
+ [project]
+ name = "dhav-envsuite"
+-version = "1.1.0"
++version = "1.2.0"
+ description = "Frozen, seeded evaluation environments (suite v1) for the DHAV-Hy wheeled-legged quadruped. Plain MuJoCo on CPU."
+ readme = "README.md"
+ requires-python = ">=3.10,<3.14"
+@@ -29,6 +29,8 @@ torch = ["torch>=2.4,<2.16"]
+ onnx = ["onnxruntime>=1.18,<1.32"]
+ # GPU / batched training-side adapter (Linux + CUDA recommended).
+ mjlab = ["mjlab==1.5.3", "torch>=2.4,<2.16"]
++# v1.2 standard plots.
++plots = ["matplotlib>=3.7"]
+ dev = ["pytest>=8"]
+ 
+ [project.urls]
+diff --git a/tests/test_api.py b/tests/test_api.py
+index 96b9ce5..70b6c7a 100644
+--- a/tests/test_api.py
++++ b/tests/test_api.py
+@@ -15,10 +15,11 @@ EXAMPLE = ROOT / "examples" / "zero_policy.py"
+ 
+ 
+ def test_versions_and_scenarios():
+-    assert envsuite.__version__ == "1.1.0"
+-    assert envsuite.SUITE_VERSION == "v1.1" and envsuite.SUITES == ("v1", "v1.1")
+-    s = envsuite.list_scenarios()
+-    assert s == list(envsuite.ENV_IDS) and len(s) == 16 and s[0] == "flat_speed_sweep"
++    assert envsuite.__version__ == "1.2.0"
++    assert envsuite.SUITE_VERSION == "v1.2" and envsuite.SUITES == ("v1", "v1.1", "v1.2")
++    assert envsuite.list_scenarios() == list(envsuite.ENV_IDS_V1_2) and len(envsuite.ENV_IDS_V1_2) == 21
++    s = envsuite.list_scenarios("v1.1")
++    assert s == list(envsuite.ENV_IDS_V1_1) and len(s) == 16 and s[0] == "flat_speed_sweep"
+     v1 = envsuite.list_scenarios("v1")
+     assert v1 == list(envsuite.ENV_IDS_V1) and len(v1) == 10 and s[:10] == v1
+     assert envsuite.list_scenarios("1.1") == s
+@@ -126,7 +127,8 @@ def test_evaluate_schema(tmp_path):
+         load_config()
+     except FileNotFoundError as e:
+         pytest.skip(f"robot assets not found: {e}")
+-    res = envsuite.evaluate(str(EXAMPLE), scenarios=["flat_tracking"], out_dir=tmp_path, video=False)
++    res = envsuite.evaluate(str(EXAMPLE), scenarios=["flat_tracking"], out_dir=tmp_path, video=False,
++                            suite="v1.1")
+     on_disk = json.loads((tmp_path / "results.json").read_text())
+     assert on_disk == res
+     for k in ("schema_version", "suite_version", "envsuite_version", "manifest_sha256", "seed",
+diff --git a/tests/test_smoke.py b/tests/test_smoke.py
+index 6d33ab8..977a1d4 100644
+--- a/tests/test_smoke.py
++++ b/tests/test_smoke.py
+@@ -9,24 +9,28 @@ from pathlib import Path
+ import numpy as np
+ import pytest
+ 
+-from envsuite import ENV_IDS, ENV_IDS_V1
++from envsuite import ENV_IDS, ENV_IDS_V1, ENV_IDS_V1_1, ENV_IDS_V1_2
+ from envsuite.scenarios import get_env, suite_manifest
+ 
+ PKG = Path(__file__).resolve().parents[1] / "envsuite"
+ FROZEN = json.loads((PKG / "manifest_v1.json").read_text())
+ FROZEN_V11 = json.loads((PKG / "manifest_v1_1.json").read_text())
++FROZEN_V12 = json.loads((PKG / "manifest_v1_2.json").read_text())
+ 
+ 
+ def test_ids():
+     assert tuple(FROZEN["envs"]) == ENV_IDS_V1 and len(ENV_IDS_V1) == 10
+-    assert tuple(FROZEN_V11["envs"]) == ENV_IDS and len(ENV_IDS) == 16
++    assert tuple(FROZEN_V11["envs"]) == ENV_IDS_V1_1 and len(ENV_IDS_V1_1) == 16
++    assert tuple(FROZEN_V12["envs"]) == ENV_IDS_V1_2 and len(ENV_IDS_V1_2) == 21
++    assert ENV_IDS == ENV_IDS_V1_1 + ENV_IDS_V1_2
+ 
+ 
+ def test_manifest_frozen():
+     """Any change to terrain/scenario definitions must bump the suite version."""
+     assert suite_manifest("v1") == FROZEN
+     assert suite_manifest("v1.1") == FROZEN_V11
+-    assert suite_manifest() == FROZEN_V11
++    assert suite_manifest("v1.2") == FROZEN_V12
++    assert suite_manifest() == FROZEN_V12
+     # v1 envs keep their v1 digests inside v1.1
+     for k in ENV_IDS_V1:
+         assert FROZEN_V11["envs"][k] == FROZEN["envs"][k]
+@@ -75,7 +79,7 @@ def test_metrics_zero_policy(tmp_path):
+     from envsuite.run import evaluate_env
+     cfg = _cfg()
+     doc = evaluate_env("payload_shift", load_policy("zero"), cfg, tmp_path, video=False,
+-                       vid_cfg=dict(cfg.video), seed=0, quiet=True)
++                       vid_cfg=dict(cfg.video), seed=0, quiet=True, suite="v1.1")
+     assert (tmp_path / "metrics.json").is_file()
+     m = doc["metrics"]
+     assert m["trials"] == 6 and m["falls"] == 0
+diff --git a/tests/test_v11.py b/tests/test_v11.py
+index a098393..b6b83d7 100644
+--- a/tests/test_v11.py
++++ b/tests/test_v11.py
+@@ -5,10 +5,17 @@ import numpy as np
+ import pytest
+ 
+ import envsuite
++from envsuite import ENV_IDS_V1_1
+ from envsuite.contract import Contract, ObsBuilder
+ from envsuite.scenarios import ENV_IDS, get_env, resolve_trial
+-from envsuite.suites import (HW_TORQUE_NM, HW_VELOCITY_RADS, CommandLimits, get_profile,
+-                             history_init_choice, resolve_command_limits)
++from envsuite.suites import (
++    HW_TORQUE_NM,
++    HW_VELOCITY_RADS,
++    CommandLimits,
++    get_profile,
++    history_init_choice,
++    resolve_command_limits,
++)
+ 
+ NEW = ("dash_100m", "dash_100m_grass", "dash_100m_marble", "stand_push_250n", "slopes_25deg",
+        "lateral_shuffle")
+@@ -23,7 +30,7 @@ def _cfg():
+ 
+ 
+ def test_new_envs_listed():
+-    assert ENV_IDS[-len(NEW):] == NEW
++    assert ENV_IDS_V1_1[-len(NEW):] == NEW
+     for e in NEW:
+         assert get_env(e).since == "v1.1"
+     assert get_env("flat_tracking").since == "v1"
+@@ -34,7 +41,7 @@ def test_profiles():
+     assert not v1.hw_limits and v1.friction_priority == 1 and v1.history_init_default == "deploy"
+     assert v11.hw_limits and v11.friction_priority == 2 and v11.require_policy_hz == 50
+     assert v11.history_init_default == "current"
+-    assert get_profile() is v11
++    assert get_profile() is get_profile("v1.2") and get_profile("1.1") is v11
+     assert HW_TORQUE_NM == (40.0, 40.0, 80.0, 40.0) and HW_VELOCITY_RADS == (19.0, 19.0, 9.5, 40.0)
+     with pytest.raises(ValueError):
+         get_profile("v9")
+@@ -185,7 +192,8 @@ def test_leg_mapping():
+ 
+ def test_zero_policy_dash(tmp_path):
+     _cfg()
+-    res = envsuite.evaluate("zero", scenarios=["dash_100m"], out_dir=tmp_path, video=False)
++    res = envsuite.evaluate("zero", scenarios=["dash_100m"], out_dir=tmp_path, video=False,
++                            suite="v1.1")
+     m = res["scenarios"]["dash_100m"]
+     assert m["score"] == 0.0 and m["fell"] is False
+     assert res["suite_version"] == "v1.1"
+@@ -202,4 +210,4 @@ def test_cli_list_suite(capsys):
+     assert main(["list", "--json", "--suite", "v1"]) == 0
+     assert json.loads(capsys.readouterr().out) == list(envsuite.ENV_IDS_V1)
+     assert main(["list", "--json", "--suite", "v1.1"]) == 0
+-    assert json.loads(capsys.readouterr().out) == list(envsuite.ENV_IDS)
++    assert json.loads(capsys.readouterr().out) == list(envsuite.ENV_IDS_V1_1)
+diff --git a/tests/test_v12.py b/tests/test_v12.py
+new file mode 100644
+index 0000000..09d558f
+--- /dev/null
++++ b/tests/test_v12.py
+@@ -0,0 +1,172 @@
++"""Suite v1.2: scenarios, stress conditions, step logs, selection and scores."""
++
++import csv
++import json
++from dataclasses import replace
++
++import numpy as np
++import pytest
++
++import envsuite
++from envsuite import ENV_IDS_V1_2
++from envsuite.contract import Contract
++from envsuite.rewards import REWARD_TERMS, TERMINATION_TILT_DEG, table_markdown
++from envsuite.scenarios import Stress, get_env, resolve_trial
++from envsuite.scenarios_v12 import STRESS_AXES, sweep_commands
++from envsuite.selection import DOMAINS, TOL, compare, deciding_criterion, simple_sum
++from envsuite.sim import available_torque, stress_motor
++from envsuite.suites import get_profile
++
++
++def _cfg():
++    from envsuite.config import load_config
++    try:
++        return load_config()
++    except FileNotFoundError as e:
++        pytest.skip(f"robot assets not found: {e}")
++
++
++def test_v12_envs():
++    assert envsuite.SUITE_VERSION == "v1.2"
++    p = get_profile("v1.2")
++    assert p.env_ids == ENV_IDS_V1_2 and p.default_episodes == 3
++    for e in ENV_IDS_V1_2:
++        env = get_env(e)
++        assert env.since == "v1.2" and env.trials
++    for axis, (_, _, points, _) in STRESS_AXES.items():
++        env = get_env(f"stress_{axis}")
++        assert len(env.trials) == len(points)
++        nominal = [t for t in env.trials if t.meta["nominal"]]
++        assert len(nominal) == 1 and nominal[0] is env.trials[0]
++        assert all(t.meta["axis"] == axis for t in env.trials)
++    assert len(set(sweep_commands())) == len(sweep_commands())
++
++
++def test_v12_payloads_and_falls():
++    assert TERMINATION_TILT_DEG == 70.0
++    com = get_env("stress_payload_com")
++    zs = [t.payload.pos[2] for t in com.trials]
++    assert max(zs) >= 0.14 and all(t.payload.mass == 10.0 for t in com.trials)
++    assert any(abs(t.payload.pos[0]) == 0.07 for t in com.trials)
++    assert any(abs(t.payload.pos[1]) == 0.07 for t in com.trials)
++    mass = [t.payload.mass for t in get_env("stress_payload_mass").trials if t.payload]
++    assert max(mass) >= 10.0
++    dp = get_env("dash_standing_payload").trials[0]
++    assert dp.payload is not None and dp.payload.mass >= 10.0
++    obst = [t.meta["value"] for t in get_env("stress_obstacle").trials]
++    assert 0.10 in obst
++    fr = [t.meta["value"] for t in get_env("stress_friction").trials]
++    assert len(fr) >= 4 and min(fr) < 0.2
++
++
++def test_stress_motor():
++    c = Contract()
++    nom = stress_motor(c, None)
++    low = stress_motor(c, Stress(voltage=0.8))
++    kt = stress_motor(c, Stress(kt=0.85))
++    assert np.allclose(low.sat, nom.sat * 0.8) and np.allclose(low.v_nl, nom.v_nl * 0.8)
++    assert np.allclose(kt.effort, nom.effort * 0.85) and np.allclose(kt.v_nl, nom.v_nl / 0.85)
++    tau = np.ones_like(np.asarray(nom.sat))
++    assert np.all(available_torque(low, tau, np.zeros_like(tau)) <= available_torque(nom, tau, np.zeros_like(tau)))
++
++
++def test_resolve_mrs():
++    env = get_env("dash_standing")
++    if env.command_mode != "mrs":
++        env = get_env("turn_at_speed")
++    assert env.command_mode == "mrs"
++    with pytest.raises(ValueError):
++        resolve_trial(env, env.trials[0], (1, 1, 1))
++    t = resolve_trial(env, env.trials[0], (1, 1, 1), mrs=2.0)
++    assert max(s.vx for s in t.schedule) <= 2.0 + 1e-9
++
++
++def test_reward_table():
++    assert len(REWARD_TERMS) == 28
++    md = table_markdown()
++    for k in REWARD_TERMS:
++        assert f"`{k}`" in md
++
++
++def _sel(gate=True, rs=1.0, mrs=2.0, deg=0.2, dash=20.0, hw=1.0, top=3.0, cot=0.3):
++    return {"gate": {"pass": gate}, "robust_speed_mps": rs, "max_reliable_speed_mps": mrs, "degradation": deg,
++            "dash": {"time_100m_s": dash}, "hardware_load_index": hw, "nominal_top_speed_mps": top,
++            "nominal_cot": cot}
++
++
++def test_rank_order():
++    a = _sel()
++    assert compare(a, _sel()) == 0
++    assert compare(a, _sel(gate=False, rs=3.0)) == 1 and deciding_criterion(a, _sel(gate=False)) == "gate"
++    assert compare(_sel(rs=1.2), a) == 1
++    # inside the tolerance: falls through to the next criterion
++    assert compare(_sel(rs=1.0 + TOL["robust_speed"] / 4, mrs=1.0), a) == -1
++    assert deciding_criterion(_sel(dash=25.0), a) == "dash_100m"
++    assert compare(_sel(dash=None), a) == -1
++
++
++def test_domain_sums():
++    sc = {d: 0.5 for d in DOMAINS}
++    assert simple_sum(sc) == pytest.approx(3.5)
++    sc["speed"] = None
++    assert simple_sum(sc) == pytest.approx(3.0)
++
++
++def test_zero_policy_v12_run(tmp_path):
++    _cfg()
++    res = envsuite.evaluate("zero", scenarios=["stress_obs_delay", "stress_kp"], out_dir=tmp_path, video=False,
++                            episodes=1, workers=1, plots="none")
++    assert res["suite_version"] == "v1.2" and res["seeds"] == [0]
++    sel = res["selection"]
++    for k in ("gate", "robust_speed_mps", "degradation", "rank_key", "domains", "simple_sum",
++              "scenario_scores"):
++        assert k in sel
++    assert sel["robust_speed_mps"] >= 0.0
++    assert 0.0 <= sel["degradation"] <= 1.0
++    assert set(sel["domains"]["scores"]) == set(DOMAINS)
++    for s in ("stress_obs_delay", "stress_kp"):
++        assert s in sel["scenario_scores"]
++        pts = res["scenarios"][s]["points"]
++        assert len(pts) == 1 and len(pts[0]) == len(get_env(s).trials)  # [seed][trial]
++    # results.csv has the score, domain, raw and per-scenario columns
++    rows = list(csv.DictReader((tmp_path / "results.csv").open()))
++    assert len(rows) == 1
++    cols = rows[0].keys()
++    assert "simple_sum" in cols
++    assert any(c.startswith("d_") for c in cols) and any(c.startswith("raw_") for c in cols)
++    assert "s_stress_kp" in cols
++    assert (tmp_path / "scenarios.csv").is_file()
++    # step logs round-trip
++    from envsuite.steplog import load_npz
++    logs = sorted((tmp_path / "logs").rglob("*.npz"))
++    assert logs
++    a, meta = load_npz(logs[0])
++    assert "joint_range" in meta and len(meta["trials"]) == len(get_env(meta["env_id"]).trials)
++    t = a["t"][a["trial_index"] == 0]
++    assert len(t) > 100 and np.allclose(np.diff(t)[:10], 0.02, atol=1e-5)
++    json.dumps(res)
++
++
++def test_old_suites_unchanged():
++    p = get_profile("v1.1")
++    assert p.version == "v1.1" and replace(p) == p
++
++
++def test_steplog_payload_and_no_payload_trials_share_widths(tmp_path):
++    """A run mixing payload and no-payload trials writes one npz (body_pose width fixed)."""
++    from envsuite.scenarios import Payload
++    from envsuite.sim import Robot, build_model
++    from envsuite.steplog import StepRecorder, _pad_tail, load_npz, write_npz
++    cfg = _cfg()
++    env = get_env("stress_payload_mass")
++    c = Contract()
++    widths = []
++    for pl in (None, Payload(10.0, (0.0, 0.0, 0.14))):
++        m = build_model(cfg, env, pl, offscreen=(64, 48), profile=get_profile(env.since))
++        widths.append(len(StepRecorder(m, Robot(m, c), c).bodies))
++    assert widths[0] == widths[1]
++    pad = _pad_tail([np.zeros((2, 3)), np.ones((1, 4))])
++    assert [p.shape for p in pad] == [(2, 4), (1, 4)] and np.isnan(pad[0][0, 3])
++    trials = [{"steps": {"_n": 2, "x": np.zeros((2, 3))}}, {"steps": {"_n": 1, "x": np.ones((1, 4))}}]
++    arrays, _ = load_npz(write_npz(tmp_path / "a.npz", trials, {}))
++    assert arrays["x"].shape == (3, 4)
+diff --git a/uv.lock b/uv.lock
+index 0332bd9..89d418c 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -754,7 +754,7 @@ wheels = [
+ 
+ [[package]]
+ name = "dhav-envsuite"
+-version = "1.1.0"
++version = "1.2.0"
+ source = { editable = "." }
+ dependencies = [
+     { name = "imageio", version = "2.38.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+@@ -781,6 +781,10 @@ onnx = [
+     { name = "onnxruntime", version = "1.23.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+     { name = "onnxruntime", version = "1.31.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+ ]
++plots = [
++    { name = "matplotlib", version = "3.10.9", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
++    { name = "matplotlib", version = "3.11.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
++]
+ torch = [
+     { name = "torch", version = "2.14.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+@@ -790,6 +794,7 @@ torch = [
+ requires-dist = [
+     { name = "imageio", specifier = ">=2.34" },
+     { name = "imageio-ffmpeg", specifier = ">=0.5" },
++    { name = "matplotlib", marker = "extra == 'plots'", specifier = ">=3.7" },
+     { name = "mjlab", marker = "extra == 'mjlab'", specifier = "==1.5.3" },
+     { name = "mujoco", specifier = "==3.10.0" },
+     { name = "numpy", specifier = ">=1.26,<3" },
+@@ -800,7 +805,7 @@ requires-dist = [
+     { name = "torch", marker = "extra == 'mjlab'", specifier = ">=2.4,<2.16" },
+     { name = "torch", marker = "extra == 'torch'", specifier = ">=2.4,<2.16" },
+ ]
+-provides-extras = ["torch", "onnx", "mjlab", "dev"]
++provides-extras = ["torch", "onnx", "mjlab", "plots", "dev"]
+ 
+ [[package]]
+ name = "distro"
+-- 
+2.47.3
+

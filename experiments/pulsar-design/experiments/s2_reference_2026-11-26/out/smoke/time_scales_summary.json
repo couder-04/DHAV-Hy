@@ -1,0 +1,44 @@
+{
+  "folders": [
+    "s2_collect_5399_full"
+  ],
+  "split_hash": "f3282695f7e9032e6c6df98c92c58319fd92c5c3a57a9b5e648e3eb164b267e3",
+  "counts": {
+    "train": {
+      "episodes": 1113,
+      "rows": 515925
+    },
+    "val_fit": {
+      "episodes": 151,
+      "rows": 68053
+    },
+    "val_score": {
+      "episodes": 139,
+      "rows": 63318
+    },
+    "val_heldout": {
+      "episodes": 250,
+      "rows": 115051
+    }
+  },
+  "dropped_blowup_train": 3,
+  "screen_expected": {
+    "val_score": {
+      "episodes": 2102,
+      "rows": 969563
+    },
+    "val_heldout": {
+      "episodes": 3755,
+      "rows": 1752465
+    },
+    "train": {
+      "episodes": 16738
+    },
+    "dropped_blowup_train": 81
+  },
+  "full_screen_counts_checked": false,
+  "lag1": "pooled adjacent pairs after episode demeaning",
+  "within_variance_share": "within-episode sum of squares divided by total sum of squares",
+  "autocorrelation_time": "e-folding time from lag-1 Pearson rho and mean adjacent dt",
+  "event_clock": "elapsed seconds from first recorded tick"
+}

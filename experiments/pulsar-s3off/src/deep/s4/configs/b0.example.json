@@ -1,0 +1,153 @@
+{
+  "seed": null,
+  "device": "cuda:0",
+  "updates": null,
+  "checkpoint_every": null,
+  "output_dir": null,
+  "world_pool_size": null,
+  "mirror": null,
+  "wheel_terrain_height": null,
+  "robot": {
+    "robot_xml_path": null,
+    "default_joint_positions_rad": null,
+    "leg_action_bound": null,
+    "contacts_per_robot": null,
+    "constraints_per_robot": null
+  },
+  "backend": {
+    "joint_reset_noise_rad": null,
+    "reset_keyframe": "stand",
+    "always_delay": null,
+    "belief_include_commands": null,
+    "belief_include_physics": null,
+    "physics_calibration": {}
+  },
+  "environment": {
+    "region_top_m_s": null,
+    "heading_gain_per_s": 0.5,
+    "governor_rate_deadband_m_s2": null
+  },
+  "world": {
+    "base": {
+      "nominal_share": 0.2
+    },
+    "grip_split_share": null,
+    "grip_split_ratio_range": null
+  },
+  "commands": {
+    "top_speed_m_s": null,
+    "band_weights": null,
+    "kind_shares": null,
+    "sideways_share": null,
+    "turn_share": null,
+    "pose_share": null,
+    "pose_margin_fraction": null,
+    "resample_interval_s": null,
+    "ramp_share": null,
+    "ramp_rate_m_s2": null,
+    "is_capped_by_world": null
+  },
+  "stages": {
+    "belief_path": null,
+    "limiter_path": null,
+    "spike_values": null
+  },
+  "rewards": {
+    "heading_sigma_rad": null,
+    "pose_height_sigma_m": null,
+    "pose_pitch_sigma_rad": null,
+    "pose_roll_sigma_rad": null
+  },
+  "costs": {
+    "torque_shaping_weight": null,
+    "body_jerk_weight_s": null
+  },
+  "actor": {
+    "initial_action_std": null,
+    "action_std_floor": null
+  },
+  "critic": {
+    "popart_statistics_step": null,
+    "popart_std_floor": null
+  },
+  "constraint": {
+    "method": "barrier",
+    "budgets": {
+      "C1_fall": null,
+      "C2_leg_hit": null,
+      "C3_torque": null,
+      "C4_joint_acceleration": null,
+      "C5a_action_jitter": null,
+      "C5b_speed_scaled_jitter": null,
+      "C6_body_jerk": null,
+      "C7_attitude": null,
+      "C8_height_hips": null,
+      "C9_wheels": null,
+      "C10_stance": null,
+      "C11_cost_of_transport": null,
+      "C12_standstill": null,
+      "C13_policy_spread": null
+    },
+    "parameters": {
+      "weights": {
+        "C1_fall": null,
+        "C2_leg_hit": null,
+        "C3_torque": null,
+        "C4_joint_acceleration": null,
+        "C5a_action_jitter": null,
+        "C5b_speed_scaled_jitter": null,
+        "C6_body_jerk": null,
+        "C7_attitude": null,
+        "C8_height_hips": null,
+        "C9_wheels": null,
+        "C10_stance": null,
+        "C11_cost_of_transport": null,
+        "C12_standstill": null,
+        "C13_policy_spread": null
+      }
+    }
+  },
+  "ppo": {
+    "env_count": 4096,
+    "steps_per_update": 24,
+    "epoch_count": 5,
+    "minibatch_count": 4,
+    "clip_ratio": 0.2,
+    "discount": 0.99,
+    "head_discounts": null,
+    "gae_lambda": 0.95,
+    "learning_rate": 0.001,
+    "desired_kl": 0.01,
+    "value_loss_weight": null,
+    "value_clip": null,
+    "max_grad_norm": null,
+    "reward_weights": {
+      "R1_forward_0-1": null,
+      "R1_forward_1-3": null,
+      "R1_forward_3-5": null,
+      "R1_forward_5-8": null,
+      "R1_forward_8-9": null,
+      "R1_forward_9+": null,
+      "R2_progress": null,
+      "R3_high_speed": null,
+      "R4_backward": null,
+      "R5_sideways": null,
+      "R6_turning": null,
+      "R7_heading": null,
+      "R8_pose": null
+    },
+    "entropy": {
+      "start_coefficient": 0.01,
+      "end_fraction": null,
+      "shape": null
+    },
+    "spread_caps": {
+      "leg_start_cap": null,
+      "wheel_start_cap": null,
+      "end_cap": null,
+      "end_fraction": null,
+      "shape": null
+    }
+  },
+  "distillation": null
+}

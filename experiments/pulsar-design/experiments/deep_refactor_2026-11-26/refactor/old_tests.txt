@@ -1,0 +1,383 @@
+2026-11-26 00:10:24,768 s2.train run tiny_h1 config {"name": "tiny_h1", "model": "nn", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"fill": "random", "use_mask": true, "fades_s": [1.0, 3.0]}, "net": {"hidden": [16], "act": "elu", "h2_filters": 2, "h5_summary": 4}, "train": {"epochs": 2, "batch": 64, "patience": 5, "seed": 0}} final False
+2026-11-26 00:10:24,779 s2.train data 023e5d7038d98094: 2400 steps, 15 episodes (train 9 / val 3 / test 3)
+2026-11-26 00:10:24,780 s2.train use_FL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,780 s2.train use_FL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,780 s2.train use_FL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,780 s2.train use_FL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,780 s2.train use_FR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,780 s2.train use_FR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,780 s2.train use_FR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,780 s2.train use_FR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,780 s2.train use_RL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,781 s2.train use_RL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,781 s2.train use_RL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,781 s2.train use_RL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,781 s2.train use_RR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,781 s2.train use_RR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,781 s2.train use_RR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,781 s2.train use_RR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:24,784 s2.train guard train: no amount label beyond 50 train sd
+2026-11-26 00:10:24,784 s2.train guard val: no amount label beyond 50 train sd
+2026-11-26 00:10:24,785 s2.train features {'n_raw': 10, 'n_thin': 8, 'thin_every': 5, 'fades_s': [1.0, 3.0], 'use_count': False, 'use_mask': True, 'fill': 'random', 'use_cmd': True, 'physics': False, 'layers': ('F1', 'F2', 'F3'), 'stride': 4, 'drop_after_fall': True, 'seen': 'seen'}; 6 guesses; fades [1.0, 3.0]
+2026-11-26 00:10:24,803 s2.train selection heads (5 of 6): ['vx', 'payload', 'contact_FL', 'push_recent', 'fall_h05']
+2026-11-26 00:10:24,840 s2.train epoch 0 train 3.3426 val 3.2192 score 0.0724 lr 1.00e-03
+2026-11-26 00:10:24,865 s2.train epoch 1 train 2.8695 val 3.2005 score 0.0674 lr 1.00e-03
+2026-11-26 00:10:25,270 s2.train report /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_train_p1/h1/report.json; 0 figures; 0 s
+2026-11-26 00:10:25,441 s2.train run tiny_h1 config {"name": "tiny_h1", "model": "nn", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"fill": "random", "use_mask": true, "fades_s": [1.0, 3.0]}, "net": {"hidden": [16], "act": "elu", "h2_filters": 2, "h5_summary": 4}, "train": {"epochs": 2, "batch": 64, "patience": 5, "seed": 0}} final False
+2026-11-26 00:10:25,449 s2.train data 5164e760d5d599fd: 2400 steps, 15 episodes (train 9 / val 3 / test 3)
+2026-11-26 00:10:25,450 s2.train use_FL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_FL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_FL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_FL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_FR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_FR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_FR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_FR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_RL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_RL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_RL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_RL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_RR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,450 s2.train use_RR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,451 s2.train use_RR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,451 s2.train use_RR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,453 s2.train guard train: no amount label beyond 50 train sd
+2026-11-26 00:10:25,454 s2.train guard val: no amount label beyond 50 train sd
+2026-11-26 00:10:25,454 s2.train features {'n_raw': 10, 'n_thin': 8, 'thin_every': 5, 'fades_s': [1.0, 3.0], 'use_count': False, 'use_mask': True, 'fill': 'random', 'use_cmd': True, 'physics': False, 'layers': ('F1', 'F2', 'F3'), 'stride': 4, 'drop_after_fall': True, 'seen': 'seen'}; 6 guesses; fades [1.0, 3.0]
+2026-11-26 00:10:25,470 s2.train selection heads (5 of 6): ['vx', 'payload', 'contact_FL', 'push_recent', 'fall_h05']
+2026-11-26 00:10:25,495 s2.train epoch 0 train 3.3426 val 3.2192 score 0.0724 lr 1.00e-03
+2026-11-26 00:10:25,520 s2.train epoch 1 train 2.8695 val 3.2005 score 0.0674 lr 1.00e-03
+2026-11-26 00:10:25,916 s2.train report /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_train_p1/h1_poisoned/report.json; 0 figures; 0 s
+2026-11-26 00:10:25,970 s2.train run tiny_h1 config {"name": "tiny_h1", "model": "nn", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"fill": "random", "use_mask": true, "fades_s": [1.0, 3.0]}, "net": {"hidden": [16], "act": "elu", "h2_filters": 2, "h5_summary": 4}, "train": {"epochs": 2, "batch": 64, "patience": 5, "seed": 0}} final True
+2026-11-26 00:10:25,981 s2.train data 023e5d7038d98094: 2400 steps, 15 episodes (train 9 / val 3 / test 3)
+2026-11-26 00:10:25,981 s2.train use_FL_hip: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_FL_thigh: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_FL_calf: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_FL_wheel: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_FR_hip: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_FR_thigh: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_FR_calf: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_FR_wheel: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_RL_hip: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_RL_thigh: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_RL_calf: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_RL_wheel: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_RR_hip: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_RR_thigh: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_RR_calf: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,982 s2.train use_RR_wheel: 2400 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:25,985 s2.train guard train: no amount label beyond 50 train sd
+2026-11-26 00:10:25,986 s2.train guard val: no amount label beyond 50 train sd
+2026-11-26 00:10:25,986 s2.train guard test: no amount label beyond 50 train sd
+2026-11-26 00:10:25,987 s2.train features {'n_raw': 10, 'n_thin': 8, 'thin_every': 5, 'fades_s': [1.0, 3.0], 'use_count': False, 'use_mask': True, 'fill': 'random', 'use_cmd': True, 'physics': False, 'layers': ('F1', 'F2', 'F3'), 'stride': 4, 'drop_after_fall': True, 'seen': 'seen'}; 6 guesses; fades [1.0, 3.0]
+2026-11-26 00:10:26,004 s2.train selection heads (5 of 6): ['vx', 'payload', 'contact_FL', 'push_recent', 'fall_h05']
+2026-11-26 00:10:26,034 s2.train epoch 0 train 3.3426 val 3.2192 score 0.0724 lr 1.00e-03
+2026-11-26 00:10:26,061 s2.train epoch 1 train 2.8695 val 3.2005 score 0.0674 lr 1.00e-03
+2026-11-26 00:10:26,836 s2.train report /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_train_p1/h1_final/report.json; 0 figures; 1 s
+2026-11-26 00:10:26,902 s2.train run tiny_tcn config {"name": "tiny_tcn", "model": "nn", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"fill": "random", "use_mask": true, "fades_s": [1.0, 3.0]}, "net": {"seq_arch": "tcn", "hidden": [16], "h2_filters": 0, "h5_summary": 0}, "train": {"epochs": 2, "batch": 64, "patience": 5, "seed": 0, "seq_batch": 4, "max_len": 50}} final False
+2026-11-26 00:10:26,912 s2.train data 023e5d7038d98094: 2400 steps, 15 episodes (train 9 / val 3 / test 3)
+2026-11-26 00:10:26,912 s2.train use_FL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,912 s2.train use_FL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,912 s2.train use_FL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,912 s2.train use_FL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,912 s2.train use_FR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,912 s2.train use_FR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,913 s2.train use_FR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,913 s2.train use_FR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,913 s2.train use_RL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,913 s2.train use_RL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,913 s2.train use_RL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,913 s2.train use_RL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,913 s2.train use_RR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,913 s2.train use_RR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,913 s2.train use_RR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,913 s2.train use_RR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:26,916 s2.train guard train: no amount label beyond 50 train sd
+2026-11-26 00:10:26,916 s2.train guard val: no amount label beyond 50 train sd
+2026-11-26 00:10:26,917 s2.train features {'n_raw': 10, 'n_thin': 8, 'thin_every': 5, 'fades_s': [1.0, 3.0], 'use_count': False, 'use_mask': True, 'fill': 'random', 'use_cmd': True, 'physics': False, 'layers': ('F1', 'F2', 'F3'), 'stride': 4, 'drop_after_fall': True, 'seen': 'seen'}; 6 guesses; fades [1.0, 3.0]
+2026-11-26 00:10:26,919 s2.trainer prepared 358998bab22c: 60 channels, 6 guesses; {'train': (9, 450), 'val': (3, 480)}
+2026-11-26 00:10:27,505 s2.train report /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_train_p1/tcn/report.json; 0 figures; 1 s
+2026-11-26 00:10:27,563 s2.train run tiny_ridge config {"name": "tiny_ridge", "model": "ridge", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"fill": "random", "use_mask": true, "fades_s": [1.0, 3.0]}, "net": {"hidden": [16], "act": "elu", "h2_filters": 2, "h5_summary": 4}, "train": {"epochs": 2, "batch": 64, "patience": 5, "seed": 0}} final False
+2026-11-26 00:10:27,573 s2.train data 023e5d7038d98094: 2400 steps, 15 episodes (train 9 / val 3 / test 3)
+2026-11-26 00:10:27,573 s2.train use_FL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,573 s2.train use_FL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_FL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_FL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_FR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_FR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_FR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_FR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_RL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_RL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_RL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_RL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_RR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_RR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_RR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,574 s2.train use_RR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:27,577 s2.train guard train: no amount label beyond 50 train sd
+2026-11-26 00:10:27,577 s2.train guard val: no amount label beyond 50 train sd
+2026-11-26 00:10:27,578 s2.train features {'n_raw': 10, 'n_thin': 8, 'thin_every': 5, 'fades_s': [1.0, 3.0], 'use_count': False, 'use_mask': True, 'fill': 'random', 'use_cmd': True, 'physics': False, 'layers': ('F1', 'F2', 'F3'), 'stride': 4, 'drop_after_fall': True, 'seen': 'seen'}; 6 guesses; fades [1.0, 3.0]
+2026-11-26 00:10:29,797 s2.train report /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_train_p1/ridge/report.json; 0 figures; 2 s
+select_heads not among this run's guesses, left out: ['nope']
+2026-11-26 00:10:30,684 s2.train run tiny_h1 config {"name": "tiny_h1", "model": "nn", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"fill": "random", "use_mask": true, "fades_s": [1.0, 3.0]}, "net": {"hidden": [16], "act": "elu", "h2_filters": 2, "h5_summary": 4}, "train": {"epochs": 2, "batch": 64, "patience": 5, "seed": 0}} final False
+2026-11-26 00:10:30,694 s2.train data 023e5d7038d98094: 2400 steps, 15 episodes (train 9 / val 3 / test 3)
+2026-11-26 00:10:30,694 s2.train use_FL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,694 s2.train use_FL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,694 s2.train use_FL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,694 s2.train use_FL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,694 s2.train use_FR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,694 s2.train use_FR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,695 s2.train use_FR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,695 s2.train use_FR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,695 s2.train use_RL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,695 s2.train use_RL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,695 s2.train use_RL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,695 s2.train use_RL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,695 s2.train use_RR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,695 s2.train use_RR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,695 s2.train use_RR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,695 s2.train use_RR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:30,698 s2.train guard train: no amount label beyond 50 train sd
+2026-11-26 00:10:30,698 s2.train guard val: no amount label beyond 50 train sd
+2026-11-26 00:10:30,699 s2.train features {'n_raw': 10, 'n_thin': 8, 'thin_every': 5, 'fades_s': [1.0, 3.0], 'use_count': False, 'use_mask': True, 'fill': 'random', 'use_cmd': True, 'physics': False, 'layers': ('F1', 'F2', 'F3'), 'stride': 4, 'drop_after_fall': True, 'seen': 'seen'}; 6 guesses; fades [1.0, 3.0]
+2026-11-26 00:10:30,715 s2.train selection heads (5 of 6): ['vx', 'payload', 'contact_FL', 'push_recent', 'fall_h05']
+2026-11-26 00:10:30,741 s2.train epoch 0 train 3.3426 val 3.2192 score 0.0724 lr 1.00e-03
+2026-11-26 00:10:30,766 s2.train epoch 1 train 2.8695 val 3.2005 score 0.0674 lr 1.00e-03
+2026-11-26 00:10:31,162 s2.train report /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_mutations/train/h1/report.json; 0 figures; 0 s
+2026-11-26 00:10:31,172 s2.train run tiny_h1 config {"name": "tiny_h1", "model": "nn", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"fill": "random", "use_mask": true, "fades_s": [1.0, 3.0]}, "net": {"hidden": [16], "act": "elu", "h2_filters": 2, "h5_summary": 4}, "train": {"epochs": 2, "batch": 64, "patience": 5, "seed": 0}} final False
+2026-11-26 00:10:31,181 s2.train data 5164e760d5d599fd: 2400 steps, 15 episodes (train 9 / val 3 / test 3)
+2026-11-26 00:10:31,181 s2.train use_FL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,181 s2.train use_FL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,181 s2.train use_FL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,181 s2.train use_FL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,181 s2.train use_FR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,181 s2.train use_FR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,181 s2.train use_FR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,182 s2.train use_FR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,182 s2.train use_RL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,182 s2.train use_RL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,182 s2.train use_RL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,182 s2.train use_RL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,182 s2.train use_RR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,182 s2.train use_RR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,182 s2.train use_RR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,182 s2.train use_RR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:31,185 s2.train guard train: no amount label beyond 50 train sd
+2026-11-26 00:10:31,185 s2.train guard val: no amount label beyond 50 train sd
+2026-11-26 00:10:31,186 s2.train features {'n_raw': 10, 'n_thin': 8, 'thin_every': 5, 'fades_s': [1.0, 3.0], 'use_count': False, 'use_mask': True, 'fill': 'random', 'use_cmd': True, 'physics': False, 'layers': ('F1', 'F2', 'F3'), 'stride': 4, 'drop_after_fall': True, 'seen': 'seen'}; 6 guesses; fades [1.0, 3.0]
+2026-11-26 00:10:31,201 s2.train selection heads (5 of 6): ['vx', 'payload', 'contact_FL', 'push_recent', 'fall_h05']
+2026-11-26 00:10:31,232 s2.train epoch 0 train 3.3426 val 3.2192 score 0.0724 lr 1.00e-03
+2026-11-26 00:10:31,259 s2.train epoch 1 train 2.8695 val 3.2005 score 0.0674 lr 1.00e-03
+2026-11-26 00:10:31,659 s2.train report /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_mutations/train/h1_poisoned/report.json; 0 figures; 0 s
+2026-11-26 00:10:31,764 s2.train run tiny_h1 config {"name": "tiny_h1", "model": "nn", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"fill": "random", "use_mask": true, "fades_s": [1.0, 3.0]}, "net": {"hidden": [16], "act": "elu", "h2_filters": 2, "h5_summary": 4}, "train": {"epochs": 2, "batch": 64, "patience": 5, "seed": 0}} final False
+2026-11-26 00:10:31,771 s2.train data 5164e760d5d599fd: 2400 steps, 15 episodes (train 9 / val 3 / test 3)
+2026-11-26 00:10:31,772 s2.train use_FL_hip: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,772 s2.train use_FL_thigh: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,772 s2.train use_FL_calf: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,772 s2.train use_FL_wheel: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,772 s2.train use_FR_hip: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,772 s2.train use_FR_thigh: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,772 s2.train use_FR_calf: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,772 s2.train use_FR_wheel: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,772 s2.train use_RL_hip: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,772 s2.train use_RL_thigh: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,772 s2.train use_RL_calf: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,773 s2.train use_RL_wheel: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,773 s2.train use_RR_hip: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,773 s2.train use_RR_thigh: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,773 s2.train use_RR_calf: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,773 s2.train use_RR_wheel: 2400 labels, > 5 -> NaN 20.000 %, clipped to 2 0.000 %, raw max 777
+2026-11-26 00:10:31,776 s2.train guard train: no amount label beyond 50 train sd
+2026-11-26 00:10:31,776 s2.train guard val: no amount label beyond 50 train sd
+2026-11-26 00:10:31,777 s2.train guard test: labels beyond 50 train sd: vx n=480 max=766, vy n=480 max=7.77e+08, vz n=480 max=7.77e+08, height n=480 max=7.77e+08, slip_FL n=480 max=7.77e+08, slip_FR n=480 max=7.77e+08, slip_RL n=480 max=7.77e+08, slip_RR n=480 max=7.77e+08, grip n=480 max=7.77e+08, payload n=480 max=260, slope n=480 max=7.77e+08, motor n=480 max=1.35e+04, cmd_delay_ms n=480 max=7.77e+08, obs_delay_ms n=480 max=7.77e+08, vx_com n=480 max=7.77e+08, vy_com n=480 max=7.77e+08, rolling n=480 max=7.77e+08, sinkage n=480 max=7.77e+08, stickiness n=480 max=7.77e+08, air_drag n=480 max=7.77e+08, side_slope n=480 max=7.77e+08, tick_s n=480 max=7.77e+08, resistance n=480 max=7.77e+08, payload_z n=480 max=7.77e+08, bus_sag n=480 max=7.77e+08, battery_r n=480 max=7.77e+08
+2026-11-26 00:10:31,778 s2.train features {'n_raw': 10, 'n_thin': 8, 'thin_every': 5, 'fades_s': [1.0, 3.0], 'use_count': False, 'use_mask': True, 'fill': 'random', 'use_cmd': True, 'physics': False, 'layers': ('F1', 'F2', 'F3'), 'stride': 4, 'drop_after_fall': True, 'seen': 'seen'}; 6 guesses; fades [1.0, 3.0]
+2026-11-26 00:10:31,793 s2.train selection heads (5 of 6): ['vx', 'payload', 'contact_FL', 'push_recent', 'fall_h05']
+2026-11-26 00:10:31,819 s2.train epoch 0 train 3.3426 val 3.2192 score 0.0724 lr 1.00e-03
+2026-11-26 00:10:31,844 s2.train epoch 1 train 2.8695 val 3.2005 score 0.0674 lr 1.00e-03
+2026-11-26 00:10:32,245 s2.train report /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_mutations/train/h1_poisoned/report.json; 0 figures; 0 s
+2026-11-26 00:10:32,823 s2.train run tiny_ridge config {"name": "tiny_ridge", "model": "ridge", "guesses": ["vx", "payload", "motor", "contact_FL", "push_recent", "fall_h05"], "features": {"fill": "random", "use_mask": true, "fades_s": [1.0, 3.0]}, "net": {"hidden": [16], "act": "elu", "h2_filters": 2, "h5_summary": 4}, "train": {"epochs": 2, "batch": 64, "patience": 5, "seed": 0}} final False
+2026-11-26 00:10:32,833 s2.train data 023e5d7038d98094: 2400 steps, 15 episodes (train 9 / val 3 / test 3)
+2026-11-26 00:10:32,833 s2.train use_FL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,833 s2.train use_FL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,833 s2.train use_FL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,833 s2.train use_FL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,833 s2.train use_FR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,833 s2.train use_FR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,833 s2.train use_FR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,833 s2.train use_FR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,833 s2.train use_RL_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,833 s2.train use_RL_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,834 s2.train use_RL_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,834 s2.train use_RL_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,834 s2.train use_RR_hip: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,834 s2.train use_RR_thigh: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,834 s2.train use_RR_calf: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,834 s2.train use_RR_wheel: 1920 labels, > 5 -> NaN 0.000 %, clipped to 2 0.000 %, raw max 0
+2026-11-26 00:10:32,836 s2.train guard train: no amount label beyond 50 train sd
+2026-11-26 00:10:32,837 s2.train guard val: no amount label beyond 50 train sd
+2026-11-26 00:10:32,837 s2.train features {'n_raw': 10, 'n_thin': 8, 'thin_every': 5, 'fades_s': [1.0, 3.0], 'use_count': False, 'use_mask': True, 'fill': 'random', 'use_cmd': True, 'physics': False, 'layers': ('F1', 'F2', 'F3'), 'stride': 4, 'drop_after_fall': True, 'seen': 'seen'}; 6 guesses; fades [1.0, 3.0]
+42 runs written to /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/plan_factorial
+38 runs written to /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/plan_oneoff
+{"nll_gain": {"A": 3, "tie": 0, "B": 0}, "r2": {"A": 0, "tie": 3, "B": 0}, "logloss": {"A": 2, "tie": 0, "B": 0}} [None, None]
+{"nll_gain": {"A": 0, "tie": 0, "B": 3}, "r2": {"A": 0, "tie": 3, "B": 0}, "logloss": {"A": 0, "tie": 0, "B": 2}} [None, None]
+{"nll_gain": {"A": 3, "tie": 0, "B": 0}, "r2": {"A": 3, "tie": 0, "B": 0}, "logloss": {"A": 0, "tie": 2, "B": 0}} [None, None]
+{"nll_gain": {"A": 0, "tie": 3, "B": 0}, "r2": {"A": 0, "tie": 3, "B": 0}, "logloss": {"A": 0, "tie": 2, "B": 0}} [None, None]
+{"nll_gain": {"A": 2, "tie": 0, "B": 0}, "r2": {"A": 0, "tie": 2, "B": 0}, "logloss": {"A": 1, "tie": 0, "B": 0}} [None, None]
+{"nll_gain": {"A": 0, "tie": 3, "B": 0}, "r2": {"A": 0, "tie": 3, "B": 0}, "logloss": {"A": 0, "tie": 2, "B": 0}} [None, None]
+{"run": "tiny_h1", "n_params": 37321, "out": "/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_train_p1/h1", "splits": ["val"]}
+{"run": "tiny_h1", "n_params": 37321, "out": "/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_train_p1/h1_poisoned", "splits": ["val"]}
+{"run": "tiny_h1", "n_params": 37321, "out": "/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_train_p1/h1_final", "splits": ["val", "test"]}
+{"run": "tiny_tcn", "n_params": 399496, "out": "/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_train_p1/tcn", "splits": ["val"]}
+{"nll_gain": {"A": 0, "tie": 1, "B": 2}, "r2": {"A": 0, "tie": 2, "B": 1}, "logloss": {"A": 0, "tie": 2, "B": 1}} [37321, 399496]
+{"run": "tiny_ridge", "n_params": 7314, "out": "/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_train_p1/ridge", "splits": ["val"]}
+{"nll_gain": {"A": 0, "tie": 1, "B": 0}, "r2": {"A": 0, "tie": 1, "B": 0}, "logloss": {"A": 0, "tie": 1, "B": 0}} [None, None]
+{"run": "tiny_h1", "n_params": 37321, "out": "/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_mutations/train/h1", "splits": ["val"]}
+{"run": "tiny_h1", "n_params": 37321, "out": "/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_mutations/train/h1_poisoned", "splits": ["val"]}
+{"run": "tiny_h1", "n_params": 37321, "out": "/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_mutations/train/h1_poisoned", "splits": ["val"]}
+[pass] sense: streaming == batch, every step, two episodes on one history (two stand-in fills, count on)
+       max size 148
+[pass] sense: masking, random fill and episode-start detection
+       size with count + mask: 139 (6 channels)
+[pass] sense: option C average of a constant equals the constant from frame 1
+[pass] sense: sizes (default 1,200; no command 1,080; + physics 1,360)
+[pass] sense: raw_fill contract enforced
+       raw_fill() = random Gaussian (D23), passes the contract
+[pass] worlds: 2,000 draws stay inside every range and pass every check
+       rejection 20.3%, failed by check {'grip_holds_slope': 508, 'wheels_can_climb': 0, 'knees_hold_load': 0}
+[pass] worlds: Bekker on dry sand gives sinkage ~2.4 cm, c_r ~0.28, mu ~0.60 (w-soil)
+       sand z 0.024 m; clay z 0.0032 m, mu 0.32, stickiness bound 5.3 N
+[pass] worlds: cap geometry and battery sag (smooth ground, waves, sag)
+       cap radius 16.7 m for 3 cm over 2 m; sag at 2.5 kW, 0.05 ohm, 48 V: x0.939
+[pass] worlds: independent commands carry no world information; coverage 58/70/78 %
+       corr(vx, mu) = +0.004; coverage {8.0: np.float64(0.581195), 5.0: np.float64(0.700375), 3.0: np.float64(0.779785)}
+[pass] metrics: known answers (R2, honest coverage, AUC, AP, Mahalanobis, partial corr)
+[pass] dataset: load, split by episode (disjoint), features, M2 labels
+       700 train samples x 1200 features
+[pass] evaluate + plots: report and every run graph from made-up predictions (no training)
+       16 figures in /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt
+[pass] experiments: run plan has unique names; factorial 52 runs, one-off 41
+       factorial 42, one-off 38
+[pass] guesser: shapes, sigma > 0, p in (0,1), loss finite, gradients flow; H1 core = 344,996 weights
+       weights: H1 (H2+H5) 413,338, MDN 346,415, attention 14,274, learned fill 347,844, gru 423,194, ema 413,458
+[pass] test_compare: compare: interleaved heads, shuffled rows; sigma 1 vs 2 -> ln 2, p 0.9 vs 0.1 -> ln 9
+       gain diff 0.693147181 (ln 2 = 0.693147181), logloss diff 2.197224577 (ln 9 = 2.197224577)
+[pass] test_compare: compare: noisy B gives a positive R2 diff with SE > 0; self-compare is a tie
+       vx R2 diff 0.220 +- 0.019; self-compare tie
+[pass] test_compare: compare: heads only in A are listed and skipped
+       extra heads listed, not scored
+[pass] test_compare: compare: planted fault 'missing_tick' raises
+       raised: rows differ: 1 only in A, 0 only in B, e.g. (epi, tick) [(106, 68)]
+[pass] test_compare: compare: planted fault 'duplicate_key' raises
+       raised: /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_compare/fault_duplicate_key/val_pred.npz: 1 duplicate (epi, tick) keys, e.g. [106, 68]
+[pass] test_compare: compare: planted fault 'changed_truth' raises
+       raised: grip: truth differs on 1 rows, e.g. (epi, tick) (111, 44): A -1.2746400638878985 vs B -1.2736400638878986
+[pass] test_compare: compare: planted fault 'nan_prediction' raises
+       raised: /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_compare/fault_nan_prediction/val_pred.npz: 1 non-finite mu values, e.g. row 3 head column 1
+[pass] test_compare: compare: planted fault 'missing_file_key' raises
+       raised: /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_compare/fault_missing_file_key/val_pred.npz: missing keys ['sigma']
+[pass] test_compare: compare: B file with wrong shapes for its kinds raises
+       raised: /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_compare/fault_bad_kind/val_pred.npz: mu has shape (300, 3), expected (300, 4)
+[pass] test_compare: compare: planted fault 'missing_t' raises
+       raised: /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_compare/fault_missing_t/val_pred.npz: missing keys ['t']
+[pass] test_compare: compare: planted fault 'missing_events' raises
+       raised: /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_compare/fault_missing_events/val_pred.npz: missing keys ['events']
+[pass] test_compare: compare: planted fault 'missing_event_names' raises
+       raised: /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_compare/fault_missing_event_names/val_pred.npz: missing keys ['event_names']
+[pass] test_compare: compare: planted fault 'inf_truth' raises
+       raised: /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/base/rt/test_compare/fault_inf_truth/val_pred.npz: 1 infinite truths in Y
+[pass] test_compare: compare: (epi, tick) keys never alias through int64 overflow
+       rows differ
+[pass] test_compare: compare: per-row sigma, mu and p are aligned by row and by head name
+       same predictions, rows shuffled, heads interleaved, varying sigma: every diff 0
+[pass] test_compare: compare: episode-block SE (not row), one episode is a tie, a/b include 0.5 ln 2pi
+       block SE 0.699 (sqrt 0.5 = 0.707); one episode -> tie; a, b are true Gaussian NLLs
+[pass] test_dataset_p1: event_tags: slip at tick 1 -> slip_seen from tick 1, at full rate and on the stride-4 rows
+       slip_seen on from tick 1; stride-4 row at tick 4 sees it
+[pass] test_dataset_p1: fall_h05/h10: fall at 3.0 s -> 1 on 2.5-3.0 s, 0 earlier, NaN after; survivor censored at the end
+       censored ticks h05 25, h10 50
+[pass] test_dataset_p1: blow-up (bad step without a fall flag) -> fall heads NaN, t_to_fall NaN
+       all NaN
+[pass] test_dataset_p1: push_recent: push_dv 0 -> 0 (kicked start kept before 1 s); push_dv > 0 unchanged; through features()
+       positives per episode [np.float32(0.0), np.float32(30.0), np.float32(60.0)]
+[pass] test_dataset_p1: cache_key: full-file hash (a byte past 1 MiB counts), LOADER_VERSION and cfg in the key
+       k0 4343021f0b8e, after byte 1060921: f10a1e4f76f3
+[pass] test_dataset_p1: targets: SIGMA_FLOOR > 0 for every gauss head; recorded columns unchanged; old signatures still work
+       42 gauss floors
+[pass] test_guesser_p1: logit_shift: logit = logit(0.1) + log 9, shift = -log 9 -> p = 0.1 (1e-6), H1 + gru + A + B
+       p = 0.1 within 1e-6 on H1, gru, tcn, mtgru
+[pass] test_guesser_p1: logit_shift: log(p) + log w is the weighted-BCE optimum; head_losses scores the honest p from the buffer
+       grad at optimum < 1e-6; buffer == explicit shift
+[pass] test_guesser_p1: sigma_floor: a per-head physical floor sets the minimum logsig to log(floor / y_s) exactly
+       min logsig -4.6052, -2.3026, -20.0000 (none: -7 each)
+[pass] test_guesser_p1: loss: finite loss and finite grads with NaN labels (gauss, bern, MDN, H5 next frames, gru, A, B)
+       6 model variants finite
+[pass] test_guesser_p1: loss: backward through torch.where with NaN in the unused branch gives finite grads (and the naive form not)
+       where-masked grads finite; naive control leaks NaN as expected
+[pass] test_guesser_p1: Scalers.fit(has_nxt=...): H5 scalers from real, finite next frames only; default unchanged
+       nx_m from 4 real rows
+[pass] test_train_p1: H1 run: val_pred.npz in contract (a) form, no test files; events full rate; floors, shift, select set
+       120 val rows, shift [-0.8880000114440918, -2.4820001125335693, -3.8989999294281006]
+[pass] test_train_p1: p is honest through the buffer: a constant-rate head predicts about its base rate, not 0.5
+       mean p 0.328 (rate 0.3), mean raw 0.537
+[pass] test_train_p1: sealed test: a poisoned test payload gives identical checkpoint tensors and val_pred; no test value read
+       480 poisoned rows; 26 tensors bit-equal; val_pred equal
+[pass] test_train_p1: --final: same checkpoint as without it, plus test_pred.npz and report_test.json on the test episodes
+       120 test rows
+[pass] test_train_p1: A (tcn) run: _seq_bundle carries full-rate events and ticks; val rows = H1's rows, so compare() joins them
+       120 rows (train cut at 50 ticks, val uncut); tallies {'nll_gain': {'A': 0, 'tie': 1, 'B': 2}, 'r2': {'A': 0, 'tie': 2, 'B': 1}, 'logloss': {'A': 0, 'tie': 2, 'B': 1}}
+[pass] test_train_p1: ridge rival: val_pred in contract form, no test files
+       120 val rows
+[pass] test_train_p1: rivals: class-balanced yes/no fits give the honest p (base rate 0.1 on noise inputs), not ~0.5
+       Ridge mean p 0.099; Trees mean p 0.086
+[pass] test_train_p1: feature cache: key = dataset.cache_key (data bytes, LOADER_VERSION, config); a hit loads the same bundle
+       1 entry, then +1 for other ids, +1 for a new LOADER_VERSION
+[pass] test_train_p1: select_set: default = heads a later stage reads, minus motor; a list keeps config order
+[pass] test_mutations: future-frame read in sense.history_features is caught by 'streaming == batch'
+       control passes; mutant caught: streaming and batch differ (episode of 130)
+[pass] test_mutations: skipped reset in sense.LayeredHistory.reset is caught by 'streaming == batch' (two episodes)
+       control passes; mutant caught: streaming and batch differ (episode of 60)
+[pass] test_mutations: dropped row in dataset.features is caught by test_dataset_p1 'event_tags ...'
+       control passes; mutant caught: assert
+[pass] test_mutations: dropped row in train.write_pred is caught by experiments.compare (rows differ)
+       caught: rows differ: 1 only in A, 0 only in B, e.g. (epi, tick) [(5, 36)]
+[pass] test_mutations: test labels read without --final (old guard) is caught by test_train_p1 'sealed test ...'
+       control passes; mutant caught: test values were read by: ['labels']
+[pass] test_fix_p1: P1-03/F1 resolve: a blow-up in one training episode does not drop another episode's fall heads
+       fall_h05, fall_h10 kept
+[pass] test_fix_p1: F5/P1-14 train_prior: blow-up rows and other episodes' M2 events do not reach the report prior
+       prior vx sd 0.510; grip mean 0.1653
+[pass] test_fix_p1: F10 guard: M2 labels per episode (episode 0's slip does not switch episode 1 from bound to value)
+       episode 1 on its bound
+[pass] test_fix_p1: P1-05 sequences: a NaN blow-up frame reaches neither f12, ch nor act (legacy GRU: finite grads)
+       f12, ch, act finite; loss and every grad finite
+[pass] test_fix_p1: P1-15 event_tags: blow-up at 0.10 s, fall flag at 0.60 s -> t_to_fall = 0.10 s at tick 0; fall heads NaN
+       t_to_fall 0.10 s
+[pass] test_fix_p1: F13 push_recent: kicked start, push_dv 0, clock from 0.02 s: the zero-force push at >= 1.0 s is 0
+       kick kept, scheduled zero push removed
+[pass] test_fix_p1: P1-01 load: a part whose physics constants differ for the same driver is an error, not an overwrite
+       raised
+[pass] test_fix_p1: F14.2 load: a folder name holding '.npz' still finds each part's .json sidecar
+       loaded
+[pass] test_fix_p1: P1-16 features cache: data changed on disk after load -> error, not a key for other bytes
+       raised
+[pass] test_fix_p1: P1-12 nll_per_guess: NaN bern truths are unknown, not negatives ([1, NaN], p [0.8, 0.99] -> 0.2231)
+       0.2231
+[pass] test_fix_p1: P1-12/F8 slice_masks: age = t_since_start; censored ends in neither fall slice; after the fall not 'near'
+       ok
+[pass] test_fix_p1: P1-08 report: 40 rows and a single gauss head (no 'all' slice, scalar covariance) do not raise
+       40 and 60 rows
+[pass] test_fix_p1: P1-09 migrate_checkpoint: an old top-level logit_shift is moved into the state dict (p = sigmoid(raw - log w))
+       p 0.1000 = 0.1000
+[pass] test_fix_p1: F7 Scalers.fit: an all-NaN column gives mean 0, sd 1 (not NaN buffers)
+       finite
+[pass] test_fix_p1: P1-07 Ridge: a perfect fit gives sigma > 0, a head with no validation label a finite sigma
+       sigma [1.1495266337275675e-05, 0.005075761733009354]
+[pass] test_fix_p1: P1-13/F3 Trees: the validation spread is cross-fitted by episode (predict(val=True)), not in-sample
+       corr(spread, |r|): in-sample 0.607, out-of-fold -0.037
+[pass] test_fix_p1: P1-02 main: a non-final run into a folder with an old run's test_pred.npz stops
+       stopped
+[pass] test_fix_p1: P1-08 _run: val_pred.npz is written (and checked by load_pred) before the report, and survives a failing one
+       120 rows written
+[pass] test_fix_p1: F14.3 run_tests.run(): imported from its file path (tests/ not on sys.path) still finds the p1 suites
+       suites found

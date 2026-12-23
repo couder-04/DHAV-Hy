@@ -1,0 +1,110 @@
+{
+  "cards": {
+    "CPU-TEST-1": {
+      "errors": null,
+      "message": null,
+      "seen_sha": "020420fd232112b5",
+      "sha": "020420fd232112b5",
+      "stage": "screen",
+      "status": "done",
+      "verdicts": {
+        "screen": {
+          "base": [
+            "recorded",
+            null
+          ]
+        }
+      }
+    },
+    "GPU-TEST-1": {
+      "errors": null,
+      "message": "no arm passed its screen",
+      "seen_sha": "a93c74a010ebfb27",
+      "sha": "a93c74a010ebfb27",
+      "stage": "screen",
+      "status": "done",
+      "verdicts": {
+        "screen": {
+          "base": [
+            "no-result",
+            null
+          ]
+        }
+      }
+    },
+    "GPU-TEST-2": {
+      "errors": null,
+      "message": null,
+      "seen_sha": "f54eea3aec665278",
+      "sha": "f54eea3aec665278",
+      "stage": "screen",
+      "status": "done",
+      "verdicts": {
+        "screen": {
+          "base": [
+            "recorded",
+            null
+          ]
+        }
+      }
+    },
+    "TEAM-TEST-1": {
+      "errors": null,
+      "message": null,
+      "seen_sha": "ab552d1a303eda8e",
+      "sha": "ab552d1a303eda8e",
+      "stage": "screen",
+      "status": "done",
+      "verdicts": {
+        "screen": {
+          "base": [
+            "recorded",
+            null
+          ]
+        }
+      }
+    }
+  },
+  "control_seen": [
+    "20261106T021040-worker-01-cancel-p-gpu-test-1-screen-base-s0.yaml"
+  ],
+  "jobs": {
+    "p-cpu-test-1-screen-base-s0": {
+      "attempt": 1,
+      "card_id": "CPU-TEST-1",
+      "note": "gpu_memory_gib 0, wall_s 30",
+      "reason": null,
+      "stage": "screen",
+      "state": "done"
+    },
+    "p-gpu-test-1-screen-base-s0": {
+      "attempt": 1,
+      "card_id": "GPU-TEST-1",
+      "note": "cancelled (worker-01)",
+      "reason": "(ReqNodeNotAvail, May be reserved for other job)",
+      "stage": "screen",
+      "state": "killed"
+    },
+    "p-gpu-test-2-screen-base-s0": {
+      "attempt": 1,
+      "card_id": "GPU-TEST-2",
+      "note": "gpu_memory_gib 80, wall_s 33.32",
+      "reason": "(Resources)",
+      "stage": "screen",
+      "state": "done"
+    },
+    "p-team-test-1-screen-base-s0": {
+      "attempt": 1,
+      "card_id": "TEAM-TEST-1",
+      "note": "gpu_memory_gib 0, wall_s 20.01",
+      "reason": null,
+      "stage": "screen",
+      "state": "done"
+    }
+  },
+  "releases": {
+    "check-2": "f2a01e90ccaf8a3f",
+    "gpu-check-1": "e3153e5008838735",
+    "team-test-1": "f2a01e90ccaf8a3f"
+  }
+}

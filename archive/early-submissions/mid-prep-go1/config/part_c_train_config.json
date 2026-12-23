@@ -1,0 +1,43 @@
+{
+  "part": "C",
+  "robot": "Unitree Go1 + 4 driven foot wheels (MuJoCo)",
+  "algorithm": "PPO (Stable-Baselines3)",
+  "policy": "MlpPolicy",
+  "net_arch": {
+    "pi": [
+      128,
+      128
+    ],
+    "vf": [
+      128,
+      128
+    ]
+  },
+  "control_hz": 50,
+  "observation_dim": 14,
+  "action_dim": 4,
+  "hyperparameters": {
+    "learning_rate": 0.0003,
+    "n_steps": 1024,
+    "batch_size": 256,
+    "n_epochs": 10,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "ent_coef": 0.01,
+    "timesteps_default": 300000,
+    "timesteps_used_approx": 250000,
+    "vecnormalize": {
+      "norm_obs": true,
+      "norm_reward": true,
+      "clip_obs": 10.0
+    }
+  },
+  "artifacts": {
+    "policy": "policies/part_c/go1_wheeled_ppo.zip",
+    "stats": "policies/part_c/vecnormalize_wheeled.pkl",
+    "video": "videos/demo_wheeled_forward.mp4"
+  },
+  "train_entry": "code/scripts/train_wheeled.py",
+  "env": "code/go1rl/wheeled_env.py",
+  "model": "code/models/go1_wheeled.xml"
+}

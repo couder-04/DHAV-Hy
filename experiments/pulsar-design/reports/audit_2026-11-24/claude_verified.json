@@ -1,0 +1,422 @@
+[
+ {
+  "findings": [
+   {
+    "title": "Each worker keeps every episode in memory and writes only at the end. If the PBS walltime or a node failure kills a job, that job's data is all lost.",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:679, 704-708; mech/udocker_collect.pbs:6,11",
+    "evidence": "Line 679 `rec = {k: [] for k in (\"seen\", ...)}` fills up across the whole `for eid, w in jobs` loop. The only write is at line 704 `np.savez_compressed(Path(args[\"out\"]) / f\"part_{wid:03d}.npz\", ...)`, after the loop. The documented 'bigger' run is EPISODES=4000 under `walltime=04:00:00`. With 28 workers that is about 143 episodes per worker, and no part file exists until all of them finish. If the walltime hits, nothing is saved. Measured legs ran about 3x slower per episode, so the 4 h fit is not shown. Whether 4000 episodes fit in 4 h depends on the rollout speed, which I cannot see.",
+    "fix": "Simplest option, launcher only: submit more jobs that are smaller, e.g. 1000 episodes per job, each with its own SEED, sized from the episodes/min of a full-settings run with a 2x margin. Code option: flush every 20 episodes inside the loop, using the same writer with a chunk name such as `part_{wid:03d}_{chunk:03d}.npz` plus its `.json`, then clear `rec` and `meta`. DS.load already globs `part_*.npz` and pairs each one with its .json (dataset.py:71,79), so chunks load as they are.",
+    "sources": "s3_codex_ops"
+   },
+   {
+    "title": "If two jobs get the same SEED, or no SEED (both default to 60000), they collect the same worlds twice. DS.load then gives the copies different ids, so the duplicates go into training unnoticed.",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "mech/udocker_collect.pbs:26; design/pipeline/worlds.py:217-219,253; design/pipeline/dataset.py:70,78",
+    "evidence": "pbs:26 `-e SEED=\"${SEED:-60000}\"`. worlds.py:217 `rng = np.random.default_rng(seed)` and :219 `qmc.Sobol(..., seed=seed)`, and :253 `w[\"seed\"] = int(rng.integers(...))`. So a given SEED always yields the same world sequence, and a longer run with the same seed repeats the shorter run's worlds as its first part. dataset.py:70 `wepi.append(np.arange(len(wz[\"worlds\"])) + di * 10 ** 7)` and :78 offset the epi values per folder. The claim that 'episode IDs restart at zero' is therefore not a loader bug: ids stay unique when all folders go through one DS.load call. The real risk is duplicate content. Different SEEDs give independent draws. A per-world seed (int < 2^31, stored in float64, so no loss) could repeat by chance, roughly 6 % odds of one collision among 16k worlds, which is harmless.",
+    "fix": "In udocker_collect.pbs replace `${SEED:-60000}` with `${SEED:?pass SEED}` so a missing SEED stops the job. Give each job a disjoint seed. Ranges are not needed: any distinct SEED values give independent draws. Keep a list of the SEEDs used. Before training, check that no two folders' collect.json have the same args.seed.",
+    "sources": "s3_codex_ops"
+   },
+   {
+    "title": "A killed worker process (OOM, signal), or a hang inside C code, can freeze the whole job until the walltime",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:684-703, 754-756",
+    "evidence": "`with Pool(a.workers) as pool: for wid in pool.imap_unordered(worker, jobs)`. Python's Pool replaces a worker that dies abruptly, but that worker's task result never arrives, so imap_unordered waits forever. That is how the standard library works; it is not a guess about our code. The per-episode guard is `signal.alarm(...)` with a Python handler (line 684, 690). It only fires when control returns to the interpreter, so an endless loop inside one C call (mj_step / ev.rollout internals) is not interrupted. Which of these can happen inside `ev` cannot be seen. A full-settings smoke with ~143 episodes per worker of RSS is ~0.1 GB/worker by my estimate, so an OOM is unlikely: 85,800 frames x (60+60+16+67) float32 plus numpy object overhead is about 110 MB per worker, ~3 GB per job, ~6 GB at save time, against 100 GB booked.",
+    "fix": "Chunked saving (finding 1) limits the loss to one chunk. To catch a frozen pool, swap the loop for `res = [pool.apply_async(worker, (j,)) for j in jobs]` and then `for r in res: print('worker done', r.get(timeout=a.episode_timeout * (len(jobs[0][1]) + 1)), flush=True)`, so a lost worker raises instead of hanging.",
+    "sources": "s3_codex_ops"
+   },
+   {
+    "title": "The part file is written in place and before its .json. An interrupted write leaves a truncated .npz or an .npz without its .json, and DS.load then crashes on the whole folder.",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:704-708; design/pipeline/dataset.py:71-79",
+    "evidence": "collect.py:704 savez directly to `part_{wid:03d}.npz`, then :708 `json.dump(..., open(... .json, 'w'))`. dataset.py:79 `pj = json.load(open(p.replace('.npz', '.json')))` gives FileNotFoundError when the .json is missing, and np.load gives BadZipFile on a truncated npz. Either one aborts loading the folder.",
+    "fix": "Write to a temporary name, then rename: `tmp = Path(args['out']) / f'.part_{wid:03d}.tmp.npz'; np.savez_compressed(tmp, ...); json.dump(..., open(Path(args['out'])/f'part_{wid:03d}.json','w')); os.replace(tmp, Path(args['out'])/f'part_{wid:03d}.npz')`. The .json goes first and the .npz appears only once it is complete. The glob `part_*.npz` skips the dot-prefixed temporary file.",
+    "sources": "s3_codex_ops"
+   },
+   {
+    "title": "Dropped episodes and a plotting failure after collection are not reported clearly. The job exits 0 even with many episodes dropped, and a plots.data error skips the fall summary although the data is fine.",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:692-701, 760; mech/falls_summary.py:28; mech/udocker_collect.pbs:59-60",
+    "evidence": "collect.py:692 catches every Exception per episode and only prints `dropped`, so rc stays 0. falls_summary.py:28 prints `({asked - n} dropped)` but always exits 0. collect.py:760 `plots.data(DS.load([str(out)]), ...)` runs after all part files are saved. If it raises, rc != 0 and pbs:59 `[ $rc -eq 0 ] || exit $rc` skips falls_summary, although the data is intact.",
+    "fix": "Wrap line 760 in `try: ... except Exception as e: print('plots.data failed:', e, flush=True)` so rc reflects collection only. In falls_summary add `sys.exit(5 if asked - n > 0.02 * asked else 0)` at the end, or just read the 'dropped' line in the log before training.",
+    "sources": "s3_codex_ops"
+   },
+   {
+    "title": "The fetch script keeps an existing driver folder without checking its commit, and it accepts any *.pt file although the worker loads only final.pt or policy.pt",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "mech/fetch_drivers_tar.sh:25-28, 39; design/pipeline/collect.py:667",
+    "evidence": "fetch:25 `if [[ -e \"$dest\" ]]; then echo \"driver exists, kept: $name\"; continue`. fetch:39 `ls \"$dest\"/deploy.yaml \"$dest\"/*.pt`. collect:667 `next(f\"{d}/{n}\" for n in (\"final.pt\", \"policy.pt\") if ...)` raises StopIteration outside the episode try, which kills the worker. Low in practice: the 196-episode full smoke used all 8 drivers round-robin (worlds.py `driver = len(worlds) % n_drivers`), so the folders as they are now do load. The kept folders are still not proven to be the pinned commits.",
+    "fix": "In fetch, write `echo \"$commit\" > \"$dest/.commit\"` after the copy. In the 'exists' branch, compare it: `[[ $(cat \"$dest/.commit\" 2>/dev/null) == \"$commit\" ]] || { echo \"stale driver $name\"; exit 1; }`. Change line 39 to `[[ -s $dest/deploy.yaml && ( -s $dest/final.pt || -s $dest/policy.pt ) ]] || exit 1`.",
+    "sources": "s3_codex_ops"
+   },
+   {
+    "title": "The venv build skips a venv whose earlier pip install failed, and smoke's final echo hides its exit code",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "mech/udocker_smoke.pbs:22-27, 49",
+    "evidence": "smoke:22 `if [ ! -x /work/venv312/bin/python ]` passes as soon as `python -m venv` has made the symlink. If the pip install at :24 then failed, the next run skips the build. smoke:49 `echo \"end ...\"` is the last command, so the job exits 0. This only matters for a rebuild. The current venv works (196-episode smoke ran), and collect.pbs:31 checks the imports torch/mujoco/numpy/scipy, and :62-64 passes on the container's rc. The proposed rewrite (versioned venv, lock, .ready marker) is not needed for this launch.",
+    "fix": "Do not rebuild for the launch. If a rebuild is ever needed: after a successful pip install, `touch /work/venv312/.ready`, test `[ -f /work/venv312/.ready ]` instead of `-x`, and add `yaml` to the import check in collect.pbs:31.",
+    "sources": "s3_codex_ops"
+   },
+   {
+    "title": "All jobs share one udocker store and one container, so concurrent jobs could interfere",
+    "severity": "low",
+    "verdict": "unclear",
+    "file_line": "mech/udocker_collect.pbs:15, 26",
+    "evidence": "pbs:15 `export UDOCKER_DIR=\"$ROOT/.udocker\"`, and every job runs `s2py`. Whether `udocker run` writes into the container tree in a way that clashes across nodes depends on udocker/PRoot internals, which this code does not show. collect output folders are per job (`OUT=/work/runs/s2_collect_${JOB}_$ARM`, pbs:33), so the data does not collide. Separate per-slot stores, as the report proposes, are not supported by any evidence here.",
+    "fix": "No code change. If two concurrent canary jobs both run cleanly on different nodes, treat it as fine. Otherwise make a second store with udocker_setup.sh and a different UDOCKER_DIR.",
+    "sources": "s3_codex_ops"
+   }
+  ],
+  "gonogo": "This area: conditional GO, not a hard NO-GO. Before the 16k launch: (1) give every job its own explicit SEED (change pbs:26 to `${SEED:?}`), (2) size each job so it ends well inside the 4 h walltime. Use the measured episodes/min of a full-settings run (measured legs are about 3x slower) with a 2x margin, or split into more jobs of about 1000 episodes, because a job killed at the walltime saves nothing. (3) Nice to have: write the part files atomically, and a Pool timeout so a lost worker cannot freeze a job. The memory worry is refuted: about 3-6 GB per job against 100 GB. Unique episode ids across folders are already handled by DS.load. The report's bigger launcher rewrite (per-slot udocker stores, a versioned venv with locks, a 400-episode block loop, a new validator) is not required by anything I saw in this code."
+ },
+ {
+  "findings": [
+   {
+    "title": "Budget pool picks a parent and its child settings separately, so coupled features are almost never active (about 1.5-2 % of worlds)",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/worlds.py:221, 233-238",
+    "evidence": "`pool = [p.name for p in cont if not (delays_always and p.name in DELAYS)] + list(SWITCHES)` gives 63 entries. `hard = set(rng.choice(pool, size=min(k, len(pool)), replace=False)...)`, and every unpicked entry is set to `p.nominal`. So push_dv is 0 unless picked together with push_count. The same holds for step_m/step_count, patch_depth/patch_count, drop_m/drop_on, grass/soil_on and the errors. I ran worlds.draw (numpy/scipy only, no simulation): 4000 worlds, seed 60000, 8 drivers, budget 16, delays_always. Measured rates: pushes 1.85 %, stairs 1.7 %, obstacles 1.65 %, waves 1.9 %, grip patches 1.5 %, drop deeper than 5 cm 1.1 %, grass 2.0 %, gyro error 2.1 %, k_hard=0 6 %, mean total delay 70 ms. When budget > 0, soil_share, errors_share and drop_share are ignored (`w[name] = float(name in hard)`). This follows the decided budget rule, but it gets baked into all 16k episodes.",
+    "fix": "This is a design consequence, so the user decides. A minimal code change: budget over feature groups, not raw parameters. Example: GROUPS = {'pushes': ('push_count','push_dv'), 'steps': ('step_m','step_count','step_tread_m','step_random'), 'patches': ('patch_count','patch_depth','patch_len_m'), 'obstacles': ('obstacle_m','obstacle_count'), 'waves': ('wave_m','wave_count','wave_len_m'), 'drop': ('drop_on','drop_m'), 'soil': ('soil_on','soil_n','soil_kc','soil_kphi','soil_c_kpa','soil_phi_deg'), 'grass': ('soil_on','grass','grass_mu','grass_cr','turf_bump_m'), 'bumps': ('bump_m','bump_spacing_m'), 'payload': ('payload_kg','payload_x','payload_y','payload_z'), 'errors': ('errors_on','gyro_bias','grav_bias','grav_lag_s','joint_zero','rounding','play','flex')}. The pool is the group keys plus the ungrouped parameters. A picked group draws all its members, and its count is drawn with lo=1 (u -> 1 + floor(u*hi)). Then check the per-feature rates again with the same numpy-only draw before launch.",
+    "sources": "s2_agy_worlds_data"
+   },
+   {
+    "title": "Default SEED=60000 in the PBS script: four 4000-episode jobs without -v SEED make identical worlds and seeds, which then leak across train/val/test. The seed is also not saved in worlds.npz",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/mech/udocker_collect.pbs:26 (-e SEED=\"${SEED:-60000}\"); worlds.py:217-219, 253, 271; dataset.py:70, 103-109",
+    "evidence": "`rng = np.random.default_rng(seed)` and `qmc.Sobol(..., seed=seed)` are deterministic. One run draws once and shards the episodes over its workers (collect.py:741, 753: `range(i, a.episodes, a.workers)`), and OUT contains the job id. So there are no duplicates inside one run, and the 'per-worker draw' and 'interleaved epi in one dir' parts of the claim are refuted. Across runs, `dataset.load` only offsets epi by `di * 10**7`, so two dirs with the same SEED give the same episodes under different ids. `split()` then puts copies in both train and test. `to_matrix` writes `NAMES + derived` with no 'seed' column.",
+    "fix": "At launch, give each of the 4 jobs its own seed (e.g. -v EPISODES=4000,SEED=61000/62000/63000/64000), or run one 16k draw. In worlds.py:271 add 'seed' to derived and append `float(w['seed'])` to each row. In dataset.load, after the loop, fail on repeated (world row, seed) across dirs: `u, c = np.unique(np.round(np.concatenate(wrows), 9), axis=0, return_counts=True); assert (c == 1).all(), 'duplicate worlds across dirs'`.",
+    "sources": "s2_agy_worlds_data, s4_agy_train_compat"
+   },
+   {
+    "title": "fill_stats uses every training row, including rows after a fall or blow-up, with plain mean/std. The default random fill for every episode can become NaN or huge",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/dataset.py:163-168",
+    "evidence": "`rows = np.isin(data.epi, list(ids)); frames = (...)[rows]; ch = sense.frame_channels(frames, cfg.use_cmd, cfg.physics); return ch.mean(0), np.maximum(ch.std(0), 1e-6)`. Rows are not cut at `_bad`, and NaN is not handled. FeatureConfig.fill defaults to 'random' (line 26). Blow-ups do happen in real data (BLOWUP_MS comment, line 89: 'smoke 119321, episode 8'). The phys argument is not passed, but that only matters when physics=True, which is off by default. Loader-only: no re-collect needed.",
+    "fix": "def fill_stats(data, cfg, ids):\n    frames_all = data.seen if cfg.seen == 'seen' else data.clean\n    chs = []\n    for a, b in episode_slices(data.epi):\n        e = int(data.epi[a])\n        if e not in ids: continue\n        fell = np.flatnonzero(_bad(data.truth[a:b]))\n        end = a + int(fell[0]) if (cfg.drop_after_fall and len(fell)) else b\n        if end > a:\n            chs.append(sense.frame_channels(frames_all[a:end], cfg.use_cmd, cfg.physics, data.phys.get(_driver_of(data, e), sense.PHYS)))\n    ch = np.concatenate(chs); ch = ch[np.isfinite(ch).all(1)]\n    return ch.mean(0), np.maximum(ch.std(0), 1e-6)",
+    "sources": "s2_agy_worlds_data, s4_agy_train_compat"
+   },
+   {
+    "title": "Sequence path (GRU / fade C) does not cut episodes at the fall and pads whole splits onto the device: about 31 GB train plus 8 GB val",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/dataset.py:241-244; train.py:120-122, 227-241",
+    "evidence": "sequences() only sets `valid[fell[0]:] = False` and keeps the full fr. train.py: `PT = (_pad(st, device), ...)` and `PV = (_pad(sv, device), ...)` ('pad every episode once and keep it on the GPU'). With n_ch=60, f12=60*18=1080, ch 60, y 53 (DEFAULT_GUESSES), nxt 38 and act 16, that is about 1247 float32 per step, so about 3.0 MB per 600-step episode. 10240 train episodes give about 31 GB and 2560 val episodes about 7.7 GB on the device, plus about 48 GB of CPU lists. It is unclear whether ev.rollout ends episodes at a fall; if it does, these numbers shrink. This affects only training runs with temporal set, not the collection.",
+    "fix": "In sequences(): `if cfg.drop_after_fall and len(fell): end = int(fell[0]); fr, tr, b = fr[:end], tr[:end], a + end` (skip the episode if end == 0). Then set valid to all True. In train.py, drop PT/PV and pad per batch inside run_batches: `f12, chs, y, nx, hn, act = _pad([eps[j] for j in k], device)`.",
+    "sources": "s4_agy_train_compat"
+   },
+   {
+    "title": "Non-finite values after a fall reach the loss through multiply-by-mask (NaN*0=NaN). The next-frame target at fell[0]-1 is the bad frame. All-NaN validation leaves best_state=None and crashes",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/dataset.py:204-207, 245-248; guesser.py:349-361; train.py:171-178",
+    "evidence": "features(): `keep = keep[keep < fell[0]]` but `nxt[:-1] = fr[1:, NEXT_COLS]; has[-1] = False`, so the row at fell[0]-1 keeps has_nxt=True with target fr[fell[0]]. In sequences(), padded post-fall rows keep their raw f12/ch/nxt. In guesser.loss: `parts['nll'] = (nll * ok).sum()`, `(ce * ok).sum()`, `(((pred - tgt) ** 2) * m).sum()`. Any NaN input (post-fall rows go through the GRU) or NaN target gives a NaN loss even where masked. In train.py, `if lv < best - 1e-4` is never true for NaN, so `model.load_state_dict(best_state)` gets None. H5 is off by default (`h5_summary: int = 0`). Whether frames hold NaN after a blow-up depends on ev, which I did not open.",
+    "fix": "dataset.py, both paths: `has[:-1] &= np.r_[valid[1:]] & np.isfinite(nxt[:-1]).all(1)`; in features() use `valid = np.arange(b-a) < fell[0]`. guesser.loss: replace the multiplies with torch.where, e.g. `nll = torch.where(ok, nll, torch.zeros_like(nll))` (same for ce). For next: `ok = has_nxt.unsqueeze(-1) & torch.isfinite(tgt); d = torch.where(ok, (pred - tgt) ** 2, 0)`. In SequenceGuesser.forward, zero non-finite input: `f12 = torch.nan_to_num(f12)`, `ch = torch.nan_to_num(ch)`. train.py:178: `if best_state is None: raise RuntimeError('validation loss never finite')`.",
+    "sources": "s2_agy_worlds_data, s4_agy_train_compat"
+   },
+   {
+    "title": "An empty part file (a worker whose episodes were all dropped) crashes dataset.load and collect's final plots.data",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:704-707; dataset.py:76-82",
+    "evidence": "collect saves `np.array(rec['seen'], np.float32)` with rec empty. `np.array([], np.float32).shape == (0,)` (checked), which is 1-D. `if k == 'truth' and len(v)` skips it, and then `np.concatenate` of (0,) with (N, 60) raises ValueError for seen, clean, sent and truth. This can happen when a node fails every episode (e.g. the earlier hidden import or ev error case). The agy claim names the column-count cause; the real cause is the 1-D shape, so it also hits single-dir loads.",
+    "fix": "In dataset.load, skip empty parts: `if len(z['t']) == 0: continue` (before the inner loop). Optionally, in collect.py, save empty arrays with their width: `np.zeros((0, 60), np.float32)` when rec is empty.",
+    "sources": "s2_agy_worlds_data, s4_agy_train_compat"
+   },
+   {
+    "title": "Loading several dirs ignores world-column names and overwrites phys",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/dataset.py:67-69, 79-81, 85",
+    "evidence": "`names = list(wz['names'])` (the last dir wins), `wrows.append(wz['worlds'])`, `np.concatenate(wrows)`, `phys[i] = c`. Mixing an old collect (no k_hard) with a new one crashes or mislabels columns. For a 16k run where all dirs come from the same code and driver list, it is harmless.",
+    "fix": "Store (names, rows) per dir. After the loop: `allnames = list(dict.fromkeys(n for nm, _ in per for n in nm)); worlds = np.concatenate([np.column_stack([w[:, nm.index(n)] if n in nm else np.full(len(w), np.nan) for n in allnames]) for nm, w in per])`. Assert phys is the same when a key repeats.",
+    "sources": "s2_agy_worlds_data, s4_agy_train_compat"
+   },
+   {
+    "title": "Feature-path memory peaks: per-episode float64 copies of all columns, then a full concatenate, then a slice-cast. load keeps parts, cat and the sorted cat at once",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/dataset.py:82-84, 208, 211, 219; train.py:92",
+    "evidence": "history_features returns float64 (sense.py:179). `X.append(F[keep])` keeps all 1218 columns in float64. Then `Xc = np.concatenate(X)` and `Xc[:, keep_cols].astype(np.float32)`. With about 10240 training episodes x 150 kept steps (before fall cuts) x 1218 x 8 B, that is about 15 GB, then 15 GB more, then 7.5 GB, so a peak near 37 GB for the train split alone. load: the parts lists stay alive while `cat` and `v[order]` are built, about 3x about 8 GB of float32 data. That fits a 100 GB node but not Kaggle's 30 GB. The magnitudes are estimates.",
+    "fix": "dataset.py:208: `X.append(F[keep][:, keep_cols].astype(np.float32))`, with keep_cols computed before the loop. Line 219: use `np.concatenate(X)` directly. load: `del parts` right after building cat, and sort in place per key: `for k in cat: cat[k] = cat[k][order]`.",
+    "sources": "s4_agy_train_compat"
+   },
+   {
+    "title": "sequences() builds f12 without the mask while the start fill is random noise",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/dataset.py:239-240",
+    "evidence": "`sense.history_features(ch, cfg.n_raw, cfg.n_thin, cfg.thin_every, (1.0,), False, _fill(cfg, e, stats, fill))`. use_mask takes its default False (sense.py:173-174), and `f12 = F[:, : cfg.n_ch() * (cfg.n_raw + cfg.n_thin)]`. The GRU path never gets the 18 real-or-fill flags that D23 pairs with the random fill.",
+    "fix": "Pass `use_mask=cfg.use_mask`. Set `f12 = np.concatenate([F[:, :n12], F[:, -(cfg.n_raw + cfg.n_thin):]], 1) if cfg.use_mask else F[:, :n12]`. In train.py:106, add `'mask': (n12, n12 + n_raw + n_thin)` to slices, so norm_x-style code leaves the mask as 0/1.",
+    "sources": "s2_agy_worlds_data"
+   },
+   {
+    "title": "use_* labels: clipped at 2.0 (targets above 1) and values over 5 dropped. The underlying cause, force and limit read at different moments, is in collect and the actuator",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/dataset.py:135-141; collect.py:518-522",
+    "evidence": "`u = np.where(u > USE_UNDEFINED, np.nan, u); return np.minimum(u, USE_CLIP)` with USE_CLIP=2.0. collect: `use = np.abs(tau) / np.maximum(lim, 1e-6)`, so the claimed negative use is REFUTED. Whether `rt.actuator.limits(dq)` after the step matches the clip used inside the step depends on the actuator class, which I could not see. This is known open and already reported in the collect slice.",
+    "fix": "Collect side (known open): record the limit that the actuator actually applied this step. Loader side (user decision, option A): `np.minimum(u, 1.0)` once the collect fix is in. Nothing more here.",
+    "sources": "s2_agy_worlds_data, s4_agy_train_compat"
+   },
+   {
+    "title": "The single fall column mixes tilt, low height and blow-up. The parts can be recovered offline, so 'irreversible' is refuted",
+    "severity": "low",
+    "verdict": "refuted",
+    "file_line": "design/pipeline/collect.py:565; targets.py:352; dataset.py:92-95",
+    "evidence": "`'fall': float(tilt > FALL_TILT or (height == height and height < FALL_HEIGHT))`. But 'height' is its own truth column (collect.py:548). Tilt can be computed from the clean frame's gravity vector, and blow-up from vx/vy/vz. So the three causes can be split later without re-simulating. It is confirmed that `_bad` does not check frames for non-finite values.",
+    "fix": "Optional before launch (cheap): add ('fall_tilt','aux','') and ('fall_low','aux','') to targets.TRUTHS and record `float(tilt > FALL_TILT)` and `float(height < FALL_HEIGHT)` in collect. In dataset._bad(tr, fr=None), add `| ~np.isfinite(fr).all(1)` when fr is given.",
+    "sources": "s2_agy_worlds_data"
+   },
+   {
+    "title": "Driver round-robin aliases with Sobol dimension 0 (mu)",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/worlds.py:252",
+    "evidence": "`w['driver'] = float(len(worlds) % n_drivers)`. A pure-Sobol test (scipy, 4096 points, d=58) shows i%8 locks dim 0 to one quarter (128/0/0/0 per class). Other dims I tested (5, 17, 33, 57) are not locked. In the real budget-16 draw, about 0.9 % rejection shifts the phase. The per-driver mu quartile counts on the 'drawn' worlds came out roughly even (e.g. 8/19/13/15, 25/11/12/13). So the effect is small now, but full whenever rejection is near 0.",
+    "fix": "Keep a shuffled block: `if not drv_buf: drv_buf = list(rng.permutation(n_drivers))` and `w['driver'] = float(drv_buf.pop())`. Note: this moves later rng draws, so the seeds change.",
+    "sources": "s2_agy_worlds_data"
+   },
+   {
+    "title": "payload zeroing happens after k_hard is recorded, so k_hard overcounts",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/worlds.py:240, 248-249",
+    "evidence": "`w['k_hard'] = float(k)` comes before `if w['payload_kg'] != 0.0 and rng.random() < 0.2: w['payload_kg'] = 0.0`. Measured payload != 0 is 10.0 %. The claim that payload_z stays at 0.10 when there is no payload is REFUTED: collect.py:553 records `w['payload_z'] if w['payload_kg'] > 0 else 0.0`.",
+    "fix": "With budget > 0, skip the 20 % zeroing (`if budget == 0 and ...`), or decrement k_hard when it fires (`w['k_hard'] -= 1.0` if payload_kg was picked).",
+    "sources": "s2_agy_worlds_data"
+   },
+   {
+    "title": "M2 prior in the report runs maximum.accumulate across concatenated training episodes",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/train.py:333; dataset.py:124",
+    "evidence": "`col = DS.labels(data.truth[tr_rows], [g], cfg.get('modes'))[:, 0]`, where labels() does `np.maximum.accumulate(truth_ep[:, event] > 0.5)` over all rows. After the first event, every later episode uses the M1 value. This only affects report.json priors for M2 runs. The separate claim that 'M2 grip stays unlocked across patches' is by design (targets.py:369: 'the lower bound until the first event, then the true value'), so it is refuted.",
+    "fix": "`col = np.concatenate([DS.labels(data.truth[a:b], [g], modes)[:, 0] for a, b in DS.episode_slices(data.epi) if int(data.epi[a]) in sp['train']])`.",
+    "sources": "s4_agy_train_compat"
+   },
+   {
+    "title": "Feature cache key hashes only the first 1 MiB of each part and leaves out phys, worlds.npz and BLOWUP_MS",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/dataset.py:73; train.py:62-63",
+    "evidence": "`h.update(Path(p).read_bytes()[:1 << 20])`, which also reads the whole file. The json key has no phys and no BLOWUP_MS. This only matters when S2_FEATURE_CACHE is set and a dir is patched in place.",
+    "fix": "`h.update(hashlib.sha256(Path(p).read_bytes()).digest())` per part, plus worlds.npz and collect.json. Add `'phys': data.phys, 'blowup': DS.BLOWUP_MS` to the train.py json key.",
+    "sources": "s4_agy_train_compat"
+   },
+   {
+    "title": "guard()/resolve()/calib edge cases: empty use_* crashes guard, the label check runs before the fall cut, and validation without labels gives calib NaN",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/train.py:47-48, 268-272, 188",
+    "evidence": "`u[f].max()` on an empty array raises ValueError. resolve checks `np.isfinite(DS.labels(data.truth[tr], ...)).any(0)` on all rows, before the fall cut and the stride. `ck = np.sqrt(np.nanmean(z ** 2, 0))` is NaN for a guess with no finite validation label. None of this triggers on a fresh 16k collect, where every use_* is present.",
+    "fix": "guard: `if not f.any(): LOG.warning('use_%s: no labels', j); continue`. train.py:188: `ck = np.nan_to_num(ck, nan=1.0)`.",
+    "sources": "s4_agy_train_compat"
+   },
+   {
+    "title": "obs_delay_ms truth is the continuous draw, not the applied whole-frame delay",
+    "severity": "low",
+    "verdict": "refuted",
+    "file_line": "design/pipeline/collect.py:252, 557",
+    "evidence": "`self.obs_k = int(round(w['obs_delay_ms'] / 1000 / period))` and the truth `'obs_delay_ms': 1000 * delays.obs_k * period`. The applied delay is what gets recorded.",
+    "fix": "None needed.",
+    "sources": "s2_agy_worlds_data"
+   },
+   {
+    "title": "SequenceGuesser ch_m/ch_s include post-fall rows",
+    "severity": "low",
+    "verdict": "refuted",
+    "file_line": "design/pipeline/train.py:109-113",
+    "evidence": "`cat = lambda k: np.concatenate([s[k][s['valid']] for s in st])` and `ch = cat('ch')`: only valid (pre-fall) rows are used. They are still not NaN-safe if a pre-fall frame is NaN, which is unlikely.",
+    "fix": "None needed beyond the NaN guards above.",
+    "sources": "s4_agy_train_compat"
+   },
+   {
+    "title": "_driver_of O(E^2) lookup is a performance problem",
+    "severity": "low",
+    "verdict": "refuted",
+    "file_line": "design/pipeline/dataset.py:255-263",
+    "evidence": "`np.flatnonzero(data.world_epi == e)` per episode is about 16k comparisons, roughly 10 us each, so about 0.2 s per call over 16k episodes. That is not material. The silent fallback to driver 0 only matters if world_epi and epi disagree, and they are built consistently (row e = episode e).",
+    "fix": "None needed.",
+    "sources": "s2_agy_worlds_data"
+   }
+  ],
+  "gonogo": "Conditional GO for launching 16k, from the worlds/targets/dataset/train view. Two things must be settled before launch, because they get baked into the saved files. (1) Give each PBS job its own SEED. The script defaults to 60000, so four jobs without -v SEED make identical copies that leak across train/val/test. Saving the seed in worlds.npz is a cheap add. (2) The user decides whether the budget-16 pool should group parent and child settings. As drawn now, pushes, stairs, obstacles, waves, patches, real drops, grass and sensor errors each show up in only about 1.5-2 % of worlds (measured with a numpy-only draw of 4000 worlds). Everything else is loader or training code and can be fixed after collection without re-simulating: fill_stats over post-fall rows, NaN through mask multiplies, sequence-path memory, the empty-part crash, the missing mask in sequences, and multi-dir world names. Splitting the fall column is optional, because height is recorded and tilt can be computed from the clean gravity frame. The use_* timing issue is in collect and the actuator, outside this area."
+ },
+ {
+  "findings": [
+   {
+    "title": "The fall flag mixes tipping over with low clearance, and the raw arm counts falls differently, so the 43 % and the arm results cannot be compared",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:565, 436-438, 491-492; dataset.py:93-95; mech/falls_summary.py:21-27",
+    "evidence": "collect.py:565 `\"fall\": float(tilt > FALL_TILT or (height == height and height < FALL_HEIGHT))`. The 43 % comes from falls_summary, which uses dataset._bad: `(tr[:, fall] > 0.5) | ~isfinite(v) | (|v| > 20)`. So any single tick with base-origin ray clearance under 0.12 m counts as a fall, for example over a bump, curb or stair under the base, or in a crouch. The raw arm (436-438) uses only `end_tilt_rad > FALL_TILT` at the end of the episode, so a fall followed by recovery, or low clearance, never shows there. A missed ray (dist < 0) gives height = NaN (line 492). That NaN is excluded from the fall test, and _bad does not check height for NaN. Nothing checks MuJoCo warnings. A BADQACC auto-reset (qpos goes back to its start values, time resets) stays below 20 m/s and is counted as a normal run. Nothing checks that ticks is about duration/period, so a rollout that ends early counts as a success.",
+    "fix": "In the truth row: `\"fall\": float(tilt > FALL_TILT)`, and add an aux column `\"low_clearance\": float(height < FALL_HEIGHT) if np.isfinite(height) else np.nan`. In falls_summary, count tilt, low clearance, blow-up and short episodes separately. After ev.rollout returns: `if data.warning[mujoco.mjtWarning.mjWARN_BADQACC].number or not np.isfinite(data.qpos).all(): raise FloatingPointError('sim reset/blow-up')`, and `if st['step'] < 0.95*duration/period: raise RuntimeError('short rollout')`. For the raw arm, either report it as end_tilt only or wrap it with a tilt-only tick counter, so the arms use the same rule.",
+    "sources": "codex #4, agy #3"
+   },
+   {
+    "title": "The obs delay and drop also delay last_action [41:57] (driver input and recorded) and the raw command [0:3] (recorded)",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:578-584, 258-264",
+    "evidence": "578 `f_clean[0:3] = term(\"velocity_commands\", c)`, 579 `f_clean[41:57] = term(\"last_action\", st[\"a_prev\"])`, then 581 `f_seen = delays.frame(sensors(f_clean, tau))`. frame() returns the frame from obs_k ticks earlier, or the old frame on a drop. Only f_drv[0:3] is overwritten afterwards (583). So the driver gets last_action a_{t-1-obs_k}, frozen on drops: about 75 % of episodes have obs_k >= 1 under --delays-always. The recorded seen[t,0:3] is the delayed stick command, against the docstring's 'cmd = the raw stick command'. seen[t,41:57] compared with sent[t-1-k] gives obs_k exactly from controller-side arrays, which leaks the delay label. Whether this causes falls depends on how the drivers were trained (unknown). Codex's worry that a dropped frame could alias the array is not real in the current code (f_drv is a copy; rec stores astype copies).",
+    "fix": "`f_seen = delays.frame(sensors(f_clean, tau)).copy(); f_seen[0:3] = f_clean[0:3]; f_seen[41:57] = f_clean[41:57]; f_drv = f_seen.copy(); f_drv[0:3] = term(\"velocity_commands\", np.clip(u, lo_d, hi_d))`. Then rerun the p3 arm (plain world + delays) to see how much of the fall rate changes.",
+    "sources": "codex #2, agy #1"
+   },
+   {
+    "title": "Torque-use labels pair the previous step's force with the next tick's sag limit. A zero limit blows up motor_bound, torque_headroom and saturated, and only use_* is guarded downstream",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:580, 599-602, 519-525, 560-567; dataset.py:134-141",
+    "evidence": "tau is read at 580/519 (force from the last physics step). Lines 600-601 then write the new sag into rt.actuator.sat/v_nl. After that, truths() calls `rt.actuator.limits(dq)` (520), so the limit is the one for the next tick. In measured mode, leg_curve = 0 past 24.33 rad/s (12.2 for the knee, times s). A small positive tau at that speed gives `use = |tau|/max(lim,1e-6)` of about 1e5 to 1e7. dataset.use_label sets use_* above 5 to NaN, but `motor_bound` (a running max over the episode, 525), `torque_headroom = min(1-use)`, `saturated` and `event_saturation` get no guard. motor_bound stays poisoned for the rest of the episode. Whether ev uses actuator_force as joint torque (gear 1, no qfrc_applied path) is not visible here.",
+    "fix": "Compute truths() before the sag update (move lines 598-601 after `row, v_w, _, x_ter = truths(...)`, using the tau already read). In truths: `use = np.where(lim > 1e-3, np.abs(tau)/np.maximum(lim,1e-3), np.where(np.abs(tau) > 1e-3, np.nan, 0.0))`; `valid = nlim > 1.0; st['motor_bound'] = max(st['motor_bound'], float(np.max(np.abs(tau[valid])/nlim[valid]))) if valid.any() else st['motor_bound']`; `torque_headroom = float(np.nanmin(1-use)) if np.isfinite(use).any() else np.nan`; `saturated = float(np.nanmax(use) > 0.98)`. For an exact pairing, wrap the limits call made inside ev to store the last (lo, hi), as Codex suggests. That still needs a smoke check against ev.",
+    "sources": "codex #3, agy #2"
+   },
+   {
+    "title": "Workers save only at the end. With a 4 h walltime, a killed worker or a node failure loses every episode in that worker, and a killed process can hang Pool forever",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:685-707, 754-756; mech/udocker_collect.pbs:11",
+    "evidence": "np.savez_compressed runs once, after `for eid, w in jobs` (704). The PBS file books `walltime=04:00:00`. 4000 episodes on 28 workers is about 143 episodes per worker, so any per-episode wall time above about 100 s (measured legs are about 3x slower) means the walltime kill loses the whole run. If a worker is killed (OOM, signal), multiprocessing.Pool.imap_unordered never returns its result and the job hangs to walltime. A worker that drops all its episodes saves `np.array([], np.float32)` with shape (0,), and the np.concatenate in dataset.load (dataset.py:82) then fails against (N,60). Whether a native stall inside MuJoCo or ev blocks SIGALRM is unclear. mj_step returns often, so it is probably rare.",
+    "fix": "Save a part every N episodes: `if len(meta) % 10 == 0: save(f'part_{wid:03d}_{chunk:03d}.npz')` and reset rec (dataset.load already globs part_*.npz). For empty arrays: `np.array(rec['seen'], np.float32).reshape(-1, 60)` (same for clean/sent; truth `.reshape(-1, len(TG.NAMES))`). Use `concurrent.futures.ProcessPoolExecutor(mp_context=get_context('spawn'))`, which raises BrokenProcessPool instead of hanging. Size EPISODES per job from the measured episodes/min in falls_summary \u00d7 walltime.",
+    "sources": "codex #5, agy #12"
+   },
+   {
+    "title": "No mj_setConst after mass, inertia and armature changes, so body_subtreemass is stale and vx_com/vy_com are off by the link_mass factor",
+    "severity": "high",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:157-159, 169-171, 187, 383-385, 532-533",
+    "evidence": "After `spec.compile()`, the code scales `model.body_mass[b] *= w[\"link_mass\"]`, `body_inertia`, `dof_armature`, and the base mass for payload < 0. It never calls mujoco.mj_setConst. In MuJoCo, body_subtreemass, body_invweight0 and dof_invweight0 are constants set at compile time. mj_subtreeVel (532) uses the current body_mass but divides by the stale body_subtreemass. With payload 0, vx_com = link_mass \u00d7 true value (\u00b110 %), and a negative payload biases it too. Stale invweight0 also slightly changes constraint regularisation (contact softness). The missing call is certain from the code. The size of the effect follows MuJoCo's documented constants (not run here).",
+    "fix": "In run_episode, after `apply_joints(model, idx, w)` and before any mj_forward or rollout: `mujoco.mj_setConst(model, data)`. Check: on a link_mass=1.1 world, `d.subtree_linvel[base]` against `mj_getTotalmass`-weighted body velocities on a flat straight run.",
+    "sources": "agy #5"
+   },
+   {
+    "title": "Wheel slip uses a horizontal tangent (world up) instead of the ground normal, so slip_flag fires falsely on slopes; slip is also recorded while the wheel is in the air",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:511-517, 543",
+    "evidence": "514 `fwd = np.cross(d.xaxis[j], [0.0, 0.0, 1.0])`. When rolling cleanly up a slope \u03b8, slip = v(1-cos \u03b8): 0.328 m/s at 25\u00b0, 3.5 m/s (numpy), which is above SLIP_FLAG 0.3. At 8 m/s on 10\u00b0 it is 0.12 m/s of false slip. The slip_* target has no contact mask (only slip_flag uses `touch > 0`). The radius taken from `wheel_geoms[0]` alone is harmless, because all wheels are scaled by the same factor. stickiness and vx_com are listed separately.",
+    "fix": "`fwd = np.cross(d.xaxis[j], n_ter); fwd /= np.linalg.norm(fwd) + 1e-9`, or better, the contact frame normal inside the wheel-contact loop (Codex #7 code). Then `slip = np.where(touch > 0, slip, np.nan)`.",
+    "sources": "codex #7, agy #10"
+   },
+   {
+    "title": "stickiness is saved as a target but no code ever applies it in physics",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:466-479, 555; targets.py:23, 44-47",
+    "evidence": "The world_forces docstring says 'Pushes, air drag and stickiness', but the body applies only pushes, the tilt impulse and air drag. surf['stick_n'] appears only in the truth row (555 `\"stickiness\": surf[\"stick_n\"]`). It is in NEW_CANDIDATES, so it is in DEFAULT_GUESSES. That makes it a label with no physical signal on every soil_on world.",
+    "fix": "Until stickiness is simulated: `\"stickiness\": np.nan` (it stays in worlds.npz as surf_stick_n), and take it out of DEFAULT_GUESSES. Simulating it is a design choice for the user.",
+    "sources": "codex #7, agy #4"
+   },
+   {
+    "title": "Driver command path: the world cap can be lifted back to the driver's lower bound, the standing hold merges early transitions, a hold zero can become nonzero, and a missing YAML range silently falls back to the global box",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/worlds.py:300-303, 316; collect.py:440-441, 583, 671-673",
+    "evidence": "worlds.py:303 intersects the deploy range with the CMD box, then 316 `u[0] = np.clip(u[0], CMD_LO[0], vm)`. collect.py:583 then does `np.clip(u, lo_d, hi_d)`, so if lo_d[0] > v_max(w) (vm can be as low as 8\u00d70.7/1.1 \u2248 5.1), the cap is undone. 441 `(max(1.0, t0), c, u)`: every transition before 1 s lands at t = 1.0 and only the last one is used. With an exponential(4 s) hold, P(first dwell < 1 s) \u2248 22 %. The standing zero passes through `np.clip(0, lo_d, hi_d)`, which turns it nonzero for any driver with lo_d > 0, while seen[0:3] shows 0. Missing keys give `tw.get(k, [-9, 9])`. Agy's claim that this gives 'impossible commands, ~100 % falls' is refuted: driver mode intersects with CMD_LO/CMD_HI first, so the result is just the global box. driver_ranges are written into part_*.json and can be checked.",
+    "fix": "In worker: `if not all(k in tw for k in ('lin_vel_x','lin_vel_y','ang_vel_z')): raise KeyError(f'{d}: twist_command missing')`. In run_episode, build the schedule for `duration - 1.0` and shift it: `sched = [(0.0, z, z)] + [(t0 + 1.0, c, u) for t0, c, u in sched]`. Decide whether driver mode applies vm at all. If it does, clip with `np.clip(u, lo_d, np.minimum(hi_d, [vm, hi_d[1], hi_d[2]]))` and let the standing zero bypass the lo_d clip.",
+    "sources": "codex #1, agy #11"
+   },
+   {
+    "title": "Command and last_action terms are only clipped, never scaled; if ev scales them in the obs, the driver gets the wrong command size",
+    "severity": "medium",
+    "verdict": "unclear",
+    "file_line": "design/pipeline/collect.py:443-445, 578-583",
+    "evidence": "`term()` only does `np.clip(v, clip[0], clip[1])`. If ev's obs builder multiplies velocity_commands (or last_action) by a scale from deploy.yaml, then writing raw u into f_drv[0:3] mis-scales the driver input in every wrapped arm, and the raw arm does not show it. This cannot be seen without ev. Agy's separate claim that the hard-coded 0.25/0.05 in Sensors mis-scales f_drv is refuted: those numbers scale only the added noise (230, 243), not the signal.",
+    "fix": "One-tick check, no new physics: at the first call, `assert np.allclose(newest(x)[0:3], sched[0][2], atol=1e-5)` (ev built x from the same u passed into rollout), and likewise check [41:57] is 0 at tick 0. If it fails, apply ev's term scale in term().",
+    "sources": "agy #11"
+   },
+   {
+    "title": "Wheel friction and rolling resistance may never act: low mu needs wheel priority > 0, and geom_friction[:,2] (rolling) needs condim 6",
+    "severity": "medium",
+    "verdict": "unclear",
+    "file_line": "design/pipeline/collect.py:63, 172-175",
+    "evidence": "Terrain geoms get no condim or priority (63), so they use the defaults (condim 3, friction 1). At equal priority MuJoCo uses the larger friction, so mu 0.04 would act as 1.0. Rolling friction (index 2) is used only with condim 6. The comment says 'wheels have contact priority', but that lives in dhav1w.xml, which is outside this area.",
+    "fix": "Startup assert in run_episode: `assert (model.geom_priority[wheel_geoms] > 0).all()`; and if rolling is wanted, `assert (model.geom_condim[wheel_geoms] == 6).all()` (or set it, after checking torsional friction).",
+    "sources": "agy #9"
+   },
+   {
+    "title": "Difficulty budget: accepted k is not uniform, k_hard counts knobs that timing_on switches off, and worlds.npz stores the values before gating",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/worlds.py:232-240, 250-254; collect.py:195-207, 374, 744-745",
+    "evidence": "`k = int(rng.integers(0, budget + 1))` is drawn again on every rejected try, so high k (more likely to fail checks) ends up under-represented. A picked gyro_bias/grav_bias/joint_zero/play/flex/loop_rate/smoothing/drop_p is reset to nominal by timing_on when errors_on was not also picked. Soil parameters do nothing without soil_on, and drop_m does nothing without drop_on. So k_hard overstates the real difficulty, which may help explain why the fall rate is flat across k_hard. `W.to_matrix(worlds)` is saved at 744 from the raw draw, while timing_on is applied only inside run_episode (374).",
+    "fix": "worlds.draw: set `pending_k = None` before the loop, `if pending_k is None: pending_k = int(rng.integers(0, budget+1)); k = pending_k`, and clear it on acceptance. Save an effective count, `k_eff` = hard knobs that actually reach physics after gating. In main: `worlds = [timing_on(w, a.delays_always) for w in worlds]` before to_matrix (run_episode's call is then idempotent).",
+    "sources": "codex #8, agy #14"
+   },
+   {
+    "title": "Seeds across jobs: the same SEED in two jobs gives identical worlds. The epi-collision claim is refuted",
+    "severity": "medium",
+    "verdict": "confirmed",
+    "file_line": "mech/udocker_collect.pbs:26, 33; collect.py:741; dataset.py:70, 78",
+    "evidence": "The PBS file defaults to `SEED=${SEED:-60000}`, so 4 jobs launched without distinct -v SEED repeat the same worlds and episode seeds. Agy's epi-ID collision is refuted: each job writes to `s2_collect_${JOB}_$ARM`, and dataset.load adds `di * 10**7` per directory. A collision of the 31-bit episode seeds (worlds.py:253) has about a 6 % chance of a single pair in 16k draws, which does not matter. The terrain draws use a variable amount of the shared rng (collect.py:373-377), so they shift later delay and command draws between arms with different terrain. That matters only for paired comparisons.",
+    "fix": "Launch with distinct seeds per job (e.g. `-v SEED=61000`, 62000, ...) and log them. Optionally, in run_episode: `rng_ter, rng = [np.random.default_rng(s) for s in np.random.SeedSequence(int(w['seed'])).spawn(2)]`, and use rng_ter only in scene_xml.",
+    "sources": "codex #8, agy #6"
+   },
+   {
+    "title": "Measured-limit wrapper cost per call",
+    "severity": "medium",
+    "verdict": "unclear",
+    "file_line": "design/pipeline/collect.py:321-361",
+    "evidence": "Each call runs original(dq), list concatenation, 4 calls to leg_curve and 2 divisions. A numpy-only timing of the same code (without original) gives about 75 \u00b5s per call. At an unknown sim dt (e.g. 1-2 ms, 6k-12k calls per episode) that is about 0.5-1 s per episode, which on its own does not obviously explain a 3x slowdown. The rest may come from how often ev calls limits or from the robot behaving differently. Sign and quadrant logic is correct. Knee speed halving: w = dq/(0.5 s). The curve at 24.33 rad/s is 0.0167 N m, not 0, which is negligible. A NaN from v_nl inf or 0 in keep['vnl'] depends on the actuator class.",
+    "fix": "Precompute `LEGS = np.array(HIP_THIGH+KNEE)`, `RATIO = np.r_[np.ones(8), 2*np.ones(4)]`, and the per-episode kt and s scalars. Call leg_curve once on |w| with sign masks (Codex #6 code). Profile episode seconds with and without the wrapper, using a counter on calls per tick.",
+    "sources": "codex #6, agy #7"
+   },
+   {
+    "title": "drop_recent only fires on leaving the deck past +x",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:68, 537-542",
+    "evidence": "The deck covers x in [-5, 3] and y in [-3, 3], but the code tests only `side_now = x_ter > DROP_EDGE_X`. Backing off (vx down to -2) or leaving sideways is never flagged.",
+    "fix": "`p = R_ter.T @ d.xpos[idx.base_id]; on = (-5 <= p[0] <= DROP_EDGE_X) and (abs(p[1]) <= 3); if st['edge_side'] is True and not on: st['t_drop'] = t; st['edge_side'] = on`.",
+    "sources": "agy #13"
+   },
+   {
+    "title": "push_recent turns on one tick before the push reaches physics",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:470-479, 596, 602",
+    "evidence": "world_forces(t) sets xfrc_applied for the coming physics steps and returns `recent` with t0 <= t. That flag goes into the row for the frame at t, which has not felt the push yet.",
+    "fix": "Pass `push_recent = any(t0 <= t - period < t0 + 0.6 for t0, _, _ in pushes)` to truths.",
+    "sources": "agy #8"
+   },
+   {
+    "title": "No action delay in the first ticks, and the smoothing state starts from the first output",
+    "severity": "low",
+    "verdict": "confirmed",
+    "file_line": "design/pipeline/collect.py:256, 268-279",
+    "evidence": "acts starts empty, so `self.acts[max(0, len-1-k)]` returns the current action until k actions have been queued. The delay applies only after about 2-5 ticks. This is minor and affects the start only.",
+    "fix": "In __init__: `self.acts = deque([np.zeros(16, np.float32)] * 64, maxlen=64)` (or fill with the first action k times).",
+    "sources": "codex #2"
+   },
+   {
+    "title": "delays.action returns float64",
+    "severity": "low",
+    "verdict": "refuted",
+    "file_line": "design/pipeline/collect.py:267-280",
+    "evidence": "`a = a_sent.copy()` is float32. `out = a.copy()` is float32, and `out[cols] = ...` casts into float32. smooth is a Python float times a float32 array, which stays float32. The returned tensor is float32.",
+    "fix": "None needed.",
+    "sources": "agy #14"
+   },
+   {
+    "title": "Fork after numpy/matplotlib can deadlock, and 28 \u00d7 512 MB arenas can run the node out of memory",
+    "severity": "low",
+    "verdict": "unclear",
+    "file_line": "design/pipeline/collect.py:38, 748, 754",
+    "evidence": "main imports plots (matplotlib) and scipy before Pool forks. OMP and MKL threads are 1 in the PBS file, but OPENBLAS_NUM_THREADS is not set. The job books mem=100gb, and the arena total is 14 GB of mostly virtual memory. No deadlock or OOM has been seen. This is a risk, not a seen fault.",
+    "fix": "Add `OPENBLAS_NUM_THREADS=1` to the PBS export, use the spawn context (see the robustness finding), and log peak RSS in falls_summary.",
+    "sources": "agy #12"
+   }
+  ],
+  "gonogo": "NO-GO for 16k from this area for now. These are blockers, and each is small: (1) split the fall causes (tilt / low clearance / blow-up or MuJoCo reset / short rollout). The 43 % cannot be read until this is done, and the raw arm uses a different rule. (2) Save parts every N episodes, make empty parts safe and use a spawn executor; with a 4 h walltime and one save at the end, a whole job can be lost. (3) mj_setConst after the mass and armature changes (vx_com is off by up to \u00b110 %). (4) Decide how last_action and cmd should behave under the obs delay, and rerun p3. (5) Two one-tick asserts, with no extra simulation cost: the command term scale is right, and wheel priority/condim match what the labels assume. (6) Distinct SEED per job. Should fix but not blocking if those labels are kept masked: use_*/motor_bound/torque_headroom pairing, slope slip, stickiness as NaN, budget k and saving gated worlds. Once 1-6 pass a 1-node smoke, this area would be GO."
+ }
+]

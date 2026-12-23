@@ -1,0 +1,170 @@
+official bench Monte Carlo tables
+Tab-separated. Commands use the current submission forward limit of 11 m/s.
+
+CONSTRUCTION
+Item	Value
+When	modes random and all
+Default count	60
+Seed	2026
+Severity	first half medium, second half harsh
+Even index	dash
+Odd index	mixed
+Duration	16 s
+Terrain	flat
+Realistic build	1500 worlds, then the first 60 that pass the hardware filter
+
+RANGES
+Parameter	Medium	Harsh
+cmd_delay_ms	15.0 to 30.0	30.0 to 60.0
+obs_delay_ms	0.0 to 20.0	20.0 to 40.0
+jitter_ms	0.0 to 15.0	15.0 to 40.0
+loop_rate	-0.05 to 0.05	-0.15 to 0.3
+drop_p	0.0 to 0.04	0.03 to 0.1
+leg_kt	0.75 to 0.95	0.6 to 0.8
+leg_vnl	0.85 to 0.98	0.75 to 0.88
+leg_gamma	0.85 to 1.15	0.78 to 1.25
+brake_k	0.7 to 0.9	0.55 to 0.7
+wheel_kt	0.8 to 1.0	0.68 to 0.85
+wheel_wmax	33.0 to 35.0	33.0 to 35.0
+voltage	0.88 to 0.98	0.78 to 0.9
+kp_scale	0.85 to 1.1	0.65 to 1.2
+kd_scale	0.85 to 1.1	0.7 to 1.2
+mu	0.4 to 0.7	0.22 to 0.45
+c_r	0.08 to 0.16	0.14 to 0.24
+softness_s	0.01 to 0.03	0.02 to 0.045
+slope_deg	-10.0 to 10.0	-15.0 to 15.0
+side_deg	-6.0 to 6.0	-10.0 to 10.0
+bumps_m	0.015 to 0.04	0.035 to 0.06
+obstacle_m	0.0 to 0.06	0.05 to 0.13
+payload_kg	0.0 to 7.0	7.0 to 12.0
+gyro_bias	0.01 to 0.03	0.03 to 0.06
+grav_bias	0.01 to 0.03	0.03 to 0.06
+obs_noise_mult	1.0 to 1.25	1.25 to 2.0
+pushes	1 or 2, 150 to 240 N	2 or 3, 220 to 320 N, sometimes downward
+
+DEFAULT 60
+Case	Severity	Command	Delay ms	Obs delay ms	Mu	Slope deg	Payload kg	Pushes	Filter	Why removed
+MC_medium_dash_000	medium	dash 10.06 m/s from 2.5 s, stop at 11.5 s	17.7	12.8	0.55	-3.2	3.0	FR 181 N at 5.5 s	stress	delay 30 ms
+MC_medium_mixed_001	medium	mixed, 3 commands from 2.5 s	21.5	18.0	0.51	-0.6	0.0	com 177 N at 5.9 s	stress	delay 40 ms
+MC_medium_dash_002	medium	dash 6.04 m/s from 2.5 s, stop at 11.5 s	25.1	9.7	0.60	-5.3	4.3	RL 153 N at 3.8 s; RR 171 N at 6.0 s	stress	delay 35 ms
+MC_medium_mixed_003	medium	mixed, 3 commands from 2.5 s	28.2	7.1	0.60	-3.1	0.7	FR 220 N at 4.6 s; FR 237 N at 7.5 s	stress	delay 35 ms
+MC_medium_dash_004	medium	dash 6.17 m/s from 2.5 s, stop at 11.5 s	22.0	4.2	0.69	4.8	1.1	RL 217 N at 5.1 s; FR 157 N at 9.1 s	stress	drops 0.04
+MC_medium_mixed_005	medium	mixed, 3 commands from 2.5 s	28.2	4.1	0.56	1.5	0.1	FL 160 N at 6.0 s	stress	delay 32 ms; torque 0.70
+MC_medium_dash_006	medium	dash 10.10 m/s from 2.5 s, stop at 11.5 s	24.3	14.8	0.66	8.8	4.1	RL 197 N at 5.3 s	stress	delay 39 ms; drops 0.04
+MC_medium_mixed_007	medium	mixed, 3 commands from 2.5 s	20.3	18.2	0.50	-0.8	3.6	FL 211 N at 5.7 s	stress	delay 39 ms; torque 0.68
+MC_medium_dash_008	medium	dash 10.05 m/s from 2.5 s, stop at 11.5 s	21.0	16.5	0.63	-8.5	2.1	RR 169 N at 3.7 s; FL 194 N at 6.0 s	stress	delay 38 ms; drops 0.04
+MC_medium_mixed_009	medium	mixed, 3 commands from 2.5 s	17.2	17.8	0.45	2.0	2.0	RR 201 N at 3.6 s	stress	delay 35 ms; torque 0.68
+MC_medium_dash_010	medium	dash 10.72 m/s from 2.5 s, stop at 11.5 s	15.1	9.0	0.44	-4.0	3.3	com 180 N at 4.0 s	kept	
+MC_medium_mixed_011	medium	mixed, 3 commands from 2.5 s	28.4	14.6	0.52	7.5	6.2	FL 160 N at 5.0 s	stress	delay 43 ms; drops 0.03
+MC_medium_dash_012	medium	dash 10.04 m/s from 2.5 s, stop at 11.5 s	19.0	17.9	0.70	0.9	6.5	com 165 N at 5.9 s; FL 215 N at 9.3 s	stress	delay 37 ms
+MC_medium_mixed_013	medium	mixed, 3 commands from 2.5 s	27.7	15.4	0.66	0.1	1.6	com 187 N at 3.9 s; FL 228 N at 7.4 s	stress	delay 43 ms
+MC_medium_dash_014	medium	dash 9.12 m/s from 2.5 s, stop at 11.5 s	21.7	11.9	0.64	-5.2	0.7	RR 216 N at 5.6 s; com 219 N at 9.4 s	stress	delay 34 ms; jitter 15 ms
+MC_medium_mixed_015	medium	mixed, 3 commands from 2.5 s	19.1	11.7	0.47	-2.2	6.5	FL 220 N at 6.0 s	stress	delay 31 ms; jitter 13 ms; drops 0.04
+MC_medium_dash_016	medium	dash 5.38 m/s from 2.5 s, stop at 11.5 s	20.9	0.2	0.58	2.2	5.9	FR 197 N at 4.5 s; FL 151 N at 6.7 s	kept	
+MC_medium_mixed_017	medium	mixed, 3 commands from 2.5 s	15.5	10.1	0.58	2.8	2.9	com 229 N at 5.5 s; FL 233 N at 9.3 s	stress	jitter 12 ms
+MC_medium_dash_018	medium	dash 10.99 m/s from 2.5 s, stop at 11.5 s	29.3	10.3	0.63	4.2	5.6	RL 172 N at 4.5 s	stress	delay 40 ms
+MC_medium_mixed_019	medium	mixed, 4 commands from 2.5 s	26.6	13.9	0.40	6.1	5.1	FR 193 N at 5.2 s; FL 204 N at 9.3 s	stress	delay 41 ms; jitter 12 ms
+MC_medium_dash_020	medium	dash 9.35 m/s from 2.5 s, stop at 11.5 s	21.5	6.0	0.63	1.1	0.6	RR 189 N at 4.0 s; FL 191 N at 7.8 s	stress	drops 0.04
+MC_medium_mixed_021	medium	mixed, 3 commands from 2.5 s	20.7	17.2	0.42	9.8	2.7	FR 215 N at 5.8 s; FR 182 N at 9.6 s	stress	delay 38 ms; jitter 11 ms; drops 0.04
+MC_medium_dash_022	medium	dash 9.64 m/s from 2.5 s, stop at 11.5 s	29.4	13.8	0.43	-5.3	0.3	FR 182 N at 3.5 s; RR 209 N at 6.3 s	stress	delay 43 ms
+MC_medium_mixed_023	medium	mixed, 3 commands from 2.5 s	24.6	11.2	0.58	-4.8	4.9	RR 172 N at 4.1 s	stress	delay 36 ms; drops 0.03
+MC_medium_dash_024	medium	dash 8.67 m/s from 2.5 s, stop at 11.5 s	24.6	0.6	0.68	5.2	0.5	FR 225 N at 3.9 s	stress	jitter 15 ms
+MC_medium_mixed_025	medium	mixed, 3 commands from 2.5 s	27.1	13.7	0.40	9.5	0.4	RL 208 N at 5.7 s; FL 168 N at 8.0 s	stress	delay 41 ms; jitter 13 ms
+MC_medium_dash_026	medium	dash 10.11 m/s from 2.5 s, stop at 11.5 s	28.2	9.9	0.43	3.3	3.9	com 213 N at 3.8 s; FR 215 N at 6.8 s	stress	delay 38 ms; jitter 10 ms
+MC_medium_mixed_027	medium	mixed, 3 commands from 2.5 s	25.2	14.0	0.68	-8.0	5.9	RL 157 N at 4.5 s; com 177 N at 8.4 s	stress	delay 39 ms; jitter 15 ms
+MC_medium_dash_028	medium	dash 7.90 m/s from 2.5 s, stop at 11.5 s	16.3	8.4	0.42	-8.1	2.3	RL 220 N at 5.9 s; FL 167 N at 8.4 s	kept	
+MC_medium_mixed_029	medium	mixed, 4 commands from 2.5 s	23.8	15.4	0.59	0.3	6.8	FR 220 N at 5.4 s	stress	delay 39 ms; jitter 12 ms
+MC_harsh_dash_030	harsh	dash 10.08 m/s from 2.5 s, stop at 11.5 s	37.8	34.1	0.44	14.5	11.7	RL 330 N at 5.8 s; FL 292 N at 9.6 s; RR 312 N at 13.1 s	stress	delay 72 ms; jitter 21 ms; drops 0.05; torque 0.59; payload 11.7 kg; sensor noise x2.00; 3 pushes; push 330 N
+MC_harsh_mixed_031	harsh	mixed, 3 commands from 2.5 s	49.4	24.4	0.25	-10.5	8.3	RL 284 N at 4.3 s; FL 292 N at 6.4 s; FR 327 N at 9.2 s	stress	delay 74 ms; jitter 30 ms; loop rate +0.08; drops 0.07; torque 0.52; mu 0.25 on 12 deg (infeasible / too slippery); gyro bias; sensor noise x1.54; 3 pushes; push 284 N
+MC_harsh_dash_032	harsh	dash 3.88 m/s from 2.5 s, stop at 11.5 s	48.9	22.3	0.24	-6.4	8.2	com 307 N at 4.7 s; com 315 N at 9.1 s	stress	delay 71 ms; jitter 31 ms; loop rate -0.13; drops 0.05; torque 0.67; mu 0.24 on 8 deg (infeasible / too slippery); gyro bias; sensor noise x1.60; push 307 N
+MC_harsh_mixed_033	harsh	mixed, 3 commands from 2.5 s	56.4	33.2	0.37	13.0	9.2	FL 266 N at 3.9 s; FR 227 N at 8.0 s; com 279 N at 12.1 s	stress	delay 90 ms; jitter 19 ms; loop rate -0.11; drops 0.04; torque 0.55; obstacle 11 cm; sensor noise x1.94; 3 pushes; push 266 N
+MC_harsh_dash_034	harsh	dash 4.01 m/s from 2.5 s, stop at 11.5 s	58.8	31.3	0.36	9.4	10.3	com 226 N at 4.3 s; RL 252 N at 8.2 s; com 261 N at 12.4 s	stress	delay 90 ms; jitter 26 ms; loop rate +0.20; drops 0.06; torque 0.63; payload 10.3 kg; sensor noise x1.95; 3 pushes; push 252 N
+MC_harsh_mixed_035	harsh	mixed, 3 commands from 2.5 s	46.9	25.6	0.26	-4.8	7.3	RL 236 N at 4.2 s; RR 282 N at 7.0 s; RR 301 N at 11.3 s	stress	delay 73 ms; jitter 20 ms; loop rate +0.07; drops 0.07; torque 0.51; mu 0.26 on 6 deg (infeasible / too slippery); sensor noise x1.83; 3 pushes; push 282 N
+MC_harsh_dash_036	harsh	dash 6.38 m/s from 2.5 s, stop at 11.5 s	54.8	30.6	0.44	-2.7	11.7	com 252 N at 6.0 s; RL 320 N at 8.2 s; com 261 N at 11.0 s	stress	delay 85 ms; jitter 26 ms; loop rate -0.06; drops 0.08; torque 0.68; kp_scale 0.70; obstacle 11 cm; payload 11.7 kg; gyro bias; sensor noise x1.98; 3 pushes; push 252 N
+MC_harsh_mixed_037	harsh	mixed, 3 commands from 2.5 s	53.6	30.5	0.24	14.9	11.9	FL 252 N at 4.2 s; FL 335 N at 8.2 s	stress	delay 84 ms; jitter 21 ms; loop rate +0.23; drops 0.06; torque 0.54; mu 0.24 on 16 deg (infeasible / too slippery); payload 11.9 kg; sensor noise x1.66; push 252 N
+MC_harsh_dash_038	harsh	dash 9.55 m/s from 2.5 s, stop at 11.5 s	54.3	35.9	0.26	-13.7	8.3	FR 308 N at 4.0 s; FR 225 N at 7.9 s	stress	delay 90 ms; jitter 21 ms; loop rate -0.06; drops 0.05; torque 0.57; kp_scale 0.67; mu 0.26 on 16 deg (infeasible / too slippery); gyro bias; sensor noise x1.39; push 308 N
+MC_harsh_mixed_039	harsh	mixed, 3 commands from 2.5 s	41.6	33.0	0.38	9.0	7.3	com 252 N at 5.8 s; RL 240 N at 8.2 s; RR 250 N at 11.7 s	stress	delay 75 ms; jitter 18 ms; drops 0.05; torque 0.62; obstacle 12 cm; sensor noise x1.56; 3 pushes; push 252 N
+MC_harsh_dash_040	harsh	dash 5.94 m/s from 2.5 s, stop at 11.5 s	36.4	20.1	0.36	6.8	8.9	FL 320 N at 5.5 s; FR 280 N at 9.2 s	stress	delay 57 ms; jitter 35 ms; loop rate +0.10; drops 0.08; torque 0.61; obstacle 13 cm; gyro bias; sensor noise x1.63; push 320 N
+MC_harsh_mixed_041	harsh	mixed, 3 commands from 2.5 s	47.6	31.5	0.30	3.7	8.8	FL 269 N at 5.6 s; RL 229 N at 10.0 s; RR 245 N at 13.2 s	stress	delay 79 ms; jitter 24 ms; drops 0.03; torque 0.55; mu 0.30 on 10 deg (infeasible / too slippery); obstacle 11 cm; sensor noise x1.73; 3 pushes; push 269 N
+MC_harsh_dash_042	harsh	dash 6.38 m/s from 2.5 s, stop at 11.5 s	43.2	20.2	0.40	-0.6	10.3	com 238 N at 5.3 s; RL 252 N at 7.9 s	stress	delay 63 ms; jitter 30 ms; drops 0.04; torque 0.59; obstacle 10 cm; payload 10.3 kg; gyro bias; sensor noise x1.71; push 252 N
+MC_harsh_mixed_043	harsh	mixed, 3 commands from 2.5 s	32.5	24.2	0.30	4.1	10.8	com 295 N at 4.1 s; RL 284 N at 6.9 s	stress	delay 57 ms; jitter 33 ms; loop rate +0.07; drops 0.07; torque 0.53; mu 0.30 on 4 deg (infeasible / too slippery); payload 10.8 kg; sensor noise x1.36; push 295 N
+MC_harsh_dash_044	harsh	dash 10.74 m/s from 2.5 s, stop at 11.5 s	51.0	38.6	0.26	5.7	8.5	RR 298 N at 5.8 s; RL 314 N at 9.8 s; FL 248 N at 12.9 s	stress	delay 90 ms; jitter 38 ms; loop rate +0.29; drops 0.09; torque 0.67; mu 0.26 on 10 deg (infeasible / too slippery); gyro bias; sensor noise x1.52; 3 pushes; push 298 N
+MC_harsh_mixed_045	harsh	mixed, 3 commands from 2.5 s	55.1	38.2	0.40	-4.4	10.8	FR 286 N at 3.9 s; FL 258 N at 8.3 s; com 241 N at 10.7 s	stress	delay 93 ms; jitter 21 ms; loop rate +0.18; drops 0.04; torque 0.64; payload 10.8 kg; sensor noise x1.28; 3 pushes; push 286 N
+MC_harsh_dash_046	harsh	dash 8.55 m/s from 2.5 s, stop at 11.5 s	43.3	30.4	0.44	0.2	7.9	FR 286 N at 5.8 s; RR 326 N at 9.8 s; com 339 N at 12.7 s	stress	delay 74 ms; jitter 39 ms; drops 0.06; torque 0.55; kp_scale 0.73; gyro bias; sensor noise x1.53; 3 pushes; push 286 N
+MC_harsh_mixed_047	harsh	mixed, 4 commands from 2.5 s	55.0	36.2	0.35	-11.0	10.2	com 242 N at 5.6 s; com 244 N at 7.8 s; com 294 N at 10.6 s	stress	delay 91 ms; jitter 27 ms; loop rate +0.24; drops 0.03; torque 0.62; mu 0.35 on 12 deg (infeasible / too slippery); obstacle 11 cm; payload 10.2 kg; gyro bias; sensor noise x1.33; 3 pushes; push 294 N
+MC_harsh_dash_048	harsh	dash 9.70 m/s from 2.5 s, stop at 11.5 s	49.8	25.0	0.31	7.1	10.1	com 246 N at 4.8 s; RL 280 N at 8.7 s	stress	delay 75 ms; jitter 21 ms; loop rate -0.08; drops 0.05; torque 0.64; mu 0.31 on 10 deg (infeasible / too slippery); payload 10.1 kg; gyro bias; sensor noise x1.85; push 280 N
+MC_harsh_mixed_049	harsh	mixed, 4 commands from 2.5 s	57.5	26.5	0.24	12.6	11.9	FR 282 N at 5.8 s; RR 240 N at 9.2 s	stress	delay 84 ms; jitter 18 ms; loop rate +0.27; drops 0.09; torque 0.61; kp_scale 0.68; kd_scale 0.79; mu 0.24 on 15 deg (infeasible / too slippery); payload 11.9 kg; gyro bias; sensor noise x1.69; push 282 N
+MC_harsh_dash_050	harsh	dash 8.33 m/s from 2.5 s, stop at 11.5 s	41.2	38.8	0.32	-7.7	10.7	FL 296 N at 4.2 s; RL 315 N at 7.6 s; FR 296 N at 11.0 s	stress	delay 80 ms; jitter 38 ms; loop rate +0.25; drops 0.03; torque 0.55; mu 0.32 on 8 deg (infeasible / too slippery); obstacle 12 cm; payload 10.7 kg; gyro bias; sensor noise x1.39; 3 pushes; push 296 N
+MC_harsh_mixed_051	harsh	mixed, 3 commands from 2.5 s	33.9	21.1	0.35	-6.6	10.2	FL 239 N at 5.0 s; com 252 N at 7.2 s	stress	delay 55 ms; jitter 26 ms; loop rate +0.11; drops 0.04; payload 10.2 kg; gyro bias; sensor noise x1.74; push 252 N
+MC_harsh_dash_052	harsh	dash 9.81 m/s from 2.5 s, stop at 11.5 s	35.4	37.1	0.28	-5.3	8.4	FR 258 N at 5.4 s; RR 294 N at 8.4 s; FR 288 N at 10.9 s	stress	delay 73 ms; jitter 35 ms; drops 0.05; torque 0.66; kp_scale 0.75; mu 0.28 on 8 deg (infeasible / too slippery); obstacle 13 cm; gyro bias; sensor noise x1.38; 3 pushes; push 258 N
+MC_harsh_mixed_053	harsh	mixed, 3 commands from 2.5 s	39.3	32.4	0.36	12.7	8.0	FL 223 N at 4.0 s; FL 247 N at 7.8 s	stress	delay 72 ms; jitter 18 ms; drops 0.09; torque 0.51; kp_scale 0.75; kd_scale 0.75; gyro bias; sensor noise x1.61
+MC_harsh_dash_054	harsh	dash 8.48 m/s from 2.5 s, stop at 11.5 s	49.4	25.5	0.31	-11.4	11.9	FL 244 N at 4.0 s; com 275 N at 7.4 s; RL 296 N at 9.7 s	stress	delay 75 ms; jitter 32 ms; drops 0.09; torque 0.67; kp_scale 0.72; mu 0.31 on 14 deg (infeasible / too slippery); payload 11.9 kg; sensor noise x1.99; 3 pushes; push 275 N
+MC_harsh_mixed_055	harsh	mixed, 4 commands from 2.5 s	44.1	23.1	0.25	4.4	8.7	RR 288 N at 5.4 s; FL 229 N at 8.2 s; FL 296 N at 12.4 s	stress	delay 67 ms; jitter 39 ms; drops 0.08; torque 0.54; kp_scale 0.70; mu 0.25 on 4 deg (infeasible / too slippery); gyro bias; sensor noise x1.91; 3 pushes; push 288 N
+MC_harsh_dash_056	harsh	dash 7.76 m/s from 2.5 s, stop at 11.5 s	37.4	25.8	0.26	9.9	8.9	FR 283 N at 4.9 s; FL 238 N at 7.3 s	stress	delay 63 ms; jitter 32 ms; loop rate -0.09; drops 0.07; torque 0.60; mu 0.26 on 12 deg (infeasible / too slippery); obstacle 12 cm; gyro bias; sensor noise x1.42; push 283 N
+MC_harsh_mixed_057	harsh	mixed, 3 commands from 2.5 s	45.3	26.1	0.44	-6.6	9.3	FR 275 N at 5.2 s; RR 232 N at 7.8 s	stress	delay 71 ms; jitter 34 ms; drops 0.04; torque 0.55; gyro bias; sensor noise x1.71; push 275 N
+MC_harsh_dash_058	harsh	dash 8.17 m/s from 2.5 s, stop at 11.5 s	58.5	27.0	0.26	1.0	10.2	FR 253 N at 3.7 s; FL 258 N at 7.0 s	stress	delay 85 ms; jitter 21 ms; drops 0.07; torque 0.60; kd_scale 0.79; mu 0.26 on 5 deg (infeasible / too slippery); obstacle 11 cm; payload 10.2 kg; sensor noise x1.49; push 253 N
+MC_harsh_mixed_059	harsh	mixed, 3 commands from 2.5 s	45.7	23.7	0.23	4.3	7.8	RL 309 N at 3.6 s; RR 248 N at 5.8 s; com 307 N at 8.4 s	stress	delay 69 ms; jitter 24 ms; loop rate +0.28; drops 0.05; torque 0.65; mu 0.23 on 5 deg (infeasible / too slippery); sensor noise x1.29; 3 pushes; push 309 N
+
+REALISTIC 60
+Case	Severity	Command	Delay ms	Obs delay ms	Mu	Slope deg	Payload kg	Pushes	Filter
+MC_medium_dash_010	medium	dash 10.72 m/s from 2.5 s, stop at 11.5 s	15.1	9.0	0.44	-4.0	3.3	com 180 N at 4.0 s	kept
+MC_medium_dash_016	medium	dash 5.38 m/s from 2.5 s, stop at 11.5 s	20.9	0.2	0.58	2.2	5.9	FR 197 N at 4.5 s; FL 151 N at 6.7 s	kept
+MC_medium_dash_028	medium	dash 7.90 m/s from 2.5 s, stop at 11.5 s	16.3	8.4	0.42	-8.1	2.3	RL 220 N at 5.9 s; FL 167 N at 8.4 s	kept
+MC_medium_mixed_033	medium	mixed, 4 commands from 2.5 s	22.1	1.2	0.66	-0.6	6.8	RR 213 N at 5.1 s	kept
+MC_medium_mixed_035	medium	mixed, 3 commands from 2.5 s	27.2	0.5	0.44	-8.4	1.5	RL 175 N at 4.0 s	kept
+MC_medium_mixed_043	medium	mixed, 3 commands from 2.5 s	20.2	7.4	0.50	4.1	4.9	FR 239 N at 4.4 s; RR 222 N at 8.3 s	kept
+MC_medium_mixed_051	medium	mixed, 3 commands from 2.5 s	18.8	3.3	0.47	1.2	5.2	FL 224 N at 4.2 s	kept
+MC_medium_mixed_053	medium	mixed, 3 commands from 2.5 s	21.8	2.6	0.50	2.0	6.9	RL 180 N at 5.1 s	kept
+MC_medium_dash_064	medium	dash 4.13 m/s from 2.5 s, stop at 11.5 s	27.6	1.3	0.45	1.0	2.5	RR 188 N at 4.4 s; com 228 N at 6.9 s	kept
+MC_medium_mixed_065	medium	mixed, 3 commands from 2.5 s	24.8	0.4	0.67	-9.3	6.2	FR 153 N at 4.8 s	kept
+MC_medium_dash_070	medium	dash 5.25 m/s from 2.5 s, stop at 11.5 s	25.5	2.9	0.68	2.1	0.7	FL 167 N at 4.5 s	kept
+MC_medium_mixed_077	medium	mixed, 3 commands from 2.5 s	15.4	3.7	0.53	-7.7	3.2	FL 161 N at 5.6 s	kept
+MC_medium_dash_088	medium	dash 3.87 m/s from 2.5 s, stop at 11.5 s	21.9	5.5	0.67	-4.6	4.1	RL 194 N at 5.9 s; com 170 N at 10.1 s	kept
+MC_medium_dash_092	medium	dash 3.73 m/s from 2.5 s, stop at 11.5 s	25.9	2.1	0.51	-4.3	6.2	RL 191 N at 6.0 s	kept
+MC_medium_mixed_135	medium	mixed, 3 commands from 2.5 s	21.9	7.8	0.68	-8.1	6.8	com 181 N at 5.0 s	kept
+MC_medium_mixed_149	medium	mixed, 3 commands from 2.5 s	18.9	9.1	0.59	2.7	3.8	FL 185 N at 4.0 s	kept
+MC_medium_dash_150	medium	dash 8.51 m/s from 2.5 s, stop at 11.5 s	17.6	0.0	0.62	4.8	0.3	FR 184 N at 3.6 s; FL 201 N at 7.6 s	kept
+MC_medium_mixed_155	medium	mixed, 4 commands from 2.5 s	18.7	8.4	0.67	-3.2	6.2	com 229 N at 3.7 s; FL 198 N at 8.1 s	kept
+MC_medium_mixed_165	medium	mixed, 3 commands from 2.5 s	15.5	3.3	0.53	-4.2	6.9	RL 160 N at 5.3 s; RL 158 N at 7.5 s	kept
+MC_medium_mixed_167	medium	mixed, 3 commands from 2.5 s	22.1	7.2	0.65	-9.7	5.8	com 203 N at 5.2 s; RL 232 N at 8.6 s	kept
+MC_medium_dash_174	medium	dash 10.81 m/s from 2.5 s, stop at 11.5 s	25.5	1.2	0.46	-4.0	2.9	FR 170 N at 4.5 s; FL 185 N at 8.4 s	kept
+MC_medium_mixed_177	medium	mixed, 3 commands from 2.5 s	26.4	1.2	0.57	-1.8	4.7	FL 169 N at 3.6 s; RL 208 N at 5.9 s	kept
+MC_medium_dash_196	medium	dash 7.68 m/s from 2.5 s, stop at 11.5 s	15.5	9.4	0.40	-0.3	0.8	FR 199 N at 4.6 s; FL 203 N at 8.6 s	kept
+MC_medium_mixed_199	medium	mixed, 3 commands from 2.5 s	15.2	1.0	0.44	2.0	6.9	FR 192 N at 3.9 s; FR 186 N at 8.1 s	kept
+MC_medium_dash_200	medium	dash 7.68 m/s from 2.5 s, stop at 11.5 s	22.2	7.3	0.66	-4.7	2.4	RR 192 N at 5.0 s	kept
+MC_medium_dash_206	medium	dash 9.57 m/s from 2.5 s, stop at 11.5 s	17.8	11.1	0.60	-3.8	4.1	FR 177 N at 5.5 s	kept
+MC_medium_dash_218	medium	dash 5.78 m/s from 2.5 s, stop at 11.5 s	17.3	9.6	0.56	1.2	6.7	FR 211 N at 4.4 s	kept
+MC_medium_dash_224	medium	dash 6.48 m/s from 2.5 s, stop at 11.5 s	17.6	3.4	0.69	1.1	6.7	RR 178 N at 5.1 s; FR 212 N at 8.8 s	kept
+MC_medium_dash_236	medium	dash 8.41 m/s from 2.5 s, stop at 11.5 s	26.5	2.9	0.60	9.2	4.6	FL 181 N at 4.3 s	kept
+MC_medium_mixed_237	medium	mixed, 3 commands from 2.5 s	17.7	0.9	0.68	-8.0	1.8	com 168 N at 4.2 s	kept
+MC_medium_dash_238	medium	dash 9.92 m/s from 2.5 s, stop at 11.5 s	18.3	4.4	0.51	-7.7	0.3	FR 212 N at 4.3 s; RL 155 N at 7.0 s	kept
+MC_medium_dash_246	medium	dash 7.18 m/s from 2.5 s, stop at 11.5 s	25.3	4.6	0.53	-1.0	2.9	com 229 N at 6.0 s; RL 189 N at 8.3 s	kept
+MC_medium_dash_250	medium	dash 9.67 m/s from 2.5 s, stop at 11.5 s	16.4	8.2	0.45	9.0	0.3	FR 174 N at 4.6 s	kept
+MC_medium_dash_252	medium	dash 10.41 m/s from 2.5 s, stop at 11.5 s	20.6	0.0	0.61	2.9	6.5	com 233 N at 4.9 s; RR 180 N at 7.1 s	kept
+MC_medium_mixed_257	medium	mixed, 3 commands from 2.5 s	23.8	5.9	0.53	3.2	1.2	RR 150 N at 4.4 s	kept
+MC_medium_dash_258	medium	dash 7.83 m/s from 2.5 s, stop at 11.5 s	23.7	2.4	0.43	-8.6	3.7	FL 216 N at 5.5 s; com 210 N at 9.2 s	kept
+MC_medium_mixed_259	medium	mixed, 3 commands from 2.5 s	15.9	8.9	0.67	-5.1	5.3	com 158 N at 4.8 s	kept
+MC_medium_mixed_267	medium	mixed, 3 commands from 2.5 s	22.6	5.5	0.63	-7.8	6.4	FR 221 N at 4.2 s	kept
+MC_medium_mixed_269	medium	mixed, 4 commands from 2.5 s	17.9	12.1	0.40	5.1	6.3	FR 164 N at 5.2 s; RR 234 N at 8.6 s	kept
+MC_medium_dash_270	medium	dash 4.35 m/s from 2.5 s, stop at 11.5 s	24.3	1.4	0.50	7.5	6.5	RR 238 N at 6.0 s; FL 162 N at 10.3 s	kept
+MC_medium_mixed_273	medium	mixed, 3 commands from 2.5 s	25.7	3.4	0.64	6.0	6.0	FL 218 N at 4.4 s	kept
+MC_medium_mixed_275	medium	mixed, 3 commands from 2.5 s	17.6	2.9	0.62	1.4	6.4	FR 208 N at 4.6 s	kept
+MC_medium_dash_278	medium	dash 8.80 m/s from 2.5 s, stop at 11.5 s	26.1	0.3	0.65	4.4	6.7	FL 233 N at 5.5 s	kept
+MC_medium_mixed_283	medium	mixed, 3 commands from 2.5 s	16.5	2.3	0.59	2.0	2.2	FL 205 N at 4.7 s; com 215 N at 6.9 s	kept
+MC_medium_dash_288	medium	dash 6.95 m/s from 2.5 s, stop at 11.5 s	18.2	9.3	0.42	2.6	3.0	com 213 N at 5.5 s	kept
+MC_medium_dash_298	medium	dash 4.89 m/s from 2.5 s, stop at 11.5 s	16.5	1.8	0.52	0.1	1.8	FL 153 N at 4.6 s	kept
+MC_medium_dash_310	medium	dash 7.61 m/s from 2.5 s, stop at 11.5 s	15.8	7.0	0.55	-2.6	5.4	FR 198 N at 5.9 s; FL 183 N at 10.2 s	kept
+MC_medium_mixed_313	medium	mixed, 3 commands from 2.5 s	27.2	1.0	0.59	0.6	2.7	FL 158 N at 5.0 s	kept
+MC_medium_dash_316	medium	dash 8.56 m/s from 2.5 s, stop at 11.5 s	20.4	0.9	0.42	9.9	3.3	RL 175 N at 4.6 s; FL 199 N at 6.8 s	kept
+MC_medium_mixed_323	medium	mixed, 3 commands from 2.5 s	17.0	0.6	0.56	-2.1	5.1	FR 227 N at 5.1 s	kept
+MC_medium_dash_328	medium	dash 10.54 m/s from 2.5 s, stop at 11.5 s	21.8	4.2	0.50	-2.4	6.7	FL 154 N at 5.6 s	kept
+MC_medium_dash_336	medium	dash 9.20 m/s from 2.5 s, stop at 11.5 s	23.8	1.5	0.53	-0.2	2.4	FL 174 N at 4.0 s; RR 190 N at 7.7 s	kept
+MC_medium_dash_356	medium	dash 9.68 m/s from 2.5 s, stop at 11.5 s	15.8	0.9	0.67	1.9	6.5	RL 222 N at 3.9 s	kept
+MC_medium_dash_360	medium	dash 8.55 m/s from 2.5 s, stop at 11.5 s	27.7	0.7	0.60	-4.3	3.4	FR 182 N at 5.6 s; FR 198 N at 8.6 s	kept
+MC_medium_mixed_363	medium	mixed, 3 commands from 2.5 s	17.9	2.2	0.50	9.1	4.6	FR 172 N at 4.0 s; FR 197 N at 8.1 s	kept
+MC_medium_mixed_365	medium	mixed, 4 commands from 2.5 s	17.0	3.0	0.47	1.3	6.1	FL 206 N at 3.6 s	kept
+MC_medium_mixed_367	medium	mixed, 3 commands from 2.5 s	15.2	12.4	0.44	4.5	6.2	com 206 N at 5.9 s	kept
+MC_medium_mixed_369	medium	mixed, 3 commands from 2.5 s	19.3	4.6	0.59	-2.9	6.2	RR 176 N at 5.7 s; RL 208 N at 9.6 s	kept
+MC_medium_mixed_385	medium	mixed, 3 commands from 2.5 s	15.8	9.9	0.61	-5.2	5.7	FR 231 N at 3.7 s; FR 196 N at 6.1 s	kept
+MC_medium_dash_392	medium	dash 9.42 m/s from 2.5 s, stop at 11.5 s	16.6	10.8	0.42	-3.0	0.9	RR 156 N at 5.8 s; RR 205 N at 8.4 s	kept
+

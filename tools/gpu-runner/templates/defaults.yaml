@@ -1,0 +1,8 @@
+# Measured with dark's trainer on an A100 40 GB and an A100 80 GB, with identical results. Re-measure with examples/measure-defaults.
+memory:
+  base_gib: 1.04
+  per_bot_mib: 1.22
+bots:              # `bots: auto` picks the most that fit in free VRAM at start, within these limits
+  min: 256         # with less room than this, the job waits or goes to another GPU
+  max: 16384       # measured up to 4096; above that is projected, so this cap stays until it is measured
+iterations: 2000

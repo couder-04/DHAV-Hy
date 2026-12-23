@@ -1,0 +1,13 @@
+head,split,measure,mlp5,h1,tcn,tok,mtgru,mtgru_spread,lru,lru_wide,tcn_store,attn_full
+drop_recent,val_heldout,detection_rate,0.333,0.386,0.412,0.484,0.314,0.333,0.477,0.484,0.359,0.490
+drop_recent,val_score,detection_rate,0.264,0.479,0.497,0.566,0.497,0.516,0.561,0.559,0.551,0.624
+push_recent,val_heldout,detection_rate,0.556,0.586,0.719,0.656,0.624,0.609,0.625,0.631,0.658,0.620
+push_recent,val_score,detection_rate,0.773,0.811,0.842,0.842,0.825,0.814,0.831,0.828,0.844,0.831
+drop_recent,val_heldout,median_delay_s,0.160,0.153,0.047,0.107,0.197,0.050,0.060,0.060,0.097,0.067
+drop_recent,val_score,median_delay_s,0.097,0.077,0.127,0.200,0.227,0.210,0.160,0.180,0.033,0.120
+push_recent,val_heldout,median_delay_s,0.087,0.053,0.020,0.047,0.027,0.033,0.033,0.033,0.053,0.057
+push_recent,val_score,median_delay_s,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000,0.000
+drop_recent,val_heldout,pr_auc,0.003,0.006,0.009,0.014,0.016,0.016,0.016,0.020,0.005,0.013
+drop_recent,val_score,pr_auc,0.027,0.058,0.093,0.123,0.132,0.133,0.155,0.159,0.112,0.160
+push_recent,val_heldout,pr_auc,0.137,0.307,0.390,0.341,0.355,0.334,0.366,0.358,0.331,0.287
+push_recent,val_score,pr_auc,0.297,0.565,0.601,0.568,0.574,0.564,0.588,0.596,0.581,0.561

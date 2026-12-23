@@ -1,0 +1,9 @@
+goal: "S2 on Pacejka tyre physics (~1 h): same 80 worlds, seed and arms as quick round 2 but wheel friction from a Magic-Formula tyre (MuJoCo normal contact only; grip-scaled spin, smooth rolling); k_mu in [0,0.5] per world; 9 held-out drivers, 6 arms, <=100 epochs"
+submitter: sai
+code: release-src/s2-pacejka-20261130
+command: "cd stage2/runs/s2_recurrent_fix && S2FIX_TYRE=pacejka S2FIX_WORKERS=6 S2FIX_CPUS=15 OMP_NUM_THREADS=1 python job.py --quick --seeds 0 --max-epochs 100 --heldouts A1106 RMA Hybrid CfullS2 NotFall AuxPPO HIM Lateral Dark --arms gru tcn_t gru_crop_t lru_crop_t gru_crop_jdrop_t gru_crop_phys_t"
+est_hours: 1.0
+est_vram_gib: 8
+gpus: 1
+cpus: 16
+server: a100

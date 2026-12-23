@@ -1,0 +1,11 @@
+# No policy weights and no run output in this repo: it is the job list and the scripts, nothing that is
+# produced by running them.
+*.pt
+*.pth
+*.onnx
+*.npz
+runs/
+preflight_ok.json
+*.tgz
+__pycache__/
+.DS_Store

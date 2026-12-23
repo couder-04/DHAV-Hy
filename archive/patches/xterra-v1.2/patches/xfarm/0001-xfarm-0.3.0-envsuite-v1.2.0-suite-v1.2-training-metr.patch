@@ -1,0 +1,2006 @@
+From 82ab8c7925ddb42fcee99f12b98491c588cebad9 Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Tue, 3 Nov 2026 23:44:32 +0530
+Subject: [PATCH 1/2] xfarm 0.3.0: envsuite v1.2.0 (suite v1.2), training
+ metrics, section 6/7 defaults, ordered leaderboard, final.pt
+
+- pin envsuite v1.2.0 / suite v1.2; v1 and v1.1 results stay readable
+- train/metrics.jsonl every iteration (rewards, critic, KL/clip/ratio,
+  grad norm, achieved speed/tilt/CoT, wheel saturation) + train/health.json
+- reward_preset: section6 (default) with overrides by section-6 or task name;
+  termination.tilt_deg: 70
+- domain_rand.section7 layer (applied / skipped / not-applied report, warnings
+  for unsupported items); training payload off (+-5 mm COM, no mass)
+- leaderboard + promote in section 5 order (rank_key), decided-by column,
+  domain subscores, per-scenario scores, simple_sum, LEADERBOARD.csv; not
+  weighted, not dash-weighted; v1.2 gate = suite gate + strict rank (--force kept)
+- export writes final.pt (policy.pt alias); model card lists the robot and
+  judging constraints (weights 25/60/5/10 for reference)
+- docs/v0_3.md
+---
+ README.md                        |  39 +++--
+ config/xfarm.example.yaml        |  14 +-
+ docs/v0_3.md                     | 164 +++++++++++++++++++
+ experiments/baseline/config.yaml |  21 ++-
+ pyproject.toml                   |   4 +-
+ tests/conftest.py                |  18 +-
+ tests/test_codepack.py           |   6 +-
+ tests/test_v11.py                |   9 +-
+ tests/test_v12.py                | 224 +++++++++++++++++++++++++
+ uv.lock                          |   8 +-
+ xfarm/__init__.py                |   2 +-
+ xfarm/checks.py                  |   7 +-
+ xfarm/cli.py                     |  25 ++-
+ xfarm/config.py                  |   5 +-
+ xfarm/evaluate.py                |   4 +-
+ xfarm/export.py                  |  11 +-
+ xfarm/jobs.py                    |   7 +-
+ xfarm/publish.py                 |  10 +-
+ xfarm/randomisation.py           | 145 +++++++++++++++++
+ xfarm/results.py                 | 175 +++++++++++++++++++-
+ xfarm/rewards_map.py             | 133 +++++++++++++++
+ xfarm/templates/model.card       |  11 +-
+ xfarm/train.py                   |  41 +++--
+ xfarm/train_metrics.py           | 271 +++++++++++++++++++++++++++++++
+ 24 files changed, 1261 insertions(+), 93 deletions(-)
+ create mode 100644 docs/v0_3.md
+ create mode 100644 tests/test_v12.py
+ create mode 100644 xfarm/randomisation.py
+ create mode 100644 xfarm/rewards_map.py
+ create mode 100644 xfarm/train_metrics.py
+
+diff --git a/README.md b/README.md
+index 464eafa..11c10ea 100644
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,7 @@ Team farm for training and evaluating PPO locomotion policies for the **DHAV-Hy*
+ quadruped (blind: joint states + IMU). You write an experiment, then xfarm:
+ 
+ - trains it on **Kaggle** (a shared, encrypted account pool), **Colab** or **PARAM** (SLURM)
+-- scores it with the frozen eval suite, [`envsuite`](https://github.com/energy-dust/environments) `v1.1.0` (suite **v1.1**)
++- scores it with the frozen eval suite, [`envsuite`](https://github.com/energy-dust/environments) `v1.2.0` (suite **v1.2**)
+ - publishes the score to the shared **benchmarks** repo and its `LEADERBOARD.md`
+ 
+ ```
+@@ -19,14 +19,14 @@ Needs Python 3.10–3.13, [uv](https://docs.astral.sh/uv/) and git.
+ 
+ ```bash
+ git clone https://github.com/energy-dust/xfarm && cd xfarm
+-uv sync --extra train --extra kaggle      # envsuite comes pinned from the environments repo, tag v1.1.0
++uv sync --extra train --extra kaggle      # envsuite comes pinned from the environments repo, tag v1.2.0
+ source .venv/bin/activate                 # Windows: .venv\Scripts\activate
+ ```
+ 
+ - Gamepad for `xfarm teleop`: add `--extra teleop` (pygame). Keyboard works without it.
+ - Private repos: run `gh auth login && gh auth setup-git` first.
+ - Hacking on envsuite: `uv pip install -e ../environments` (it overrides the pin; go back with `uv sync`).
+-- Using plain pip: install envsuite first (`pip install "dhav-envsuite[onnx,torch] @ git+https://github.com/energy-dust/environments@v1.1.0"`), then run `pip install -e ".[train,kaggle]"`.
++- Using plain pip: install envsuite first (`pip install "dhav-envsuite[onnx,torch] @ git+https://github.com/energy-dust/environments@v1.2.0"`), then run `pip install -e ".[train,kaggle]"`.
+ 
+ ## One-time setup
+ 
+@@ -55,7 +55,7 @@ xfarm results wide-net                    # 6. score vs leaderboard; `xfarm prom
+ 
+ ## Deployability: check, export, teleop
+ 
+-Suite v1.1 scores policies the way the robot runs them, so check these before you submit.
++The suite scores policies the way the robot runs them, so check these before you submit.
+ 
+ ```bash
+ xfarm check runs/<exp>/<job>             # one 16-output net, 50 Hz, CPU latency, action std
+@@ -63,7 +63,7 @@ xfarm export runs/<exp>/<job> --out submission/ --name wide-net
+ xfarm teleop runs/<exp>/<job>            # drive it yourself in the MuJoCo viewer
+ ```
+ 
+-**`xfarm check`** takes a run folder, a policy folder or a `policy.pt`. It never trains anything.
++**`xfarm check`** takes a run folder, a policy folder, `final.pt` or `policy.pt`. It never trains anything.
+ 
+ | Check | Rule | Fails when |
+ |---|---|---|
+@@ -74,7 +74,7 @@ xfarm teleop runs/<exp>/<job>            # drive it yourself in the MuJoCo viewe
+ 
+ Every training job runs the checks too (`job_result.json` → `checks`); they never fail a job.
+ 
+-**`xfarm export`** writes a submission folder: `policy.pt` (TorchScript), `deploy.yaml` (with
++**`xfarm export`** writes a submission folder: `final.pt` (TorchScript; `policy.pt` is a byte-identical alias), `deploy.yaml` (with
+ `commands: vx_max/vy_max/wz_max`, `policy_dt` and `history_backfill_first_frame`),
+ `architecture.json` + `architecture.py`, `actor_weights.npz`, a numpy-only `runner.py` (verified
+ against TorchScript on random inputs), an auto-filled `model.card` and `SHA256SUMS`. Fill in the
+@@ -98,16 +98,29 @@ limits, DC-motor clip, observation history, reset rule). Commands are stick frac
+ - **Windows / Linux:** plain `xfarm teleop`. With no display (SSH, CI) it falls back to `--headless`: a scripted
+   drive (`--script "2:0,0,0;5:0.5,0,0;3:0,0,0.5"`) that prints telemetry and can record `--video out.mp4`.
+ 
+-## Suite v1.1 rules and defaults
++## Suite v1.2 (xfarm 0.3)
++
++See [docs/v0_3.md](docs/v0_3.md) for the details. In short:
++
++- **Training metrics:** each iteration appends a line to `train/metrics.jsonl` (reward terms, critic, KL/clip, achieved speed/tilt/CoT, wheel saturation). `train/health.json` flags values outside the healthy bands.
++- **Rewards:** `reward_preset: section6` (default) uses the spec section 6 weights. Override them in `rewards:` with either the section 6 or the task name.
++- **Termination:** `termination.tilt_deg: 70`. A fall is tilt ≥ 70° and there is no recovery.
++- **Randomisation:** `domain_rand.section7: true` applies the spec section 7 ranges the task supports and warns about the rest. `section7_overrides` changes or skips an item.
++- **Payload:** the ≥ 10 kg payload is an evaluation stress only. Training keeps ±5 mm COM and adds no mass (`payload: false`).
++- **Leaderboard:** v1.2 runs are ranked lexicographically in section 5 order (gate, robust speed, max reliable speed, degradation, dash, hardware load, top speed, CoT). Each row shows the criterion that decided it, plus domain subscores, per-scenario scores and the `simple_sum`. `LEADERBOARD.csv` adds the raw metrics. The ranking is **not** weighted by the judging weights (25/60/5/10) and not dash-weighted.
++- **Promotion:** the run must pass the suite gate and rank strictly above the best other entry (`--force` overrides).
++- **Export:** `final.pt` is the file to keep in the repo. `policy.pt` is an alias.
++
++## Suite v1.1 rules and defaults (still apply)
+ 
+ | Rule | What xfarm does |
+ |---|---|
+ | Speed is scored (`dash_100m`) | leaderboard shows a **Dash 100 m** column; `curriculum.speed_first` (off by default) holds terrain levels until the speed cap reaches `terrain_after_vx` m/s |
+ | Slopes up to 25° | `terrain.max_slope_deg: 25` in the template and baseline |
+-| A few mm of COM / load offset | `domain_rand.com_offset_m: 0.005` (±5 mm on x/y/z; `mass_alpha: null` keeps the task's mass range) |
++| A few mm of COM / load offset | `domain_rand.com_offset_m: 0.005` (±5 mm on x/y/z); with `payload: false` (default since 0.3) no payload mass is added |
+ | PD gains are fixed | `pd_gains: unchanged`; `overrides.env` keys with stiffness/damping/actuator are rejected |
+ | History starts from the current frame | `obs.history_init: current` (exported as `history_backfill_first_frame: true`) |
+-| Suites are ranked separately | `results`/`leaderboard --suite v1.1`; v1 and v1.1 runs never share a table |
++| Suites are ranked separately | `results`/`leaderboard --suite v1.2`; v1, v1.1 and v1.2 runs never share a table |
+ 
+ Assumptions (also written into each `model.card`):
+ 
+@@ -158,12 +171,12 @@ The worker finds envsuite in `XFARM_ENVSUITE_REPO`, `paths.envsuite_repo` (defau
+ 
+ ## Results & leaderboard
+ 
+-- Each run ends with `runs/<exp>/<job>/eval/results.json` from envsuite. Score is 0–100, higher is better, and falls are counted.
+-- Each suite version has its own leaderboard section. `xfarm results <exp> --suite v1.1` and `xfarm leaderboard --suite v1.1` filter to one; `xfarm eval <policy> --suite v1` re-scores on an older suite.
++- Each run ends with `runs/<exp>/<job>/eval/results.json` from envsuite. Score is 0–100, higher is better, and falls are counted. Suite v1.2 adds a `selection` block (gate, robust speed, …, domain subscores, `simple_sum`, per-scenario scores). `xfarm leaderboard` also writes `LEADERBOARD.csv`.
++- Each suite version has its own leaderboard section. `xfarm results <exp> --suite v1.2` and `xfarm leaderboard --suite v1.2` filter to one; `xfarm eval <policy> --suite v1` re-scores on an older suite.
+ - Workers auto-publish full-suite runs to `../benchmarks/runs/<exp>/<run>/` and regenerate `LEADERBOARD.md`. Commits stay local unless `worker.auto_push: true`. To publish by hand, run `xfarm publish <run> [--push]`.
+ - Smoke or partial runs are never ranked.
+ - Videos and checkpoints go to the shared Drive folder. The benchmarks repo stores only links, and xfarm refuses to commit anything over 50 MB.
+-- `xfarm promote <exp>` gates the run against the best other entry: score must be ≥ best × 1.02 with no extra falls. If it passes, a full PARAM run is queued (`gate:` in the config).
++- `xfarm promote <exp>` gates the run against the best other entry. Suite v1.2: the suite gate must pass and the run must rank strictly above it. v1/v1.1: score ≥ best × 1.02 with no extra falls. If it passes, a full PARAM run is queued (`gate:` in the config).
+ 
+ ## Secrets
+ 
+@@ -182,7 +195,7 @@ The worker finds envsuite in `XFARM_ENVSUITE_REPO`, `paths.envsuite_repo` (defau
+ |---|---|
+ | `train.task_id is not set` | fill in `config/xfarm.yaml` → `train` (or set `XFARM_TASK_ID`) |
+ | `robot assets not found` | set `DHAV_ASSETS_DIR` or `paths.assets_dir` |
+-| `envsuite x != pinned v1.1.0` / `not the pinned v1.1` | `uv sync` (drop the editable override) |
++| `envsuite x != pinned v1.2.0` / `not the pinned v1.2` | `uv sync` (drop the editable override) |
+ | `xfarm teleop` viewer won't open | macOS: `mjpython -m xfarm teleop ...`; no display: `--headless [--video out.mp4]` |
+ | `check` warns about latency | shrink the hidden layers; time it on the robot if you can |
+ | remote log: `git clone ... exit status 128` during pip install | the job used `remote.code_source: git` with no token. Switch to `archive` (default) and resubmit |
+diff --git a/config/xfarm.example.yaml b/config/xfarm.example.yaml
+index 1cce4e7..8d0e7e5 100644
+--- a/config/xfarm.example.yaml
++++ b/config/xfarm.example.yaml
+@@ -9,8 +9,8 @@ github:
+ 
+ envsuite:                        # frozen eval suite (must match pyproject pin)
+   git: https://github.com/energy-dust/environments
+-  tag: v1.1.0
+-  suite_version: v1.1               # v1 results stay in their own leaderboard section
++  tag: v1.2.0
++  suite_version: v1.2               # v1 results stay in their own leaderboard section
+ 
+ queue:
+   mode: branch                   # JSON files on the `queue` branch (see README)
+@@ -65,10 +65,12 @@ param:
+   config_file: config/param.yaml
+ 
+ gate:                            # xfarm promote
+-  metric: score                  # envsuite aggregate score, higher is better
+-  margin_abs: 0.0
+-  margin_rel: 0.02               # need >= best * 1.02
+-  allow_extra_falls: 0
++  metric: score                  # suites v1/v1.1: aggregate score, higher is better
++  margin_abs: 0.0                # (v1/v1.1 only)
++  margin_rel: 0.02               # need >= best * 1.02 (v1/v1.1 only)
++  allow_extra_falls: 0           # (v1/v1.1 only)
++  require_suite_gate: true       # suite v1.2: must pass the safety gate AND rank above the
++                                 # baseline in section 5 order; `xfarm promote --force` overrides
+   baseline: leaderboard          # or a path to a results.json
+ 
+ checks:                          # xfarm smoke / xfarm check (deployability)
+diff --git a/docs/v0_3.md b/docs/v0_3.md
+new file mode 100644
+index 0000000..7968e69
+--- /dev/null
++++ b/docs/v0_3.md
+@@ -0,0 +1,164 @@
++# xfarm 0.3: suite v1.2 (envsuite 1.2.0)
++
++xfarm 0.3 pins envsuite `v1.2.0` (suite **v1.2**: 21 scenarios, seeds 0/1/2). Results from
++suites v1/v1.1 stay readable and keep their own leaderboard sections.
++
++## 1. Training metrics (`train/metrics.jsonl`, `train/health.json`)
++
++Every training iteration appends one JSON line to `runs/<exp>/<job>/train/metrics.jsonl`. The
++runner is wrapped, not patched (`xfarm/train_metrics.py`), and every probe is best-effort: a
++missing value is written as `null` and never stops training.
++
++| Group | Keys |
++|---|---|
++| Reward terms | `reward/<term>` (mean episode reward per term), `tracking_share` (share of `track*` terms in the positive total) |
++| Task extras | `termination/<cause>`, `curriculum/<name>`, `env_metric/<name>` |
++| Critic / rollout | `explained_variance`, `rms_return_minus_value`, `td_error_rms`, `adv_std`, `adv_p05`, `adv_p95`, `done_rate` |
++| Policy update | `kl`, `clip_fraction`, `max_ratio`, `grad_norm`, `loss/<name>`, `learning_rate`, `action_std_min`, `action_std_max` |
++| Robot | `achieved/speed_mps`, `achieved/tilt_deg`, `achieved/cot`, `wheel_saturation` |
++| Throughput | `steps_per_s`, `collect_s`, `learn_s` |
++
++Deviation: `kl`, `clip_fraction`, `max_ratio` and `grad_norm` are measured on one mini-batch right
++after the update (old policy = rollout policy), not averaged over the PPO epochs. The `achieved/*`
++values are an end-of-rollout snapshot of all robots, not an episode average.
++With `obs_normalization` on, the first iterations show a high KL and ratio while the normaliser
++warms up (the adaptive schedule then lowers the learning rate). PPO itself sees the same ratio, and
++the 20-iteration health window is meant for real runs, not a 3-iteration smoke.
++
++At the end of training, `train/health.json` holds the means of the last 20 iterations and these
++flags (also printed and copied into `train_summary.json` → `health`):
++
++| Metric | Healthy band | Flag |
++|---|---|---|
++| `tracking_share` | >= 0.6 and <= 0.8 | tracking reward share outside 60-80 %: penalties dominate or tracking is too easy |
++| `explained_variance` | >= 0.5 | critic explains < 50 % of the return variance |
++| `clip_fraction` | <= 0.3 | more than 30 % of samples clipped: lower the learning rate or desired_kl |
++| `max_ratio` | <= 3.0 | policy ratio above 3: unstable update |
++| `action_std_min` | >= 0.05 | an action std collapsed below 0.05: exploration is gone |
++| `action_std_max` | <= 2.0 | an action std above 2: the policy is mostly noise |
++| `done_rate` | <= 0.02 | more than 2 % of steps end an episode: robots fall/terminate early |
++| `wheel_saturation` | <= 0.3 | wheels at the velocity limit more than 30 % of the time |
++| `grad_norm` | <= 10.0 | large gradient norm (before clipping) |
++
++## 6. Reward defaults (`reward_preset: section6`)
++
++`reward_preset: section6` (the default) sets every starter-task reward weight to the spec section 6
++value (`envsuite.rewards.REWARD_TERMS`). `reward_preset: task` keeps the task's own weights.
++`rewards:` is applied afterwards and accepts either name:
++
++```yaml
++reward_preset: section6
++rewards:
++  track_yaw_rate: 1.2                              # section-6 name
++  base_height: {weight: -4.0, params: {...}}        # task name
++```
++
++Terms the starter task does not have (`mech_power`, `joint_limits`, `self_collision`) produce a
++warning in `train_summary.json` → `warnings`. Add them in the experiment's `policy.py` if you want
++them.
++
++| Section 6 term | Group | Weight | Starter-task term |
++|---|---|---|---|
++| `track_lin_vel_x_exp` | tracking | 1.0 | `track_lin_vel_x` |
++| `track_lin_vel_x_lin` | tracking | 0.3 | `track_lin_vel_x_lin` |
++| `track_lin_vel_y_exp` | tracking | 1.0 | `track_lin_vel_y` |
++| `track_lin_vel_y_lin` | tracking | 0.3 | `track_lin_vel_y_lin` |
++| `track_planar_vel_1s` | tracking | 0.5 | `track_avg_lin_vel_xy` |
++| `track_yaw_rate` | tracking | 1.0 | `track_ang_vel_z` |
++| `progress` | tracking | 1.0 | `directional_progress` |
++| `lin_vel_z_l2` | body_stability | -2.0 | `lin_vel_z` |
++| `ang_vel_xy_l2` | body_stability | -0.05 | `ang_vel_xy` |
++| `orientation_l2` | body_stability | -2.5 | `flat_orientation` |
++| `base_height_l2` | body_stability | -5.0 | `base_height` |
++| `leg_torque_l2` | effort | -2e-05 | `joint_torques` |
++| `leg_action_rate_l2` | effort | -0.08 | `action_rate` |
++| `leg_action_acc_l2` | effort | -0.04 | `smoothness` |
++| `wheel_action_rate_l2` | effort | -0.01 | `wheel_action_rate` |
++| `wheel_action_acc_l2` | effort | -0.005 | `wheel_action_smoothness` |
++| `mech_power` | effort | -5e-05 | _none: add in policy.py_ |
++| `contact_force_moving` | effort | -2e-05 | `ground_reaction_force_moving` |
++| `wheel_air_time` | contact | -1.0 | `wheel_air_dwell` |
++| `touchdown_count` | contact | -0.005 | `wheel_contact_cycles` |
++| `soft_landing` | contact | -0.002 | `soft_landing` |
++| `hip_deviation` | posture | -0.1 | `joint_deviation_hip` |
++| `joint_position` | posture | -0.5 | `joint_pos_penalty` |
++| `stand_still` | posture | -0.5 | `stand_still` |
++| `motion_without_command` | posture | -0.005 | `no_command_motion` |
++| `off_direction_motion` | posture | -0.5 | `off_direction` |
++| `joint_limits` | posture | -1.0 | _none: add in policy.py_ |
++| `self_collision` | posture | -1.0 | _none: add in policy.py_ |
++
++## Termination
++
++`termination.tilt_deg: 70` (default) adds `fell_over` = tilt ≥ 70°, the same fall rule the suite
++uses. `null` keeps the task's terminations only. There is no fall recovery in the suite, and a
++fall ends the run.
++
++## 7. Domain randomisation (`domain_rand.section7`)
++
++`domain_rand.section7: true` (default) applies the section 7 ranges below.
++`domain_rand.section7_overrides` replaces a range (`item: [lo, hi]`) or skips an item (`item: null`).
++`section7: false` keeps the task defaults. The explicit knobs (`friction`, `push_velocity`, …) are
++applied after this layer and win. `train_summary.json` → `randomisation` records the status of each
++item: `applied`, `skipped`, `not-applied` or `evaluation-only`.
++
++`unsupported` items need a model the starter task does not have (motor, delay, sensor or
++rolling-resistance contact). They are never dropped silently: each one gives a `not applied`
++warning. The suite stresses all of them at evaluation time.
++
++| Section 7 item | Default | xfarm | Note |
++|---|---|---|---|
++| `friction` | (0.04, 1.5) | task | wheel/ground friction, re-drawn every reset |
++| `push_max_mps` | 1.2 | task | push velocity change up to 1.2 m/s (x/y) |
++| `joint_friction_nm` | (0.05, 0.4) | event | hip/thigh joint friction (N m, abs) |
++| `calf_friction_nm` | (0.1, 0.8) | event | calf joint friction (N m, abs) |
++| `joint_damping_scale` | (0.5, 2.0) | event | leg joint damping x |
++| `rotor_inertia_scale` | (0.8, 1.2) | event | leg armature x |
++| `link_mass_scale` | (0.9, 1.1) | event | leg link masses x (mass and inertia scaled together) |
++| `voltage_scale` | (0.85, 1.05) | unsupported | battery voltage: needs a motor model in the task |
++| `kt_scale` | (0.9, 1.1) | unsupported | torque constant: needs a motor model in the task |
++| `wheel_vel_gain_scale` | (0.7, 1.3) | unsupported | wheel velocity-loop gain |
++| `kp_scale` | (0.9, 1.1) | unsupported | leg Kp: mjlab pd_gains raises on the wheel velocity actuator |
++| `kd_scale` | (0.75, 1.25) | unsupported | leg Kd: as kp_scale |
++| `wheel_radius_rel` | (-0.02, 0.02) | unsupported | wheel radius +-2 %: geometry edit |
++| `cmd_delay_legs_ms` | (0, 40) | unsupported | leg command delay: needs an action-delay wrapper |
++| `cmd_delay_wheels_ms` | (0, 20) | unsupported | wheel command delay |
++| `obs_delay_ms` | (0, 20) | unsupported | observation delay |
++| `imu_bias` | (-0.03, 0.03) | unsupported | IMU bias (optional) |
++| `rolling_resistance` | (0.006, 0.058) | unsupported | rolling resistance: needs condim-6 wheel contacts |
++| `power_cap` | None | unsupported | battery power cap (optional) |
++| `payload` | None | stress-only | 10 kg / +14 cm payload: evaluation stress only, off in training |
++
++**Payload:** training keeps a few-mm COM band (`com_offset_m: 0.005`) with **no added mass**
++(`payload: false` → `mass_alpha: [0, 0]`). The ≥ 10 kg payload with its COM at ±7 cm x/y and
+++14 cm z is an evaluation stress only (`stress_payload_mass`, `stress_payload_com`,
++`dash_standing_payload`). Set `payload: true` to keep the task's own payload band.
++
++## 5. Leaderboard and promotion
++
++- Suite v1.2 entries are ranked by the stored `selection.rank_key`. The criteria, in order: gate,
++  robust speed, max reliable speed, degradation, dash 100 m, hardware load, top speed, CoT. Each
++  criterion is quantised by its tolerance.
++- `LEADERBOARD.md` shows these columns plus the criterion that separates each row from the one
++  above, the 7 domain subscores (0–1) and the per-scenario scores. `LEADERBOARD.csv` has every
++  column, including the `raw_*` metrics and the unweighted `simple_sum` (0–7).
++- The ranking is **not** weighted by the judging weights (performance 25 %, robustness 60 %, dash
++  5 %, hardware load 10 %) and is **not** dash-weighted. The weights are recorded in each
++  `model.card` for reference.
++- `xfarm promote` (v1.2): the run must pass the suite safety gate (`gate.require_suite_gate: true`)
++  **and** rank strictly above the best other entry. The v1.1 score margins do not apply to v1.2.
++  `--force` still queues the run anyway.
++- The dash time is `selection.dash.time_100m_s` (mean over seeds; missing if any seed does not
++  cross 100 m).
++
++## Export: `final.pt`
++
++`xfarm export` and every training job write `final.pt` (the TorchScript actor, the policy to keep
++in the repo) and `policy.pt`, a byte-identical alias for envsuite and older tools. A file copy is
++used rather than a symlink, because symlinks break on some checkouts. The architecture is in
++`architecture.json`, `architecture.py` and `runner.py`. Keep the latest `final.pt` committed with
++those files.
++
++## Smoke scenarios
++
++`smoke.scenarios` is now `[stress_kp, stress_obs_delay]`: two short suite v1.2 scenarios.
+diff --git a/experiments/baseline/config.yaml b/experiments/baseline/config.yaml
+index 499e3bf..bcc8d57 100644
+--- a/experiments/baseline/config.yaml
++++ b/experiments/baseline/config.yaml
+@@ -43,17 +43,23 @@ curriculum:
+     enabled: false   # true -> learn to go fast on easy ground first (dash_100m), then terrain
+     terrain_after_vx: 2.0
+ 
+-terrain:             # evaluation (suite v1.1) has slopes up to 25 deg
++terrain:             # evaluation (suites v1.1/v1.2) has slopes up to 25 deg
+   max_slope_deg: 25  # caps every sloped sub-terrain; null -> task default
+ 
+-domain_rand:                     # null -> task default
++domain_rand:                     # null -> task default (applied after the section7 layer)
++  section7: true                 # spec section 7 ranges (xfarm/randomisation.py); false -> task defaults
++  section7_overrides: {}         # item: [lo, hi] or null (skip), e.g. joint_damping_scale: [0.6, 1.6]
++  payload: false                 # training: no added mass. The 10 kg / +14 cm payload is an eval stress only
+   friction: null                 # wheel/foot friction range, task default [0.04, 1.5]
+   push: true                     # false removes the push event
+   push_interval_s: null          # e.g. [1.0, 3.0]
+   push_velocity: null            # e.g. {x: [-0.6, 0.6], y: [-0.6, 0.6]}
+   com_offset_m: 0.005            # base COM/load shift +/- m (x, y, z or one number); the
+-                                 # rules allow a few mm. null -> task default (cm-scale payload)
+-  mass_alpha: null               # base mass x exp(2*alpha), e.g. [-0.05, 0.1]; null -> task default
++                                 # rules allow a few mm. null + payload: false -> 0.005
++  mass_alpha: null               # base mass x exp(2*alpha), e.g. [-0.05, 0.1]; null + payload: false -> [0, 0]
++
++termination:
++  tilt_deg: 70                   # fall = tilt >= 70 deg (as in the suite); null -> task terminations only
+ 
+ pd_gains: unchanged  # the rules fix the PD gains: keep the robot's stiffness/damping
+ 
+@@ -61,7 +67,8 @@ obs:
+   history_init: current   # suite v1.1 resets the 6-frame history with the current frame
+                           # (zeros only changes deploy.yaml; training always backfills)
+ 
+-rewards: {}          # name: weight   or   name: {weight: w, params: {...}}
++reward_preset: section6   # section6: spec section 6 weights (docs/rewards_v12.md) | task: the task's own
++rewards: {}          # section-6 or task name: weight   or   name: {weight: w, params: {...}}
+ 
+ overrides:           # advanced: dotted paths on the mjlab cfgs, e.g.
+   env: {}            #   commands.twist.resampling_time_range: [7.0, 7.0]
+@@ -77,7 +84,7 @@ smoke:               # `xfarm smoke` (CPU, minutes)
+   num_envs: 16
+   iterations: 2
+   num_steps_per_env: 24
+-  scenarios: [flat_tracking, push_recovery]
++  scenarios: [stress_kp, stress_obs_delay]   # two short suite v1.2 scenarios
+ 
+ full_run:            # used by `xfarm promote` -> PARAM
+   num_envs: 8192
+@@ -85,6 +92,6 @@ full_run:            # used by `xfarm promote` -> PARAM
+   gpu_hours: 24
+ 
+ eval:
+-  scenarios: null    # null -> all scenarios of the pinned suite (v1.1, incl. dash_100m)
++  scenarios: null    # null -> all 21 scenarios of the pinned suite (v1.2, 3 seeds, incl. the dashes)
+   episodes: 1
+   video: true
+diff --git a/pyproject.toml b/pyproject.toml
+index 0c6843b..343f76d 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,6 +1,6 @@
+ [project]
+ name = "xfarm"
+-version = "0.2.1"
++version = "0.3.0"
+ description = "Decentralized PPO training + evaluation farm for the DHAV-Hy wheeled-legged quadruped."
+ readme = "README.md"
+ requires-python = ">=3.10,<3.14"
+@@ -27,7 +27,7 @@ xfarm = "xfarm.cli:main"
+ 
+ [tool.uv.sources]
+ # Dev override: `uv pip install -e ../environments` after `uv sync` (see README).
+-dhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.1.0" }
++dhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.2.0" }
+ 
+ [build-system]
+ requires = ["setuptools>=69"]
+diff --git a/tests/conftest.py b/tests/conftest.py
+index 797b29f..eab5c2c 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -46,7 +46,7 @@ def make_results(score, falls=0, full=True, suite="v1.1", dash_s=None):
+         scen["dash_100m"]["dash"] = {"crossed": dash_s is not None, "time_to_distance_s": dash_s,
+                                      "progress_m": 100.0 if dash_s is not None else 12.0}
+     return {"schema_version": 1, "suite_version": suite,
+-            "envsuite_version": "1.1.0" if suite == "v1.1" else "1.0.0", "manifest_sha256": "0" * 64,
++            "envsuite_version": {"v1.2": "1.2.0", "v1.1": "1.1.0"}.get(suite, "1.0.0"), "manifest_sha256": "0" * 64,
+             "policy": {"path": "/home/someone/x/policy.pt", "sha256": "ab"},
+             "scenarios": scen,
+             "aggregate": {"score": score, "falls": falls, "mean_rmse_vx": 0.2, "mean_cot": 0.3,
+@@ -70,7 +70,7 @@ def make_run(runs_dir: Path, exp: str, run_id: str, score: float, falls=0, full=
+ def fake_envsuite(monkeypatch, tmp_path):
+     """Stand-in for envsuite (the real suite needs MuJoCo + robot assets)."""
+     m = types.ModuleType("envsuite")
+-    m.__version__, m.SUITE_VERSION, m.SUITES = "1.1.0", "v1.1", ("v1", "v1.1")
++    m.__version__, m.SUITE_VERSION, m.SUITES = "1.2.0", "v1.2", ("v1", "v1.1", "v1.2")
+     m.list_scenarios = lambda: list(SCEN)
+     calls = []
+ 
+@@ -97,18 +97,18 @@ def _git(cwd, *args):
+ 
+ @pytest.fixture
+ def code_repos(repo, tmp_path):
+-    """Make the xfarm root a git repo pinning a tiny local envsuite clone (tag v1.1.0)."""
++    """Make the xfarm root a git repo pinning a tiny local envsuite clone (tag v1.2.0)."""
+     env = tmp_path / "environments"
+     (env / "envsuite").mkdir(parents=True)
+-    (env / "envsuite" / "__init__.py").write_text('__version__ = "1.1.0"\n')
++    (env / "envsuite" / "__init__.py").write_text('__version__ = "1.2.0"\n')
+     (env / "pyproject.toml").write_text(
+-        '[project]\nname = "dhav-envsuite"\nversion = "1.1.0"\n[project.optional-dependencies]\n'
++        '[project]\nname = "dhav-envsuite"\nversion = "1.2.0"\n[project.optional-dependencies]\n'
+         'onnx = []\ntorch = []\n[build-system]\nrequires = ["setuptools>=69"]\n'
+         'build-backend = "setuptools.build_meta"\n[tool.setuptools.packages.find]\ninclude = ["envsuite*"]\n')
+     subprocess.run(["git", "init", "-q", str(env)], check=True)
+     _git(env, "add", "-A")
+     _git(env, "commit", "-qm", "suite")
+-    _git(env, "tag", "v1.1.0")
++    _git(env, "tag", "v1.2.0")
+     esha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=env, text=True, capture_output=True, check=True).stdout.strip()
+     root = repo.root
+     (root / "xfarm").mkdir(exist_ok=True)
+@@ -117,10 +117,10 @@ def code_repos(repo, tmp_path):
+         '[project]\nname = "xfarm"\nversion = "0.2.1"\ndependencies = ["dhav-envsuite[onnx,torch]"]\n'
+         '[project.optional-dependencies]\ntrain = []\n[build-system]\nrequires = ["setuptools>=69"]\n'
+         'build-backend = "setuptools.build_meta"\n[tool.setuptools.packages.find]\ninclude = ["xfarm*"]\n'
+-        '[tool.uv.sources]\ndhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.1.0" }\n')
++        '[tool.uv.sources]\ndhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.2.0" }\n')
+     (root / "uv.lock").write_text(
+-        f'[[package]]\nname = "dhav-envsuite"\nversion = "1.1.0"\nsource = {{ git = '
+-        f'"https://github.com/energy-dust/environments?tag=v1.1.0#{esha}" }}\n')
++        f'[[package]]\nname = "dhav-envsuite"\nversion = "1.2.0"\nsource = {{ git = '
++        f'"https://github.com/energy-dust/environments?tag=v1.2.0#{esha}" }}\n')
+     (root / ".gitignore").write_text("runs/\n")
+     subprocess.run(["git", "init", "-q", str(root)], check=True)
+     _git(root, "add", "-A")
+diff --git a/tests/test_codepack.py b/tests/test_codepack.py
+index dc54787..ad3bd59 100644
+--- a/tests/test_codepack.py
++++ b/tests/test_codepack.py
+@@ -32,7 +32,7 @@ def _job(code_repos, target="kaggle"):
+ def test_pin_and_pack(code_repos):
+     cfg = code_repos.cfg
+     pin = codepack.pinned_envsuite(cfg, code_repos.xsha)
+-    assert pin["tag"] == "v1.1.0" and pin["commit"] == code_repos.esha
++    assert pin["tag"] == "v1.2.0" and pin["commit"] == code_repos.esha
+     man = codepack.build_pack(cfg, code_repos.xsha)
+     assert man["key"] == f"xfarm-code-{code_repos.xsha[:10]}-{code_repos.esha[:8]}" and not man["cached"]
+     fs = codepack.files(man)
+@@ -50,7 +50,7 @@ def test_lock_mismatch_is_an_error(code_repos, tmp_path):
+     other = tmp_path / "other-env"
+     subprocess.run(["git", "clone", "-q", str(code_repos.env), str(other)], check=True)
+     (other / "README").write_text("x")
+-    for a in (["add", "-A"], ["commit", "-qm", "moved"], ["tag", "-f", "v1.1.0"]):
++    for a in (["add", "-A"], ["commit", "-qm", "moved"], ["tag", "-f", "v1.2.0"]):
+         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=other, check=True,
+                        capture_output=True)
+     code_repos.cfg["paths"]["envsuite_repo"] = str(other)
+@@ -88,7 +88,7 @@ def test_kaggle_inline_and_git_fallback(code_repos, tmp_path):
+     assert r.pack(_job(code_repos)) is None
+     code = _settings((r.generate(_job(code_repos), "kuser", tmp_path / "g") / "run.py").read_text())["code"]
+     assert code == {"source": "git", "envsuite_git": "https://github.com/energy-dust/environments",
+-                    "envsuite_tag": "v1.1.0", "xfarm_git": code["xfarm_git"]}
++                    "envsuite_tag": "v1.2.0", "xfarm_git": code["xfarm_git"]}
+     cfg["remote"]["code_source"] = "zip"
+     with pytest.raises(Exception, match="code_source"):
+         codepack.code_source(cfg)
+diff --git a/tests/test_v11.py b/tests/test_v11.py
+index 7c0be9b..0de5e5b 100644
+--- a/tests/test_v11.py
++++ b/tests/test_v11.py
+@@ -192,7 +192,10 @@ def test_apply_experiment_v11_defaults():
+         math.tan(math.radians(25)), abs=1e-4)
+     bi = env.events["base_inertia"].params
+     assert bi["t1_range"] == bi["t2_range"] == bi["t3_range"] == (-0.005, 0.005)
+-    assert bi["alpha_range"] == (-0.1, 0.2)              # mass_alpha null keeps the task default
++    assert bi["alpha_range"] == (0.0, 0.0)               # v0.3: payload false -> no added mass
++    env2, agent2 = _cfgs()
++    apply_experiment(env2, agent2, _exp(domain_rand={"payload": True}))
++    assert env2.events["base_inertia"].params["alpha_range"] == (-0.1, 0.2)  # payload true keeps the task band
+     tl = env.curriculum["terrain_levels"]
+     assert tl.func is speed_first_terrain_levels and tl.params["terrain_after_vx"] == 2.5
+ 
+@@ -231,12 +234,12 @@ def test_validate_rule_knobs(repo):
+ # --------------------------------------------------------------------------- suites
+ def test_pinned_suite_and_eval(repo, fake_envsuite, tmp_path):
+     from xfarm.evaluate import dash_time, pinned_suite, run_eval, summary_line
+-    assert pinned_suite(repo) == "v1.1"
++    assert pinned_suite(repo) == "v1.2"
+     assert pinned_suite(repo, "v1") == "v1"
+     with pytest.raises(RuntimeError):
+         pinned_suite(repo, "v9")
+     res = run_eval(repo, "zero", tmp_path / "e", video=False)
+-    assert fake_envsuite.calls[-1]["suite"] == "v1.1"
++    assert fake_envsuite.calls[-1]["suite"] == "v1.2"
+     assert dash_time(res) == 30.0 and "dash_100m=30.0" in summary_line(res)
+ 
+ 
+diff --git a/tests/test_v12.py b/tests/test_v12.py
+new file mode 100644
+index 0000000..4e927d3
+--- /dev/null
++++ b/tests/test_v12.py
+@@ -0,0 +1,224 @@
++"""xfarm 0.3: suite v1.2 support (rank order, CSV, gate), section 6/7 layers, metrics, final.pt."""
++
++from __future__ import annotations
++
++import csv
++import io
++import json
++import math
++import types
++
++import pytest
++import yaml
++
++from tests.test_v11 import DEPLOY, _ckpt, _mlp
++
++
++def _v12(run_id, gate=True, robust=1.0, mrs=2.0, degr=0.1, dash=30.0, hw=0.1, top=3.0, cot=0.4, scen=None):
++    from envsuite.selection import rank_key
++    sel = {"gate": {"pass": gate, "reasons": [] if gate else ["tilt>=70deg at stress_push/x"]},
++           "robust_speed_mps": robust, "max_reliable_speed_mps": mrs, "degradation": degr,
++           "dash": {"time_100m_s": dash}, "dash_payload": {"time_100m_s": dash and dash + 5},
++           "hardware_load_index": hw, "nominal_top_speed_mps": top, "nominal_cot": cot,
++           "domains": {"scores": {"speed": 0.5, "tracking": 0.6, "controllability": 0.7, "stability": 1.0,
++                                  "efficiency": 0.7, "self_collision": 1.0, "robustness": 0.4},
++                       "raw": {"rmse_vx": 0.2, "fall_count": 0}},
++           "simple_sum": 4.9}
++    sel["rank_key"] = rank_key(sel)
++    scen = scen or {"stress_kp": 0.9, "dash_standing": 0.5}
++    return {"experiment": "e" + run_id, "run_id": run_id, "meta": {},
++            "results": {"suite_version": "v1.2", "envsuite_version": "1.2.0",
++                        "aggregate": {"score": 50.0, "falls": 0, "complete_suite": True},
++                        "scenarios": {k: {"score": v} for k, v in scen.items()}, "selection": sel}}
++
++
++# --------------------------------------------------------------------------- ranking / leaderboard
++def test_v12_rank_order_and_deciding_criterion():
++    from xfarm.results import dash_time, deciding_criterion, ranked
++    a = _v12("a", robust=1.0, hw=0.5)
++    b = _v12("b", robust=1.0, hw=0.1)            # ties to dash, wins on hardware load
++    c = _v12("c", robust=3.0, gate=False)        # faster but fails the gate -> last
++    d = _v12("d", robust=1.3)                    # robust speed decides
++    order = [e["run_id"] for e in ranked([a, b, c, d])]
++    assert order == ["d", "b", "a", "c"]
++    assert deciding_criterion(b["results"], a["results"]) == "hardware_load"
++    assert deciding_criterion(d["results"], b["results"]) == "robust_speed"
++    assert deciding_criterion(a["results"], c["results"]) == "gate"
++    assert dash_time(a["results"]) == 30.0
++
++
++def test_v12_leaderboard_md_and_csv():
++    from tests.conftest import make_results
++    from xfarm.results import leaderboard_csv, render_leaderboard
++    old = {"experiment": "x", "run_id": "o1", "results": make_results(70.0), "meta": {}}
++    ents = [_v12("a"), _v12("b", robust=2.0), old]
++    md = render_leaderboard(ents)
++    assert "## Suite v1.2" in md and "## Suite v1.1" in md
++    assert "not dash-weighted" in md and "25/60/5/10" in md
++    assert md.index("`b`") < md.index("`a`")
++    assert "Domain subscores" in md and "Per-scenario scores" in md and "stress_kp" in md
++    rows = list(csv.DictReader(io.StringIO(leaderboard_csv(ents, "v1.2"))))
++    assert [r["run_id"] for r in rows] == ["b", "a"]
++    for col in ("rank", "gate", "robust_speed_mps", "simple_sum", "d_speed", "d_robustness", "raw_rmse_vx",
++                "s_stress_kp", "decided_by_vs_above"):
++        assert col in rows[0], col
++    assert rows[1]["decided_by_vs_above"] == "robust_speed"
++
++
++def test_v12_gate():
++    from xfarm.results import gate
++    base = _v12("base")["results"]
++    ok, why = gate(_v12("c", robust=1.5)["results"], base)
++    assert ok and "robust_speed" in why
++    ok, why = gate(_v12("c")["results"], base)
++    assert not ok and "ties" in why
++    ok, why = gate(_v12("c", gate=False, robust=9.0)["results"], base)
++    assert not ok and "suite gate failed" in why
++    ok, why = gate(_v12("c", gate=False, robust=9.0)["results"], base, require_suite_gate=False)
++    assert not ok and "decided by gate" in why          # the gate is still the first rank criterion
++    assert gate(_v12("c", gate=False)["results"], _v12("b", gate=False, robust=0.5)["results"],
++                require_suite_gate=False)[0]
++    assert gate(_v12("c")["results"], None)[0]
++
++
++def test_empty_csv():
++    from xfarm.results import leaderboard_csv
++    assert leaderboard_csv([]).strip() == ""
++
++
++# --------------------------------------------------------------------------- section 6 / termination
++class _T(types.SimpleNamespace):
++    pass
++
++
++def test_section6_rewards_and_overrides():
++    from envsuite.rewards import REWARD_TERMS
++
++    from xfarm.rewards_map import TASK_NAMES, apply_rewards, mapping_markdown
++    assert set(TASK_NAMES) == set(REWARD_TERMS)
++    rewards = {tn: _T(weight=123.0, params={}) for tn in TASK_NAMES.values() if tn}
++    warn = apply_rewards(rewards, {"reward_preset": "section6",
++                                   "rewards": {"track_yaw_rate": 1.7, "base_height": {"weight": -3.0, "params": {"h": 1}},
++                                               "nope": 1.0}})
++    assert rewards["track_ang_vel_z"].weight == 1.7
++    assert rewards["base_height"].weight == -3.0 and rewards["base_height"].params == {"h": 1}
++    assert rewards["track_lin_vel_x"].weight == REWARD_TERMS["track_lin_vel_x_exp"][1]
++    assert all(w.weight != 123.0 for w in rewards.values())
++    assert any("mech_power" in w for w in warn) and any("rewards.nope" in w for w in warn)
++    r2 = {"track_ang_vel_z": _T(weight=9.0, params={})}
++    apply_rewards(r2, {"reward_preset": "task"})
++    assert r2["track_ang_vel_z"].weight == 9.0
++    assert "track_planar_vel_1s" in mapping_markdown()
++
++
++def test_tilt_termination():
++    from xfarm.rewards_map import apply_tilt_termination
++    terms: dict = {}
++    assert apply_tilt_termination(terms, {}) == []
++    assert terms["fell_over"].params["limit_angle"] == pytest.approx(math.radians(70))
++    terms2: dict = {}
++    apply_tilt_termination(terms2, {"termination": {"tilt_deg": None}})
++    assert terms2 == {}
++
++
++# --------------------------------------------------------------------------- section 7
++def _env_cfg():
++    ev = {"foot_friction": _T(mode="startup", params={"ranges": (0.3, 1.2)}),
++          "push_robot": _T(params={"velocity_range": {"x": (-0.5, 0.5), "y": (-0.5, 0.5), "z": (-0.1, 0.1)}}),
++          "base_inertia": _T(params={"alpha_range": (-0.1, 0.2), "t1_range": (-0.03, 0.03),
++                                     "t2_range": (-0.03, 0.03), "t3_range": (-0.03, 0.03)})}
++    return types.SimpleNamespace(events=ev)
++
++
++def test_section7_layer():
++    from xfarm.randomisation import SECTION7, apply_section7, mapping_markdown
++    env = _env_cfg()
++    warn, rep = apply_section7(env, {"section7_overrides": {"joint_damping_scale": [0.6, 1.6],
++                                                            "rotor_inertia_scale": None, "bogus": 1}})
++    ev = env.events
++    assert ev["foot_friction"].mode == "reset" and ev["foot_friction"].params["ranges"] == (0.04, 1.5)
++    assert ev["push_robot"].params["velocity_range"]["y"] == (-1.2, 1.2)
++    assert ev["push_robot"].params["velocity_range"]["z"] == (-0.1, 0.1)
++    assert ev["xf_joint_damping"].params["ranges"] == (0.6, 1.6)
++    assert ev["xf_calf_friction"].params["ranges"] == (0.1, 0.8)
++    lo, hi = ev["xf_link_mass"].params["alpha_range"]      # mass and inertia scale by exp(2 alpha)
++    assert abs(math.exp(2 * lo) - 0.9) < 1e-9 and abs(math.exp(2 * hi) - 1.1) < 1e-9
++    assert "xf_rotor_inertia" not in ev and rep["rotor_inertia_scale"] == "skipped"
++    assert rep["voltage_scale"] == "not-applied" and rep["payload"] == "evaluation-only"
++    assert any("bogus" in w for w in warn) and any("cmd_delay_legs_ms" in w for w in warn)
++    assert set(rep) >= {k for k, v in SECTION7.items() if v[1] != "unsupported" or v[0] is not None}
++    env2 = _env_cfg()
++    assert apply_section7(env2, {"section7": False}) == ([], {"section7": "disabled"})
++    assert env2.events["foot_friction"].mode == "startup"
++    assert "rolling_resistance" in mapping_markdown()
++
++
++def test_apply_experiment_payload_off_and_report():
++    from tests.test_v11 import _cfgs, _exp
++    from xfarm.train import apply_experiment
++    env, agent = _cfgs()
++    env.events.update(_env_cfg().events | {"base_inertia": env.events["base_inertia"]})
++    env.terminations = {}
++    exp = _exp(domain_rand={"com_offset_m": None})
++    report: dict = {}
++    apply_experiment(env, agent, exp, report)
++    bi = env.events["base_inertia"].params
++    assert bi["alpha_range"] == (0.0, 0.0) and bi["t3_range"] == (-0.005, 0.005)
++    assert report["randomisation"]["joint_friction_nm"] == "applied"
++    assert "fell_over" in env.terminations
++
++
++# --------------------------------------------------------------------------- training metrics
++def test_train_metrics_rows_and_health(tmp_path):
++    torch = pytest.importorskip("torch")
++    from xfarm.train_metrics import instrument, read_rows, write_health
++    T, N = 4, 3
++    storage = types.SimpleNamespace(values=torch.rand(T, N, 1), returns=torch.rand(T, N, 1),
++                                    advantages=torch.randn(T, N, 1), rewards=torch.rand(T, N, 1),
++                                    dones=torch.zeros(T, N, 1), num_transitions_per_env=T, num_envs=N)
++    calls = []
++    alg = types.SimpleNamespace(storage=storage, gamma=0.99, clip_param=0.2,
++                                actor=types.SimpleNamespace(is_recurrent=True), critic=types.SimpleNamespace(is_recurrent=False))
++    alg.update = lambda: calls.append("u") or {"value": 0.5}
++    logger = types.SimpleNamespace(ep_extras=[{"Episode_Reward/track_lin_vel_x": torch.tensor(0.7),
++                                               "Episode_Reward/action_rate": torch.tensor(-0.1),
++                                               "Episode_Reward/joint_torques": torch.tensor(0.0),
++                                               "Episode_Reward/upright": torch.tensor(0.3),
++                                               "Episode_Termination/time_out": torch.tensor(1.0)}])
++    logger.log = lambda **kw: calls.append("l")
++    runner = types.SimpleNamespace(alg=alg, logger=logger, cfg={"num_steps_per_env": T},
++                                   env=types.SimpleNamespace(num_envs=N))
++    path = instrument(runner, tmp_path, {})
++    for it in range(3):
++        runner.alg.update()
++        runner.logger.log(it=it, collect_time=1.0, learn_time=0.5, loss_dict={"value": 0.5}, learning_rate=1e-3,
++                          action_std=torch.tensor([0.3, 0.8]))
++    assert calls == ["u", "l"] * 3
++    rows = read_rows(path)
++    assert len(rows) == 3 and rows[-1]["iteration"] == 2
++    r = rows[0]
++    assert r["reward/track_lin_vel_x"] == pytest.approx(0.7) and r["termination/time_out"] == 1.0
++    assert r["tracking_share"] == pytest.approx(0.7) and r["steps_per_s"] == pytest.approx(T * N / 1.5, rel=1e-3)
++    assert r["action_std_min"] == pytest.approx(0.3) and "explained_variance" in r and "td_error_rms" in r
++    h = write_health(tmp_path)
++    assert (tmp_path / "health.json").is_file() and h["iterations"] == 3
++    assert json.loads((tmp_path / "health.json").read_text())["means"]["tracking_share"] == pytest.approx(0.7)
++
++
++# --------------------------------------------------------------------------- export
++def test_export_final_pt_alias(tmp_path):
++    from xfarm.checks import locate
++    from xfarm.export import export
++    run = tmp_path / "run"
++    _mlp(run / "policy" / "policy.pt")
++    (run / "policy" / "deploy.yaml").write_text(yaml.safe_dump(DEPLOY))
++    (run / "train").mkdir(parents=True)
++    _ckpt(run / "train" / "model_5.pt", 0.3)
++    out = tmp_path / "sub"
++    export(run, out, name="demo")
++    assert (out / "final.pt").read_bytes() == (out / "policy.pt").read_bytes()
++    assert locate(out)["policy"] == out / "final.pt"
++    card = (out / "model.card").read_text()
++    assert "final.pt" in card and "25 %" in card and "not dash-weighted" in card and "70 deg" in card
++    sums = (out / "SHA256SUMS").read_text()
++    assert "final.pt" in sums and "policy.pt" in sums
+diff --git a/uv.lock b/uv.lock
+index 3059724..0dee565 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -794,8 +794,8 @@ wheels = [
+ 
+ [[package]]
+ name = "dhav-envsuite"
+-version = "1.1.0"
+-source = { git = "https://github.com/energy-dust/environments?tag=v1.1.0#162c39f8721812198f461e95396bf1c32ecb71c0" }
++version = "1.2.0"
++source = { git = "https://github.com/energy-dust/environments?tag=v1.2.0#5d197b0d428d41420e62170111f26f0fc7f97b08" }
+ dependencies = [
+     { name = "imageio", version = "2.38.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
+     { name = "imageio", version = "2.38.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+@@ -4537,7 +4537,7 @@ wheels = [
+ 
+ [[package]]
+ name = "xfarm"
+-version = "0.2.1"
++version = "0.3.0"
+ source = { editable = "." }
+ dependencies = [
+     { name = "cryptography" },
+@@ -4570,7 +4570,7 @@ train = [
+ [package.metadata]
+ requires-dist = [
+     { name = "cryptography", specifier = ">=42" },
+-    { name = "dhav-envsuite", extras = ["onnx", "torch"], git = "https://github.com/energy-dust/environments?tag=v1.1.0" },
++    { name = "dhav-envsuite", extras = ["onnx", "torch"], git = "https://github.com/energy-dust/environments?tag=v1.2.0" },
+     { name = "gdown", marker = "extra == 'colab'", specifier = ">=5.0" },
+     { name = "kaggle", marker = "extra == 'kaggle'", specifier = ">=1.6" },
+     { name = "mjlab", marker = "extra == 'train'", specifier = "==1.5.3" },
+diff --git a/xfarm/__init__.py b/xfarm/__init__.py
+index 89df375..63f8d32 100644
+--- a/xfarm/__init__.py
++++ b/xfarm/__init__.py
+@@ -1,3 +1,3 @@
+ """xfarm: decentralized PPO training + evaluation farm for the DHAV-Hy quadruped."""
+ 
+-__version__ = "0.2.1"
++__version__ = "0.3.0"
+diff --git a/xfarm/checks.py b/xfarm/checks.py
+index ee990c1..1a6a49e 100644
+--- a/xfarm/checks.py
++++ b/xfarm/checks.py
+@@ -41,6 +41,9 @@ def _check(name: str, status: str, detail: str, **extra) -> dict:
+     return {"name": name, "status": status, "detail": detail, **extra}
+ 
+ 
++POLICY_FILES = ("final.pt", "policy.pt")  # final.pt = the submitted policy; policy.pt = alias
++
++
+ def locate(path: Path) -> dict[str, Path | None]:
+     """Find policy.pt, deploy.yaml and the newest training checkpoint from a run dir,
+     a policy dir or a policy file."""
+@@ -50,8 +53,8 @@ def locate(path: Path) -> dict[str, Path | None]:
+         pol = path
+         pdir = path.parent
+     else:
+-        pdir = path / "policy" if (path / "policy" / "policy.pt").is_file() else path
+-        pol = pdir / "policy.pt" if (pdir / "policy.pt").is_file() else None
++        pdir = path / "policy" if any((path / "policy" / f).is_file() for f in POLICY_FILES) else path
++        pol = next((pdir / f for f in POLICY_FILES if (pdir / f).is_file()), None)
+     if pdir.name == "policy":
+         run = pdir.parent
+     elif path.is_dir() and (path / "train").is_dir():
+diff --git a/xfarm/cli.py b/xfarm/cli.py
+index aecf22b..801e8a3 100644
+--- a/xfarm/cli.py
++++ b/xfarm/cli.py
+@@ -136,7 +136,7 @@ def cmd_worker(cfg, a):
+ 
+ def cmd_results(cfg, a):
+     from .publish import bench_dir
+-    from .results import dash_time, load_entries, local_runs, ranked, suite_of
++    from .results import dash_time, flat_row, load_entries, local_runs, rank_key, ranked, suite_of
+     rows = [{"experiment": r["experiment"], "run": r["run_id"], "profile": r["profile"], "status": r["status"],
+              "suite": r.get("suite", "-"), "score": r["aggregate"].get("score", ""),
+              "falls": r["aggregate"].get("falls", ""), "full": r["aggregate"].get("complete_suite", "")}
+@@ -148,13 +148,20 @@ def cmd_results(cfg, a):
+         for sv in suites or [cfg["envsuite"].get("suite_version")]:
+             es = [e for e in ranked(ents, sv) if not a.name or e["experiment"] == a.name]
+             lb = []
++            v12 = bool(es) and all(rank_key(e["results"]) is not None for e in es)
+             for i, e in enumerate(es[: a.top], 1):
+                 dt = dash_time(e["results"])
++                r = flat_row(e["results"])
+                 lb.append({"#": i, "experiment": e["experiment"], "run": e["run_id"],
+                            "score": e["results"]["aggregate"]["score"], "falls": e["results"]["aggregate"]["falls"],
+-                           "dash_100m": f"{dt:.2f}s" if dt is not None else "-"})
+-            print(f"\nleaderboard (suite {sv}; suites are ranked separately):\n"
+-                  + _table(lb, ["#", "experiment", "run", "score", "falls", "dash_100m"]))
++                           "dash_100m": f"{dt:.2f}s" if dt is not None else "-",
++                           "gate": "pass" if r["gate"] else "FAIL", "robust": r["robust_speed_mps"],
++                           "mrs": r["mrs_mps"], "degr": r["degradation"], "hw": r["hardware_load"],
++                           "simple_sum": r["simple_sum"]})
++            cols = (["#", "experiment", "run", "gate", "robust", "mrs", "degr", "dash_100m", "hw", "simple_sum"]
++                    if v12 else ["#", "experiment", "run", "score", "falls", "dash_100m"])
++            order = "section 5 rank order" if v12 else "score order"
++            print(f"\nleaderboard (suite {sv}, {order}; suites are ranked separately):\n" + _table(lb, cols))
+     except Exception as e:  # noqa: BLE001
+         print(f"\n(leaderboard unavailable: {e})")
+ 
+@@ -166,11 +173,13 @@ def cmd_publish(cfg, a):
+ 
+ def cmd_leaderboard(cfg, a):
+     from .publish import bench_dir
+-    from .results import load_entries, render_leaderboard
++    from .results import leaderboard_csv, load_entries, render_leaderboard
+     b = bench_dir(cfg)
+-    text = render_leaderboard(load_entries(b))
++    ents = load_entries(b)
++    text = render_leaderboard(ents)
+     (b / "LEADERBOARD.md").write_text(text, encoding="utf-8")
+-    print(render_leaderboard(load_entries(b), a.suite) if a.suite else text)
++    (b / "LEADERBOARD.csv").write_text(leaderboard_csv(ents), encoding="utf-8")
++    print(render_leaderboard(ents, a.suite) if a.suite else text)
+ 
+ 
+ def cmd_promote(cfg, a):
+@@ -344,7 +353,7 @@ def build_parser() -> argparse.ArgumentParser:
+     p = sp.add_parser("publish", help="add a run to the benchmarks clone + regenerate LEADERBOARD.md")
+     p.add_argument("run"); p.add_argument("--push", action="store_true")
+     p.add_argument("--allow-partial", action="store_true"); p.set_defaults(fn=cmd_publish)
+-    p = sp.add_parser("leaderboard", help="regenerate LEADERBOARD.md (one section per suite version)")
++    p = sp.add_parser("leaderboard", help="regenerate LEADERBOARD.md + LEADERBOARD.csv (one section per suite version)")
+     p.add_argument("--suite", help="print only this suite version"); p.set_defaults(fn=cmd_leaderboard)
+     p = sp.add_parser("promote", help="gate vs baseline, then queue a full PARAM run")
+     p.add_argument("name"); p.add_argument("--run"); p.add_argument("--dry-run", action="store_true")
+diff --git a/xfarm/config.py b/xfarm/config.py
+index fe82724..704b0ef 100644
+--- a/xfarm/config.py
++++ b/xfarm/config.py
+@@ -27,8 +27,8 @@ DEFAULTS: dict[str, Any] = {
+     },
+     "envsuite": {
+         "git": "https://github.com/energy-dust/environments",
+-        "tag": "v1.1.0",
+-        "suite_version": "v1.1",     # leaderboard section + gate key; "v1" still evaluates
++        "tag": "v1.2.0",
++        "suite_version": "v1.2",     # leaderboard section + gate key; "v1" still evaluates
+     },
+     "queue": {
+         "mode": "branch",
+@@ -87,6 +87,7 @@ DEFAULTS: dict[str, Any] = {
+         "margin_abs": 0.0,
+         "margin_rel": 0.02,
+         "allow_extra_falls": 0,
++        "require_suite_gate": True,  # suite v1.2: safety gate + rank above the baseline
+         "baseline": "leaderboard",  # or a path to a results.json
+     },
+     "checks": {                      # `xfarm smoke` / `xfarm check` deployability checks
+diff --git a/xfarm/evaluate.py b/xfarm/evaluate.py
+index 504dad8..38012ed 100644
+--- a/xfarm/evaluate.py
++++ b/xfarm/evaluate.py
+@@ -37,10 +37,10 @@ def find_policy(path: Path) -> Path:
+     """Accept a policy file or a dir containing policy.pt / policy.onnx / policy.py."""
+     path = Path(path)
+     if path.is_dir():
+-        for n in ("policy.pt", "policy.onnx", "policy.py"):
++        for n in ("final.pt", "policy.pt", "policy.onnx", "policy.py"):
+             if (path / n).is_file():
+                 return path / n
+-        raise FileNotFoundError(f"no policy.pt/.onnx/.py in {path}")
++        raise FileNotFoundError(f"no final.pt/policy.pt/.onnx/.py in {path}")
+     return path
+ 
+ 
+diff --git a/xfarm/export.py b/xfarm/export.py
+index c255ed7..89fe283 100644
+--- a/xfarm/export.py
++++ b/xfarm/export.py
+@@ -2,7 +2,9 @@
+ 
+ Writes:
+ 
+-* ``policy.pt``          TorchScript actor (one network, obs -> 16 actions), CPU
++* ``final.pt``           TorchScript actor (one network, obs -> 16 actions), CPU: the
++                         submitted policy (the repo must always hold the latest one)
++* ``policy.pt``          byte-identical alias of ``final.pt`` (envsuite / older tools)
+ * ``policy.onnx``        copied when the run has one
+ * ``deploy.yaml``        the training deploy spec, plus ``commands`` (vx/vy/yaw max) and
+                          ``history_backfill_first_frame`` (history init = current)
+@@ -208,7 +210,7 @@ def export(src: Path, out: Path, cfg=None, name: str | None = None, checkpoint:
+     if checkpoint:
+         loc["checkpoint"] = Path(checkpoint)
+     if loc["policy"] is None:
+-        raise FileNotFoundError(f"no policy.pt under {src}")
++        raise FileNotFoundError(f"no final.pt / policy.pt under {src}")
+     out = Path(out)
+     if out.exists() and any(out.iterdir()) and not force:
+         raise FileExistsError(f"{out} is not empty (use --force)")
+@@ -261,7 +263,8 @@ def export(src: Path, out: Path, cfg=None, name: str | None = None, checkpoint:
+             "history_layout": dep.get("history_layout", "term_major_oldest_first"),
+             "history_backfill_first_frame": dep.get("history_backfill_first_frame")}
+ 
+-    shutil.copy2(loc["policy"], out / "policy.pt")
++    shutil.copy2(loc["policy"], out / "final.pt")
++    shutil.copy2(out / "final.pt", out / "policy.pt")  # alias (a copy: symlinks break on some checkouts)
+     onnx = loc["policy"].with_suffix(".onnx")
+     if onnx.is_file():
+         shutil.copy2(onnx, out / "policy.onnx")
+@@ -312,7 +315,7 @@ def _card(out: Path, name: str, meta: dict, arch: dict, dep: dict, cmd_src: str,
+                      f"{lat.get('laptop_budget_ms')} ms budget (assumes the Raspberry Pi 4B is about 4x slower "
+                      f"than the laptop, for its {lat.get('target_budget_ms')} ms tick).")
+     vals = {
+-        "name": name, "sha256": _sha(out / "policy.pt"), "date": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
++        "name": name, "sha256": _sha(out / "final.pt"), "date": dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+         "xfarm_version": __version__, "experiment": exp.get("name", name), "commit": job.get("commit") or "n/a",
+         "contact": contact, "networks": "1 (feed-forward, no recurrent state)", "architecture": f"MLP {layers}",
+         "activation": arch["activation"], "normalizer": arch["normalizer"]["type"],
+diff --git a/xfarm/jobs.py b/xfarm/jobs.py
+index 9e528c2..76343db 100644
+--- a/xfarm/jobs.py
++++ b/xfarm/jobs.py
+@@ -75,6 +75,9 @@ def check_gate(cfg: Config, name: str, run_dir: Path | None = None) -> tuple[boo
+             base_res = be["results"] if be else None
+         except Exception as e:  # noqa: BLE001
+             return False, f"cannot read baseline: {e}", {}
+-    ok, why = gate(cand, base_res, g.get("margin_abs", 0.0), g.get("margin_rel", 0.02), g.get("allow_extra_falls", 0))
++    ok, why = gate(cand, base_res, g.get("margin_abs", 0.0), g.get("margin_rel", 0.02), g.get("allow_extra_falls", 0),
++                   g.get("require_suite_gate", True))
+     return ok, why, {"run_dir": str(run_dir), "candidate": cand["aggregate"],
+-                     "baseline": (base_res or {}).get("aggregate")}
++                     "baseline": (base_res or {}).get("aggregate"),
++                     "candidate_rank_key": (cand.get("selection") or {}).get("rank_key"),
++                     "baseline_rank_key": ((base_res or {}).get("selection") or {}).get("rank_key")}
+diff --git a/xfarm/publish.py b/xfarm/publish.py
+index e1dc5b2..495b9bc 100644
+--- a/xfarm/publish.py
++++ b/xfarm/publish.py
+@@ -1,5 +1,5 @@
+ """``xfarm publish <run>``: copy results.json + meta.json into the benchmarks clone,
+-regenerate LEADERBOARD.md and commit locally. Pushes only with ``--push``."""
++regenerate LEADERBOARD.md/.csv and commit locally. Pushes only with ``--push``."""
+ 
+ from __future__ import annotations
+ 
+@@ -12,7 +12,7 @@ import yaml
+ from . import gitutil
+ from .artifacts import MAX_GIT_BYTES, stash
+ from .config import Config
+-from .results import render_leaderboard
++from .results import leaderboard_csv, render_leaderboard
+ 
+ 
+ class PublishError(RuntimeError):
+@@ -82,14 +82,16 @@ def publish(cfg: Config, run: str, push: bool = False, allow_partial: bool = Fal
+     (dest / "results.json").write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
+     (dest / "meta.json").write_text(json.dumps(meta, indent=2, default=str) + "\n", encoding="utf-8")
+     from .results import load_entries
+-    (bench / "LEADERBOARD.md").write_text(render_leaderboard(load_entries(bench)), encoding="utf-8")
++    ents = load_entries(bench)
++    (bench / "LEADERBOARD.md").write_text(render_leaderboard(ents), encoding="utf-8")
++    (bench / "LEADERBOARD.csv").write_text(leaderboard_csv(ents), encoding="utf-8")
+     for f in dest.iterdir():
+         if f.stat().st_size > MAX_GIT_BYTES:
+             raise PublishError(f"{f} > 50 MB; refusing to commit")
+     committed = False
+     if (bench / ".git").exists():
+         committed = gitutil.commit_all(bench, f"results: {exp}/{run_id} score={res['aggregate']['score']}",
+-                                       paths=[f"runs/{exp}/{run_id}", "LEADERBOARD.md"])
++                                       paths=[f"runs/{exp}/{run_id}", "LEADERBOARD.md", "LEADERBOARD.csv"])
+         if push:
+             gitutil.git("push", "-q", "origin", "HEAD", cwd=bench)
+     return {"dest": str(dest), "committed": committed, "pushed": bool(push and committed),
+diff --git a/xfarm/randomisation.py b/xfarm/randomisation.py
+new file mode 100644
+index 0000000..6037241
+--- /dev/null
++++ b/xfarm/randomisation.py
+@@ -0,0 +1,145 @@
++"""Spec section 7 domain randomisation on the starter task (training side).
++
++``SECTION7`` lists every item with its default range and how xfarm maps it:
++
++- ``event``: added/edited as an mjlab event term (``apply_section7``)
++- ``task``: already in the starter task; xfarm sets the range
++- ``unsupported``: needs a task-side model (actuator/delay/sensor) the starter
++  task does not have; reported as a warning and listed in train_summary.json,
++  never silently dropped. Add it in the experiment's ``policy.py``.
++
++Payload: training keeps the few-mm COM band (``com_offset_m``, default 0.005)
++with no extra mass (``payload: false``). The 10 kg / +14 cm payload is an
++evaluation stress axis only (envsuite ``stress_payload_*``, ``dash_standing_payload``).
++
++config.yaml:
++
++    domain_rand:
++      section7: true          # false -> task defaults only
++      section7_overrides:     # item -> [lo, hi] or null (= skip that item)
++        joint_damping_scale: [0.6, 1.6]
++"""
++
++from __future__ import annotations
++
++import math
++from typing import Any
++
++LEGS = (".*_hip_joint", ".*_thigh_joint", ".*_calf_joint")
++LEG_BODIES = (".*_hip_link", ".*_thigh_link", ".*_calf_link")
++
++# item -> (default range, kind, note)
++SECTION7: dict[str, tuple[Any, str, str]] = {
++    "friction": ((0.04, 1.5), "task", "wheel/ground friction, re-drawn every reset"),
++    "push_max_mps": (1.2, "task", "push velocity change up to 1.2 m/s (x/y)"),
++    "joint_friction_nm": ((0.05, 0.4), "event", "hip/thigh joint friction (N m, abs)"),
++    "calf_friction_nm": ((0.1, 0.8), "event", "calf joint friction (N m, abs)"),
++    "joint_damping_scale": ((0.5, 2.0), "event", "leg joint damping x"),
++    "rotor_inertia_scale": ((0.8, 1.2), "event", "leg armature x"),
++    "link_mass_scale": ((0.9, 1.1), "event", "leg link masses x (mass and inertia scaled together)"),
++    "voltage_scale": ((0.85, 1.05), "unsupported", "battery voltage: needs a motor model in the task"),
++    "kt_scale": ((0.9, 1.1), "unsupported", "torque constant: needs a motor model in the task"),
++    "wheel_vel_gain_scale": ((0.7, 1.3), "unsupported", "wheel velocity-loop gain"),
++    "kp_scale": ((0.9, 1.1), "unsupported", "leg Kp: mjlab pd_gains raises on the wheel velocity actuator"),
++    "kd_scale": ((0.75, 1.25), "unsupported", "leg Kd: as kp_scale"),
++    "wheel_radius_rel": ((-0.02, 0.02), "unsupported", "wheel radius +-2 %: geometry edit"),
++    "cmd_delay_legs_ms": ((0, 40), "unsupported", "leg command delay: needs an action-delay wrapper"),
++    "cmd_delay_wheels_ms": ((0, 20), "unsupported", "wheel command delay"),
++    "obs_delay_ms": ((0, 20), "unsupported", "observation delay"),
++    "imu_bias": ((-0.03, 0.03), "unsupported", "IMU bias (optional)"),
++    "rolling_resistance": ((0.006, 0.058), "unsupported", "rolling resistance: needs condim-6 wheel contacts"),
++    "power_cap": (None, "unsupported", "battery power cap (optional)"),
++    "payload": (None, "stress-only", "10 kg / +14 cm payload: evaluation stress only, off in training"),
++}
++
++
++def _event(func, mode: str, params: dict):
++    from mjlab.managers.event_manager import EventTermCfg
++    return EventTermCfg(func=func, mode=mode, params=params)
++
++
++def resolved(dr: dict) -> dict[str, Any]:
++    over = dr.get("section7_overrides") or {}
++    out = {}
++    for k, (rng, _kind, _n) in SECTION7.items():
++        out[k] = over.get(k, rng)
++    unknown = sorted(set(over) - set(SECTION7))
++    if unknown:
++        out["_unknown"] = unknown
++    return out
++
++
++def apply_section7(env_cfg: Any, dr: dict) -> tuple[list[str], dict]:
++    """Returns (warnings, report). report[item] = applied | task-default | skipped | not-applied."""
++    warn: list[str] = []
++    report: dict[str, str] = {}
++    if dr.get("section7", True) is False:
++        return warn, {"section7": "disabled"}
++    r = resolved(dr)
++    for k in r.pop("_unknown", []):
++        warn.append(f"domain_rand.section7_overrides.{k}: unknown item")
++    ev = env_cfg.events
++    if r["friction"] is not None:
++        t = ev.get("foot_friction")
++        if t is None:
++            warn.append("section7.friction: task has no 'foot_friction' event")
++            report["friction"] = "not-applied"
++        else:
++            t.params["ranges"] = tuple(r["friction"])
++            t.mode = "reset"
++            report["friction"] = "applied"
++    if r["push_max_mps"] is not None:
++        t = ev.get("push_robot")
++        if t is None:
++            report["push_max_mps"] = "not-applied"
++        else:
++            v = float(r["push_max_mps"])
++            vr = dict(t.params.get("velocity_range") or {})
++            vr.update({"x": (-v, v), "y": (-v, v)})
++            t.params["velocity_range"] = vr
++            report["push_max_mps"] = "applied"
++    try:
++        from mjlab.envs.mdp import dr as mdr
++        from mjlab.managers.scene_entity_config import SceneEntityCfg
++    except Exception as e:  # noqa: BLE001 - mjlab missing (unit tests use a fake)
++        mdr = SceneEntityCfg = None
++        warn.append(f"section7 events: mjlab unavailable ({e})")
++    specs = (
++        ("joint_friction_nm", "xf_joint_friction", "joint_friction", "abs", {"joint_names": LEGS[:2]}),
++        ("calf_friction_nm", "xf_calf_friction", "joint_friction", "abs", {"joint_names": LEGS[2:]}),
++        ("joint_damping_scale", "xf_joint_damping", "joint_damping", "scale", {"joint_names": LEGS}),
++        ("rotor_inertia_scale", "xf_rotor_inertia", "joint_armature", "scale", {"joint_names": LEGS}),
++        ("link_mass_scale", "xf_link_mass", "pseudo_inertia", None, {"body_names": LEG_BODIES}),
++    )
++    for item, name, fn, op, sel in specs:
++        rng = r[item]
++        if rng is None:
++            report[item] = "skipped"
++            continue
++        if mdr is None:
++            report[item] = "not-applied"
++            continue
++        lo, hi = (float(x) for x in rng)
++        if fn == "pseudo_inertia":
++            # mass and inertia scale together by exp(2 alpha), COM unchanged (dr.body_mass would
++            # leave the inertia tensor alone)
++            params = {"asset_cfg": SceneEntityCfg("robot", **sel),
++                      "alpha_range": (0.5 * math.log(lo), 0.5 * math.log(hi))}
++        else:
++            params = {"asset_cfg": SceneEntityCfg("robot", **sel), "ranges": (lo, hi), "operation": op}
++        ev[name] = _event(getattr(mdr, fn), "startup", params)
++        report[item] = "applied"
++    for k, (_rng, kind, note) in SECTION7.items():
++        if kind == "unsupported" and r.get(k) is not None:
++            warn.append(f"section7.{k} {r[k]}: not applied ({note})")
++            report[k] = "not-applied"
++        elif kind == "stress-only":
++            report[k] = "evaluation-only"
++    return warn, report
++
++
++def mapping_markdown() -> str:
++    rows = ["| Section 7 item | Default | xfarm | Note |", "|---|---|---|---|"]
++    for k, (rng, kind, note) in SECTION7.items():
++        rows.append(f"| `{k}` | {rng} | {kind} | {note} |")
++    return "\n".join(rows) + "\n"
+diff --git a/xfarm/results.py b/xfarm/results.py
+index ddf7623..98c1019 100644
+--- a/xfarm/results.py
++++ b/xfarm/results.py
+@@ -1,10 +1,24 @@
+-"""Leaderboard rendering + the promotion gate (pure functions over results.json dicts)."""
++"""Leaderboard rendering + the promotion gate (pure functions over results.json dicts).
++
++Suite v1.2 results carry ``selection`` with a lexicographic ``rank_key`` (spec
++section 5 order: gate, robust speed, max reliable speed, degradation, dash 100 m,
++hardware load, nominal top speed, CoT). v1.2 entries are ranked by that key and
++promoted when they rank above the baseline; v1.0/v1.1 entries keep the 0-100
++score order. Suites are never mixed. Neither order is weighted by the judging
++weights (25/60/5/10), and the leaderboard is not dash-weighted.
++"""
+ 
+ from __future__ import annotations
+ 
++import csv
++import io
+ import json
+ from pathlib import Path
+ 
++RANK_FIELDS = ("gate", "robust_speed", "max_reliable_speed", "degradation", "dash_100m",
++               "hardware_load", "nominal_top_speed", "cot")
++DOMAINS = ("speed", "tracking", "controllability", "stability", "efficiency", "self_collision", "robustness")
++
+ 
+ def load_entries(bench: Path) -> list[dict]:
+     """All runs in a benchmarks clone: runs/<experiment>/<run_id>/{results.json, meta.json}."""
+@@ -33,8 +47,38 @@ def suite_of(e: dict) -> str | None:
+     return e["results"].get("suite_version")
+ 
+ 
++def selection(res: dict) -> dict | None:
++    sel = res.get("selection")
++    return sel if isinstance(sel, dict) and sel.get("rank_key") is not None else None
++
++
++def rank_key(res: dict) -> list | None:
++    """The stored v1.2 key (larger is better); None for v1.0/v1.1 results."""
++    sel = selection(res)
++    return [float(x) for x in sel["rank_key"]] if sel else None
++
++
++def compare(a: dict, b: dict) -> int:
++    """1 if results ``a`` rank above ``b`` (v1.2 key), -1 below, 0 tie."""
++    ka, kb = rank_key(a), rank_key(b)
++    if ka is None or kb is None:
++        raise ValueError("compare needs two suite v1.2 results")
++    return (ka > kb) - (ka < kb)
++
++
++def deciding_criterion(a: dict, b: dict) -> str | None:
++    for name, x, y in zip(RANK_FIELDS, rank_key(a) or [], rank_key(b) or []):
++        if x != y:
++            return name
++    return None
++
++
+ def dash_time(res: dict, scenario: str = "dash_100m") -> float | None:
+-    """Time to the 100 m mark (s) from a v1.1 results dict; None if not run or not crossed."""
++    """Time to the 100 m mark (s); v1.2: ``selection.dash.time_100m_s`` (mean over seeds),
++    v1.1: the ``dash_100m`` scenario. None if not run or not crossed."""
++    sel = selection(res)
++    if sel is not None:
++        return (sel.get("dash") or {}).get("time_100m_s")
+     d = ((res.get("scenarios") or {}).get(scenario) or {}).get("dash") or {}
+     return d.get("time_to_distance_s") if d.get("crossed") else None
+ 
+@@ -42,7 +86,61 @@ def dash_time(res: dict, scenario: str = "dash_100m") -> float | None:
+ def ranked(entries: list[dict], suite_version: str | None = None) -> list[dict]:
+     es = [e for e in entries if full_suite(e)
+           and (suite_version is None or e["results"].get("suite_version") == suite_version)]
+-    return sorted(es, key=lambda e: (-score(e), falls(e), e["run_id"]))
++
++    def key(e):
++        k = rank_key(e["results"])
++        return (0, [-x for x in k], 0, e["run_id"]) if k is not None else (1, [-score(e)], falls(e), e["run_id"])
++    return sorted(es, key=key)
++
++
++def flat_row(res: dict) -> dict:
++    """One CSV row (same columns as ``envsuite.selection.flat_row``)."""
++    sel = res.get("selection") or {}
++    agg = res.get("aggregate") or {}
++    row = {"suite": res.get("suite_version"), "gate": (sel.get("gate") or {}).get("pass"),
++           "robust_speed_mps": sel.get("robust_speed_mps"), "mrs_mps": sel.get("max_reliable_speed_mps"),
++           "degradation": sel.get("degradation"), "dash_100m_s": (sel.get("dash") or {}).get("time_100m_s"),
++           "dash_payload_100m_s": (sel.get("dash_payload") or {}).get("time_100m_s"),
++           "hardware_load": sel.get("hardware_load_index"), "nominal_top_speed_mps": sel.get("nominal_top_speed_mps"),
++           "cot": sel.get("nominal_cot"), "score": agg.get("score"),
++           "simple_sum": sel.get("simple_sum", agg.get("simple_sum"))}
++    dom = sel.get("domains") or agg.get("domains") or {}
++    for k in DOMAINS:
++        row[f"d_{k}"] = (dom.get("scores") or {}).get(k)
++    for k, v in (dom.get("raw") or {}).items():
++        row[f"raw_{k}"] = v
++    for k, m in sorted((res.get("scenarios") or {}).items()):
++        row[f"s_{k}"] = m.get("score")
++    return row
++
++
++def leaderboard_rows(entries: list[dict], suite_version: str | None = None) -> list[dict]:
++    rows, last, rank, prev = [], None, 0, None
++    for e in ranked(entries, suite_version):
++        sv = suite_of(e)
++        if sv != last:
++            last, rank, prev = sv, 0, None
++        rank += 1
++        dec = deciding_criterion(prev["results"], e["results"]) if (prev and rank_key(e["results"])) else None
++        rows.append({"rank": rank, "experiment": e["experiment"], "run_id": e["run_id"],
++                     **flat_row(e["results"]), "decided_by_vs_above": dec,
++                     "envsuite": e["results"].get("envsuite_version"),
++                     "published": str((e.get("meta") or {}).get("published", ""))[:10]})
++        prev = e
++    return rows
++
++
++def leaderboard_csv(entries: list[dict], suite_version: str | None = None) -> str:
++    rows = leaderboard_rows(entries, suite_version)
++    cols: list[str] = []
++    for r in rows:
++        cols += [k for k in r if k not in cols]
++    buf = io.StringIO()
++    w = csv.DictWriter(buf, fieldnames=cols, lineterminator="\n")
++    w.writeheader()
++    for r in rows:
++        w.writerow({k: ("" if r.get(k) is None else r.get(k)) for k in cols})
++    return buf.getvalue()
+ 
+ 
+ def _fmt(v, nd=3):
+@@ -61,6 +159,9 @@ def render_leaderboard(entries: list[dict], suite_version: str | None = None) ->
+     if not rows:
+         lines.append("_No full-suite runs yet._")
+     for sv, es in sorted(by_suite.items(), reverse=True):
++        if all(rank_key(e["results"]) is not None for e in es):
++            lines += _v12_section(sv, es)
++            continue
+         dash = any("dash_100m" in (e["results"].get("scenarios") or {}) for e in es)
+         lines += [f"## Suite {sv}", "",
+                   "| # | Experiment | Run | Score | Falls | " + ("Dash 100 m | " if dash else "")
+@@ -79,6 +180,45 @@ def render_leaderboard(entries: list[dict], suite_version: str | None = None) ->
+     return "\n".join(lines).rstrip() + "\n"
+ 
+ 
++def _v12_section(sv: str, es: list[dict]) -> list[str]:
++    def f(v, nd=3):
++        return _fmt(float(v), nd) if isinstance(v, (int, float)) and not isinstance(v, bool) else _fmt(v)
++    out = [f"## Suite {sv}", "",
++           ("Ranked lexicographically in spec section 5 order (gate, robust speed, max reliable speed, "
++            "degradation, dash 100 m, hardware load, top speed, CoT), each quantised by its tolerance. "
++            "Not weighted by the judging weights (25/60/5/10) and not dash-weighted. "
++            "`Simple sum` is the unweighted sum of the 7 domain subscores (0-7), shown for reference only."), "",
++           ("| # | Experiment | Run | Gate | Robust speed m/s | MRS m/s | Degradation | Dash 100 m s | HW load | "
++            "Top speed m/s | CoT | Simple sum | Decided by | envsuite | Date | Videos |"),
++           "|" + "---|" * 16]
++    prev = None
++    for i, e in enumerate(es, 1):
++        r, m = flat_row(e["results"]), e["meta"]
++        link = (m.get("artifacts") or {}).get("folder")
++        dec = deciding_criterion(prev["results"], e["results"]) if prev else None
++        out.append(f"| {i} | {e['experiment']} | `{e['run_id']}` | {'pass' if r['gate'] else 'FAIL'} | "
++                   f"{f(r['robust_speed_mps'])} | {f(r['mrs_mps'], 2)} | {f(r['degradation'])} | "
++                   f"{f(r['dash_100m_s'], 2)} | {f(r['hardware_load'])} | {f(r['nominal_top_speed_mps'], 2)} | "
++                   f"{f(r['cot'])} | {f(r['simple_sum'])} | {dec or '-'} | "
++                   f"{e['results'].get('envsuite_version', '-')} | {str(m.get('published', '-'))[:10]} | "
++                   f"{f'[drive]({link})' if link else '-'} |")
++        prev = e
++    out += ["", "Domain subscores (0-1):", "",
++            "| # | Run | " + " | ".join(DOMAINS) + " |", "|" + "---|" * (len(DOMAINS) + 2)]
++    for i, e in enumerate(es, 1):
++        r = flat_row(e["results"])
++        out.append(f"| {i} | `{e['run_id']}` | " + " | ".join(f(r[f'd_{k}']) for k in DOMAINS) + " |")
++    scen = sorted({k for e in es for k in (e["results"].get("scenarios") or {})})
++    if scen:
++        out += ["", "Per-scenario scores:", "", "| # | Run | " + " | ".join(scen) + " |",
++                "|" + "---|" * (len(scen) + 2)]
++        for i, e in enumerate(es, 1):
++            sc = e["results"].get("scenarios") or {}
++            out.append(f"| {i} | `{e['run_id']}` | " + " | ".join(f((sc.get(k) or {}).get("score")) for k in scen) + " |")
++    out += ["", "Raw metrics, every column: `LEADERBOARD.csv`.", ""]
++    return out
++
++
+ def baseline_entry(entries: list[dict], exclude_experiment: str | None = None,
+                    suite_version: str | None = None) -> dict | None:
+     rows = [e for e in ranked(entries, suite_version) if e["experiment"] != exclude_experiment]
+@@ -86,9 +226,12 @@ def baseline_entry(entries: list[dict], exclude_experiment: str | None = None,
+ 
+ 
+ def gate(candidate: dict, baseline: dict | None, margin_abs: float = 0.0, margin_rel: float = 0.02,
+-         allow_extra_falls: int = 0) -> tuple[bool, str]:
++         allow_extra_falls: int = 0, require_suite_gate: bool = True) -> tuple[bool, str]:
+     """``candidate``/``baseline`` are results.json dicts. Pass iff score beats baseline by the
+-    margin and there are no extra falls. No baseline -> pass (first entry)."""
++    margin and there are no extra falls. No baseline -> pass (first entry).
++    Suite v1.2 candidates use ``gate_v12`` (rank order; the margins do not apply)."""
++    if selection(candidate) is not None:
++        return gate_v12(candidate, baseline, require_suite_gate)
+     ca = candidate["aggregate"]
+     if baseline is None:
+         return True, f"no baseline yet; score {ca['score']:.3f} becomes the first entry"
+@@ -104,6 +247,28 @@ def gate(candidate: dict, baseline: dict | None, margin_abs: float = 0.0, margin
+     return True, f"score {ca['score']:.3f} >= {need:.3f}, falls {cf} <= {bf + int(allow_extra_falls)}"
+ 
+ 
++def gate_v12(candidate: dict, baseline: dict | None, require_suite_gate: bool = True) -> tuple[bool, str]:
++    """Suite v1.2: pass iff the candidate passes the suite's safety gate (unless disabled)
++    and ranks strictly above the baseline in section 5 order."""
++    sel = selection(candidate)
++    gp = bool((sel.get("gate") or {}).get("pass"))
++    if require_suite_gate and not gp:
++        rs = (sel.get("gate") or {}).get("reasons") or []
++        return False, "suite gate failed: " + "; ".join(rs[:3]) + (f" (+{len(rs) - 3} more)" if len(rs) > 3 else "")
++    if baseline is None:
++        return True, "no baseline yet; becomes the first entry"
++    if candidate.get("suite_version") != baseline.get("suite_version"):
++        return False, f"suite mismatch: {candidate.get('suite_version')} vs {baseline.get('suite_version')}"
++    if selection(baseline) is None:
++        return False, "baseline has no v1.2 selection block"
++    c = compare(candidate, baseline)
++    crit = deciding_criterion(candidate, baseline)
++    if c > 0:
++        return True, f"ranks above the baseline (decided by {crit})"
++    return False, ("ties the baseline on every criterion" if c == 0
++                   else f"ranks below the baseline (decided by {crit})")
++
++
+ def local_runs(runs_dir: Path, experiment: str | None = None) -> list[dict]:
+     out = []
+     pat = f"{experiment}/*/job_result.json" if experiment else "*/*/job_result.json"
+diff --git a/xfarm/rewards_map.py b/xfarm/rewards_map.py
+new file mode 100644
+index 0000000..3323955
+--- /dev/null
++++ b/xfarm/rewards_map.py
+@@ -0,0 +1,133 @@
++"""Spec section 6 reward defaults on the starter task, plus the override layer.
++
++The section-6 table (names, groups, weights, formulas) lives in
++``envsuite.rewards.REWARD_TERMS`` (the suite logs the same terms per step).
++``TASK_NAMES`` maps each section-6 name onto the starter task's reward term;
++``None`` = the task has no such term (a warning is emitted when its weight is
++non-zero; add the term in the experiment's ``policy.py`` ``configure_env``).
++
++config.yaml:
++
++    reward_preset: section6   # section6 (default) | task  (task = the task's own weights)
++    rewards:                  # applied after the preset; section-6 or task names
++      track_yaw_rate: 1.2                     # weight only
++      base_height_l2: {weight: -4.0, params: {...}}
++"""
++
++from __future__ import annotations
++
++from typing import Any
++
++TASK_NAMES: dict[str, str | None] = {
++    "track_lin_vel_x_exp": "track_lin_vel_x",
++    "track_lin_vel_x_lin": "track_lin_vel_x_lin",
++    "track_lin_vel_y_exp": "track_lin_vel_y",
++    "track_lin_vel_y_lin": "track_lin_vel_y_lin",
++    "track_planar_vel_1s": "track_avg_lin_vel_xy",
++    "track_yaw_rate": "track_ang_vel_z",
++    "progress": "directional_progress",
++    "lin_vel_z_l2": "lin_vel_z",
++    "ang_vel_xy_l2": "ang_vel_xy",
++    "orientation_l2": "flat_orientation",
++    "base_height_l2": "base_height",
++    "leg_torque_l2": "joint_torques",
++    "leg_action_rate_l2": "action_rate",
++    "leg_action_acc_l2": "smoothness",
++    "wheel_action_rate_l2": "wheel_action_rate",
++    "wheel_action_acc_l2": "wheel_action_smoothness",
++    "mech_power": None,
++    "contact_force_moving": "ground_reaction_force_moving",
++    "wheel_air_time": "wheel_air_dwell",
++    "touchdown_count": "wheel_contact_cycles",
++    "soft_landing": "soft_landing",
++    "hip_deviation": "joint_deviation_hip",
++    "joint_position": "joint_pos_penalty",
++    "stand_still": "stand_still",
++    "motion_without_command": "no_command_motion",
++    "off_direction_motion": "off_direction",
++    "joint_limits": None,
++    "self_collision": None,
++}
++
++TERMINATION_TILT_DEG = 70.0
++
++
++def section6() -> dict[str, tuple[str, float, str]]:
++    """name -> (group, weight, formula) from envsuite (fallback: weights only, from TASK_NAMES)."""
++    try:
++        from envsuite.rewards import REWARD_TERMS
++        return dict(REWARD_TERMS)
++    except Exception:  # noqa: BLE001 - envsuite < 1.2
++        return {}
++
++
++def task_name(name: str) -> str | None:
++    return TASK_NAMES.get(name, name)
++
++
++def apply_rewards(rewards: dict, exp: dict) -> list[str]:
++    """Apply the preset then ``exp['rewards']`` to the task's reward dict (in place)."""
++    warn: list[str] = []
++    preset = (exp.get("reward_preset") or "section6").lower()
++    if preset == "section6":
++        table = section6()
++        if not table:
++            warn.append("reward_preset section6: envsuite.rewards unavailable (envsuite < 1.2); task weights kept")
++        for name, (_g, w, _f) in table.items():
++            tn = TASK_NAMES.get(name)
++            if tn is None or tn not in rewards:
++                if w:
++                    warn.append(f"reward_preset section6: '{name}' (w={w}) has no task term"
++                                + (f" '{tn}'" if tn else "") + "; add it in policy.py")
++                continue
++            rewards[tn].weight = float(w)
++    elif preset != "task":
++        warn.append(f"reward_preset: unknown '{preset}' (section6 | task); task weights kept")
++    for name, spec in (exp.get("rewards") or {}).items():
++        tn = task_name(name)
++        term = rewards.get(tn) if tn else None
++        if term is None:
++            warn.append(f"rewards.{name}: no such reward term (add it in policy.py)")
++            continue
++        if isinstance(spec, dict):
++            if spec.get("weight") is not None:
++                term.weight = float(spec["weight"])
++            if spec.get("params"):
++                term.params = {**(term.params or {}), **spec["params"]}
++        else:
++            term.weight = float(spec)
++    return warn
++
++
++def apply_tilt_termination(terminations: dict, exp: dict) -> list[str]:
++    """Fall = tilt >= ``termination.tilt_deg`` (default 70 deg), as in the suite."""
++    import math
++    t = (exp.get("termination") or {})
++    deg = t.get("tilt_deg", TERMINATION_TILT_DEG)
++    if deg is None:
++        return []
++    term = terminations.get("fell_over")
++    if term is not None:
++        term.params = {**(term.params or {}), "limit_angle": math.radians(float(deg))}
++        return []
++    try:
++        from mjlab.envs import mdp
++        from mjlab.managers.termination_manager import TerminationTermCfg
++    except Exception as e:  # noqa: BLE001
++        return [f"termination.tilt_deg: cannot add the tilt termination ({e})"]
++    terminations["fell_over"] = TerminationTermCfg(func=mdp.bad_orientation,
++                                                   params={"limit_angle": math.radians(float(deg))})
++    return []
++
++
++def mapping_markdown() -> str:
++    tab = section6()
++    rows = ["| Section 6 term | Group | Weight | Starter-task term |", "|---|---|---|---|"]
++    for name, tn in TASK_NAMES.items():
++        g, w = (tab.get(name) or ("?", "?", ""))[:2]
++        rows.append(f"| `{name}` | {g} | {w} | {f'`{tn}`' if tn else '_none: add in policy.py_'} |")
++    return "\n".join(rows) + "\n"
++
++
++def describe(env_rewards: dict) -> dict[str, Any]:
++    return {k: getattr(v, "weight", None) for k, v in env_rewards.items()}
+diff --git a/xfarm/templates/model.card b/xfarm/templates/model.card
+index 7876c9e..4585ff3 100644
+--- a/xfarm/templates/model.card
++++ b/xfarm/templates/model.card
+@@ -2,7 +2,7 @@
+ 
+ | Field | Value |
+ |---|---|
+-| Policy file | `policy.pt` (TorchScript, CPU) |
++| Policy file | `final.pt` (TorchScript, CPU); `policy.pt` is an identical alias |
+ | SHA-256 | `${sha256}` |
+ | Exported | ${date} by xfarm ${xfarm_version} |
+ | Experiment | `${experiment}` (commit `${commit}`) |
+@@ -23,6 +23,15 @@
+ | Command limits (RC stick 1.0) | vx ${vx_max} m/s, vy ${vy_max} m/s, yaw ${wz_max} rad/s (${cmd_source}) |
+ | PD gains | unchanged from the robot defaults in `deploy.yaml` |
+ 
++## Robot and judging constraints
++
++- Policy runs at 50 Hz, outputs 16 targets (12 leg joint positions, 4 wheel velocities), blind
++  (proprioception only), on Raspberry-Pi-class CPU compute; no self-collision; no fall recovery
++  (a fall, tilt >= 70 deg, ends the run); the dash starts from standing.
++- Judging weights: performance 25 %, robustness 60 %, dash 5 %, hardware load 10 %.
++  The envsuite / `xfarm leaderboard` ranking is lexicographic (section 5 order) and is NOT
++  weighted by these numbers, and is not dash-weighted; the weights are recorded here for reference.
++
+ ## Checks (`xfarm check`)
+ 
+ ${checks}
+diff --git a/xfarm/train.py b/xfarm/train.py
+index 9aadb2c..f6f8c75 100644
+--- a/xfarm/train.py
++++ b/xfarm/train.py
+@@ -55,7 +55,7 @@ def _sub_terrains(env_cfg: Any) -> dict:
+     return dict(getattr(gen, "sub_terrains", None) or {})
+ 
+ 
+-def apply_experiment(env_cfg: Any, agent_cfg: Any, exp: dict) -> list[str]:
++def apply_experiment(env_cfg: Any, agent_cfg: Any, exp: dict, report: dict | None = None) -> list[str]:
+     """Map config.yaml knobs onto the mjlab env cfg and rsl_rl agent cfg.
+ 
+     Unknown terms are skipped with a warning (returned), never silently.
+@@ -134,12 +134,21 @@ def apply_experiment(env_cfg: Any, agent_cfg: Any, exp: dict) -> list[str]:
+ 
+     dr = exp.get("domain_rand") or {}
+     ev = env_cfg.events
++    from .randomisation import apply_section7
++    w7, rep7 = apply_section7(env_cfg, dr)
++    warn += w7
++    if report is not None:
++        report["randomisation"] = rep7
+     if dr.get("friction") is not None:
+         if "foot_friction" in ev:
+             ev["foot_friction"].params["ranges"] = tuple(dr["friction"])
+         else:
+             warn.append("domain_rand.friction: no 'foot_friction' event")
+     com = dr.get("com_offset_m")
++    if com is None and not dr.get("payload", False):
++        com = 0.005  # +-5 mm COM band in training; the 7/14 cm payload COM is stress-only
++    if dr.get("mass_alpha") is None and not dr.get("payload", False):
++        dr = {**dr, "mass_alpha": [0.0, 0.0]}  # payload off in training: no added mass (stress-only)
+     if com is not None or dr.get("mass_alpha") is not None:
+         term = ev.get("base_inertia")
+         if term is None:
+@@ -161,18 +170,11 @@ def apply_experiment(env_cfg: Any, agent_cfg: Any, exp: dict) -> list[str]:
+         if dr.get("push_velocity"):
+             ev["push_robot"].params["velocity_range"] = {k: tuple(v) for k, v in dr["push_velocity"].items()}
+ 
+-    for name, spec in (exp.get("rewards") or {}).items():
+-        term = env_cfg.rewards.get(name)
+-        if term is None:
+-            warn.append(f"rewards.{name}: no such reward term (add it in policy.py)")
+-            continue
+-        if isinstance(spec, dict):
+-            if spec.get("weight") is not None:
+-                term.weight = float(spec["weight"])
+-            if spec.get("params"):
+-                term.params = {**(term.params or {}), **spec["params"]}
+-        else:
+-            term.weight = float(spec)
++    from .rewards_map import apply_rewards, apply_tilt_termination
++    if getattr(env_cfg, "rewards", None) is not None:
++        warn += apply_rewards(env_cfg.rewards, exp)
++    if getattr(env_cfg, "terminations", None) is not None:
++        warn += apply_tilt_termination(env_cfg.terminations, exp)
+ 
+     ov = exp.get("overrides") or {}
+     for path, val in (ov.get("env") or {}).items():
+@@ -222,7 +224,8 @@ def train(cfg: Config, exp: dict, exp_dir: Path, out_dir: Path, device: str = "a
+     env_cfg, agent_cfg = load_env_cfg(task_id), load_rl_cfg(task_id)
+     agent_cfg.logger = "tensorboard"
+     agent_cfg.upload_model = False
+-    warnings = apply_experiment(env_cfg, agent_cfg, exp)
++    report: dict = {}
++    warnings = apply_experiment(env_cfg, agent_cfg, exp, report)
+     hooks = load_hooks(exp_dir / "policy.py")
+     if hooks and hasattr(hooks, "configure_env"):
+         env_cfg = hooks.configure_env(env_cfg, exp) or env_cfg
+@@ -242,6 +245,8 @@ def train(cfg: Config, exp: dict, exp_dir: Path, out_dir: Path, device: str = "a
+     obs_dim = int(env.get_observations()["actor"].shape[-1])
+     runner_cls = load_runner_cls(task_id) or MjlabOnPolicyRunner
+     runner = runner_cls(env, asdict(agent_cfg), str(log_dir), device)
++    from .train_metrics import instrument, write_health
++    metrics_path = instrument(runner, log_dir, exp)
+ 
+     total = int(agent_cfg.max_iterations)
+     limit_s = (time_limit_min or 0) * 60
+@@ -257,6 +262,9 @@ def train(cfg: Config, exp: dict, exp_dir: Path, out_dir: Path, device: str = "a
+             print(f"[xfarm] time limit reached after {done}/{total} iterations")
+             stopped_early = True
+             break
++    hl = write_health(log_dir)
++    for f in hl["flags"]:
++        print(f"[xfarm][health] {f['metric']}={f['value']}: {f['message']}")
+     ckpt = log_dir / f"model_{done}.pt"
+     runner.save(str(ckpt))
+     info = export(runner, log_dir, out_dir / "policy", obs_dim, exp=exp)
+@@ -264,7 +272,9 @@ def train(cfg: Config, exp: dict, exp_dir: Path, out_dir: Path, device: str = "a
+     summary = {"iterations": done, "planned_iterations": total,
+                "stopped_early": stopped_early, "num_envs": env_cfg.scene.num_envs, "device": device,
+                "train_seconds": round(time.time() - t0, 1), "checkpoint": str(ckpt.relative_to(out_dir)),
+-               "warnings": warnings, **info}
++               "warnings": warnings, "randomisation": report.get("randomisation"),
++               "metrics": str(metrics_path.relative_to(out_dir)), "health": {"ok": hl["ok"], "flags": hl["flags"]},
++               **info}
+     (out_dir / "train_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+     return summary
+ 
+@@ -277,6 +287,7 @@ def export(runner, log_dir: Path, dest: Path, obs_dim: int, exp: dict | None = N
+     envsuite v1.1 reads. ``xfarm export`` builds the full submission folder."""
+     dest.mkdir(parents=True, exist_ok=True)
+     runner.export_policy_to_jit(str(dest), "policy.pt")
++    shutil.copy2(dest / "policy.pt", dest / "final.pt")  # final.pt = submitted policy; policy.pt = alias
+     onnx_ok = True
+     try:
+         runner.export_policy_to_onnx(str(dest), "policy.onnx")
+diff --git a/xfarm/train_metrics.py b/xfarm/train_metrics.py
+new file mode 100644
+index 0000000..e3469b8
+--- /dev/null
++++ b/xfarm/train_metrics.py
+@@ -0,0 +1,271 @@
++"""Per-iteration training metrics (spec section 1) and a health summary.
++
++``instrument(runner, log_dir, exp)`` wraps ``runner.alg.update`` and
++``runner.logger.log`` of an rsl_rl ``OnPolicyRunner`` (no rsl_rl changes) and
++appends one JSON line per iteration to ``<log_dir>/metrics.jsonl``:
++
++- ``reward/<term>``: mean episode reward per term; ``tracking_share``: share of
++  the ``track*`` terms in the summed positive terms (healthy 0.6-0.8)
++- ``termination/<cause>``, ``curriculum/<name>``, ``env_metric/<name>``: the
++  task's own episode extras (termination causes, curriculum state)
++- ``achieved/{speed_mps,tilt_deg,cot}``: an end-of-rollout snapshot of the robots
++- ``explained_variance``, ``rms_return_minus_value``, ``td_error_rms``,
++  ``adv_std``/``adv_p05``/``adv_p95``, ``done_rate``: from the rollout storage
++- ``kl``, ``clip_fraction``, ``max_ratio``, ``grad_norm``: measured on one
++  mini-batch right after the update (old policy = rollout policy), so they are a
++  per-iteration diagnostic, not the per-epoch value
++- ``action_std_min``/``action_std_max``, ``wheel_saturation`` (share of wheel
++  joints at >= 95 % of ``WHEEL_MAX_SPEED``), ``loss/<name>`` (incl. aux losses
++  such as rnd/symmetry), ``learning_rate``, ``steps_per_s``
++
++Every probe is best-effort: a missing field is written as null and never
++stops training. ``health(rows)`` turns the last rows into flags (train/health.json).
++"""
++
++from __future__ import annotations
++
++import json
++import math
++import time
++from pathlib import Path
++from typing import Any
++
++WHEEL_MAX_SPEED = 40.0          # rad/s, the robot's wheel velocity limit
++G = 9.81
++
++# health thresholds: (key, lo, hi, message)
++HEALTH_BANDS = (
++    ("tracking_share", 0.6, 0.8, "tracking reward share outside 60-80 %: penalties dominate or tracking is too easy"),
++    ("explained_variance", 0.5, None, "critic explains < 50 % of the return variance"),
++    ("clip_fraction", None, 0.3, "more than 30 % of samples clipped: lower the learning rate or desired_kl"),
++    ("max_ratio", None, 3.0, "policy ratio above 3: unstable update"),
++    ("action_std_min", 0.05, None, "an action std collapsed below 0.05: exploration is gone"),
++    ("action_std_max", None, 2.0, "an action std above 2: the policy is mostly noise"),
++    ("done_rate", None, 0.02, "more than 2 % of steps end an episode: robots fall/terminate early"),
++    ("wheel_saturation", None, 0.3, "wheels at the velocity limit more than 30 % of the time"),
++    ("grad_norm", None, 10.0, "large gradient norm (before clipping)"),
++)
++
++
++def _f(x) -> float | None:
++    try:
++        v = float(x.item() if hasattr(x, "item") else x)
++    except Exception:  # noqa: BLE001
++        return None
++    return None if math.isnan(v) or math.isinf(v) else round(v, 6)
++
++
++def _mean_extras(ep_extras: list[dict]) -> dict[str, float]:
++    import torch
++    acc: dict[str, list[float]] = {}
++    for info in ep_extras:
++        for k, v in info.items():
++            if isinstance(v, torch.Tensor):
++                v = v.float().mean().item() if v.numel() else None
++            v = _f(v)
++            if v is not None:
++                acc.setdefault(k, []).append(v)
++    return {k: sum(v) / len(v) for k, v in acc.items()}
++
++
++def map_extras(means: dict[str, float]) -> dict[str, float]:
++    """mjlab extras keys -> metric names (Episode_Reward/x -> reward/x, ...)."""
++    out = {}
++    for k, v in means.items():
++        if k.startswith("Episode_Reward/"):
++            out["reward/" + k.split("/", 1)[1]] = v
++        elif k.startswith("Episode_Termination/"):
++            out["termination/" + k.split("/", 1)[1]] = v
++        elif k.startswith("Curriculum/"):
++            out["curriculum/" + k.split("/", 1)[1]] = v
++        elif k.startswith("Metrics/"):
++            out["env_metric/" + k.split("/", 1)[1]] = v
++        else:
++            out["extra/" + k] = v
++    return out
++
++
++def tracking_share(row: dict) -> float | None:
++    pos = {k: v for k, v in row.items() if k.startswith("reward/") and v is not None and v > 0}
++    tot = sum(pos.values())
++    if tot <= 0:
++        return None
++    return round(sum(v for k, v in pos.items() if k.split("/", 1)[1].startswith("track")) / tot, 4)
++
++
++def storage_stats(storage: Any, gamma: float) -> dict:
++    """Value-fit and rollout statistics from an rsl_rl RolloutStorage (before update clears it)."""
++    import torch
++    out: dict[str, Any] = {}
++    try:
++        v, ret, adv = storage.values.float(), storage.returns.float(), storage.advantages.float()
++        var = torch.var(ret)
++        out["explained_variance"] = _f(1.0 - torch.var(ret - v) / var) if var > 1e-12 else None
++        out["rms_return_minus_value"] = _f(torch.sqrt(torch.mean((ret - v) ** 2)))
++        a = adv.flatten()
++        out["adv_std"] = _f(a.std())
++        if a.numel() > 1:
++            q = torch.quantile(a[: 1_000_000], torch.tensor([0.05, 0.95], device=a.device))
++            out["adv_p05"], out["adv_p95"] = _f(q[0]), _f(q[1])
++        r, d = storage.rewards.float(), storage.dones.float()
++        out["done_rate"] = _f(d.mean())
++        if v.shape[0] > 1:  # one-step TD error inside the rollout (last step has no next value)
++            td = r[:-1] + gamma * v[1:] * (1.0 - d[:-1]) - v[:-1]
++            out["td_error_rms"] = _f(torch.sqrt(torch.mean(td ** 2)))
++    except Exception:  # noqa: BLE001, S110 - best-effort probe
++        pass
++    return out
++
++
++def policy_stats(alg: Any, batch: Any) -> dict:
++    """KL, clip fraction, max ratio and PPO-loss grad norm on one stored mini-batch,
++    after the update (old = rollout policy). Gradients are zeroed afterwards."""
++    import torch
++    out: dict[str, Any] = {}
++    try:
++        actor = alg.actor
++        actor(batch.observations, masks=batch.masks, hidden_state=batch.hidden_states[0], stochastic_output=True)
++        logp = actor.get_output_log_prob(batch.actions)
++        ratio = torch.exp(logp - torch.squeeze(batch.old_actions_log_prob))
++        clip = float(getattr(alg, "clip_param", 0.2))
++        with torch.no_grad():
++            params = tuple(p for p in actor.output_distribution_params)
++            try:
++                out["kl"] = _f(torch.mean(actor.get_kl_divergence(batch.old_distribution_params, params)))
++            except Exception:  # noqa: BLE001
++                out["kl"] = _f(torch.mean(torch.squeeze(batch.old_actions_log_prob) - logp))
++            out["clip_fraction"] = _f(((ratio - 1.0).abs() > clip).float().mean())
++            out["max_ratio"] = _f(ratio.max())
++        adv = torch.squeeze(batch.advantages)
++        loss = torch.max(-adv * ratio, -adv * torch.clamp(ratio, 1 - clip, 1 + clip)).mean()
++        params_ = [p for p in actor.parameters() if p.requires_grad]
++        grads = torch.autograd.grad(loss, params_, allow_unused=True)
++        out["grad_norm"] = _f(torch.sqrt(sum((g.float() ** 2).sum() for g in grads if g is not None)))
++    except Exception:  # noqa: BLE001, S110 - best-effort probe
++        pass
++    return out
++
++
++def robot_snapshot(env: Any) -> dict:
++    """Achieved forward speed, tilt, instantaneous CoT and wheel saturation (fleet means)."""
++    import torch
++    out: dict[str, Any] = {}
++    try:
++        base = getattr(env, "unwrapped", env)
++        robot = base.scene["robot"]
++        d = robot.data
++        vx = d.root_link_lin_vel_b[:, 0]
++        out["achieved/speed_mps"] = _f(vx.mean())
++        g = d.projected_gravity_b
++        tilt = torch.rad2deg(torch.acos(torch.clamp(-g[:, 2], -1.0, 1.0)))
++        out["achieved/tilt_deg"] = _f(tilt.mean())
++        names = list(getattr(robot, "joint_names", []) or [])
++        qd = d.joint_vel
++        tau = getattr(d, "actuator_force", None)
++        if tau is None:
++            tau = getattr(d, "applied_torque", None)
++        mass = None
++        try:
++            mass = base.sim.model.body_mass[0].sum().item()
++        except Exception:  # noqa: BLE001
++            mass = None
++        if tau is not None and mass and tau.shape == qd.shape:
++            p = (tau * qd).abs().sum(-1)
++            v = torch.linalg.norm(d.root_link_lin_vel_b[:, :2], dim=-1)
++            moving = v > 0.2
++            if moving.any():
++                out["achieved/cot"] = _f((p[moving] / (mass * G * v[moving])).mean())
++        wid = [i for i, n in enumerate(names) if "wheel" in n]
++        if wid:
++            out["wheel_saturation"] = _f((qd[:, wid].abs() >= 0.95 * WHEEL_MAX_SPEED).float().mean())
++    except Exception:  # noqa: BLE001, S110 - best-effort probe
++        pass
++    return out
++
++
++def instrument(runner: Any, log_dir: Path, exp: dict | None = None) -> Path:
++    """Attach the metrics hooks to ``runner``; returns the metrics.jsonl path."""
++    import torch
++    path = Path(log_dir) / "metrics.jsonl"
++    path.parent.mkdir(parents=True, exist_ok=True)
++    alg, logger = runner.alg, runner.logger
++    gamma = float(getattr(alg, "gamma", 0.99))
++    state: dict[str, Any] = {}
++    orig_update, orig_log = alg.update, logger.log
++
++    def update():
++        pre = storage_stats(alg.storage, gamma)
++        batch = None
++        try:
++            if not (alg.actor.is_recurrent or alg.critic.is_recurrent):
++                n = alg.storage.num_transitions_per_env * alg.storage.num_envs
++                batch = next(iter(alg.storage.mini_batch_generator(max(1, n // 8192), 1)))
++        except Exception:  # noqa: BLE001
++            batch = None
++        loss = orig_update()
++        post = policy_stats(alg, batch) if batch is not None else {}
++        state.update(pre=pre, post=post, snap=robot_snapshot(runner.env))
++        return loss
++
++    def log(*args, **kw):
++        it = kw.get("it", args[0] if args else None)
++        row: dict[str, Any] = {"iteration": it, "time": round(time.time(), 2)}
++        try:
++            row.update(map_extras(_mean_extras(list(getattr(logger, "ep_extras", []) or []))))
++        except Exception:  # noqa: BLE001, S110 - best-effort probe
++            pass
++        row["tracking_share"] = tracking_share(row)
++        for k, v in (kw.get("loss_dict") or {}).items():
++            row[f"loss/{k}"] = _f(v)
++        row["learning_rate"] = _f(kw.get("learning_rate"))
++        std = kw.get("action_std")
++        if isinstance(std, torch.Tensor) and std.numel():
++            row["action_std_min"], row["action_std_max"] = _f(std.min()), _f(std.max())
++        ct, lt = kw.get("collect_time"), kw.get("learn_time")
++        try:
++            steps = int(runner.cfg["num_steps_per_env"]) * int(runner.env.num_envs)
++            row["steps_per_s"] = _f(steps / max(1e-9, float(ct) + float(lt)))
++            row["collect_s"], row["learn_s"] = _f(ct), _f(lt)
++        except Exception:  # noqa: BLE001, S110 - best-effort probe
++            pass
++        for part in ("pre", "post", "snap"):
++            row.update(state.pop(part, {}) or {})
++        with path.open("a", encoding="utf-8") as fh:
++            fh.write(json.dumps(row) + "\n")
++        return orig_log(*args, **kw)
++
++    alg.update, logger.log = update, log
++    return path
++
++
++def read_rows(path: Path) -> list[dict]:
++    p = Path(path)
++    if not p.is_file():
++        return []
++    return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
++
++
++def health(rows: list[dict], last: int = 20) -> dict:
++    """Means of the last ``last`` iterations and the flags from ``HEALTH_BANDS``."""
++    tail = rows[-last:]
++    keys = sorted({k for r in tail for k, v in r.items() if isinstance(v, (int, float)) and k not in ("time",)})
++    means = {}
++    for k in keys:
++        vals = [r[k] for r in tail if isinstance(r.get(k), (int, float))]
++        if vals:
++            means[k] = round(sum(vals) / len(vals), 6)
++    flags = []
++    for k, lo, hi, msg in HEALTH_BANDS:
++        v = means.get(k)
++        if v is None:
++            continue
++        if (lo is not None and v < lo) or (hi is not None and v > hi):
++            flags.append({"metric": k, "value": v, "band": [lo, hi], "message": msg})
++    return {"iterations": len(rows), "window": len(tail), "means": means, "flags": flags,
++            "ok": not flags, "missing": [k for k, *_ in HEALTH_BANDS if k not in means]}
++
++
++def write_health(log_dir: Path) -> dict:
++    h = health(read_rows(Path(log_dir) / "metrics.jsonl"))
++    (Path(log_dir) / "health.json").write_text(json.dumps(h, indent=2), encoding="utf-8")
++    return h
+-- 
+2.47.3
+

@@ -1,0 +1,75 @@
+{
+  "_about": [
+    "One entry per provider quota pool. A pool is one account-wide allowance:",
+    "every model served from it draws on the same counter.",
+    "key       env var the pool needs in gateway.env; null = works with no key",
+    "also      other env vars the provider needs",
+    "no_train  true only when the provider states free-tier prompts are not",
+    "          used for training. Only these pools may appear in",
+    "          config.notrain.yaml (scripts/verify-profile.sh checks it).",
+    "per_day / per_hour / tokens_per_day: published caps, used to skip a pool",
+    "          before it refuses. Unknown caps are left out; the guard then",
+    "          learns from the provider's own 429.",
+    "Limits were read from public lists on 2026-11-12. Re-check before trusting."
+  ],
+  "pools": {
+    "openrouter": {
+      "key": "OPENROUTER_API_KEY",
+      "no_train": true,
+      "per_day": 1000,
+      "signup": "https://openrouter.ai/keys",
+      "note": "20 req/min. 50 req/day until the account has bought $10 of credit once, then 1000. no_train holds only while the account's privacy setting disallows free endpoints that train on prompts."
+    },
+    "kilo": {
+      "key": null,
+      "no_train": false,
+      "per_hour": 200,
+      "signup": null,
+      "note": "No account. 200 req/hour per IP address, so a whole office behind one address shares it. May route to providers that log prompts."
+    },
+    "ovh": {
+      "key": null,
+      "no_train": false,
+      "signup": null,
+      "note": "No account. 2 req/min per IP per model. EU-hosted. Training policy not confirmed, so treated as open-only."
+    },
+    "gemini": {
+      "key": "GEMINI_API_KEY",
+      "no_train": false,
+      "signup": "https://aistudio.google.com/apikey",
+      "note": "Google no longer publishes free-tier limits; see AI Studio. Free-tier prompts may be used to improve Google products outside the EEA, UK and Switzerland."
+    },
+    "mistral": {
+      "key": "MISTRAL_API_KEY",
+      "no_train": false,
+      "signup": "https://console.mistral.ai/api-keys",
+      "note": "Experiment plan: large monthly token allowance, low requests per minute. Requires opting in to training."
+    },
+    "nvidia": {
+      "key": "NVIDIA_NIM_API_KEY",
+      "no_train": false,
+      "signup": "https://build.nvidia.com",
+      "note": "NVIDIA Developer Program, trial use. Requests are logged to improve NVIDIA products."
+    },
+    "zai": {
+      "key": "ZAI_API_KEY",
+      "no_train": false,
+      "signup": "https://z.ai",
+      "note": "One concurrent request on the free Flash models. Training policy not confirmed, so treated as open-only."
+    },
+    "cerebras": {
+      "key": "CEREBRAS_API_KEY",
+      "no_train": true,
+      "tokens_per_day": 1000000,
+      "signup": "https://cloud.cerebras.ai",
+      "note": "About 1M tokens/day: roughly 40 Claude Code requests."
+    },
+    "cloudflare": {
+      "key": "CLOUDFLARE_API_KEY",
+      "also": ["CLOUDFLARE_ACCOUNT_ID"],
+      "no_train": true,
+      "signup": "https://dash.cloudflare.com",
+      "note": "10,000 Neurons/day shared by every model. Over the limit requests fail; they are not billed."
+    }
+  }
+}

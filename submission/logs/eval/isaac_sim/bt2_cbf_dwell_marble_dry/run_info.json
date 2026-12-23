@@ -1,0 +1,32 @@
+{
+  "policy_file": "./workspace/isaac_eval/policies/BT2_20_R6_CBF_DWELL_WTX/final.pt",
+  "policy_sha256": "6e0384f2871d313c6b988f0a9cbe0e5a52e1eb20b9d2d16b53fe1fab57c3b49a",
+  "backend": "isaac",
+  "episodes": 1,
+  "profiles": [
+    "rpi4+nominal"
+  ],
+  "seeds": 3,
+  "gains_source": "deploy",
+  "kd_used": [
+    1.15,
+    0.2,
+    0.05,
+    0.9
+  ],
+  "obs_history": 6,
+  "forward_command_max": 11.0,
+  "actuator_law": "p50",
+  "policy_dir": null,
+  "dt": 0.001,
+  "decimation": 20,
+  "started": "Sun Dec  6 13:50:39 2026",
+  "ground_models": {
+    "compliant_contact": false,
+    "viscous_drag": false,
+    "suction": false,
+    "sinkage": false
+  },
+  "environment": null,
+  "environment_config": null
+}

@@ -1,0 +1,12 @@
+goal: Train DHAV-Hy round 6 s-f12
+submitter: team
+code: release-src/train-dhav-r6-s-f12-20261115-211713
+command: python train_job.py dhav-r6-s-f12
+est_hours: 8.07
+bots: 16000
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 2
+cpus: 8
+server: rudra
+gpu_mode: parallel

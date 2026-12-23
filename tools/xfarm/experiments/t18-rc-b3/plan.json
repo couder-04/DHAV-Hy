@@ -1,0 +1,22 @@
+{
+ "iterations": 500,
+ "num_envs": 4096,
+ "gpus": [
+  [
+   [
+    "C_full",
+    2
+   ],
+   [
+    "C_nostairs",
+    2
+   ]
+  ],
+  [
+   [
+    "C_field",
+    2
+   ]
+  ]
+ ]
+}

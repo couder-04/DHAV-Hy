@@ -1,0 +1,101 @@
+{
+  "case": {
+    "id": "g6/S_combined_rough_cmd8_s202",
+    "catalog": "g6",
+    "backend": "drive",
+    "scorer": "gate_s2r",
+    "spec": {
+      "track": 2,
+      "secs": 10.0,
+      "cmd": "0.00:0.000,0;0.25:1.333,0;0.50:2.667,0;0.75:4.000,0;1.00:5.333,0;1.25:6.667,0;1.50:8.000,0",
+      "steer": true,
+      "kind": "run",
+      "v": 8.0,
+      "model_fixed_delay_ms": 16.0
+    },
+    "exact": false,
+    "pin": {
+      "profile": "combined",
+      "seed": 202
+    },
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 202,
+  "profile": "combined",
+  "realism": "eval",
+  "batch": 5,
+  "set_id": 48,
+  "set_name": "edge_ramp25",
+  "factors": {
+    "ramp_deg": 25.0,
+    "payload": [
+      5.0,
+      0.0,
+      0.0,
+      14.0
+    ],
+    "motor_strength_global": 0.85,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "ramp_deg": 25.0,
+      "motor_strength_global": 0.85,
+      "wheel_vnl": 34.0,
+      "act_lag_ms": 0.0
+    },
+    "s2r": {},
+    "rz": {},
+    "es": {},
+    "event": {
+      "payload": [
+        5.0,
+        0.0,
+        0.0,
+        14.0
+      ]
+    },
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {
+    "act_lag_ms": "g6/S_combined_rough_cmd8_s202 defines its own action delay (MODEL fixed 16 ms); the case keeps it"
+  },
+  "pinned": [
+    "load_sim",
+    "motor_strength_global",
+    "payload",
+    "ramp_deg",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "10.42.0.2",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "fixed",
+    "fixed_delay_ms": 16.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [
+    "g6/S_combined_rough_cmd8_s202: action delay is the case's MODEL fixed 16 ms; no extra controller lag"
+  ],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "7b07433f99f59b2cca7e381c625f741b710743f36549d2c6a3d0bc12a44a3c3e",
+    "deploy_sha": "137ed5b703e997c150ea5eb1acdfb213db9e2d79cda78d5261853376e31e6818",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "../../light-matter/FINAL_V3_ORIG_STAIR_V2_BUNDLE/policy/final.pt",
+  "stress": [],
+  "ideal": ""
+}

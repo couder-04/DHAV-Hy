@@ -1,0 +1,11 @@
+goal: "X2 stairs: fine-tune team RMA r10k with a real stair curriculum (40% stairs, 30 cm treads, 3-12 cm risers) plus a reward for lifting a wheel pressed against a riser while stalled; pushes to 2.0 m/s, forward to 3.2 m/s, yaw to 2 rad/s, full sim2real randomisation; phase 2 adaptation + TorchScript export"
+submitter: team
+code: release-src/rma-x2-20261128
+command: STAGE=r10k WARM=r10k_it399.pt ITERS=2000 NENVS=8192 SEED=13 R10_STAIRS=0.40 R9_WZ=2.0 X1_VX=3.2 X1_PUSH=2.0 X2_STEP_W=0.30 X2_STEP_LO=0.03 X2_STEP_HI=0.12 X2_FACE_W=2.0 X2_FACE_RATIO=0.5 python train_job.py
+est_hours: 3.5
+bots: 8192
+vram_base_gib: 2.0
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

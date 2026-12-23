@@ -1,0 +1,24 @@
+[pass] split: keys and sets stable under folder reorder and a move to another parent
+       40 saved episodes, hash 21de352639a0, same in reversed order and after a move
+[pass] split: no world seed or world group across sets (test through its hashes); the shared seed stays together
+       39 seeds, shared pair in test
+[pass] split: held-out driver by the rule (median fall rate in a family with >= 2 drivers), absent from train
+       held out drvB (10 episodes); fall rates {'drvA': (12, 6), 'drvB': (10, 0), 'drvC': (9, 9), 'drvD': (9, 0)}
+[pass] split: test keys stored only as SHA-256 (split.json, pack and sealed shard hold no test key text)
+       6 test keys, none in 33 files
+[pass] pack: arrays, dtypes and rows equal the part files; events and derived labels as dataset; old truth -> NaN
+       12 episodes compared row by row; 7 zero-force push episodes relabelled
+[pass] pack: manifest SHA-256 per file; a changed byte is caught; a second pack call verifies, never overwrites
+       15 files hashed; tamper caught
+[pass] open_packed: never opens or lists test_sealed (patched open), refuses 'test', works with the folder locked
+       0 opens under test_sealed while opening, iterating, checking and analysing
+[pass] clean raw (DRAW): L2.1 finds exactly the shared seed; N2 counts; N3 finds the copied prefix; L2.4; rebuild
+       N2 {'usable': 38, 'blowup': 2, 'dropped': 1, 'missing': 1}, 3 cells apart; N3 copy in sets ['train', 'val_heldout']; L2.1 /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design
+[pass] clean packed (D1): L2.2 catches the payload plant only; clocks, tags, signs pass; filter counts exact; masks
+       rows cut 286, masked 1, blow-ups 1 (1 in train), 26 head masks; push counts {'kicked_start': 6, 'push_count_gt0': 29, 'push_count_gt0_dv_gt0': 21, 'worlds': 42}
+[pass] clean: physical-sign rule (right sign passes, wrong sign FAILs, too few episodes warn)
+       3 cases
+[pass] clean: a clock 2 ms off and a tag that goes back are caught
+       t error 2.00 ms; tag mismatch rows 2
+[pass] analysis: tau of AR(1), ICC, entropy, MI known answers; coverage of 2,000 draws; summary on the pack
+       tau [10.0, None, 1.0]; MI(x;x) 2.773 vs ln 16 2.773; summary rows 275

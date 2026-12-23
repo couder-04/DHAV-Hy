@@ -1,0 +1,206 @@
+<title>Stage 2 Findings</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,650&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column (lab report), figures as light "plates" that keep the chart colours in both themes. */
+:root {
+  --bg: #f6f7f8; --surface: #ffffff; --ink: #14171a; --ink-2: #4c5359; --rule: #dde1e5;
+  --accent: #2a78d6; --accent-soft: #e7f1fb; --warn: #b85a1c; --warn-soft: #fbeee4; --good: #1e7d3c;
+  --plate: #fcfcfb; --plate-edge: #e4e3df;
+  --display: "Literata", Georgia, "Times New Roman", serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111417; --surface: #181c20; --ink: #e9ecef; --ink-2: #a9b1b8; --rule: #2a3036;
+  --accent: #5b9df0; --accent-soft: #16273a; --warn: #f08a4b; --warn-soft: #33221a; --good: #4cc27a;
+  --plate: #fcfcfb; --plate-edge: #3a4046; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #111417; --surface: #181c20; --ink: #e9ecef; --ink-2: #a9b1b8; --rule: #2a3036;
+  --accent: #5b9df0; --accent-soft: #16273a; --warn: #f08a4b; --warn-soft: #33221a; --good: #4cc27a;
+  --plate: #fcfcfb; --plate-edge: #3a4046; color-scheme: dark; }
+body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--body); }
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 40px 72px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 28px; }
+header { display: grid; gap: 10px; border-bottom: 1px solid var(--rule); padding-bottom: 22px; }
+.eyebrow { font: 500 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+h1 { font: 650 clamp(30px, 5vw, 42px)/1.12 var(--display); margin: 0; text-wrap: balance; }
+h2 { font: 650 24px/1.25 var(--display); margin: 0; text-wrap: balance; }
+h3 { font: 600 16px/1.35 var(--body); margin: 0; }
+p { margin: 0; max-width: 68ch; }
+section { display: grid; gap: 14px; scroll-margin-top: 16px; }
+.lead { font-size: 18px; color: var(--ink); }
+.meta { color: var(--ink-2); font-size: 14px; }
+.remember { background: var(--accent-soft); border-radius: 8px; padding: 14px 18px; display: grid; gap: 6px; }
+.remember b { font: 600 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.remember ul, .plain-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.alert { background: var(--warn-soft); border-radius: 8px; padding: 14px 18px; display: grid; gap: 6px; }
+.alert b { font: 600 12px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--warn); }
+figure { margin: 0; display: grid; gap: 8px; }
+.plate { background: var(--plate); border: 1px solid var(--plate-edge); border-radius: 6px; padding: 10px; overflow-x: auto; }
+.plate img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+figcaption { font-size: 14px; color: var(--ink-2); max-width: 70ch; }
+figcaption .fig { font: 500 12px var(--mono); color: var(--ink); margin-right: 6px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font: 500 12px/1.3 var(--mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-2); background: var(--bg); }
+tr:last-child td { border-bottom: none; }
+td.num, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tag { font: 500 12px var(--mono); padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
+.tag.ok { color: var(--good); border: 1px solid var(--good); }
+.tag.part { color: var(--accent); border: 1px solid var(--accent); }
+.tag.no { color: var(--warn); border: 1px solid var(--warn); }
+nav { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 14px; }
+nav a, a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font: 13px var(--mono); background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; }
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Pulsar redesign · stage 2 · runs E9–E13 · 20 Nov 2026</div>
+  <h1>Stage 2 Findings</h1>
+  <p class="lead">What the robot can work out about itself and the world from its own sensor history, what it cannot, and what the tests taught us about the driver policy along the way.</p>
+  <p class="meta">Data: 400 random worlds clean + 400 with real-robot problems (120 000 steps each), driver policy dark 2d8051d (F3v7). Held out: 80 whole episodes. All charts are drawn from the raw run data.</p>
+  <nav aria-label="Sections">
+    <a href="#short">Short answer</a><a href="#history">What we ran</a><a href="#coverage">What was tested</a>
+    <a href="#driver">The driver</a><a href="#guess">What can be guessed</a><a href="#honest">How sure</a>
+    <a href="#physics">Physics vs learning</a><a href="#design">Which design</a><a href="#real">Real robot</a>
+    <a href="#contact">Contact and push</a><a href="#review">Three reviewers</a><a href="#limits">Limits</a><a href="#left">What is left</a>
+  </nav>
+</header>
+
+<section id="short">
+  <h2>The short answer</h2>
+  <p>Stage 2 is the part of the policy that guesses what the robot cannot measure: its true speed, its height, the slope, grip, payload, slips and pushes, each with a "how sure" number. We drove the team's best policy through 800 random worlds and asked, value by value, whether a small network can work it out from the sensor history alone.</p>
+  <p>The robot's own motion is easy to read: forward speed, height, slope and wheel slip all score 0.93 or more. The hidden world is harder: payload and grip blur together with slope, because all three show up as "the motors work harder". Motor strength and the observation delay cannot be read at all, and the command delay only weakly. The test also showed two things about the driver policy that matter more than any guess: it cannot sprint uphill, and it falls from side pushes, much more often once real-robot sensor errors are switched on.</p>
+  <div class="remember"><b>Remember</b><ul>
+    <li>Readable well: forward speed 0.99, height 0.97, slope 0.97, slips 0.93–0.95; torque use 0.67–0.89 (R² on unseen episodes, 50 frames).</li>
+    <li>Partly readable: payload 0.76, sideways speed 0.59, grip 0.56. Not readable: motor strength, observation delay, the push flag as tested; command delay only weakly (0.16).</li>
+    <li>The guesser must be trained with real-robot errors on, or it becomes over-sure.</li>
+    <li>The driver policy caps at about 3 m/s uphill and falls on 9 % of side pushes (39 % with real-robot errors).</li>
+  </ul></div>
+</section>
+
+<section id="history">
+  <h2>What we ran, and what each run taught</h2>
+  <p>Five runs, each fixing what the one before exposed. The order matters: two early results were wrong because of mistakes in the test, not in the robot.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Run</th><th>Size</th><th>What it showed</th><th>What we fixed after it</th></tr></thead>
+    <tbody>
+      <tr><td class="num">E9</td><td class="num">40 eps</td><td>The pipeline runs end to end, but almost every value scored below zero.</td><td>Too few episodes; slope was made by tilting gravity, which the robot cannot sense; the grip formula ignored the motor limit.</td></tr>
+      <tr><td class="num">E10</td><td class="num">400 eps</td><td>Speed, height, slips, torque use learnable; layered history helps; real-robot errors make the guesser over-sure.</td><td>Slope still showed no signal at all, and the push question was asked the wrong way.</td></tr>
+      <tr><td class="num">E12</td><td class="num">8 eps</td><td>With the floor itself tilted, the body now follows the slope.</td><td>Confirmed the fix before spending a full run.</td></tr>
+      <tr><td class="num">E13</td><td class="num">400 + 400</td><td>The full picture in this report.</td><td>Open items in <a href="#left">What is left</a>.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="coverage">
+  <h2>What the test covered</h2>
+  <p>Each episode drew one world at random and held it for 6 seconds. The draws came out flat across their ranges, as designed: slope −10° to +10°, payload 0–10 kg, grip ×0.3–1.2, motor strength 80–100 %, forward command 0–6.5 m/s, and a 100–200 N push for 0.2 s in half the episodes.</p>
+  <figure><div class="plate">{{img:f01_world_draws}}</div>
+    <figcaption><span class="fig">Fig 1</span>The 400 clean episodes covered each range evenly. Commands stop at 6.5 m/s, so speeds of 6–8 m/s were reached mostly on downhill slopes (Fig 3).</figcaption></figure>
+</section>
+
+<section id="driver">
+  <h2>What the driver policy did</h2>
+  <p>Every frame in this test was produced by one policy, dark 2d8051d. Before reading the guesses, it is worth seeing what that policy actually did, because the guesser can only learn from situations the driver created.</p>
+  <figure><div class="plate">{{img:f02_speed_vs_command}}</div>
+    <figcaption><span class="fig">Fig 2</span>Achieved speed (median of the last 3 s) against the command. Up to about 3.5 m/s the robot follows the command. Above that the episodes split into two groups: one keeps following (up to 7.8 m/s), the other stays near 3 m/s. Six episodes sit at 0.</figcaption></figure>
+  <figure><div class="plate">{{img:f13_speed_by_slope}}</div>
+    <figcaption><span class="fig">Fig 3</span>The split is the slope. Of 146 episodes with commands over 4 m/s, 76 followed the command (average slope −5.1°, downhill) and 63 stayed near 3 m/s (average +5.2°, uphill). Slope alone sorts 95 % of them correctly; payload, grip and motor strength each sort about as well as chance.</figcaption></figure>
+  <figure><div class="plate">{{img:f14_driver_falls}}</div>
+    <figcaption><span class="fig">Fig 4</span>Falls of the driver policy (body past 90°). Clean: 10 of 400 episodes, every one after a side push; no fall from front or back pushes. With real-robot errors: 67 of 400, including 21 with no push at all.</figcaption></figure>
+  <div class="alert"><b>Why this matters</b><p>These are findings about the current policy, not about stage 2. Uphill sprint and side-push recovery are where the next policy has to improve, and the fallen episodes (2.5 % clean, 17 % with errors) are mixed into the guesser's training data.</p></div>
+</section>
+
+<section id="guess">
+  <h2>What can be guessed</h2>
+  <p>For each value we trained a small network to predict it from the history and scored it on 80 episodes it never saw. R² is 1 for a perfect guess and 0 for no better than always guessing the average.</p>
+  <figure><div class="plate">{{img:f04_r2_heatmap}}</div>
+    <figcaption><span class="fig">Fig 5</span>R² by history length, with and without the stick command in the input. Rows run roughly from easy to hard. The command makes no consistent difference: it lifts a few values a little and lowers others. Every cell is one training seed, so gaps under about 0.1, such as the single low cell (height, 50 frames + command, 0.79), are most likely run-to-run noise.</figcaption></figure>
+  <figure><div class="plate">{{img:f06_history_length}}</div>
+    <figcaption><span class="fig">Fig 6</span>Most values need only 6 frames (0.12 s). Payload is the clear exception: 0.61 with 6 frames, 0.76 with 50. A load is a slow fact about the robot, so it needs a long view.</figcaption></figure>
+  <figure><div class="plate">{{img:f05_e10_vs_e13}}</div>
+    <figcaption><span class="fig">Fig 7</span>The slope fix, value by value. Slope went from −0.20 to 0.97 and height improved. Payload (0.84 → 0.76) and grip (0.66 → 0.56) got harder once slopes were real. Our explanation: a slope, a load and low grip all look like more motor effort.</figcaption></figure>
+  <figure><div class="plate">{{img:f03_slope_fix}}</div>
+    <figcaption><span class="fig">Fig 8</span>The gravity reading per episode against the slope, before and after the fix (correlation −0.04 and −0.92). The body tilts only about 0.011 per degree where a rigid body would tilt 0.017: the legs level the body by about a third, and the robot leans forward by about 0.05 at speed.</figcaption></figure>
+</section>
+
+<section id="honest">
+  <h2>Is the "how sure" number honest?</h2>
+  <p>Every guess comes with a spread. If the spread is honest, about 68 % of the true values fall inside one spread of the guess. With 80 test episodes, anything from about 58 % to 78 % is within chance of honest.</p>
+  <figure><div class="plate">{{img:f07_coverage}}</div>
+    <figcaption><span class="fig">Fig 9</span>A selection of 15 values. Across all 37, only 16 sit in the honest band. Another 16 sit just below it, so the guesser is a little over-sure there: mostly the torque-use values, plus payload, grip and vertical speed. The 5 above the band are values with no signal (the delays and the push values), where the network answers with a wide spread.</figcaption></figure>
+</section>
+
+<section id="physics">
+  <h2>Hand physics against learning</h2>
+  <p>For some values we can write the answer by hand from the frame: speed from wheel spin, slope from the gravity reading, payload from knee effort. Comparing them with the network tells us whether learning adds anything.</p>
+  <figure><div class="plate">{{img:f08_physics_vs_network}}</div>
+    <figcaption><span class="fig">Fig 10</span>Wheel spin explains forward speed only partly (0.59). The wheels top out at 45 rad/s, 3.9 m/s at the rim, yet the robot reached 7.8 m/s, so the legs must add the rest. The slope formula reaches 0.69 once its sign is corrected and the forward lean removed; the network reaches 0.97 by also reading the legs. The knee-effort payload formula fails outright (0.02).</figcaption></figure>
+  <figure><div class="plate">{{img:f09_payload_effort}}</div>
+    <figcaption><span class="fig">Fig 11</span>Why the payload formula fails. Mean knee effort per episode tracks the speed command (correlation 0.57) and the slope (0.27) far more than the payload (0.11). The load is buried under the gait.</figcaption></figure>
+</section>
+
+<section id="design">
+  <h2>Which input design works best</h2>
+  <p>Three ways to give the guesser its history, each trained three times with different seeds: plain (the last 50 frames as they are, 2 700 numbers), layered (raw last 10 frames, every 5th older frame, two slow averages and the largest wheel effort, 1 081 numbers), and layered plus the hand physics formulas (1 101 numbers).</p>
+  <figure><div class="plate">{{img:f10_designs}}</div>
+    <figcaption><span class="fig">Fig 12</span>Error divided by the natural spread of each value (lower is better), with the spread over three seeds. Layered plus physics beats plain on 23 of 36 values; layered alone on only 7. Most of the gain comes from the physics inputs, especially for payload and grip.</figcaption></figure>
+</section>
+
+<section id="real">
+  <h2>With real-robot problems switched on</h2>
+  <p>The second 400 episodes added what a real robot does to its sensors: delays of 0–60 ms, gyro and gravity bias, wrong joint zeros up to 0.02 rad, coarse joint readings, noise and dropped frames.</p>
+  <figure><div class="plate">{{img:f11_real_robot}}</div>
+    <figcaption><span class="fig">Fig 13</span>Left: forward speed (0.94), height (0.95) and slope (0.79) stay readable; payload, grip and sideways speed drop sharply. Right: a guesser trained on clean data and tested with errors becomes over-sure (slope 31 % inside one spread). Training with the errors on brings the spread back near honest.</figcaption></figure>
+</section>
+
+<section id="contact">
+  <h2>Wheel contact and pushes</h2>
+  <figure><div class="plate">{{img:f12_contact_push}}</div>
+    <figcaption><span class="fig">Fig 14</span>Left: each wheel is on the ground about half the time, so contact guesses (hits 70–90 %, false alarms 28–41 %) are real but weak. Right: pushes clearly move the robot (0.85 m/s along the push at the end of the 0.2 s push, over 201 pushes), yet the guesser never flagged one. Most likely a mean-and-spread output is a poor fit for a yes/no event that is true on only 7 % of steps; a weighted detector is the next test.</figcaption></figure>
+</section>
+
+<section id="review">
+  <h2>Three reviewers, one reading</h2>
+  <p>The same brief went to Claude, Codex and Antigravity, each writing without seeing the others. They agreed on the core: speed, height, slope and slips are learnable; motor strength and delays are not; pushes need a proper weighted detector; the spread needs a calibration step on separate episodes; and the largest risk is that all data came from one driver. They split on one point: Codex would leave payload and grip out of the first policy test, while Claude and Antigravity would keep them with their spreads.</p>
+  <p>Codex also fact-checked this page against the run data before it was published. It found three real errors, all corrected above: fewer values have an honest spread than the first draft said (16 of 37, not most), torque use spans 0.67–0.89, and the command delay shows a weak signal. One of its points was wrong (it counted 420 episodes in the fall table; the categories add to 400).</p>
+</section>
+
+<section id="limits">
+  <h2>Limits of this evidence</h2>
+  <ul class="plain-list">
+    <li>One driver policy produced every frame; a different policy may show the guesser situations it has never seen.</li>
+    <li>Sprint speeds (6–8 m/s) appear only on downhill slopes; there is almost no level-ground sprint data.</li>
+    <li>World values are one per episode, so the real sample is 320 training episodes, not 120 000 steps.</li>
+    <li>Fit results in Fig 5 and 6 come from one seed; differences under about 0.1 there are not meaningful. Fig 12 uses three seeds.</li>
+    <li>Fallen-robot frames are in the data (2.5 % of clean episodes, 17 % with errors).</li>
+    <li>No bootstrap error bars yet on the R² values; they need the saved predictions, which the next run will keep.</li>
+  </ul>
+</section>
+
+<section id="left">
+  <h2>What is left</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Item</th><th>State</th><th>Needs</th></tr></thead>
+    <tbody>
+      <tr><td>Push detector (weighted yes/no, catches and false alarms)</td><td><span class="tag no">to build</span></td><td>CPU, the E13 data</td></tr>
+      <tr><td>Spread calibration on separate episodes</td><td><span class="tag no">to build</span></td><td>CPU, the E13 data</td></tr>
+      <tr><td>"Effort left after slope" physics input; slope formula sign fix</td><td><span class="tag no">to build</span></td><td>CPU</td></tr>
+      <tr><td>Level-ground sprint data (commands to 8 m/s) and bootstrap error bars</td><td><span class="tag no">to run</span></td><td>one more collection</td></tr>
+      <tr><td>Cross-policy check (guesser from dark, tested on another policy's frames)</td><td><span class="tag no">to run</span></td><td>CPU</td></tr>
+      <tr><td>Grid smoke (history × guesser, 4 cells) on xfarm</td><td><span class="tag part">running</span></td><td>results</td></tr>
+      <tr><td>Short pilot: guesser off against on, then the full grid</td><td><span class="tag no">waiting</span></td><td>GPU, your choice of recipe and budget</td></tr>
+      <tr><td>1b: real-robot problems on the dark policy</td><td><span class="tag part">running</span></td><td>results</td></tr>
+      <tr><td>1a: frame and history match</td><td><span class="tag no">waiting</span></td><td>your <code>frames_match</code></td></tr>
+      <tr><td>Decision: payload and grip in the first policy test</td><td><span class="tag part">your call</span></td><td>—</td></tr>
+    </tbody>
+  </table></div>
+</section>
+</div>

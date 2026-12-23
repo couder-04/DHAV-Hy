@@ -1,0 +1,47 @@
+[project]
+name = "xfarm"
+version = "2.0.0"
+description = "Decentralized PPO training + evaluation farm for the DHAV-Hy wheeled-legged quadruped."
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+license = { text = "MIT" }
+authors = [{ name = "energy-dust contributors" }]
+dependencies = [
+    "pyyaml>=6.0",
+    "cryptography>=42",
+    # Frozen evaluation suite, pinned to its release tag (see [tool.uv.sources]).
+    "dhav-envsuite[onnx,torch]",
+    "six>=1.17.0",
+]
+
+[project.optional-dependencies]
+# Local / remote training (mjlab + rsl_rl PPO). Linux+CUDA for real runs; CPU works for smoke.
+train = ["mjlab==1.5.3", "torch>=2.4", "onnx>=1.16", "tensorboard>=2.18"]
+kaggle = ["kaggle>=1.6"]
+colab = ["gdown>=5.0"]
+# `xfarm teleop` joystick support (keyboard works without it).
+teleop = ["pygame>=2.5"]
+# The graph tests (rewards.png, losses.png, throughput.png) need matplotlib.
+dev = ["pytest>=8.0", "matplotlib>=3.8"]
+
+[project.scripts]
+xfarm = "xfarm.cli:main"
+
+[tool.uv.sources]
+# Dev override: `uv pip install -e ../environments` after `uv sync` (see README).
+dhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.2.2" }
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["xfarm*"]
+
+[tool.setuptools.package-data]
+xfarm = ["templates/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: real mjlab training (needs the starter kit + assets)"]
+addopts = "-m 'not slow'"

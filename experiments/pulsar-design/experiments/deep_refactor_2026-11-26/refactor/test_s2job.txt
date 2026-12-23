@@ -1,0 +1,38 @@
+[pass] independent tasks overlap (CPU pool and both fake GPUs); dependents wait for their needs
+       4 GPU tasks over 2 cards at once; used 0.45 of 0.94 card-s
+[pass] GPU queue: slowest first; packing number sets the share; exclusive waits for a whole card
+       order by cost 9,5,3,2,1; 4 runs per card at packing 4; exclusive alone
+[pass] ARM failure masks only that arm: its later tasks MASKED, other arms and arm-free tasks run
+       a2 masked in masks.json; a1, a3 and AUD ran
+[pass] HEAD failure masks the head and lets dependents run; FALLBACK goes on; NONE is report only
+       heads slip_FL, slip_FR masked; GATE1 and E1 ran
+[pass] DEVICE failure: that card leaves the pool, unpinned GPU tasks move to the other card
+       all E1 ran on GPU 1; GPU 0 idle counted as 'device failed'
+[pass] ALL failure stops real-data work (running tasks finish); R runs after it; exit state recorded
+       D1, LATER blocked; SLOW finished; TEL (no real data) ran; R last
+[pass] PROCESS: a transient failure gets one retry; a second failure is final
+       a: fail, retry, pass; b: fail, retry, fail (ARM)
+[pass] NotWired fails in the task's scope and never retries
+       N4 not wired -> motor masked, GATE4 runs
+[pass] SIGTERM: no new task starts, running ones get the stop flag, the rest CANCELLED, R runs
+       stopped by SIGTERM; E1[a] PASS; R ran
+[pass] resume skips tasks with a PASS DONE.json (same fingerprint); a changed rules hash reruns them
+       second run: A, C resumed; only B and R ran
+[pass] complete seed rounds only: a failed run removes its round; EX opens round by round; GATE4 INCOMPLETE
+       rounds [0, 2] with b/s1 failed; EX round 3 after round 2 started; GATE4 INCOMPLETE
+[pass] graph v2: every task ID present, every need exists, no cycle, keys unique, scopes and resources valid
+       235 tasks before GATE4 (39 IDs), 200 spawned for 2 top arms
+[pass] graph v2 cost order: with the rules guesses the slowest arm's E1 is first in the GPU queue
+       attn_full first by guess; tok first once attn_full is measured fast
+[pass] scoring stand-in: known gains (ln(sd/sigma) for Gaussians), episode-block SE, cells, win rule
+       vx gain 0.6993 vs ln 2 = 0.6931; block SE 0.70
+[pass] telemetry: stub rows every interval without nvidia-smi; real rows parsed; read back
+       8 samples in 0.4 s; this machine's nvidia-smi: False
+[pass] GPU worker: a spawned process per card loads data once, runs jobs in threads, routes errors
+       2 worker processes, 4 runs, data loaded once per process
+[pass] adapters on the dry trainer: S1A LR rule + bf16 branch, E1 contract, PK packing, K1/K2/K3 rules
+       best lr 0.001, bf16 kept, pack 4 (ups {1: 5.0, 2: 8.846153846153847, 4: 15.096153846153847})
+[pass] real leaf adapters on CPU: FRZ hashes, STG sha256sum manifest (a changed file fails), G0 scan == loop
+       STG catches 1 changed file; FRZ catches the edit; G0 scan error 2.9e-06
+[pass] whole job dry run (graph v2, subprocess): SIGTERM -> partial report, exit 2; resume -> finishes, skips PASS tasks; planted failure blocks only its scope
+       run 1: 107 PASS then SIGTERM (exit 2, partial report); run 2: 112 tasks ran, 218 PASS; GATE4 {'GATE4[constants]': 'winner', 'GATE4[effort]': 'winner', 'GATE4[events]': 'tie', 'GATE4[fast]': 'winner'}; 13 figures, each with CSV + JSON

@@ -1,0 +1,55 @@
+\documentclass[11pt,a4paper]{article}
+\pdfinfoomitdate=1
+\pdfsuppressptexinfo=-1
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=23mm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array,xcolor,float}
+\usepackage{titlesec}
+\usepackage[font=small,labelfont=bf]{caption}
+\definecolor{reportnavy}{HTML}{264467}
+\usepackage{tikz}
+\usepackage[colorlinks=true,allcolors=reportnavy]{hyperref}
+\titleformat{\section}{\normalfont\Large\bfseries\color{reportnavy}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.7em}{}
+\hypersetup{pdftitle={Staged, uncertainty-aware learning for high-speed blind locomotion of a wheeled-legged quadruped},pdfauthor={},pdfsubject={Technical report},pdfkeywords={wheeled-legged locomotion, reinforcement learning, state estimation, constrained policy optimisation}}
+\urlstyle{same}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.14}
+\graphicspath{{figures/}}
+
+\title{\textbf{Staged, Uncertainty-Aware Learning for High-Speed\\Blind Locomotion of a Wheeled-Legged Quadruped}}
+\author{Anonymous submission\\[2pt]\normalsize Technical report, xTerra High-Speed Locomotion Challenge}
+\date{December 2026}
+
+\begin{document}
+% ---- Cover page: full-bleed image (figures/cover.png) ----
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \node[inner sep=0pt] at (current page.center)
+    {\includegraphics[width=\paperwidth,height=\paperheight]{cover.png}};
+\end{tikzpicture}
+\end{titlepage}
+\setcounter{page}{1}
+\maketitle
+\input{sections/00-abstract}
+\input{sections/01-introduction}
+\input{sections/02-related-work}
+\input{sections/03-problem-formulation}
+\input{sections/04-architecture}
+\input{sections/05-training}
+\input{sections/06-baselines}
+\input{sections/07-validation}
+\input{sections/08-results}
+\input{sections/09-discussion}
+\input{sections/10-conclusion}
+\appendix
+\input{sections/a-reproducibility}
+\input{sections/b-project-organisation}
+\clearpage
+\input{sections/z-references}
+\end{document}

@@ -1,0 +1,11 @@
+goal: GPU screen on farm_speed
+submitter: team
+code: release-src/test-final-20261116-163417
+command: python -m envsuite screen --policy final.pt --deploy deploy.yaml --farm farm_speed
+  --scenarios cmd_sweep_flat,composite_60s,course_bumps_10cm,course_bumps_5cm,course_flat,course_grass,course_marble,cross_slope_5deg,dash_standing,dash_standing_payload,hard_stop_flat,stress_cmd_delay,stress_drop,stress_friction,stress_kp,stress_kt,stress_obs_delay,stress_obstacle,stress_payload_com,stress_payload_mass,stress_push,stress_rolling,stress_slope,stress_stairs,stress_voltage,terrain_sweep_flat,terrain_sweep_stairs,terrain_sweep_uneven,top_speed_fine,turn_at_speed
+  --bots ${XTERRA_BOTS:-auto} --out $XTERRA_OUT/screen
+est_hours: 0.3
+bots: auto
+gpus: 1
+cpus: 4
+server: h100

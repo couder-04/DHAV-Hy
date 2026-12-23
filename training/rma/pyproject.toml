@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rma4-training"
+version = "0.1.0"
+description = "DHAV-Hy RMA4 wheel-leg locomotion training with a diagonal CPG prior"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = {text = "Apache-2.0"}
+dependencies = [
+  "mjlab==1.5.3",
+  "rsl-rl-lib==5.4.0",
+  "mujoco==3.10.0",
+  "mujoco-warp==3.10.0.3",
+  "warp-lang==1.15.0",
+  "torch>=2.7",
+  "numpy>=1.26,<3",
+  "scipy>=1.11",
+  "tensorboard>=2.18",
+  "tyro>=0.9",
+  "PyYAML>=6.0",
+  "matplotlib>=3.8",
+  "imageio>=2.34",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["xterra_loco*"]
+
+[tool.setuptools.package-data]
+"xterra_loco" = ["mjlab/assets/dhav1w/**/*"]

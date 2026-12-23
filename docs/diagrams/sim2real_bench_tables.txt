@@ -1,0 +1,158 @@
+sim2real_bench tables
+Tab-separated. Copy one block into a spreadsheet, then paste into a Canva table.
+
+LAUNCHER
+Item	Value
+Program	drive_gui_s2r.py, started by drive_gui.sh
+Policy	exported .pt with deploy.yaml beside it
+Track	selected from the track list
+Top speed	0.5 to 12.0 m/s, default 7.5
+Input	gamepad or keyboard
+Camera	locked on robot, chase, or viewer camera
+Payload	optional 10 kg at start, toggle with D-pad up
+Profile	one of the 9 sim2real profiles, default nominal
+Seed	integer, default 0
+Drive	live driving in the MuJoCo viewer
+Apply now	sends the chosen profile and seed, restarts the current track
+Run test	headless run, default 3.0 m/s for 30 s, one track or all tracks
+Benchmark	suite, profiles, seeds, and 1 to 3 parallel sims
+100 m dash	runs the dash100 cases only
+Stop	ends the current session
+Laps	finished laps written to runs/laps.csv
+Results	benchmark files under runs/bench
+
+TRACKS
+Index	Name	What it is
+0	flat	plane, 100 m
+1	slippery	grass bumps, friction patches down to 0.08
+2	rough	random bumps up to 5 cm
+3	field course	bumpy patches, mixed friction, low obstacles
+4	obstacles	ramps, stairs, rubble, bank, pillars, curbs
+5	temple	7 flights up, ramps and stairs down, about 130 m
+6	drag strip	300 m flat, splits at 100 m and 200 m
+7	hills	rolling hills up to 0.8 m, with a twist
+8	pitch	football pitch: grass, mounds, wet patches
+9	marble hall	polished 0.30, wet spots 0.12, grippy rugs
+10	washboard	corrugations shortening from 1.2 m to 0.35 m
+11	slalom	8 solid cones, weave
+12	gusts	side wind zones 35 to 130 N
+13	ramp 15	long 15 deg ramp up, platform, ramp down
+14	ramp 25	long 25 deg ramp up, platform, ramp down
+15	rand 01	smooth, rough, smooth, rough, smooth
+16	rand 02	rough, smooth, rough, smooth
+17	rand 03	smooth, ramp, smooth, rough, smooth
+18	rand 04	smooth, rough, ramp, smooth
+19	rand 05	rough, smooth, ramp, rough, smooth
+20	rand 06	smooth, rough, smooth, ramp, smooth
+21	rand 07	smooth, rough, rough, smooth
+22	rand 08	rough, ramp, smooth, rough, smooth
+23	rand 09	smooth, rough, smooth, rough, smooth
+24	rand 10	smooth, ramp, rough, smooth
+25	soft turf	soft ground, added when terra tracks are enabled
+26	wet grass	soft ground, added when terra tracks are enabled
+27	dry sand	soft ground, added when terra tracks are enabled
+28	mud	soft ground, added when terra tracks are enabled
+29	mixed soft	soft ground, added when terra tracks are enabled
+
+RANDOM TRACKS
+Item	Value
+Count	10, named rand 01 to rand 10
+Length	110 to 140 m
+Roughness	non-uniform rough terrain up to 10 cm
+Corridors	smooth sprint sections of 24 to 38 m
+Ramps	8 to 15 deg up, platform, and down, on half the tracks
+Friction	0.45 to 1.00
+Seed	fixed base seed, so each track is the same on every run
+
+GATE
+Case	Track	Command	Pass
+rough_full	rough	full stick, steered, 22 s	no fall; roll max <= 15 deg; roll rms <= 5 deg; yaw-rate rms <= 0.5 rad/s; lane error <= 0.5 m
+rough_6	rough	6 m/s, steered, 26 s	same as rough_full
+slip_full	slippery	full stick, steered, 22 s	no fall; lane offset <= 2 m
+slip_6	slippery	6 m/s, steered, 26 s	same as slip_full
+peak_full	drag strip	full stick from standstill, 26 s	no fall; peak vx >= 9.0 m/s; 100 m reached; launch roll <= 20 deg; launch pitch <= 30 deg
+roll_flat_1	flat	1 m/s, steered, 14 s	no fall; all four wheels down in >= 99% of steps after 4 s
+roll_flat_2	flat	2 m/s, steered, 14 s	same wheel-contact rule
+roll_flat_3	flat	3 m/s, steered, 14 s	same wheel-contact rule
+roll_rough_1	rough	1 m/s, steered, 14 s	same wheel-contact rule
+roll_rough_2	rough	2 m/s, steered, 14 s	same wheel-contact rule
+roll_rough_3	rough	3 m/s, steered, 14 s	same wheel-contact rule
+hands_off_5	drag strip	5 m/s, no steer, 33 s	no fall; reaches 100 m; lateral drift at 100 m <= 2 m
+hands_off_7	drag strip	7 m/s, no steer, 33 s	same drift rule
+hands_off_9	drag strip	9 m/s, no steer, 33 s	same drift rule
+turn_2	flat	2 m/s, yaw rate -0.8 of the limit, 10 s	no fall; measured / commanded yaw rate 0.7 to 1.3 after 5 s
+turn_5	flat	5 m/s, yaw rate -0.8 of the limit, 10 s	same tracking rule
+turn_8	flat	8 m/s, yaw rate -0.8 of the limit, 10 s	same tracking rule
+spin	flat	in place, full yaw limit, 9 s	no fall; tracking ratio 0.7 to 1.3; drift <= 1.5 m
+brake_full	drag strip	full stick for 10 s, then 0, 16 s	no fall; pitch <= 30 deg in the 4 s after the brake; end speed <= 0.5 m/s
+push_2	flat	2 m/s, 250 N side push at 4 s, 9 s	no fall; roll max <= 35 deg in the 3 s after the push
+push_5	flat	5 m/s, 250 N side push at 5 s, 9 s	same push rule
+hip_push_5	flat	5 m/s, 250 N front-hip push at 5 s, 9 s	same push rule
+hip_push_6	flat	6 m/s, 200 N front-hip push at 5 s, 9 s	same push rule
+
+GATE SETTINGS
+Setting	Default	Notes
+Cases	23	each case is scored PASS or FAIL
+Profiles	nominal, hard	off is also accepted
+Seeds	0, 1, 2	one episode set per profile and seed
+Runs	138	23 cases x 2 profiles x 3 seeds
+Command clip	deploy.yaml range	full stick is the declared forward maximum
+
+BENCHMARK SUITES
+Suite	Cases	Count
+quick	dash100, dash100_steer, hold_5, regear_7	4
+standard	quick plus hold_7, rough_full, pitch_full, slip_full, rough_6, slip_6, roll_flat_2, roll_rough_2, turn_5, spin, push_5, hip_push_5	16
+stairs	obstacles_15, temple_1, temple_2, temple_24, temple_3	5
+evsweep	10 forward speeds, 6 side speeds, 8 yaw rates	24
+diag	hold_5, hold_5_t0, hold_5_nosteer	3
+full	standard + stairs + evsweep	45
+
+BENCHMARK CASES
+Case	Suite	Track	Command	Pass besides the shared failures
+dash100	quick, standard, full	drag strip	full stick after 4 s, no steer, stop at 100 m	reach 100 m and stop
+dash100_steer	quick, standard, full	drag strip	full stick after 4 s, steered, stop at 100 m	reach 100 m and stop
+hold_5	quick, standard, diag, full	drag strip	5 m/s from 2 s, steered	longest dwell below 60% of command <= 1.5 s
+regear_7	quick, standard, full	drag strip	7 then 2 then 7 m/s, steered	back above 80% of 7 m/s within 4 s
+hold_7	standard, full	drag strip	7 m/s from 2 s, steered	same hold rule
+rough_full	standard, full	rough	full stick, steered	gate rough rules
+pitch_full	standard, full	pitch	full stick, steered, 22 s	no fall, and the run rules for that track
+slip_full	standard, full	slippery	full stick, steered	gate slip rules
+rough_6	standard, full	rough	6 m/s, steered	gate rough rules
+slip_6	standard, full	slippery	6 m/s, steered	gate slip rules
+roll_flat_2	standard, full	flat	2 m/s, steered	gate rolling rule
+roll_rough_2	standard, full	rough	2 m/s, steered	gate rolling rule
+turn_5	standard, full	flat	5 m/s with yaw	gate turn rule
+spin	standard, full	flat	in-place spin	gate spin rule
+push_5	standard, full	flat	5 m/s, 250 N side push	gate push rule
+hip_push_5	standard, full	flat	5 m/s, 250 N hip push	gate push rule
+obstacles_15	stairs, full	obstacles	1.5 m/s, steered, 80 s	progress is reported
+temple_1	stairs, full	temple	1.0 m/s, steered, 170 s	progress is reported
+temple_2	stairs, full	temple	2.0 m/s, steered, 25 s	progress is reported
+temple_24	stairs, full	temple	2.4 m/s, steered, 25 s	progress is reported
+temple_3	stairs, full	temple	3.0 m/s, steered, 25 s	progress is reported
+hold_5_t0	diag	drag strip	5 m/s from 0 s, steered	same hold rule
+hold_5_nosteer	diag	drag strip	5 m/s from 2 s, no steer	same hold rule
+
+BENCHMARK SWEEP
+Axis	Values	Track	Duration	Pass
+forward vx	-2, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3 m/s	flat	8 s	no fall and no self-contact; tracking is info
+side vy	-1.5, -1, -0.5, 0.5, 1, 1.5 m/s	flat	8 s	same
+yaw wz	-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2 rad/s	flat	8 s	same
+
+BENCHMARK FAILURE
+Failure	Rule	Result
+Fall	the run records a fall	cut at the fall and fails
+Lane exit	lateral offset from the track centre exceeds 4 m	cut there, counted as a lane exit, and fails
+Self-collision	any contact between two different robot bodies before the cut	fails; contacts after the cut are counted and not scored
+Hold dwell	hold cases	fails if speed stays below 60% of the command for more than 1.5 s after 4 s
+Regear recovery	regear_7	fails if speed is not back above 80% of 7 m/s within 4 s
+Dash finish	dash100, dash100_steer	fails if 100 m is not reached, or the robot does not stop
+
+BENCHMARK SETTINGS
+Setting	Default
+Version	std-2
+Suite	standard
+Profile	standard
+Seeds	0, 1, 2
+Parallel sims	2, at most 3
+Output	runs/bench, markdown and JSON

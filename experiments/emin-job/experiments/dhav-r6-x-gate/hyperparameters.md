@@ -1,0 +1,1 @@
+16000 envs, up to 1500 iterations, no time limit; checkpoint every 100, MuJoCo judge every 100, xfarm judge every 300 (dash_standing, top_speed_fine, cmd_sweep_flat), full suite on the best. Stop-loss: mean reward negative for 100 iterations, or mean episode length under 375 steps. Hardware limits untouched.

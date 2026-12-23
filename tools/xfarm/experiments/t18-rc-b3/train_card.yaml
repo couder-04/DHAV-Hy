@@ -1,0 +1,18 @@
+policy_name: t18-rc-b3
+summary: Round-C t18-rc-b3 (s2 C_full + C_nostairs on GPU0, C_field on GPU1). Warm-started
+  PPO fine-tune combining A1 speed/CPG lifts, A2b quadratic smoothness scaling (p=2),
+  A3 MergedDrift, lin_vel_x up to 8.0 m/s, closed-loop CPG launch fix, and stairs+drops
+  vs drops-only vs field-only terrain comparison. Evaluation happens separately.
+papers: none
+architecture: MLP actor-critic (stock PPO), actor on proprioception + gait-reference
+  phase, privileged critic; residual on a speed-scheduled CPG joint reference.
+rewards: The teacher task's reward set (velocity tracking, gait-reference terms, lane
+  keeping, wheel/torque terms); per-arm weights in arms/<arm>.json.
+losses: PPO surrogate 1.0, value 1.0, entropy 0.01; optional left-right mirror loss
+  (arm M1) and wheel-balance penalties (arms E1, E2).
+hyperparameters: 500 iterations, 4096 envs per run, 24 steps per env, gamma 0.995,
+  warm start from one checkpoint (warm.pt); plan.json lists runs per GPU.
+simulator: mjlab
+entry: run.py
+bots: 4096
+iterations: 1500

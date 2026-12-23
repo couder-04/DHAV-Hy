@@ -1,0 +1,91 @@
+{
+  "folders": [
+    "s2_collect_5399_full"
+  ],
+  "threads": 4,
+  "estimated_loading_s_per_run": 265.3845468124928,
+  "estimated_total_s": 20020.81218920018,
+  "run_count": 30,
+  "arms": {
+    "attn_full": {
+      "sample_run": "attn_full_s0",
+      "sample_episodes": 8,
+      "sample_scored_ticks": 4107,
+      "sample_forward_s": 0.30634036898845807,
+      "extrapolated_forward_s": 307.25939009542344,
+      "estimated_run_s": 572.6439369079162
+    },
+    "tcn_store": {
+      "sample_run": "tcn_store_s0",
+      "sample_episodes": 32,
+      "sample_scored_ticks": 16795,
+      "sample_forward_s": 1.0996827990165912,
+      "extrapolated_forward_s": 275.74546185341023,
+      "estimated_run_s": 541.130008665903
+    },
+    "lru_wide": {
+      "sample_run": "lru_wide_s0",
+      "sample_episodes": 32,
+      "sample_scored_ticks": 16795,
+      "sample_forward_s": 1.5905167070159223,
+      "extrapolated_forward_s": 398.8220642842425,
+      "estimated_run_s": 664.2066110967353
+    },
+    "lru": {
+      "sample_run": "lru_s0",
+      "sample_episodes": 32,
+      "sample_scored_ticks": 16795,
+      "sample_forward_s": 1.4889271659776568,
+      "extrapolated_forward_s": 373.34848686889745,
+      "estimated_run_s": 638.7330336813902
+    },
+    "mtgru_spread": {
+      "sample_run": "mtgru_spread_s0",
+      "sample_episodes": 32,
+      "sample_scored_ticks": 16795,
+      "sample_forward_s": 1.0943891530041583,
+      "extrapolated_forward_s": 274.4180801157927,
+      "estimated_run_s": 539.8026269282855
+    },
+    "mtgru": {
+      "sample_run": "mtgru_s0",
+      "sample_episodes": 32,
+      "sample_scored_ticks": 16795,
+      "sample_forward_s": 1.0272267450054642,
+      "extrapolated_forward_s": 257.57710631012014,
+      "estimated_run_s": 522.9616531226129
+    },
+    "tok": {
+      "sample_run": "tok_s0",
+      "sample_episodes": 4,
+      "sample_scored_ticks": 2115,
+      "sample_forward_s": 0.7904197270108853,
+      "extrapolated_forward_s": 1585.5819723838358,
+      "estimated_run_s": 1850.9665191963286
+    },
+    "tcn": {
+      "sample_run": "tcn_s0",
+      "sample_episodes": 32,
+      "sample_scored_ticks": 16795,
+      "sample_forward_s": 1.0362820110167377,
+      "extrapolated_forward_s": 259.84771426244697,
+      "estimated_run_s": 525.2322610749397
+    },
+    "h1": {
+      "sample_run": "h1_s0",
+      "sample_episodes": 32,
+      "sample_scored_ticks": 16795,
+      "sample_forward_s": 0.7999333900224883,
+      "extrapolated_forward_s": 200.58329754813894,
+      "estimated_run_s": 465.9678443606317
+    },
+    "mlp5": {
+      "sample_run": "mlp5_s0",
+      "sample_episodes": 32,
+      "sample_scored_ticks": 16795,
+      "sample_forward_s": 0.3452642920019571,
+      "extrapolated_forward_s": 86.57502121949074,
+      "estimated_run_s": 351.9595680319835
+    }
+  }
+}

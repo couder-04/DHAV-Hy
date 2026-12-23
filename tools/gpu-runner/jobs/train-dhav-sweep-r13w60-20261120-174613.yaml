@@ -1,0 +1,12 @@
+goal: F3v7 sweep PART 2 wave 2 shard 0/2 from block 200
+submitter: team
+code: release-src/train-dhav-sweep-r13w60-20261120-174613
+command: python experiments/dhav-sweep-r13w60/run_dhav.py --part 2 --shard 0/2 --block
+  100 --block-start 200 --procs 16 --hours 2.8
+est_hours: 3.5
+bots: 1
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 16
+server: a100

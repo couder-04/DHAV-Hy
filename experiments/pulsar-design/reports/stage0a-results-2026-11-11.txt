@@ -1,0 +1,32 @@
+Stage 0a raw summary (job 804969, pulsar_s0a, rphm004, 11 Nov 2026 02:02-02:11, envsuite v1.2.2 farm_speed, seeds 0..29, cmd 7.0 m/s)
+columns: test runs trials runs_fell trial_falls completed runs_leghit leghit_s prog_m mean_vx top_vx t100 n_t100 reasons
+== submission 21e0ecaee2a19c7105915f49fc2eb1f7
+course_flat 30 30 29 29 0 20 0.92 56.0 6.67 7.67 14.18 6 lane_exit=1 tilt=29
+course_grass 30 30 18 18 0 16 0.52 14.4 3.01 4.94 - 0 lane_exit=12 tilt=17 trunk_contact=1
+course_marble 30 30 28 28 0 16 0.60 23.9 3.88 7.63 15.36 1 tilt=23 trunk_contact=5 lane_exit=2
+course_bumps_5cm 30 30 21 21 0 16 0.62 22.0 2.62 4.51 - 0 lane_exit=9 tilt=16 trunk_contact=4 base_height=1
+course_bumps_10cm 30 30 25 25 0 8 0.34 12.6 2.21 3.31 - 0 lane_exit=5 tilt=13 trunk_contact=10 base_height=2
+dash_standing 30 30 1 1 0 1 0.06 22.6 6.66 7.51 - 0 tilt=1 lane_exit=29
+dash_standing_payload 30 30 30 30 0 30 1.64 4.2 2.59 3.56 - 0 tilt=30
+stress_push 30 150 30 60 0 0 0.00 14.4 1.50 2.17 - 0 timeout=90 tilt=60
+stress_drop 30 150 30 30 0 0 0.00 18.5 1.67 2.15 - 0 timeout=120 tilt=30
+== dark_alt b6313f9a0427de03d6d63eca95f21ecd
+course_flat 30 30 4 4 26 1 0.04 112.0 7.06 7.49 14.75 29 completed=26 tilt=4
+course_grass 30 30 17 17 1 4 0.12 38.0 3.23 4.84 25.98 1 tilt=14 lane_exit=11 trunk_contact=2 completed=1 stalled=1 base_height=1
+course_marble 30 30 30 30 0 2 0.04 6.5 2.92 3.30 - 0 tilt=17 trunk_contact=13
+course_bumps_5cm 30 30 21 21 2 6 0.18 29.0 2.55 4.24 73.36 2 lane_exit=7 base_height=2 tilt=14 trunk_contact=5 completed=2
+course_bumps_10cm 30 30 24 24 1 3 0.14 22.4 1.97 3.47 96.70 1 lane_exit=5 tilt=22 completed=1 trunk_contact=1 base_height=1
+dash_standing 30 30 9 9 0 3 0.06 12.7 5.01 7.21 - 0 lane_exit=21 tilt=9
+dash_standing_payload 30 30 30 30 0 30 0.74 4.6 1.93 3.26 - 0 tilt=29 trunk_contact=1
+stress_push 30 150 30 60 0 0 0.00 14.4 1.50 2.16 - 0 timeout=90 tilt=60
+stress_drop 30 150 30 30 0 0 0.00 18.4 1.67 2.23 - 0 timeout=120 tilt=30
+== p1700 268025b3a8e74db188bc7da70b5f506d
+course_flat 30 30 30 30 0 30 11.46 11.0 3.01 3.21 - 0 tilt=30
+course_grass 30 30 30 30 0 30 4.66 9.8 3.05 3.18 - 0 tilt=30
+course_marble 30 30 30 30 0 0 0.00 9.4 3.14 3.22 - 0 tilt=30
+course_bumps_5cm 30 30 30 30 0 3 0.08 16.4 2.90 3.08 - 0 tilt=30
+course_bumps_10cm 30 30 28 28 1 17 0.54 52.2 2.59 2.97 37.60 2 tilt=28 completed=1 lane_exit=1
+dash_standing 30 30 30 30 0 30 13.12 12.1 3.01 3.22 - 0 tilt=30
+dash_standing_payload 30 30 26 26 2 30 63.34 19.6 2.93 3.13 41.51 3 tilt=26 completed=2 lane_exit=2
+stress_push 30 150 30 60 0 0 0.00 14.4 1.50 2.15 - 0 timeout=90 tilt=60
+stress_drop 30 150 30 30 0 0 0.00 18.4 1.67 2.20 - 0 timeout=120 tilt=30

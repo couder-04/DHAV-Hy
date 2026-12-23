@@ -1,0 +1,25 @@
+<mxfile host="app.diagrams.net" agent="xTerra HIL architecture" version="24.0.0">
+  <diagram name="Delay" id="hil-delay">
+    <mxGraphModel dx="800" dy="280" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="800" pageHeight="260" background="#FFFFFF" adaptiveColors="auto">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="real" value="Pi time" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E7F6EC;strokeColor=#8BCB9F;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="140" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="model" value="Robot hardware delay" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF6E0;strokeColor=#E8C36A;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="230" y="90" width="200" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="app" value="Delay on the robot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EEF4FF;strokeColor=#9DB8F2;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="490" y="90" width="180" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="rig" value="Bench-only delay" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F4F7;strokeColor=#B8C0CC;fontColor=#1B1F24;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="230" y="180" width="200" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="real" target="model"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#8A94A6;" edge="1" parent="1" source="model" target="app"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="Measured only" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=none;dashed=1;strokeColor=#8A94A6;fontSize=13;fontColor=#1B1F24;" edge="1" parent="1" source="rig" target="app"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

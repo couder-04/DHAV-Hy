@@ -1,0 +1,70 @@
+name: Checkpoint to fork
+# Manual only. Copies dark's current files onto the fork as ONE commit
+# authored and committed by the IIT account. No dark history is carried over.
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: Commit message (single line, no trailers)
+        default: "Update solution"
+      dry_run:
+        description: Preview only, do not push
+        type: boolean
+        default: false
+
+concurrency: checkpoint
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: src
+          persist-credentials: false
+
+      - name: Snapshot onto fork
+        env:
+          T: ${{ secrets.IIT_TOKEN }}
+          M: ${{ inputs.message }}
+          DRY: ${{ inputs.dry_run }}
+          NAME: IIT-5709-IIITTM15
+          EMAIL: 349451648+IIT-5709-IIITTM15@users.noreply.github.com
+        run: |
+          set -euo pipefail
+
+          # Single-line message only: no extra lines means no Co-authored-by or other trailers.
+          M="$(printf '%s' "$M" | head -n1)"
+          [ -n "$M" ] || { echo "Empty commit message"; exit 1; }
+
+          git clone "https://x-access-token:${T}@github.com/IIT-5709-IIITTM15/xterra_high_speed_challenge.git" fork
+
+          touch src/.checkpointignore
+          rsync -a --delete --exclude='.git' --exclude='.github' \
+                --exclude-from=src/.checkpointignore src/ fork/
+
+          cd fork
+          git config user.name  "$NAME"
+          git config user.email "$EMAIL"
+          git config commit.gpgsign false
+          git add -A
+
+          if git diff --cached --quiet; then echo "No changes to checkpoint"; exit 0; fi
+          git diff --cached --stat | tail -n 20
+
+          if [ "$DRY" = "true" ]; then echo "Dry run: not committing or pushing"; exit 0; fi
+
+          # Force author and committer to the IIT account, whatever the environment says.
+          GIT_AUTHOR_NAME="$NAME" GIT_AUTHOR_EMAIL="$EMAIL" \
+          GIT_COMMITTER_NAME="$NAME" GIT_COMMITTER_EMAIL="$EMAIL" \
+            git commit -q -m "$M"
+
+          # Safety check before pushing: exactly one new commit, and it is the IIT account's.
+          [ "$(git rev-list --count '@{u}'..HEAD)" = "1" ] || { echo "Expected exactly 1 new commit"; exit 1; }
+          [ "$(git log -1 --format='%ae|%ce')" = "$EMAIL|$EMAIL" ] || { echo "Author/committer mismatch"; exit 1; }
+          [ "$(git log -1 --format=%B | wc -l)" -le 2 ] || { echo "Unexpected message body"; exit 1; }
+
+          git push

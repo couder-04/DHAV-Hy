@@ -1,0 +1,47 @@
+{
+  "folders": [
+    "s2_collect_5399_full"
+  ],
+  "split_hash": "f3282695f7e9032e6c6df98c92c58319fd92c5c3a57a9b5e648e3eb164b267e3",
+  "counts": {
+    "train": {
+      "episodes": 1113,
+      "rows": 515925
+    },
+    "val_fit": {
+      "episodes": 151,
+      "rows": 68053
+    },
+    "val_score": {
+      "episodes": 139,
+      "rows": 63318
+    },
+    "val_heldout": {
+      "episodes": 250,
+      "rows": 115051
+    }
+  },
+  "dropped_blowup_train": 3,
+  "screen_expected": {
+    "val_score": {
+      "episodes": 2102,
+      "rows": 969563
+    },
+    "val_heldout": {
+      "episodes": 3755,
+      "rows": 1752465
+    },
+    "train": {
+      "episodes": 16738
+    },
+    "dropped_blowup_train": 81
+  },
+  "full_screen_counts_checked": false,
+  "odd_mass_episodes": 561,
+  "period_mismatches": 0,
+  "audited_episodes": 1656,
+  "period_error_tolerance_s": 1e-06,
+  "mass_offset_tolerance_kg": 5.0,
+  "payload_definition": "Signed world payload_kg copied to each tick",
+  "mass_definition": "MuJoCo total model mass includes massive terrain geoms"
+}

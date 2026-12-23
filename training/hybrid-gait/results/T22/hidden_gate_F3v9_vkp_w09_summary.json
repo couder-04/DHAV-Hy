@@ -1,0 +1,48 @@
+{
+ "policy": "candidates/F3v9_vkp_w09/final.pt",
+ "reset_between_runs": false,
+ "stages": {
+  "devgate": {
+   "dash": {
+    "runs": 60,
+    "falls": 0,
+    "falls_str": "0/60 (<=4.9 %)",
+    "falls_loaded": 0,
+    "terminations": {
+     "completed": 59,
+     "lane_exit": 1
+    },
+    "lane_exits": 1,
+    "lane_exits_str": "1/60 (<=7.7 %)",
+    "finished": 59,
+    "t100_median": 24.539999999985838,
+    "stop_dist_median": 1.6235948483739864,
+    "failed_seeds": [
+     [
+      115,
+      "lane_exit"
+     ]
+    ]
+   },
+   "stand": {
+    "runs": 60,
+    "falls": 0,
+    "falls_str": "0/60 (<=4.9 %)",
+    "falls_loaded": 0,
+    "terminations": {
+     "timeout": 60
+    },
+    "creep_median_m": 0.13964090890720382
+   },
+   "all": {
+    "runs": 120,
+    "falls": 0,
+    "falls_str": "0/120 (<=2.5 %)"
+   },
+   "full_stick_vx": 7.0,
+   "seed0": 100,
+   "seconds": 271.4
+  }
+ },
+ "total_seconds": 271.4
+}

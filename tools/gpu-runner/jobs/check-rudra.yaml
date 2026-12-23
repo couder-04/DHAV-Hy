@@ -1,0 +1,9 @@
+goal: Check that a job runs and sees its GPU on this server
+submitter: gpu-runner-check
+code: examples/gpu-check
+command: python3 run.py
+est_hours: 0.05
+est_vram_gib: 0.5
+gpus: 1
+cpus: 2
+server: rudra

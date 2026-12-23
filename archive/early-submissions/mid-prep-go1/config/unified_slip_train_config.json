@@ -1,0 +1,79 @@
+{
+  "name": "unified_slip_aware_ppo",
+  "summary": "One PPO learns roll / step / slip recovery / safe speed (hybrid 16-D). CTS student + velocity curriculum + COT/traction + actuator-aware DR.",
+  "robot": "Unitree Go1 + 4 driven foot wheels (MuJoCo)",
+  "algorithm": "PPO (Stable-Baselines3) + lightweight CTS distill",
+  "policy": "MlpPolicy",
+  "net_arch": {
+    "pi": [256, 256],
+    "vf": [256, 256]
+  },
+  "control_hz": 50,
+  "physics_dt": 0.002,
+  "action_repeat": 10,
+  "observation_dim_student": 56,
+  "observation_dim_teacher": 66,
+  "action_dim": 16,
+  "action_layout": {
+    "legs_position_offsets": 12,
+    "wheel_velocity_cmds": 4
+  },
+  "reward": {
+    "formula": "R = w1*Rvel + w2*Rstab + w3*Rtraction + w4*Renergy + w5*Rsmooth + w_dash*dash",
+    "weights": {
+      "w1_Rvel": 2.0,
+      "w2_Rstab": 1.0,
+      "w3_Rtraction": 1.2,
+      "w4_Renergy": 0.4,
+      "w5_Rsmooth": 0.3,
+      "w_dash": 0.35
+    }
+  },
+  "actuator_envelope": {
+    "tau0_Nm": 22.0,
+    "omega_max_rad_s": 28.0,
+    "wheel_kv": 1.5,
+    "note": "Pre–Tao-scale safe envelope; DR randomizes tau0/omega_max/gain each reset"
+  },
+  "curriculum_stages": [
+    {"progress": 0.0, "name": "stand_crawl", "vx": [0.1, 0.45], "yaw": [-0.2, 0.2]},
+    {"progress": 0.2, "name": "roll", "vx": [0.25, 0.8], "yaw": [-0.35, 0.35]},
+    {"progress": 0.4, "name": "accelerate", "vx": [0.4, 1.2], "yaw": [-0.45, 0.45]},
+    {"progress": 0.65, "name": "yaw_at_speed", "vx": [0.5, 1.6], "yaw": [-0.7, 0.7]},
+    {"progress": 0.85, "name": "dash_hold", "vx": [0.6, 2.0], "yaw": [-0.8, 0.8]}
+  ],
+  "yaw_at_speed": {
+    "v_ref": 0.8,
+    "rule": "yaw_max(vx) = yaw_hi * clip(|vx|/v_ref, 0.2, 1.0)"
+  },
+  "hyperparameters": {
+    "learning_rate": 0.0003,
+    "n_steps": 1024,
+    "batch_size": 256,
+    "n_epochs": 10,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "ent_coef": 0.008,
+    "n_envs_default": 2,
+    "timesteps_default": 500000,
+    "vecnormalize": {
+      "norm_obs": true,
+      "norm_reward": true,
+      "clip_obs": 10.0
+    }
+  },
+  "cts": {
+    "enabled_flag": "--cts",
+    "teacher_obs": "student_obs || [slipx4, contactx4, friction_scale, payload_scale]",
+    "distill": "MSE on action means, concurrent with student RL"
+  },
+  "artifacts": {
+    "student_policy": "policies/unified_slip/unified_slip_student.zip",
+    "student_stats": "policies/unified_slip/vecnormalize_student.pkl",
+    "teacher_policy": "policies/unified_slip/unified_slip_teacher.zip"
+  },
+  "train_entry": "code/scripts/train_unified_slip.py",
+  "play_entry": "code/scripts/play_unified_slip.py",
+  "env": "code/go1rl/unified_slip_env.py",
+  "model": "code/models/go1_wheeled_scene.xml"
+}

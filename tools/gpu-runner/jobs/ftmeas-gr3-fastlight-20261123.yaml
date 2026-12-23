@@ -1,0 +1,11 @@
+goal: Speed-push fine-tune of ftb399 with a LIGHT torque-window penalty (clamp enforces the rule), gallop to 9 m/s, 1500 iterations
+submitter: team
+code: release-src/ftmeas-gr2-fastb-20261123
+command: ARM=C_full_meas_fast.json NENVS=3072 OVR_DARK_TQ_W=1.0 OVR_DARK_TQ_WHEEL_W=0.25 python train_job.py
+est_hours: 4.0
+bots: 3072
+vram_base_gib: 1.5
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

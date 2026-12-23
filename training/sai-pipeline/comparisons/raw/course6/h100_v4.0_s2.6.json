@@ -1,0 +1,34 @@
+{
+ "name": "course",
+ "fell": {
+  "t": 15.84,
+  "x": 67.1,
+  "tilt": 74.8
+ },
+ "finished": false,
+ "t_finish": null,
+ "mean_speed": 4.238,
+ "peak_1s": 5.864,
+ "peak_inst": 5.917,
+ "steady_last_3s": 1.338,
+ "x_end": 67.13,
+ "y_end": -2.41,
+ "cot": 1.094,
+ "sat80_leg": 0.7621,
+ "sat80_wheel": 0.8034,
+ "self_contact_s": 0.0,
+ "max_tilt": 74.8,
+ "min_z": 0.311,
+ "wall_s": 7.3,
+ "v": 4.0,
+ "shift": 2.6,
+ "completed": false,
+ "passed": [
+  "hurdle 1",
+  "hurdle 2",
+  "hurdle 3",
+  "stairs up"
+ ],
+ "failed_at": "landing",
+ "stop_at": 116.00276909177063
+}

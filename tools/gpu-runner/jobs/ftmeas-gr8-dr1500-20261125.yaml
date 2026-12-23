@@ -1,0 +1,11 @@
+goal: DR arm (torque penalty leg 4.0 / wheel 1.5) from C_full_s2, no slopes, entropy 0.002, std cap 1.0, 1500 iterations (longer)
+submitter: team
+code: release-src/ftmeas-gr8-soft-20261124
+command: ARM=C_full_meas_dr.json WARM=cfull_s2.pt NENVS=2560 SEED=53 ITERS=1500 DARK_ENT=0.002 DARK_STD_MAX=1.0 python train_job.py
+est_hours: 6.0
+bots: 2560
+vram_base_gib: 1.5
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

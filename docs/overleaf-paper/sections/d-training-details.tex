@@ -1,0 +1,253 @@
+\section{Training details}\label{sec:app-training}
+Details and side studies for Section~\ref{sec:training}.
+
+\subsection{Test-time randomisation}\label{sec:app-test-dr}
+Test worlds are randomised with ranges set independently of any training line (Table~\ref{tab:test-dr}). The \emph{official bench} runs on the organiser's MuJoCo model and generates the Monte Carlo worlds of the release gate (Section~\ref{sec:release-gate}). The \emph{HIL randomiser} adds the small errors of a real robot to the hardware-in-the-loop and world-gate runs (Section~\ref{sec:hil-ladder}). Both draw each parameter once per episode, uniformly; the bench uses a fixed seed and splits its worlds between a \emph{medium} and a \emph{harsh} range. Episodes (16~s) are a dash at $v_x\sim\mathcal{U}(3.5,v_{\max})$ or a mixed schedule changing the command every 3--5~s.
+
+\paragraph{Ground, slope and load.}
+Rolling resistance is a wheel torque $\mu_r F_z$ with $\mu_r=c_rR$ and wheel radius $R=0.086$~m, so $c_r$ is an ordinary rolling coefficient. Slopes tilt gravity, not the floor, which keeps the course identical in every world:
+\begin{equation}
+\mathbf{g}=R_y(\theta)\,R_x(\phi)\,[0,\;0,\;-9.81]^{\top}\ \mathrm{m\,s^{-2}},
+\label{eq:gravity-tilt}
+\end{equation}
+with forward slope $\theta$ and side tilt $\phi$. Pushes last 0.1~s and act on the centre of mass or one hip in a random horizontal direction. They change the speed of the 22.9~kg robot by 0.65--1.05~m/s (medium) and 0.96--1.40~m/s (harsh), against 1.09~m/s for the organiser's 250~N push. In harsh worlds 35\% of pushes also press down with $0.35F$.
+
+\paragraph{Motors and braking.}
+A torque factor $k_t$, a no-load-speed factor $k_v$ and the bus voltage $V$ (fraction of nominal) derate the leg motors by rescaling the measured P50 curve of Section~\ref{sec:actuator-envelope-p50}:
+\begin{align}
+\tau_{\mathrm{drive}} &= s_\tau\min\!\big(P,\;a_0-a_1\tilde\omega-a_2\tilde\omega^2\big), \nonumber\\
+\tilde\omega &= \min\!\left(\frac{|\dot q|}{s_\omega},\,28\right), \nonumber\\
+\tau_{\mathrm{brake}} &= s_\tau\,k_b\,P, \nonumber\\
+s_\tau &= k_tV,\qquad s_\omega=\frac{k_vV}{k_t},
+\label{eq:bench-leg-limits}
+\end{align}
+with $P=38.71$~N\,m, $a_0=53.34$, $a_1=0.9759$, $a_2=0.04997$ and $\dot q$ in rad/s. The first limit applies when driving, the second when braking. Only driving was measured; $k_b$ allows weaker braking. Medium worlds keep 66--93\% of nominal driving torque, harsh worlds 47--72\%. For the wheels, a no-load-speed factor of 0.71--0.78 maps the nominal 45~rad/s to the 32--35~rad/s measured on the robot.
+
+\paragraph{Timing and sensors.}
+An action computed at $t$ reaches the motors at $t+d_c+\epsilon$ (command delay $d_c$, jitter $\epsilon\sim\mathcal{U}(0,J)$). Observation delay is rounded to whole 20~ms policy steps. A clock error $r$ changes the physics steps per policy call from $N_0$ to $\mathrm{round}\big(N_0(1+r)\big)$; at $r=+30\%$ the loop period is about 26~ms. A dropped frame repeats the previous observation. Each world also adds a constant gyro bias, an encoder zero offset of up to $\pm0.02$~rad per leg joint, and a gravity estimate that lags fast tilts like an attitude filter ($\tau_g\in[20,60]$~ms).
+
+The HIL gyro model adds a mounting misalignment, constant and slowly drifting bias and white noise; battery sag scales every torque limit by $1-\delta\min(t/60\,\mathrm{s},1)$, weakest late in the 90~s mission. The world gate's slippery-grass lane has twenty 5~m segments, three in ten icy ($\mu\le0.15$) and the rest $\mu\in[0.25,0.90]$. The realistic profile is a literature estimate, not yet checked against real-robot logs \cite{implementation}.
+
+\begin{table*}[!tp]
+\centering
+\caption{Test-time randomisation ranges. Intervals are drawn uniformly once per episode; single values are standard deviations or fixed rates; a dash means not varied. The hardware-realistic filter of Section~\ref{sec:release-gate} then removes out-of-specification official-bench worlds.}
+\label{tab:test-dr}
+\small
+\begin{tabularx}{\textwidth}{@{}l*{4}{>{\centering\arraybackslash}X}@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Official bench}} & \multicolumn{2}{c}{\textbf{HIL randomiser}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Parameter} & \textbf{Medium} & \textbf{Harsh} & \textbf{Realistic} & \textbf{Hard} \\
+\midrule
+Wheel friction $\mu$ & 0.40--0.70 & 0.22--0.45 & $\times$0.85--1.10 & $\times$0.70--1.10 \\
+Rolling coefficient $c_r$ & 0.08--0.16 & 0.14--0.24 & $\times$0.6--1.4 & $\times$0.5--2.5 \\
+Contact softness (s) & 0.01--0.03 & 0.02--0.045 & -- & -- \\
+Slope; side tilt & $\pm10^\circ$; $\pm6^\circ$ & $\pm15^\circ$; $\pm10^\circ$ & -- & -- \\
+Payload (kg) & 0--7 & 7--12 & $\pm1.0$ (trunk) & $\pm2.5$ (trunk) \\
+Pushes; force (N) & 1--2; 150--240 & 2--3; 220--320 & -- & -- \\
+\midrule
+Leg torque $k_t$; speed $k_v$ & 0.75--0.95; 0.85--0.98 & 0.60--0.80; 0.75--0.88 & 0.97--1.03 $\times$ 0.92--1.04 & 0.80--1.05 \\
+Voltage $V$; braking $k_b$ & 0.88--0.98; 0.70--0.90 & 0.78--0.90; 0.55--0.70 & -- & -- \\
+Battery sag $\delta$ & -- & -- & 0--8\% & 0--15\% \\
+$K_p$; $K_d$ scale & 0.85--1.10 & 0.65--1.20; 0.70--1.20 & 0.97--1.03; 0.95--1.05 & 0.85--1.15 \\
+\midrule
+Command delay; jitter (ms) & 15--30; 0--15 & 30--60; 15--40 & 2--10; $\pm1$ & 0--30; $\pm4$ \\
+Loop-rate error; frame drops & $\pm5\%$; 0--4\% & $-15$ to $+30\%$; 3--10\% & --; 0.3\% & --; 3\% \\
+\midrule
+Gyro bias (rad/s) & 0.01--0.03 & 0.03--0.06 & $\pm0.006$ & $\pm0.04$ \\
+Gyro noise $\sigma_n$; walk $\sigma_w$ & -- & -- & 0.005; $2{\times}10^{-5}$ & 0.02; $10^{-3}$ \\
+\bottomrule
+\end{tabularx}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{table*}
+
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{dr-friction.pdf}
+\caption{Wheel--floor friction drawn in each training line, from the run configuration files.}
+\label{fig:dr-friction}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{dr-disturbances.pdf}
+\caption{Largest payload and strongest push in each line; force pushes are converted to a speed change as force times duration over the 22.9~kg mass. Dashed lines: organiser conditions.}
+\label{fig:dr-disturbances}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{figure*}[!tp]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{dr-commands.pdf}
+\caption{Left: top forward command in each line (the final fine-tune did not record its own command range). Right: speed-band shares of the pipeline sampler.}
+\label{fig:dr-commands}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\subsection{Training behaviours and fine-tuning scenarios}\label{sec:app-train-cmds}
+The MK line's multi-skill rolling policy draws one of seven behaviours per episode: stand (20\%), cruise at 0.3--3.0~m/s (24\%), cruise and turn (16\%), turn in place at 0.2--1.0~rad/s (12\%), walk sideways at 0.1--0.5~m/s (12\%), omnidirectional at low speed (10\%) and reverse at 0.1--0.5~m/s (6\%). Standing and slow cruising are most frequent (organiser rules); turning in place and walking sideways are trained explicitly, as rolling cannot do them. Stairs are excluded because the rules forbid them \cite{implementation}.
+
+The deployed student's final stability fine-tuning trains on the official bench's own motor model, contact checks and world randomiser (Appendix~\ref{sec:app-test-dr}), weighted towards failures still seen in testing: hip pushes of 210--275~N (36\%), compound worlds (26\%), downhill side-slopes (12\%) and dashes under 20--30~ms delay (10\%) \cite{implementation}.
+
+\subsection{The PPO update in the MK8 line}\label{sec:mk8-ppo}
+Other lines, including B0, may differ \cite{implementation}. Each minibatch minimises
+\begin{align}
+  \mathcal{L}(\theta,\phi) ={}& \kappa\Big(-\widehat{\mathbb{E}}_t\big[\min(\rho_t\widetilde A_t,\,
+        \operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)\widetilde A_t)\big] \nonumber\\
+      & - c_e\,\widehat{\mathbb{E}}_t\big[\mathcal{H}_t\big]\Big)
+        + c_v\,\widehat{\mathbb{E}}_t\big[(V_\phi(s_t)-\hat R_t)^2\big],
+  \label{eq:mk8-loss}
+\end{align}
+with $\epsilon=0.2$, $c_v=1$, $c_e=0.005$ and GAE return target $\hat R_t$. The gate $\kappa\in\{0,1\}$ freezes the actor while a new critic warms up (150 iterations in MK8 Stage~1, none in Stage~2).
+
+After every minibatch the learning rate $\eta$ follows the mean KL divergence $D$ between the old and new policies:
+\begin{equation}
+  \eta \leftarrow
+  \begin{cases}
+    \max(\eta/1.5,\;10^{-5}), & D>2D^\star,\\
+    \min(1.5\,\eta,\;3\times10^{-4}), & 0<D<D^\star/2,\\
+    \eta, & \text{otherwise,}
+  \end{cases}
+  \label{eq:kl-lr}
+\end{equation}
+with target $D^\star=0.01$. After warm-up $D$ jumped to 7.4 and returned to the band within ten iterations.
+
+MK8 builds the robot's left--right symmetry into the policy instead of adding a penalty. With actor network $f_\theta$ and operators $M_o$, $M_a$ that mirror an observation history and an action, the learned mean is
+\begin{equation}
+  \bar\mu_\theta(o)=\tfrac12\big(f_\theta(o)+M_a f_\theta(M_o o)\big).
+  \label{eq:mirror-mean}
+\end{equation}
+As $M_oM_o=I$ and $M_aM_a=I$, a mirrored situation always gives the mirrored action.
+
+The velocity and terrain estimator trains beside PPO on its own Adam optimiser with a supervised loss on both the recorded and the mirrored sample. In the seed-1 run the wheel exploration spread hit the upper bound $e^{1.386}=4$ on $\sigma$ in Stage~2, so the bound limited it \cite{implementation}
+
+\paragraph{Turning: wheels while moving, legs in place.}\label{sec:app-turning}
+A wheeled robot turns by driving its left and right wheels at different speeds (skid-steering). This works while the robot rolls, but not reliably in place. Turning in place needs 1.3--3.8 action units of opposite wheel command before the tyres break loose (29--88~N\,m of tyre scrub at grip 0.4--1.2), and PPO exploration never found it: in a 300-iteration test the turn-rate error stayed flat at 0.57. Forcing it is unsafe. In the evaluator's physics, skid-steering in place rolled the body by $11^\circ$--$49^\circ$ at grip 0.6--1.2, and the strongest setting fell. This is exactly the behaviour the organisers warned against, a turn that only works because friction is low. We therefore split turning between the wheels and the legs.
+
+\emph{While moving}, a fixed wheel law adds an opposite command $\mp d$ to the left and right wheels:
+\begin{align}
+  d &= \operatorname{clip}\big(u,\,\pm0.5\big)\,\operatorname{clip}\!\Big(\frac{|c_x|}{0.5},\,0,\,1\Big), \nonumber\\
+  u &= K_{\mathrm{kin}}\,c_\omega+K_{\mathrm{fb}}\,\kappa\,\operatorname{clip}(c_\omega-\bar\omega_z,\,\pm0.3), \nonumber\\
+  \kappa &= \operatorname{clip}\!\big(|c_\omega|/0.1,\,0,\,1\big),
+  \label{eq:yaw-law}
+\end{align}
+where $c_\omega$ and $c_x$ are the commanded turn rate and forward speed, and $\bar\omega_z$ is the measured yaw rate averaged over the last three frames. The first term is pure kinematics: $K_{\mathrm{kin}}=0.46$ is half the track width divided by the wheel radius, converted to action units (the wheel action scale is 5). The second term, with $K_{\mathrm{fb}}=3$, pushes harder while the robot has not yet reached the commanded rate and fades as it does; $\kappa$ switches it on only when a turn is commanded. The last factor fades the whole law out below 0.5~m/s. The cap of $\pm0.5$ is essential: without it, sharp turns at 1--2~m/s demanded about 2 action units (about 5~N\,m per wheel), four times the cap, the legs collapsed under the reaction, and the robot rolled by $28^\circ$--$70^\circ$. The policy learns its own corrections on top of this law \cite{implementation}.
+
+\emph{In place}, turning is left to the legs: the stepping reference above places each wheel so that the body rotates while every wheel is lifted in turn. Stepping turned the robot with $1.4^\circ$ of roll, against $49^\circ$ for skid-steering \cite{deepak-report}.
+
+\paragraph{Recovery stepping after a push.} A 250~N push at a hip can leave the robot standing with a leg splayed sideways or two legs crossed, a pose from which rolling cannot recover. The later version of the multi-skill policy therefore also opens the stepping gate when the robot is standing still and its legs are out of place:
+\begin{equation}
+  g_{\mathrm{rec}}=\max\!\left(\operatorname{clip}\!\Big(\frac{e_{\mathrm{hip}}-0.10}{0.05},0,1\Big),\;
+                          \operatorname{clip}\!\Big(\frac{e_{\mathrm{thigh}}-0.25}{0.10},0,1\Big)\right),
+  \label{eq:rec-gate}
+\end{equation}
+where $e_{\mathrm{hip}}$ and $e_{\mathrm{thigh}}$ are the largest deviations, in radians, of any hip and any thigh from the standing pose. It applies only when all three commands are below 0.05. The gate starts to open when a hip is 0.10~rad out of place and is fully open at 0.15~rad, or at 0.25 and 0.35~rad for a thigh. The robot then steps in place, lifting each wheel and setting it back at the standing pose, because a wheel cannot slide sideways to get there, and the gate closes again once the pose is restored. Like the other stepping gates, it ramps over 0.3~s \cite{implementation}.
+
+\subsection{Stability fine-tuning of the deployed student}\label{sec:app-stability-ft}
+The deployed student is one plain network and cannot build in symmetry as in Equation~\eqref{eq:mirror-mean}, so its final PPO fine-tuning adds two penalties to the clipped loss:
+\begin{align}
+  \mathcal L_{\mathrm{actor}} ={}& \mathcal L_{\mathrm{clip}}
+    +\beta_{\mathrm{anc}}\,\overline{\big(\mu_\theta(o)-\mu_{\mathrm{anc}}(o)\big)^2} \nonumber\\
+  &+\beta_{\mathrm{sym}}\,\overline{\big(\mu_\theta(o)-M_a\mu_\theta(M_o o)\big)^2},
+  \label{eq:ft-actor}
+\end{align}
+averaged over the 16 action dimensions and the batch. The first term anchors the network to the pre-fine-tuning student, the second keeps straight-line driving straight. We set $\beta_{\mathrm{sym}}=0.05$; $\beta_{\mathrm{anc}}$ defaults to 0.5 and was adjusted between training waves. The clip is tightened to $\epsilon=0.1$ \cite{implementation}. The reward, per control step, is
+\begin{align}
+  r ={}& 0.5-2.5(\phi^2+\theta^2)-0.15(\omega_x^2+\omega_y^2) \nonumber\\
+  &+3.5\,e^{-(v_x-c_x)^2/\sigma_v^2}+0.8\,e^{-(\omega_z-c_\omega)^2/0.25},
+  \label{eq:ft-reward}
+\end{align}
+with $\sigma_v=\max(1,\,0.35|c_x|)$. Above a 2~m/s command, falling more than 0.5~m/s behind costs an extra penalty, so pushes cannot be dodged by slowing down. Hardware-safety charges apply to hip splay beyond 0.12~rad, a knee below 0.10~m and self-contact. A fall (tilt above $55^\circ$ or trunk below 0.14~m) costs 45 \cite{implementation}.
+
+\subsection{The MK6 reward study}\label{sec:app-mk6}
+MK6 uses the full 32-term reward (it rolls and gallops); MK6-b uses the same definitions and weights without \texttt{vertical\_bounce} and \texttt{soft\_landing} (30 terms; it rolls only). Every number was recomputed from the logged rollouts and training curves \cite{reward-audit,implementation}. PPO receives one reward per control step, $r_t=0.02\,\max(0,\sum_{k}w_k r_{k,t})$, with raw channel value $r_{k,t}$ (penalties as non-negative magnitudes) and signed weight $w_k$. A step whose penalties exceed its incentives gets zero reward and no learning signal. Table~\ref{tab:rw-inventory} lists the MK6 channels. The gates $\mathbf{1}_{\mathrm{s}}$, $\mathbf{1}_{\mathrm{m}}$ and $\mathbf{1}_{\omega0}$ select straight, moving-straight and zero-yaw-command steps.
+
+\paragraph{The plateau.}\label{sec:mk6-plateau}
+Over iterations ${\approx}50$--$1{,}750$ the MK6 top speed stays at $2.95\pm0.14\,\mathrm{m\,s^{-1}}$ and the fall fraction near $0.25$, while the \texttt{wheel\_target\_diff} penalty falls from $-6.6$ to about $-2$ per step and the \texttt{speed} and \texttt{track\_vx} incentives stay flat. Speed rises only once this drive-symmetry penalty is largely cancelled, from about iteration $2{,}550$, when the top speed averages $3.64\,\mathrm{m\,s^{-1}}$.
+
+\paragraph{Measuring the interactions.}
+We collected $N=1{,}700$ transitions per policy from frozen checkpoints (MK6-b final weights, MK6 iteration 3,500, seed 42) in eight scripted regimes: standing and recovery, low-speed rolling, high-speed rolling, acceleration, braking and turning (200 each), and galloping and rolling-to-striding (250 each). All channels are recomputed with the training formulas.
+
+\emph{(a) Weighted magnitude share.} The share of channel $k$ in the per-step signal is
+\begin{equation}
+  s_k=\frac{|w_k|\,\overline{|r_k|}}{\sum_{j=1}^{K}|w_j|\,\overline{|r_j|}}.
+  \label{eq:rw-share}
+\end{equation}
+In MK6-b, \texttt{wheel\_target\_diff} ($51.22\%$) and \texttt{yaw\_rate\_zero} ($23.55\%$) carry $74.77\%$ of the signal and all tracking incentives together $3.41\%$. In MK6, \texttt{wheel\_target\_diff} ($34.18\%$), \texttt{action\_smooth} ($31.40\%$) and \texttt{action\_rate} ($21.87\%$) carry $87.45\%$, and tracking $0.61\%$.
+
+\emph{(b) Gradient cosines.} Each channel, standardised over the dataset, serves as a one-step advantage; at the behaviour parameters the clip is inactive, so the gradient of the clipped surrogate is $g_k=\frac1B\sum_t\hat A_{k,t}\nabla_\theta\log\pi_\theta(a_t\mid s_t)$, averaged over four random minibatches of $B=512$ samples. As $r_k$ is a magnitude, the direction that improves the training reward is $\tilde g_k=\operatorname{sgn}(w_k)\,g_k$, and the conflict measure is
+\begin{equation}
+  \tilde S_{ij}=\frac{\tilde g_i^{\top}\tilde g_j}{\|\tilde g_i\|\,\|\tilde g_j\|}\in[-1,1].
+  \label{eq:rw-cos}
+\end{equation}
+$\tilde S_{ij}>0$ means synergy, $\tilde S_{ij}<0$ conflict and $\tilde S_{ij}\approx0$ independent directions. The audit's first pass omitted the sign correction, which reverses every reward--penalty pair; all cosines here are corrected. MK6-b cosines are nearly all close to $\pm1$, so we read them for sign only.
+
+\emph{(c) Conflicts by regime.} Pooling the eight regimes hides conflicts, so we repeat the cosine per regime.
+\begin{itemize}[leftmargin=*,nosep]
+  \item \texttt{track\_vy} against \texttt{lateral\_drift} is negative in every active MK6 regime ($-0.41$ to $-0.96$), though $+0.80$ pooled: returning to the lane needs sideways motion, while \texttt{track\_vy} demands $v_y=0$.
+  \item \texttt{track\_vx} against \texttt{wheel\_target\_diff} ($-0.98$ in MK6-b acceleration) and \texttt{yaw\_rate\_zero} ($-0.99$ in high-speed rolling) conflicts: both need small corrections that the penalties forbid.
+  \item \texttt{action\_rate} against \texttt{action\_smooth} stays between $+0.77$ and $+1.00$: pure redundancy.
+\end{itemize}
+
+\emph{(d) Pareto stationarity.} The multiple-gradient descent algorithm \cite{mgda,sener2018mtl} asks whether any step improves every active channel, via a minimum-norm problem over the simplex $\Delta^K$:
+\begin{equation}
+  \alpha^\star=\arg\min_{\alpha\in\Delta^K}\Big\|\sum_k\alpha_k\hat g_k\Big\|^2,\qquad
+  \hat g_k=\frac{\tilde g_k}{\|\tilde g_k\|}.
+  \label{eq:rw-mgda}
+\end{equation}
+If the minimum is near zero, no step improves every channel and the policy is near Pareto-stationary. MK6-b is essentially Pareto-stationary: torque, stability and smoothness penalties cancel \texttt{speed} and \texttt{track\_vx}. MK6 still has room (minimum $8\times10^{-3}$), but its least-norm direction already sets \texttt{speed} against \texttt{base\_height}, \texttt{energy} and the drive-symmetry and drift terms.
+
+\begin{table*}[!tp]
+  \centering\footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \caption{Reward channels of the MK6 predecessor policy. Penalties are non-negative magnitudes $r_k$ with $w_k<0$. Disabled channels ($w_k=0$) and the $\alpha$-gated gait terms are omitted.}
+  \label{tab:rw-inventory}
+  \begin{tabularx}{\textwidth}{@{}ll >{\raggedleft\arraybackslash}p{1.45cm} X@{}}
+    \toprule
+    Group & Channel & $w_k$ & Raw term $r_k$ \\
+    \midrule
+    Tracking & \texttt{track\_vx} & $2.5$ & $[1-|e_x|/4]_+ +2\exp(-e_x^2/\sigma_x^2)$ \\
+     & \texttt{speed} & $6.0$ & $\mathbf{1}[c_x>0.1]\operatorname{clip}(v_x,0,\max(c_x,0.1))/4$ \\
+     & \texttt{track\_vy}, \texttt{track\_wz} & $1.0$ & $\exp(-(v_y-c_y)^2/0.0625)$ and $\exp(-(\omega_z-c_\omega)^2/\sigma_\omega^2)$ \\
+    \addlinespace
+    Heading lock & \texttt{yaw\_rate\_zero} & $-10$ & $\mathbf{1}_{\omega0}\,\omega_z^2$ \\
+     & \texttt{heading\_drift} & $-16$ & $\mathbf{1}_{\mathrm{m}}(1-0.5\alpha)\sin^2(\psi-\psi_{\mathrm{ref}})$ \\
+     & \texttt{lateral\_drift} & $-8$ & $\mathbf{1}_{\mathrm{m}}(1-0.5\alpha)\big(v_y^2+0.25\operatorname{clip}(d_\perp,\pm2.5)^2\big)$ \\
+    \addlinespace
+    Drive symmetry & \texttt{wheel\_target\_diff} & $-2$ & $\mathbf{1}_{\mathrm{s}}(1-0.8\alpha)\times$ squared left--right and front--rear wheel-target differences \\
+    \addlinespace
+    Trunk & \texttt{lin\_vel\_z} / \texttt{vertical\_bounce} & $-2 / -0.5$ & $(1-0.65\alpha)v_z^2$ / $v_z^2$ \\
+     & \texttt{ang\_vel\_xy}, \texttt{orientation} & $-0.05, -5$ & $\omega_x^2+\omega_y^2$; roll tilt plus pitch beyond a $\pm10^\circ$ dead-band \\
+    \addlinespace
+    Smoothness & \texttt{action\_rate} & $-0.01$ & $\lambda_s\|a_t-a_{t-1}\|^2$ \\
+     & \texttt{action\_smooth} & $-0.005$ & $\lambda_s\|a_t-2a_{t-1}+a_{t-2}\|^2$ \\
+    \addlinespace
+    Effort & \texttt{leg\_torques} & $-2{\times}10^{-5}$ & $(1-0.65\alpha)\sum_{j\in\mathrm{legs}}\tau_j^2$ \\
+    \bottomrule
+  \end{tabularx}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{table*}
+
+\subsection{Distillation and diagnostics}\label{sec:app-distill}
+\paragraph{DAgger distillation.} The DAgger branch \cite{dagger} collects states under mixed student and teacher behaviour, queries the teacher on visited states and refits on the accumulated labels. B0 configures six rounds with teacher probability $\beta_r=\max(0.15,0.50-0.12r)$. The PPO stage then updates the student from rollout returns \cite{implementation}.
+
+\paragraph{Bounded adversary.} A bounded-adversary trainer applying horizontal trunk forces \cite{rarl} was built but its record ends at smoke tests \cite{robustness-notes}. The implementation also logs each reward term's advantage share and its cosine with the mixed advantage; the parameter-space audit of Appendix~\ref{sec:app-mk6} is separate \cite{implementation,reward-audit}.
+
+\paragraph{Making the deployed student.}\label{sec:app-student}
+Copying a teacher into a stateless student needed four fixes, each prompted by a measured failure: non-finite values from half-precision rollouts are filtered out; the 30 pose-command inputs are masked to zero, so noisy pose commands at deployment cannot move the student; training samples are weighted towards standing, ramps and turning, where the student fell most; and on slopes steeper than about $12.7^\circ$ and in periodic gaits the teacher keeps control, with small Gaussian noise ($\sigma=0.012$) on the executed action \cite{implementation}. Before export, the input normalisation and mask are folded into the first layer, $W'=W\,\operatorname{diag}(m/\sigma)$, $b'=b-W'\mu$, so the exported network needs no preprocessing.
+
+A recurrent (GRU) student can in principle remember terrain and payload, but the first one carried a heading error over 2--3~s and failed the single-pass export check. The stateless network with a 10-frame history resets trivially and runs in 3.4~ms on the Pi, so we deploy stateless students \cite{deepak-report}.
+
+\subsection{Copying a gait-generator teacher into a plain student}\label{sec:copy-programme}
+The high-speed line tested whether a teacher with a built-in gait generator (T0) could be copied by DAgger into one plain network (ST0, 1.27\,M parameters) \cite{dagger,copy-programme}.
+
+\emph{The copy needs the stride phase.} The first student rolled at 3.17\,m/s for every command of 3.5\,m/s or more, because under student driving the generator's phase was independent of the student's legs. A learned phase observer and phase synchronisation cut the worst relative speed gap over 1--5\,m/s from 0.48 to 0.071; the best student reached 6.50 and 6.57\,m/s at commands of 6 and 7\,m/s with 0 falls in 150 runs \cite{copy-programme}.
+
+\emph{Training loss does not show a collapse.} Students fell back to rolling late in training while their loss stayed level. Phase error under the student's own driving predicted it: 0.10--0.20\,rad for a stepping checkpoint against 0.93--0.99\,rad for a rolling one. One checkpoint stepped at 5.64 m/s in the training simulator but rolled at 3.24 m/s in the organiser's physics. Checkpoints were therefore selected by an evaluator probe, never by loss or latest iteration \cite{copy-programme}.
+
+\emph{A fall cost nothing.} None of the teacher's 34 reward terms penalised a fall, so stopping from speed was never learned. A fall penalty of $-15$ per fall fixed braking within 1000 updates (stops from 6.3\,m/s: 64/64 falls before, 5/64 after), at the cost of a speed hole: at commands of 3.5--4.25\,m/s the new teacher rolled at 3.17\,m/s where T0 stepped at 3.6--4.9\,m/s \cite{copy-programme}.
+
+\emph{The teacher was straight only because of a controller.} With the training heading controller off, as on the robot, the teachers drifted by 0.005--0.030\,rad/s \cite{copy-programme}.
+
+The copy route produced no submitted policy. The hybrid gait line (P2, Section~\ref{sec:baselines}) instead keeps the generator and a hand-written layer inside the exported file, carrying forward three rules: select by evaluator probe, penalise falls, and test with every training-only controller switched off.

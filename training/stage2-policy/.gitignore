@@ -1,0 +1,18 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Large rollout dataset files (data/*.npz)
+data/*.npz
+!data/dataset_metadata.json
+
+# Checkpoints (keep ultimate_policy.pt at repo root)
+checkpoints/*.pt
+
+# OS / Editor artifacts
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo

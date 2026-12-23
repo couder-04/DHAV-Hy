@@ -1,0 +1,174 @@
+From 37130b189f103783aafe83b60722b61912c51a3c Mon Sep 17 00:00:00 2001
+From: energy-dust <energy-dust@users.noreply.github.com>
+Date: Wed, 4 Nov 2026 03:52:52 +0530
+Subject: [PATCH 2/2] site: restrict access to the team network (ALLOWED_IPS)
+
+---
+ README.md               |  3 ++-
+ site/lib/auth.js        | 42 +++++++++++++++++++++++++++++++++++++++++
+ site/middleware.js      |  7 +++++--
+ site/scripts/dev.mjs    |  6 ++++--
+ site/test/auth.test.mjs | 28 ++++++++++++++++++++++++---
+ 5 files changed, 78 insertions(+), 8 deletions(-)
+
+diff --git a/README.md b/README.md
+index c867040..5189451 100644
+--- a/README.md
++++ b/README.md
+@@ -6,5 +6,6 @@
+ 
+ - **Build:** `node scripts/build.mjs` (run from `site/`, or `npm run build`) reads `../LEADERBOARD.csv` (rank order) and `../runs/*/*/{results,meta}.json` (details) and writes `site/dist/` with `data.json`. Nothing in `dist/` is committed.
+ - **Vercel project:** Root Directory `site`, Framework Preset "Other". `site/vercel.json` sets the build command (`npm run build`) and output directory (`dist`). Keep "Include files outside the Root Directory in the Build Step" on (the default), because the build reads the parent folder. Every push to `main` redeploys.
++- **Network:** set `ALLOWED_IPS` in the Vercel project to the team network's public IP(s), comma-separated, IPv4 CIDR allowed (e.g. `1.2.3.4,5.6.7.0/24`). Every path, the login page included, returns 403 from anywhere else. If it is unset, everything is refused.
+ - **Password:** set the env var `LEADERBOARD_PASSWORD` in the Vercel project (Production and Preview). The password is never stored in the repo. `site/middleware.js` checks a signed session cookie on every path, `data.json` included. Only `/login` and `/api/login|logout` are public. The cookie holds an expiry plus an HMAC-SHA256 of it keyed by the password (HttpOnly, Secure, SameSite=Lax, 30 days). Changing the password signs everyone out.
+-- **Local preview:** `cd site && npm run build && LEADERBOARD_PASSWORD=... npm run dev`, then open http://localhost:3000. Run the tests with `npm test`.
++- **Local preview:** `cd site && npm run build && ALLOWED_IPS=127.0.0.1,::1 LEADERBOARD_PASSWORD=... npm run dev`, then open http://localhost:3000. Run the tests with `npm test`.
+diff --git a/site/lib/auth.js b/site/lib/auth.js
+index 0c49444..895e6dd 100644
+--- a/site/lib/auth.js
++++ b/site/lib/auth.js
+@@ -65,3 +65,45 @@ export async function gate(request, password) {
+     headers: { location: `/login${next && next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`, "cache-control": "no-store" },
+   });
+ }
++
++// ---- Network allowlist (ALLOWED_IPS="1.2.3.4,10.0.0.0/8") -----------------------------------
++// Vercel sets x-real-ip / x-forwarded-for itself (client-supplied values are overwritten).
++
++function ipv4ToInt(ip) {
++  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(String(ip).trim());
++  if (!m) return null;
++  const p = m.slice(1).map(Number);
++  if (p.some((x) => x > 255)) return null;
++  return ((p[0] << 24) >>> 0) + (p[1] << 16) + (p[2] << 8) + p[3];
++}
++
++export function clientIp(request) {
++  const h = request.headers;
++  return (h.get("x-real-ip") || (h.get("x-forwarded-for") || "").split(",")[0] || "").trim();
++}
++
++/** true if ip matches any entry of the comma-separated allowlist (exact IPv4/IPv6 or IPv4 CIDR). */
++export function ipAllowed(ip, allowlist) {
++  if (!ip || !allowlist) return false;
++  const n = ipv4ToInt(ip);
++  for (const raw of String(allowlist).split(",")) {
++    const e = raw.trim();
++    if (!e) continue;
++    if (e.includes("/")) {
++      const [base, bitsS] = e.split("/");
++      const b = ipv4ToInt(base), bits = Number(bitsS);
++      if (n === null || b === null || !(bits >= 0 && bits <= 32)) continue;
++      const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
++      if (((n & mask) >>> 0) === ((b & mask) >>> 0)) return true;
++    } else if (e.toLowerCase() === ip.toLowerCase()) return true;
++  }
++  return false;
++}
++
++/** Fails closed: with ALLOWED_IPS unset every request is refused. */
++export function networkGate(request, allowlist) {
++  if (ipAllowed(clientIp(request), allowlist)) return null;
++  return new Response("This leaderboard is only reachable from the team network.", {
++    status: 403, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
++  });
++}
+diff --git a/site/middleware.js b/site/middleware.js
+index e98871a..59fe206 100644
+--- a/site/middleware.js
++++ b/site/middleware.js
+@@ -1,10 +1,13 @@
+ // Vercel Routing Middleware (file convention, project root = site/). Runs before every request,
+-// static files and data.json included; only the login page and /api/login|logout are public.
+-import { gate } from "./lib/auth.js";
++// static files and data.json included. First the network allowlist (ALLOWED_IPS, every path),
++// then the password; only the login page and /api/login|logout skip the password.
++import { gate, networkGate } from "./lib/auth.js";
+ 
+ // No `config.matcher`: it runs on every path.
+ 
+ export default async function middleware(request) {
++  const blocked = networkGate(request, process.env.ALLOWED_IPS);
++  if (blocked) return blocked;
+   const denied = await gate(request, process.env.LEADERBOARD_PASSWORD);
+   if (denied) return denied;
+   // Same as `next()` from @vercel/functions: continue to the static file, with no dependency.
+diff --git a/site/scripts/dev.mjs b/site/scripts/dev.mjs
+index 8a34829..a0a15f1 100644
+--- a/site/scripts/dev.mjs
++++ b/site/scripts/dev.mjs
+@@ -1,5 +1,5 @@
+ // Local preview that mimics Vercel: middleware.js first, then api/*.js, then dist/ (cleanUrls).
+-// Usage: npm run build && LEADERBOARD_PASSWORD=... npm run dev   (http://localhost:3000)
++// Usage: npm run build && ALLOWED_IPS=127.0.0.1,::1 LEADERBOARD_PASSWORD=... npm run dev   (http://localhost:3000)
+ // Note: the cookie is `Secure`; browsers accept it on http://localhost.
+ import http from "node:http";
+ import fs from "node:fs";
+@@ -15,7 +15,9 @@ async function toRequest(req) {
+   const chunks = [];
+   for await (const c of req) chunks.push(c);
+   const body = chunks.length ? Buffer.concat(chunks) : undefined;
+-  return new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers: req.headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body });
++  const headers = new Headers(req.headers);
++  headers.set("x-real-ip", String(req.socket.remoteAddress || "").replace(/^::ffff:/, "")); // like Vercel
++  return new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers, body: ["GET", "HEAD"].includes(req.method) ? undefined : body });
+ }
+ 
+ async function send(res, r) {
+diff --git a/site/test/auth.test.mjs b/site/test/auth.test.mjs
+index 3e698a1..33fbb15 100644
+--- a/site/test/auth.test.mjs
++++ b/site/test/auth.test.mjs
+@@ -1,12 +1,13 @@
+ import test from "node:test";
+ import assert from "node:assert/strict";
+-import { gate, makeToken, verifyToken, safeEqual, readCookie, sessionCookie, MAX_AGE_S } from "../lib/auth.js";
++import { gate, networkGate, ipAllowed, clientIp, makeToken, verifyToken, safeEqual, readCookie, sessionCookie, MAX_AGE_S } from "../lib/auth.js";
+ import middleware from "../middleware.js";
+ import { POST as login } from "../api/login.js";
+ import { GET as logout } from "../api/logout.js";
+ 
+ const PW = "test-secret-123";
+-const req = (path, init = {}) => new Request(`https://lb.example${path}`, init);
++const IP = "203.0.113.7";
++const req = (path, init = {}) => new Request(`https://lb.example${path}`, { ...init, headers: { "x-real-ip": IP, ...(init.headers || {}) } });
+ const withCookie = (path, tok) => req(path, { headers: { cookie: `a=b; lb_session=${encodeURIComponent(tok)}` } });
+ 
+ test("token round trip, expiry, wrong password, tampering", async () => {
+@@ -47,7 +48,8 @@ test("gate protects everything except login", async () => {
+ 
+ test("middleware + login + logout flow", async (t) => {
+   process.env.LEADERBOARD_PASSWORD = PW;
+-  t.after(() => delete process.env.LEADERBOARD_PASSWORD);
++  process.env.ALLOWED_IPS = IP;
++  t.after(() => { delete process.env.LEADERBOARD_PASSWORD; delete process.env.ALLOWED_IPS; });
+   assert.equal((await middleware(req("/"))).status, 302);
+   const form = (pw, next) => { const f = new FormData(); f.set("password", pw); f.set("next", next); return req("/api/login", { method: "POST", body: f }); };
+   const bad = await login(form("nope", "/"));
+@@ -63,3 +65,23 @@ test("middleware + login + logout flow", async (t) => {
+   assert.equal(pass.headers.get("x-middleware-next"), "1");
+   assert.ok((await logout()).headers.get("set-cookie").includes("Max-Age=0"));
+ });
++
++test("network allowlist: exact, CIDR, fail closed, blocks every path", async (t) => {
++  assert.ok(ipAllowed("198.51.100.114", "198.51.100.114"));
++  assert.ok(ipAllowed("198.51.100.9", " 1.2.3.4 , 198.51.100.0/24"));
++  assert.ok(!ipAllowed("198.51.101.9", "198.51.100.0/24"));
++  assert.ok(!ipAllowed("198.51.100.114", ""));
++  assert.ok(!ipAllowed("", "198.51.100.114"));
++  assert.ok(ipAllowed("2001:db8::1", "2001:DB8::1"));
++  assert.equal(clientIp(new Request("https://x/", { headers: { "x-forwarded-for": "9.9.9.9, 10.0.0.1" } })), "9.9.9.9");
++  assert.equal(networkGate(req("/"), undefined).status, 403);        // unset -> closed
++  assert.equal(networkGate(req("/"), IP), null);
++  process.env.LEADERBOARD_PASSWORD = PW;
++  process.env.ALLOWED_IPS = "198.51.100.1";
++  t.after(() => { delete process.env.LEADERBOARD_PASSWORD; delete process.env.ALLOWED_IPS; });
++  for (const p of ["/", "/login", "/api/login", "/data.json", "/favicon.svg"]) {
++    assert.equal((await middleware(req(p))).status, 403, p);
++  }
++  const tok = await makeToken(PW);
++  assert.equal((await middleware(withCookie("/data.json", tok))).status, 403); // valid cookie, wrong network
++});
+-- 
+2.47.3
+

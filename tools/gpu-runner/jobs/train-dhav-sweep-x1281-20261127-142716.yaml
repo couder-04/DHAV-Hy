@@ -1,0 +1,13 @@
+goal: 'x1281 sweep BENCH: gate (flat 100 m at the deploy.yaml max command) plus timing
+  of 96 random wide part-2 episodes'
+submitter: team
+code: release-src/train-dhav-sweep-x1281-20261127-142716
+command: python experiments/dhav-sweep-x1281/run_dhav.py --part 2 --bench 96 --p2-dist
+  wide --t-end 12 --procs 16 --hours 0.5
+est_hours: 0.5
+bots: 1
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 16
+server: a100

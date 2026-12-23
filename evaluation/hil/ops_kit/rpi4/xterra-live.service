@@ -1,0 +1,15 @@
+[Unit]
+Description=xTerra live MuJoCo viewer (browser stream on localhost:8080, reach it through an SSH tunnel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@HOME@/xterra
+ExecStart=/bin/bash -lc '. @HOME@/.xterra_env && exec python @HOME@/xterra/ops_kit/rpi4/pi_live.py --dark @HOME@/xterra/dark'
+Restart=on-failure
+RestartSec=3
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

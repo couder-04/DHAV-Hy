@@ -1,0 +1,19 @@
+# Supervisor settings of final.pt (BT2_20_R6_CBF_WIN35_WTX) that differ from the
+# defaults of runners/build_neon_v5_sup.py and from the settings inherited from
+# the composite source. Read by runners/reproduce_final.sh (one key=value each).
+# H13 hand-over / payload settings:
+hh_rec_ticks=75
+hh_rec_rate=2.5
+a_dn_roll=0.05
+v_hand_roll=1.6
+hand_quiet=15
+slope_gallop_dn=0.1
+pl_r_thr=0.29
+slow_lock=150
+permit_heavy_high=0
+vh_exit_high=4.0
+# Wheel-wheel self-collision barrier (closing-velocity look-ahead, WIN35 tuning):
+sc_cbf_tau=1.5
+sc_cbf_gate=0.3
+sc_crit_cap=3.5
+sc_k_lo=6.0

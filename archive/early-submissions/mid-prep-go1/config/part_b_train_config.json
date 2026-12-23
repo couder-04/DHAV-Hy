@@ -1,0 +1,74 @@
+{
+  "part": "B",
+  "robot": "Unitree Go1 (MuJoCo Menagerie)",
+  "algorithm": "PPO (Stable-Baselines3)",
+  "policy": "MlpPolicy",
+  "net_arch": {
+    "pi": [
+      256,
+      256
+    ],
+    "vf": [
+      256,
+      256
+    ]
+  },
+  "control_hz": 50,
+  "physics_dt": 0.002,
+  "action_repeat": 10,
+  "observation_dim": 48,
+  "action_dim": 12,
+  "hyperparameters": {
+    "learning_rate": 0.0003,
+    "n_steps": 1024,
+    "batch_size": 256,
+    "n_epochs": 10,
+    "gamma": 0.99,
+    "gae_lambda": 0.95,
+    "clip_range": 0.2,
+    "ent_coef": 0.005,
+    "vf_coef": 0.5,
+    "max_grad_norm": 0.5,
+    "n_envs": 4,
+    "seed": 7,
+    "vecnormalize": {
+      "norm_obs": true,
+      "norm_reward": true,
+      "clip_obs": 10.0
+    }
+  },
+  "command_ranges_default": {
+    "vx": [
+      0.25,
+      0.85
+    ],
+    "vy": [
+      -0.2,
+      0.2
+    ],
+    "yaw": [
+      -0.6,
+      0.6
+    ]
+  },
+  "optional_flags": [
+    "--curriculum",
+    "--domain-rand",
+    "--train-push"
+  ],
+  "artifacts": {
+    "policy": "policies/part_b/go1_ppo.zip",
+    "stats": "policies/part_b/vecnormalize.pkl",
+    "curves": [
+      "curves/training_curves.png",
+      "curves/training_curves_kaggle.png"
+    ],
+    "videos": [
+      "videos/demo_push.mp4",
+      "videos/demo_b2.mp4",
+      "videos/demo_forward_turn.mp4"
+    ]
+  },
+  "train_entry": "code/scripts/train.py",
+  "env": "code/go1rl/env.py"
+}

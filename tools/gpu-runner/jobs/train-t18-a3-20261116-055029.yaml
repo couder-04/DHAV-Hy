@@ -1,0 +1,11 @@
+goal: Train t18-node-a
+submitter: team
+code: release-src/train-t18-a3-20261116-055029
+command: python train_job.py t18-a3
+est_hours: 0.78
+bots: 4096
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

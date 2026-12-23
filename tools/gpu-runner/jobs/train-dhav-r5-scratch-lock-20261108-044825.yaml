@@ -1,0 +1,11 @@
+goal: Train DHAV-Hy round 5 scratch_lock
+submitter: team
+code: release-src/train-dhav-r5-scratch-lock-20261108-044825
+command: python train_job.py dhav-r5-scratch-lock
+est_hours: 5.17
+bots: 8192
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: rudra

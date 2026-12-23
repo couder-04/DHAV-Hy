@@ -1,0 +1,177 @@
+Sim-to-real benchmark architectures
+====================================
+Six scoring harnesses. Mac-only benches use MODEL delays; HIL splits REAL / MODEL / RIG.
+
+--------------------------------------------------------------------------------
+1. Organiser evaluator — dark/scripts/
+   Unscored speed/terrain sweep on the organisers' MuJoCo loop.
+--------------------------------------------------------------------------------
+
+policy.pt + deploy.yaml
+        |
+        v
++-------------------+
+| eval_policy_dhav1w|  axes x terrains x duration
++---------+---------+
+          |
+          v
++-----------------------------------------+
+| sim2sim_mujoco_dhav1w                   |
+|  physics 0.5 ms -> policy 50 Hz         |
+|  obs (57/60 x hist) -> MLP/TorchScript  |
+|  act -> HardwareActuator (p50|auto|...) |
++---------+-------------------------------+
+          |
+          v
+   runs.csv / summary.csv
+   (alive frac, no pass/fail)
+
+--------------------------------------------------------------------------------
+2. official_bench_package — ops_kit/official_bench_package/
+   Organiser plant + edge cases + Monte-Carlo; --realistic -> 86 HW-bounded jobs.
+--------------------------------------------------------------------------------
+
+policy.pt + deploy.yaml
+        |
+        v
++----------------+     +----------------------+
+| run_benchmark  |---->| scenarios            |
+|  quick|edges|  |     |  B1-B9 edges         |
+|  random|all    |     |  MEDIUM/HARSH MC     |
++-------+--------+     |  hardware_filter     |
+        |              +----------+-----------+
+        v                         |
++-------------------+             |
+| official_contract |<------------+
+|  build runtime    |
+|  actuator = p50   |
++-------+-----------+
+        |
+        v
++-------------------+
+| rollout_engine    |  delay / noise / push / slope / payload
+|  _grade_rollout   |  hard: fall, self-col, knee, tilt
++-------+-----------+
+        |
+        v
+ REPORT.md / summary.csv / results.json
+
+--------------------------------------------------------------------------------
+3. envsuite — sim2real-bench/
+   Frozen leaderboard suite + 44-factor real bench.
+--------------------------------------------------------------------------------
+
+policy (.pt|.onnx|py)
+        |
+        v
++------------------------------------------+
+| envsuite CLI: list | run | real | judge  |
++-------+----------------------+-----------+
+        |                      |
+        v                      v
++---------------+    +--------------------+
+| suites v1.2.3 |    | real_bench         |
+|  21 scored x3 |    |  44 FACTORS x 4    |
+|  + stress     |    |  + combined         |
+|  MRS -> dash  |    |  + adversarial     |
++-------+-------+    +---------+----------+
+        |                      |
+        +----------+-----------+
+                   v
+        +--------------------+
+        | sim.py + plant.py  |  MuJoCo, P50 legs
+        |  sensor noise DR   |  wheel 14 N.m / 34 rad/s
+        +----------+---------+
+                   v
+        score 0-100 · gate · margins · HTML
+
+--------------------------------------------------------------------------------
+4. s2r drive-world — sim2real_bench/
+   Organiser orgsim + S2R fault profiles on driven tracks.
+--------------------------------------------------------------------------------
+
+policy.pt
+    |
+    +--------------+--------------+------------+
+    v              v              v            v
+drive_world_s2r  gate_s2r     bench_std    drive_gui_s2r
+ (13+ tracks)   (21 cases)   (suites)      (launcher)
+    |              |              |
+    +--------------+--------------+
+                   |
+                   v
+        +--------------------+
+        | s2r.py  RANGES     |  off|realistic|standard|
+        |  sample episode    |  nominal|hard|organiser|...
+        +----------+---------+
+                   | hooks: act/obs delay, drop,
+                   | gyro/tilt bias, mu, mass, ...
+                   v
+        +--------------------+
+        | s2r_rollout        |--> copykit/orgsim
+        | s2r_plant (p50)    |    (0.5 ms, 50 Hz)
+        +----------+---------+
+                   v
+              PASS/FAIL + metrics
+
+--------------------------------------------------------------------------------
+5. Isaac policy bench — isaac-policy-bench/
+   Scorecard under Isaac or MuJoCo realism profiles.
+--------------------------------------------------------------------------------
+
+policy/ + deploy.yaml
+        |
+        v
++---------------------------------------------+
+| scripts/bench.py   stages:                  |
+|  intake -> realistic -> attribution ->      |
+|  sweep -> hardware -> report                |
++-------+-------------------------------------+
+        |
+        v
++-------------------+     +-------------------+
+| core/perturb.py   |     | backend           |
+|  ideal|rpi4|      |---->|  isaac | mujoco   |
+|  nominal|combo    |     |  dt 1 ms, dec 20  |
++-------------------+     +---------+---------+
+                                    |
+                                    v
+                          scorecard.md / .json
+                          PASS|WARN|FAIL / margins
+
+--------------------------------------------------------------------------------
+6. HIL — ops_kit/hil/
+   Only harness with a real Pi brain (REAL compute).
+--------------------------------------------------------------------------------
+
+                    Ethernet UDP (wire v4)
++--------------------------+         +--------------------------+
+| MAC  body / s2r_hil /    |         | PI  onboard.py           |
+| hil / official_hil       |         |  50 Hz own clock         |
+|                          |  SENSORS|                          |
+| MuJoCo 0.5 ms            |-------->| newest sensors           |
+| motor latch 200 Hz       | :47010  | -> obs + history         |
+| sensors + radio          |         | -> final.pt              |
+|                          | TARGETS | -> 16 targets            |
+| applies NEWEST targets   |<--------|                          |
+| MODEL: CAN/bus/act_lag   | :47011  | REAL: compute + Pi I/O   |
+| RIG: Ethernet + Mac sched|         |                          |
++------------+-------------+         +--------------------------+
+             |
+             v
+   latency = REAL + MODEL (+ RIG measured, not applied
+             under --rig-mode subtract)
+   scored ladder / s2r tracks / official grade
+
+--------------------------------------------------------------------------------
+Summary
+--------------------------------------------------------------------------------
+
+Harness              Engine              Plant         Answers
+-------------------  ------------------  ------------  ----------------------------------
+organiser eval       MuJoCo              p50/auto      speed/terrain survival (no score)
+official_bench       MuJoCo              P50           86 HW-bounded organiser-style cases
+envsuite             MuJoCo              P50           frozen suite + 44-factor margins
+s2r drive-world      MuJoCo orgsim       p50/legacy    track gate under S2R profiles
+isaac-policy-bench   Isaac/MuJoCo        p50/deploy    attribution + knob margins
+HIL                  Mac MuJoCo + Pi     MeasuredPlant real-Pi timing + scored transfer

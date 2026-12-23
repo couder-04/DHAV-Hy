@@ -1,0 +1,35 @@
+{
+ "id": "xterra_1152",
+ "state": "done",
+ "note": "",
+ "server": "rudra",
+ "slot": "rpgpu009",
+ "need_gib": 20.1025,
+ "bots": null,
+ "created": 1794757651.1893046,
+ "started": 1794761457.9655747,
+ "result": {
+  "exit": 0,
+  "reason": "ok",
+  "wall_s": 21817,
+  "peak_vram_gib": 39.7,
+  "gpu_util": {
+   "0": 36.7,
+   "1": 43.5
+  }
+ },
+ "card": {
+  "goal": "Train DHAV-Hy round 6 s-f12",
+  "submitter": "team",
+  "code": "release-src/train-dhav-r6-s-f12-20261115-211713",
+  "command": "python train_job.py dhav-r6-s-f12",
+  "est_hours": 8.07,
+  "bots": 16000,
+  "vram_base_gib": 1.04,
+  "vram_per_bot_mib": 1.22,
+  "gpus": 2,
+  "cpus": 8,
+  "server": "rudra",
+  "gpu_mode": "parallel"
+ }
+}

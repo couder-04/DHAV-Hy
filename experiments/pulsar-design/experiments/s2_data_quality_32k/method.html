@@ -1,0 +1,33 @@
+<h2>How this was done</h2>
+<p>This tab says what was done, in order, and why each step matters. Nothing was simulated or trained. Everything is counting and simple statistics on the files the collection wrote.</p>
+<h3>1. Read the rules of the draw first</h3>
+<p>Before looking at the data I read how a world is drawn (<code>worlds.py</code> <code>draw</code>), how the collector uses each setting (<code>collect.py</code> <code>timing_on</code>, <code>Sensors</code>, <code>scene_xml</code>, <code>truths</code>) and how training cuts episodes (<code>dataset.py</code> <code>_bad</code>, <code>use_label</code>). That gives the "intended" numbers to compare with. Example: with k ~ U{0..16} picks out of a pool of 63, one setting is picked in E[k]/63 = 8/63 = 12.7 % of worlds. A pair of settings is picked together in E[k(k−1)]/(63·62) = 80/3906 = 2.0 % of worlds.</p>
+<p><b>Why it matters:</b> a share means nothing without the share it should have been. Reading the code also found a gate the data files do not show: <code>errors_on = 0</code> sets loop rate, smoothing, frame drops and all sensor errors back to nominal, so those settings are really "child" settings too.</p>
+<h3>2. One pass over every file, on a garuda compute node</h3>
+<p>The script <code>analyse.py</code> was copied to garuda through the <code>mech_cpu</code> terminal (checked by md5) and run as PBS job 5419 inside the udocker container (2 cores, node1). It reads each <code>part_*.npz</code> once. For each episode it finds the cut (first fall or blow-up, the same rule training uses), the usable seconds, the events before the cut, a small gait summary and the last 2 s before a fall. It keeps every 4th step before the cut (the rows training sees) for the label statistics. Only a compact summary (about 60 kB) came back to the laptop.</p>
+<p><b>Why it matters:</b> the 10.5 GB stays on garuda; the laptop never loads it. The same cut rule as training means "usable seconds" are the seconds a guesser can learn from.</p>
+<h3>3. Compare each setting with its law</h3>
+<p>For every one of the 68 settings: the share off nominal against the expected share, and for the values that were drawn, the law's CDF u = F(x). A perfect draw gives u spread evenly over 0–1. I measured that with a KS distance (largest gap between the sorted u and a straight line), 20-bin counts, and entropy H / log 20 (1 = perfectly even).</p>
+<h3>4. Check the joint coverage</h3>
+<p>For 20 key settings, every pair: how many worlds have both off nominal, and how many of the 25 cells of a 5×5 grid hold at least 3 such worlds. This shows whether the network ever sees, for example, low grip <i>and</i> a steep slope together.</p>
+<h3>5. Labels, falls and evidence</h3>
+<ul>
+<li>Per truth column: NaN share, quantiles, heavy tails (kurtosis, values beyond 6 MAD), the use_* rule (NaN above 5, clip at 2).</li>
+<li>Within vs between episodes: ICC = var(episode means) / var(all rows), and the autocorrelation time τ. ICC near 1 means the label only changes from one episode to the next, so the number of independent examples is the number of episodes, not of steps.</li>
+<li>Falls by driver, by k_hard, by delay, by each setting, and all together in one logistic regression.</li>
+<li>For each slow constant: in how many episodes it varies, and how many seconds (and how many slip or saturation events) the guesser gets before the cut.</li>
+<li>For falls: how early the tilt the robot sees rises before a fall, and how well a single number (tilt, gyro) separates "falls within H seconds" from the rest (AUC: 0.5 = chance, 1 = perfect).</li>
+</ul>
+<h3>6. Independent review, then my own check</h3>
+<p>Codex (gpt-6.2-sol) and agy (gemini-4-neon) each read the analysis code and the collector code and listed mistakes. I checked every point against the code. Real ones were fixed in <code>post.py</code>: the effective sensor shares (grav lag and rounding were compared with 0 instead of their nominal), the gait test split (it followed the worker order, so it is now random per driver), and the fall regression (sensor settings now count only when <code>errors_on</code> is on; 200 bootstrap resamples for the intervals). Points that change little are listed as limits below.</p>
+<h3>7. Projection from round 1c</h3>
+<p><code>project.py</code> fits m(N) = m<sub>∞</sub> − b N<sup>−0.45</sup> to each guess's score at 327, 654 and 1309 training episodes (round 1c), with the pooled exponent 0.45 held fixed, and reads off the score at the new size.</p>
+<h3>Limits (said plainly)</h3>
+<ul>
+<li>The projection assumes the new data behaves like the old 2k data. It does not: the old draw put about 80 % of settings off nominal, the new one 12.7 %. So for world constants the projection is optimistic.</li>
+<li>The fall AUCs near the fall partly restate the fall rule itself (tilt > 1 rad). The useful number is how early the tilt rises.</li>
+<li>Rows in the last second of an episode that did not fall count as "no fall coming", although we cannot see after 12 s.</li>
+<li>Job 5411 was still collecting when this ran; job 5414 saved nothing (all workers stopped at start), so the total is below 32k.</li>
+</ul>
+<h3>Files</h3>
+<p><code>design/experiments/s2_data_quality_32k/</code>: <code>analyse.py</code>, <code>post.py</code>, <code>project.py</code>, <code>build_page.py</code>, <code>run_analysis.pbs</code>, the JSON results and this page's source.</p>

@@ -1,0 +1,5 @@
+16d8801dfab5101b h13/XC50_V7
+bench r0: 71/86 pass, falls 4 (no-push 0), SC 3 (no-push 0)
+bench r1: 76/86 pass, falls 3 (no-push 0), SC 6 (no-push 0)
+bench r2: 73/86 pass, falls 1 (no-push 0), SC 5 (no-push 0)
+bench events: {'fall|MID|push': 6, 'fall|ROLL|nopush': 2, 'sc|MID|nopush': 4, 'sc|MID|push': 10}

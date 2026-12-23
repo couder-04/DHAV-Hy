@@ -1,0 +1,55 @@
+{
+ "policy_file": "final.pt",
+ "parameters": {
+  "s2": 120688,
+  "s3": 0,
+  "actor": 274320
+ },
+ "max_abs_gap_loaded_vs_eager": 0.0,
+ "latency": {
+  "median_ms": 0.6589094991795719,
+  "p99_ms": 0.7372016168665141,
+  "call_count": 1000
+ },
+ "latency_limit_ms": 10.0,
+ "latency_statistic": "p99_ms",
+ "latency_pass": true,
+ "config": {
+  "history": {
+   "history_ticks": 6,
+   "history_layout": "term_major_oldest_first",
+   "is_backfilled": true
+  },
+  "commands": {
+   "lin_vel_x": [
+    -2.0,
+    11.0
+   ],
+   "lin_vel_y": [
+    -1.5,
+    1.5
+   ],
+   "ang_vel_z": [
+    -2.0,
+    2.0
+   ],
+   "vx_max_m_s": 11.0
+  },
+  "template_deploy_path": "/workspace/xterra_s4/checkpoint_test/template_deploy.yaml",
+  "latency_limit_ms": 10.0,
+  "latency_statistic": "p99_ms",
+  "is_reset_on_backfilled_history": true,
+  "is_reset_on_first_call": true,
+  "latency_call_count": 1000,
+  "equality_tick_count": 100,
+  "actor_parameter_limit": 1000000,
+  "reset_export_state": true,
+  "enforce_wheel_deploy_contract": true,
+  "wheel_target_clip_rad_s": 35.0,
+  "actor_observation_clip": 50.0,
+  "is_s3_off": true,
+  "enable_yaw_keeper": true,
+  "calf_action_min": -5.5,
+  "calf_action_max": null
+ }
+}

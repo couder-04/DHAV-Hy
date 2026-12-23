@@ -1,0 +1,490 @@
+[
+ {
+  "tag": "dash_p50_w35_v4_d0",
+  "category": "dash",
+  "severity": "medium",
+  "terrain": "flat",
+  "fell": false,
+  "fell_at_s": null,
+  "alive_frac": 1.0,
+  "x_end_m": 26.45,
+  "t_100m_s": null,
+  "peak_1s_m_s": 2.19,
+  "speed_mean_m_s": 1.51,
+  "vx_ratio": 0.525,
+  "yaw_ratio": 1.0,
+  "track_lin_exp": 0.273,
+  "track_yaw_exp": 0.99,
+  "self_contact_steps": 0,
+  "self_pairs": {},
+  "min_clearance_m": 0.0728,
+  "knee_min_m": 0.231,
+  "same_side_min_m": 0.39,
+  "hip_abs_max": 0.1,
+  "hip_abs_max_rolling": 0.085,
+  "roll_maxabs_deg": 1.7,
+  "pitch_maxabs_deg": 10.3,
+  "lane_max_m": 1.25,
+  "standstill_creep_m": 1.11,
+  "contact_all_frac": 0.336,
+  "grf_foot_peak_bw": 0.95,
+  "cot": 0.382,
+  "world": {
+   "cmd_delay_ms": 0.0,
+   "obs_noise_mult": 1.0,
+   "seed": 7,
+   "wheel_wmax": 35.0
+  },
+  "safety_passed": true,
+  "passed": true,
+  "fail_reasons": [],
+  "pushes": [],
+  "cmd_sched": [
+   [
+    0.0,
+    0,
+    0,
+    0
+   ],
+   [
+    2.5,
+    4.0,
+    0,
+    0
+   ],
+   [
+    14.5,
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "tag": "dash_p50_w35_v4_d20",
+  "category": "dash",
+  "severity": "medium",
+  "terrain": "flat",
+  "fell": false,
+  "fell_at_s": null,
+  "alive_frac": 1.0,
+  "x_end_m": 26.52,
+  "t_100m_s": null,
+  "peak_1s_m_s": 2.19,
+  "speed_mean_m_s": 1.51,
+  "vx_ratio": 0.524,
+  "yaw_ratio": 1.0,
+  "track_lin_exp": 0.268,
+  "track_yaw_exp": 0.988,
+  "self_contact_steps": 0,
+  "self_pairs": {},
+  "min_clearance_m": 0.0672,
+  "knee_min_m": 0.23,
+  "same_side_min_m": 0.384,
+  "hip_abs_max": 0.1,
+  "hip_abs_max_rolling": 0.096,
+  "roll_maxabs_deg": 1.5,
+  "pitch_maxabs_deg": 10.7,
+  "lane_max_m": 1.1,
+  "standstill_creep_m": 1.248,
+  "contact_all_frac": 0.335,
+  "grf_foot_peak_bw": 0.98,
+  "cot": 0.383,
+  "world": {
+   "cmd_delay_ms": 20.0,
+   "obs_noise_mult": 1.0,
+   "seed": 7,
+   "wheel_wmax": 35.0
+  },
+  "safety_passed": true,
+  "passed": true,
+  "fail_reasons": [],
+  "pushes": [],
+  "cmd_sched": [
+   [
+    0.0,
+    0,
+    0,
+    0
+   ],
+   [
+    2.5,
+    4.0,
+    0,
+    0
+   ],
+   [
+    14.5,
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "tag": "dash_p50_w35_v7_d0",
+  "category": "dash",
+  "severity": "medium",
+  "terrain": "flat",
+  "fell": false,
+  "fell_at_s": null,
+  "alive_frac": 1.0,
+  "x_end_m": 28.57,
+  "t_100m_s": null,
+  "peak_1s_m_s": 2.5,
+  "speed_mean_m_s": 1.76,
+  "vx_ratio": 0.344,
+  "yaw_ratio": 1.0,
+  "track_lin_exp": 0.253,
+  "track_yaw_exp": 0.974,
+  "self_contact_steps": 0,
+  "self_pairs": {},
+  "min_clearance_m": 0.0369,
+  "knee_min_m": 0.232,
+  "same_side_min_m": 0.401,
+  "hip_abs_max": 0.125,
+  "hip_abs_max_rolling": 0.085,
+  "roll_maxabs_deg": 6.6,
+  "pitch_maxabs_deg": 11.5,
+  "lane_max_m": 10.47,
+  "standstill_creep_m": 1.891,
+  "contact_all_frac": 0.316,
+  "grf_foot_peak_bw": 1.09,
+  "cot": 0.451,
+  "world": {
+   "cmd_delay_ms": 0.0,
+   "obs_noise_mult": 1.0,
+   "seed": 7,
+   "wheel_wmax": 35.0
+  },
+  "safety_passed": true,
+  "passed": true,
+  "fail_reasons": [],
+  "pushes": [],
+  "cmd_sched": [
+   [
+    0.0,
+    0,
+    0,
+    0
+   ],
+   [
+    2.5,
+    7.0,
+    0,
+    0
+   ],
+   [
+    14.5,
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "tag": "dash_p50_w35_v7_d20",
+  "category": "dash",
+  "severity": "medium",
+  "terrain": "flat",
+  "fell": false,
+  "fell_at_s": null,
+  "alive_frac": 1.0,
+  "x_end_m": 28.77,
+  "t_100m_s": null,
+  "peak_1s_m_s": 2.49,
+  "speed_mean_m_s": 1.74,
+  "vx_ratio": 0.34,
+  "yaw_ratio": 1.0,
+  "track_lin_exp": 0.253,
+  "track_yaw_exp": 0.969,
+  "self_contact_steps": 0,
+  "self_pairs": {},
+  "min_clearance_m": 0.0356,
+  "knee_min_m": 0.23,
+  "same_side_min_m": 0.411,
+  "hip_abs_max": 0.154,
+  "hip_abs_max_rolling": 0.096,
+  "roll_maxabs_deg": 6.4,
+  "pitch_maxabs_deg": 12.4,
+  "lane_max_m": 9.33,
+  "standstill_creep_m": 1.851,
+  "contact_all_frac": 0.313,
+  "grf_foot_peak_bw": 0.96,
+  "cot": 0.449,
+  "world": {
+   "cmd_delay_ms": 20.0,
+   "obs_noise_mult": 1.0,
+   "seed": 7,
+   "wheel_wmax": 35.0
+  },
+  "safety_passed": true,
+  "passed": true,
+  "fail_reasons": [],
+  "pushes": [],
+  "cmd_sched": [
+   [
+    0.0,
+    0,
+    0,
+    0
+   ],
+   [
+    2.5,
+    7.0,
+    0,
+    0
+   ],
+   [
+    14.5,
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "tag": "dash_p50_w35_v9_d0",
+  "category": "dash",
+  "severity": "medium",
+  "terrain": "flat",
+  "fell": false,
+  "fell_at_s": null,
+  "alive_frac": 1.0,
+  "x_end_m": 86.48,
+  "t_100m_s": null,
+  "peak_1s_m_s": 8.65,
+  "speed_mean_m_s": 5.02,
+  "vx_ratio": 0.713,
+  "yaw_ratio": 1.0,
+  "track_lin_exp": 0.268,
+  "track_yaw_exp": 0.6,
+  "self_contact_steps": 0,
+  "self_pairs": {},
+  "min_clearance_m": 0.0295,
+  "knee_min_m": 0.187,
+  "same_side_min_m": 0.2,
+  "hip_abs_max": 0.469,
+  "hip_abs_max_rolling": 0.094,
+  "roll_maxabs_deg": 11.1,
+  "pitch_maxabs_deg": 16.0,
+  "lane_max_m": 12.31,
+  "standstill_creep_m": 10.695,
+  "contact_all_frac": 0.242,
+  "grf_foot_peak_bw": 4.0,
+  "cot": 0.772,
+  "world": {
+   "cmd_delay_ms": 0.0,
+   "obs_noise_mult": 1.0,
+   "seed": 7,
+   "wheel_wmax": 35.0
+  },
+  "safety_passed": true,
+  "passed": true,
+  "fail_reasons": [],
+  "pushes": [],
+  "cmd_sched": [
+   [
+    0.0,
+    0,
+    0,
+    0
+   ],
+   [
+    2.5,
+    9.0,
+    0,
+    0
+   ],
+   [
+    14.5,
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "tag": "dash_p50_w35_v9_d20",
+  "category": "dash",
+  "severity": "medium",
+  "terrain": "flat",
+  "fell": false,
+  "fell_at_s": null,
+  "alive_frac": 1.0,
+  "x_end_m": 90.42,
+  "t_100m_s": null,
+  "peak_1s_m_s": 8.35,
+  "speed_mean_m_s": 5.18,
+  "vx_ratio": 0.739,
+  "yaw_ratio": 1.0,
+  "track_lin_exp": 0.231,
+  "track_yaw_exp": 0.561,
+  "self_contact_steps": 0,
+  "self_pairs": {},
+  "min_clearance_m": 0.0351,
+  "knee_min_m": 0.16,
+  "same_side_min_m": 0.189,
+  "hip_abs_max": 0.424,
+  "hip_abs_max_rolling": 0.096,
+  "roll_maxabs_deg": 9.9,
+  "pitch_maxabs_deg": 12.0,
+  "lane_max_m": 3.89,
+  "standstill_creep_m": 10.784,
+  "contact_all_frac": 0.258,
+  "grf_foot_peak_bw": 3.93,
+  "cot": 0.748,
+  "world": {
+   "cmd_delay_ms": 20.0,
+   "obs_noise_mult": 1.0,
+   "seed": 7,
+   "wheel_wmax": 35.0
+  },
+  "safety_passed": true,
+  "passed": true,
+  "fail_reasons": [],
+  "pushes": [],
+  "cmd_sched": [
+   [
+    0.0,
+    0,
+    0,
+    0
+   ],
+   [
+    2.5,
+    9.0,
+    0,
+    0
+   ],
+   [
+    14.5,
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "tag": "dash_p50_w35_v11_d0",
+  "category": "dash",
+  "severity": "medium",
+  "terrain": "flat",
+  "fell": false,
+  "fell_at_s": null,
+  "alive_frac": 1.0,
+  "x_end_m": 21.35,
+  "t_100m_s": null,
+  "peak_1s_m_s": 2.57,
+  "speed_mean_m_s": 1.79,
+  "vx_ratio": 0.225,
+  "yaw_ratio": 1.0,
+  "track_lin_exp": 0.263,
+  "track_yaw_exp": 0.95,
+  "self_contact_steps": 0,
+  "self_pairs": {},
+  "min_clearance_m": 0.0356,
+  "knee_min_m": 0.234,
+  "same_side_min_m": 0.374,
+  "hip_abs_max": 0.15,
+  "hip_abs_max_rolling": 0.085,
+  "roll_maxabs_deg": 10.5,
+  "pitch_maxabs_deg": 11.9,
+  "lane_max_m": 19.68,
+  "standstill_creep_m": 1.533,
+  "contact_all_frac": 0.321,
+  "grf_foot_peak_bw": 1.02,
+  "cot": 0.626,
+  "world": {
+   "cmd_delay_ms": 0.0,
+   "obs_noise_mult": 1.0,
+   "seed": 7,
+   "wheel_wmax": 35.0
+  },
+  "safety_passed": true,
+  "passed": true,
+  "fail_reasons": [],
+  "pushes": [],
+  "cmd_sched": [
+   [
+    0.0,
+    0,
+    0,
+    0
+   ],
+   [
+    2.5,
+    11.0,
+    0,
+    0
+   ],
+   [
+    14.5,
+    0,
+    0,
+    0
+   ]
+  ]
+ },
+ {
+  "tag": "dash_p50_w35_v11_d20",
+  "category": "dash",
+  "severity": "medium",
+  "terrain": "flat",
+  "fell": false,
+  "fell_at_s": null,
+  "alive_frac": 1.0,
+  "x_end_m": 92.82,
+  "t_100m_s": null,
+  "peak_1s_m_s": 8.36,
+  "speed_mean_m_s": 5.47,
+  "vx_ratio": 0.643,
+  "yaw_ratio": 1.0,
+  "track_lin_exp": 0.191,
+  "track_yaw_exp": 0.525,
+  "self_contact_steps": 0,
+  "self_pairs": {},
+  "min_clearance_m": 0.0356,
+  "knee_min_m": 0.154,
+  "same_side_min_m": 0.187,
+  "hip_abs_max": 0.48,
+  "hip_abs_max_rolling": 0.096,
+  "roll_maxabs_deg": 10.3,
+  "pitch_maxabs_deg": 11.6,
+  "lane_max_m": 22.41,
+  "standstill_creep_m": 10.806,
+  "contact_all_frac": 0.263,
+  "grf_foot_peak_bw": 4.73,
+  "cot": 0.819,
+  "world": {
+   "cmd_delay_ms": 20.0,
+   "obs_noise_mult": 1.0,
+   "seed": 7,
+   "wheel_wmax": 35.0
+  },
+  "safety_passed": true,
+  "passed": true,
+  "fail_reasons": [],
+  "pushes": [],
+  "cmd_sched": [
+   [
+    0.0,
+    0,
+    0,
+    0
+   ],
+   [
+    2.5,
+    11.0,
+    0,
+    0
+   ],
+   [
+    14.5,
+    0,
+    0,
+    0
+   ]
+  ]
+ }
+]

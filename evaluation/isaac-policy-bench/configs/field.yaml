@@ -1,0 +1,99 @@
+# Football field. Every parameter here is read by scripts/build_field.py and core/ground.py.
+# Surface numbers are ASSUMED engineering values (not measurements); edit freely. Visual settings never create
+# colliders or touch physics.
+geometry:
+  length_m: 105.0            # touchline length (x axis)
+  width_m: 68.0              # goal-line length (y axis)
+  margin_m: 32.0             # extra grass around the pitch (run-off area). Large on purpose: no run-out limit after the 100 m dash (the policy needs ~16 m to stop from 8.6 m/s); raise it if a run needs more
+  line_width_m: 0.12
+  centre_circle_radius_m: 9.15
+  penalty_area_m: [16.5, 40.32]     # depth, width
+  goal_area_m: [5.5, 18.32]
+  penalty_spot_m: 11.0
+  corner_arc_radius_m: 1.0
+  goal_width_m: 7.32
+  goal_height_m: 2.44
+  goal_depth_m: 2.0
+
+dash_track:                  # 100 m dash drawn on the grass (visual only)
+  enabled: true
+  length_m: 100.0
+  x_start_m: -50.0           # start line x; finish line at x_start + length
+  y_center_m: 0.0
+  lane_width_m: 1.22         # two boundary lines this far apart
+  line_width_m: 0.10
+  start_line_width_m: 0.20
+  finish_line_width_m: 0.30  # thick chequered finish line
+  finish_arch: true          # banner gantry across the lane at the finish (visual only, outside the lane)
+  markers_every_m: 10.0      # small distance ticks beside the lane
+  spawn_back_m: 0.6          # robot starts this far behind the start line
+
+# --------------------------------------------------------------------------
+# Surface materials. rolling_resistance is a dimensionless C_rr (F = C_rr * normal load).
+# viscous_drag / suction / sinkage_* / compliant_* only act when switched on in run.yaml `ground_models`.
+# --------------------------------------------------------------------------
+materials:
+  # Rolling resistance is stored in METRES (MuJoCo's rolling-friction coefficient: drag torque = value x normal load).
+  # `rolling_resistance_coeff` is the unitless equivalent, value / wheel radius 0.086 m (rolling force = coeff x load).
+  # The code uses only the metre value; the coeff is documentation and is checked by validate_configs.py.
+  baseline:      {static_friction: 0.6, rolling_resistance_m: 0.0, rolling_resistance_coeff: 0.0}   # same as training_conditions
+  training_conditions:                       # what training really used: condim-3 wheel contact, NO contact rolling friction
+    static_friction: 0.6
+    rolling_resistance_m: 0.0
+    rolling_resistance_coeff: 0.0
+  bench_assumption:                          # the robot MJCF / organisers' simulator wheel: condim 6, rolling 0.01 m
+    static_friction: 0.6
+    rolling_resistance_m: 0.01
+    rolling_resistance_coeff: 0.1163
+  marble_dry:    {static_friction: 0.70, rolling_resistance_m: 0.0005, rolling_resistance_coeff: 0.0058}
+  marble_wet:    {static_friction: 0.15, rolling_resistance_m: 0.0005, rolling_resistance_coeff: 0.0058}
+  grass_dry:     {static_friction: 0.65, rolling_resistance_m: 0.0043, rolling_resistance_coeff: 0.05,
+                  compliant_stiffness: 2.0e5, compliant_damping: 2.0e3,
+                  sinkage_k: 4.0e6, sinkage_n: 1.0, sinkage_max_m: 0.01}
+  grass_wet:     {static_friction: 0.40, rolling_resistance_m: 0.0060, rolling_resistance_coeff: 0.0698,
+                  compliant_stiffness: 1.0e5, compliant_damping: 2.0e3,
+                  sinkage_k: 2.0e6, sinkage_n: 1.0, sinkage_max_m: 0.015}
+  worn_patch:    {static_friction: 0.50, rolling_resistance_m: 0.0026, rolling_resistance_coeff: 0.0302}
+  mud:           {static_friction: 0.25, rolling_resistance_m: 0.0172, rolling_resistance_coeff: 0.2,
+                  compliant_stiffness: 5.0e4, compliant_damping: 3.0e3,
+                  viscous_drag: 20.0, suction: 25.0, suction_tau_s: 1.5,
+                  sinkage_k: 8.0e5, sinkage_n: 1.0, sinkage_max_m: 0.03}
+
+presets: [marble_dry, marble_wet, grass_dry, grass_wet, mud]   # named surface presets reported side by side
+rolling_presets: [training_conditions, bench_assumption]       # reported separately, always in both units
+
+sweeps:
+  mu: [0.1, 0.2, 0.3, 0.45, 0.6, 0.8, 1.0]     # wheel-ground friction (baseline 0.6)
+  rolling_resistance:                          # separate sweep at baseline friction; the requested unitless values
+    - {m: 0.0,     coeff: 0.0}                 #   converted with coeff x 0.086 m
+    - {m: 0.00172, coeff: 0.02}
+    - {m: 0.0043,  coeff: 0.05}
+    - {m: 0.0086,  coeff: 0.1}
+    - {m: 0.0172,  coeff: 0.2}
+
+zones:
+  cell_m: 0.5                # raster resolution of the friction map (zone edges snap to this)
+  fixed: []                  # e.g. - {rect: [-10, -5, 10, 5], material: mud}
+  random_patches:
+    enabled: false
+    seed: 1
+    count: 6
+    size_m: [3.0, 10.0]
+    materials: [worn_patch, grass_wet, mud]
+
+ground_slope_deg: 0.0        # whole-field tilt about the y axis (positive = uphill in +x); sweepable from run.yaml
+
+visual:
+  quality: preview           # fast | preview | high (run.yaml can override)
+  grass:
+    material: auto           # auto = NVIDIA MDL grass if found in the container, else procedural (see build_field.py)
+    mowing_stripes: true
+    stripe_width_m: 5.0
+    variant: dry             # dry | wet
+    blades: {enabled: false, radius_m: 6.0, density_per_m2: 400, height_m: 0.04}   # point-instanced, near robot
+  sky: {hdri: auto, sun_elevation_deg: 40.0, sun_azimuth_deg: 135.0, sun_intensity: 3000.0, soft_shadows: true}
+  stadium: {enabled: true, stands_height_m: 6.0, stands_depth_m: 12.0, boards: true}
+  quality_presets:
+    fast:    {resolution: [1280, 720],  samples_per_pixel: 1,  renderer: RaytracedLighting, blades: false}
+    preview: {resolution: [1280, 720],  samples_per_pixel: 4,  renderer: RaytracedLighting, blades: false}
+    high:    {resolution: [1920, 1080], samples_per_pixel: 16, renderer: PathTracing,       blades: true}

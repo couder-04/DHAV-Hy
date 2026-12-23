@@ -1,0 +1,188 @@
+{
+  "policy_file": "./workspace/isaac_eval/assets/policies/tier1_fast_533_bt2_damped/final.pt",
+  "policy_sha256": "3feb5011c2d5015ccf503d057fc5401e4cc4395b9df321bcd883a3d1da2cb0c5",
+  "backend": "isaac",
+  "episodes": 1,
+  "profiles": [
+    "rpi4+nominal"
+  ],
+  "seeds": 1,
+  "gains_source": "deploy",
+  "kd_used": [
+    1.15,
+    0.2,
+    0.05,
+    0.9
+  ],
+  "obs_history": 6,
+  "forward_command_max": 11.0,
+  "actuator_law": "p50",
+  "policy_dir": "assets/policies/tier1_fast_533_bt2_damped",
+  "dt": 0.001,
+  "decimation": 20,
+  "started": "Sun Dec  6 16:36:23 2026",
+  "ground_models": {
+    "compliant_contact": false,
+    "viscous_drag": false,
+    "suction": false,
+    "sinkage": false
+  },
+  "environment": {
+    "terrain": true,
+    "surface": true,
+    "soil": true,
+    "air": true,
+    "mud": false,
+    "slip_friction": true,
+    "battery": true,
+    "thermal": true,
+    "terrain_height_rms_m": 0.02231699149716198,
+    "terrain_range_m": [
+      -0.0743790222886206,
+      0.108178484031747
+    ],
+    "terrain_straightedge_3m_median_max_mm": [
+      11.226892791107336,
+      20.992134461447105
+    ],
+    "air_CdA_m2": 0.09135
+  },
+  "environment_config": {
+    "terrain": {
+      "enabled": true,
+      "seed": 11,
+      "res_m": 0.25,
+      "swell": {
+        "wavelength_m": [
+          8.0,
+          25.0
+        ],
+        "rms_m": 0.015,
+        "modes": 24
+      },
+      "bumps": {
+        "wavelength_m": [
+          1.0,
+          3.0
+        ],
+        "rms_m": 0.006,
+        "modes": 32
+      },
+      "divots": {
+        "density_per_100m2": 5.0,
+        "radius_m": [
+          0.25,
+          0.6
+        ],
+        "depth_m": [
+          0.01,
+          0.04
+        ]
+      },
+      "crown_m": 0.05
+    },
+    "surface": {
+      "enabled": true,
+      "seed": 21,
+      "soft_ground": true,
+      "deformable_soil": true,
+      "soil_rut_recovery": 0.15,
+      "soil_rut_tau_s": 0.12,
+      "weather_moisture": 0.0,
+      "mu_dry": 0.65,
+      "mu_noise_rel": 0.1,
+      "mu_corr_len_m": 3.0,
+      "mu_wet_drop": 0.35,
+      "mu_mud": 0.25,
+      "mu_min": 0.1,
+      "mu_max": 1.0,
+      "rolling_m_dry": 0.0043,
+      "rolling_wet_gain": 0.6,
+      "rolling_m_mud": 0.0172,
+      "contact_stiffness_N_per_m": {
+        "dry": 28000.0,
+        "wet": 7000.0,
+        "mud": 2200.0
+      },
+      "contact_damping_ratio": 0.3,
+      "sinkage_k_Pa": {
+        "dry": 4000000.0,
+        "wet": 2000000.0,
+        "mud": 800000.0
+      },
+      "sinkage_n": 1.0,
+      "sinkage_max_m": {
+        "dry": 0.01,
+        "wet": 0.015,
+        "mud": 0.03
+      },
+      "wet_patches": {
+        "density_per_1000m2": 0.0,
+        "radius_m": [
+          2.0,
+          6.0
+        ],
+        "moisture": [
+          0.6,
+          1.0
+        ],
+        "fixed": []
+      },
+      "mud_patches": {
+        "density_per_1000m2": 0.0,
+        "radius_m": [
+          1.5,
+          4.0
+        ],
+        "fixed": []
+      }
+    },
+    "mud": {
+      "enabled": false,
+      "viscous_drag_Ns_per_m": 20.0,
+      "viscous_max_load_fraction": 0.3,
+      "suction_N": 25.0,
+      "suction_tau_s": 1.5,
+      "pickup_kg_per_m": 0.02,
+      "max_kg": 0.25,
+      "shed_per_s": 0.15,
+      "rolling_m_per_kg": 0.004
+    },
+    "air": {
+      "enabled": true,
+      "rho_kg_m3": 1.225,
+      "cd": 1.05,
+      "frontal_area_m2": 0.087,
+      "wind_mean_mps": [
+        0.0,
+        3.0
+      ],
+      "gust_sigma_mps": 1.0,
+      "gust_tau_s": 3.0
+    },
+    "slip_friction": {
+      "enabled": true,
+      "sliding_ratio": 0.85,
+      "slip_scale": 0.15
+    },
+    "battery": {
+      "enabled": true,
+      "sag_per_kW": 0.04,
+      "capacity_Wh": 300.0,
+      "soc_start": 0.9,
+      "ocv_drop_at_empty": 0.12,
+      "efficiency": 0.85,
+      "copper_loss_W_per_Nm2": 0.04
+    },
+    "thermal": {
+      "enabled": true,
+      "ambient_C": 25.0,
+      "start_C": 25.0,
+      "heat_capacity_J_per_K": 60.0,
+      "resistance_K_per_W": 3.0,
+      "derate_start_C": 100.0,
+      "derate_end_C": 150.0,
+      "derate_floor": 0.5
+    }
+  }
+}

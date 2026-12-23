@@ -1,0 +1,263 @@
+<title>Sai Stage 2 Audit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f7f6f2;--card:#ffffff;--fg:#1e2124;--muted:#5d6268;--line:#dcd9d1;--accent:#1f5f8b;--ok:#2d6a3e;--warn:#9a5b00;--bad:#a3302a;--hl:#fff3c4;--hlfg:#3a2f00;--code:#f0eee8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181b;--card:#1d2125;--fg:#e6e4df;--muted:#a3a7ac;--line:#33383d;--accent:#7fb6dd;--ok:#7cc48f;--warn:#e0a84a;--bad:#ee8a82;--hl:#3a3218;--hlfg:#f3e2a6;--code:#24292e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181b;--card:#1d2125;--fg:#e6e4df;--muted:#a3a7ac;--line:#33383d;--accent:#7fb6dd;--ok:#7cc48f;--warn:#e0a84a;--bad:#ee8a82;--hl:#3a3218;--hlfg:#f3e2a6;--code:#24292e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:2rem}h2{font-size:1.4rem;border-top:1px solid var(--line);padding-top:24px}h3{font-size:1.1rem}
+p,ul,ol{margin:0}section{display:flex;flex-direction:column;gap:12px;min-width:0}
+ul,ol{padding-left:1.3em;display:flex;flex-direction:column;gap:4px}
+.lede{color:var(--muted)}
+code{font-family:"IBM Plex Mono",monospace;font-size:.86em;background:var(--code);border-radius:4px;padding:0 4px}
+pre{font:13px/1.5 "IBM Plex Mono",monospace;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;margin:0}
+.remember{background:var(--hl);color:var(--hlfg);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.remember h3{font-size:1rem;letter-spacing:.06em;text-transform:uppercase}
+.tag{font:500 .72rem "IBM Plex Mono",monospace;letter-spacing:.04em;padding:1px 6px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.9rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+td.n{font-family:"IBM Plex Mono",monospace;font-size:.85rem;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.src{color:var(--muted);font-size:.85rem}
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:8px">
+<h1>Sai's stage 2 guesser: code audit</h1>
+<p class="lede">Repo <code>energy-dust/stage2-policy</code>, commits <code>831ee4f</code> and <code>89f05d8</code> (saitejo, 20 Nov, 23:57 and 00:04 UTC). We read every line of the data, target, split, model, loss and metric code. We re-ran nothing: the data (<code>data/*.npz</code>) and weights (<code>checkpoints/*.pt</code>) are git-ignored and not in the repo. Every number below is from his files or worked out by hand from his code.</p>
+</header>
+
+<section>
+<h2>1. What it claims</h2>
+<p>A network reads the last 50 frames (60 numbers each, 50 Hz). It outputs a mean μ<sub>k</sub> and a spread σ<sub>k</sub> for 18 hidden values. Headline numbers from <code>README.md</code> §2:</p>
+<div class="tw"><table>
+<tr><th>Value</th><th>R²</th><th>RMSE</th><th>Inside ±1σ</th><th>Our E13 R² (80 held-out episodes)</th></tr>
+<tr><td>Forward speed v<sub>x</sub></td><td class="n">0.979</td><td class="n">0.165 m/s</td><td class="n">67.9 %</td><td class="n">0.99</td></tr>
+<tr><td>Sideways v<sub>y</sub></td><td class="n">0.727</td><td class="n">0.041 m/s</td><td class="n">75.4 %</td><td class="n">0.59</td></tr>
+<tr><td>Vertical v<sub>z</sub></td><td class="n">0.631</td><td class="n">0.090 m/s</td><td class="n">71.3 %</td><td class="n">0.88</td></tr>
+<tr><td>Height</td><td class="n">0.536</td><td class="n">0.118 m</td><td class="n">73.4 %</td><td class="n">0.97–0.98</td></tr>
+<tr><td>Contacts ×4</td><td class="n">0.22–0.36</td><td class="n">0.35–0.39</td><td class="n">75–80 %</td><td class="n">hits 70–90 %, false alarms 28–41 %</td></tr>
+<tr><td>Slips ×4</td><td class="n">0.77–0.85</td><td class="n">0.08–0.10</td><td class="n">70–74 %</td><td class="n">0.95</td></tr>
+<tr><td>Grip μ</td><td class="n">0.667</td><td class="n">0.132</td><td class="n">64.5 %</td><td class="n">0.56</td></tr>
+<tr><td>Payload</td><td class="n">0.296</td><td class="n">2.25 kg</td><td class="n">67.0 %</td><td class="n">0.76</td></tr>
+<tr><td>Slope</td><td class="n">0.907</td><td class="n">0.011 rad</td><td class="n">83.5 %</td><td class="n">0.97</td></tr>
+<tr><td>Motor strength</td><td class="n">0.721</td><td class="n">0.044</td><td class="n">66.2 %</td><td class="n">≈ 0</td></tr>
+<tr><td>Push F<sub>x</sub>, F<sub>y</sub></td><td class="n">−0.001</td><td class="n">3.2–3.5 N</td><td class="n">81–89 %</td><td class="n">push flag: 0 hits at 6.8 % base rate</td></tr>
+</table></div>
+<p>The two columns are <b>not comparable</b> as they stand. The rest of this page explains why. In short: his validation set is not held out, two targets are computed wrongly, and his data has 40 episodes against our 400.</p>
+</section>
+
+<section>
+<h2>2. How the data is made</h2>
+<p class="src"><code>collect_rollouts.py:377–478</code></p>
+<ul>
+<li><b>Driver:</b> his own policy <code>A_1106_FAST_cap3.5/final.pt</code> (line 388). Commanded v<sub>x</sub> is at most 4.0 m/s (line 416). The largest measured v<sub>x</sub> in the data is 4.74 m/s (<code>data/dataset_metadata.json</code>). Our target range of 6–8 m/s is not in the data at all.</li>
+<li><b>Size:</b> 40 episodes, each 4 s (3 s on stairs), so 200 or 150 steps. Total 7,800 windows. The script reports 298 s to collect.</li>
+<li><b>Six command profiles,</b> using <code>ep_i % 6</code> (line 406). Each profile gets 6–7 episodes. Only profile 4 is sloped. So <b>6 episodes</b> have a non-zero slope (ep 4, 10, 16, 22, 28, 34), and 34 have a slope of exactly 0.</li>
+<li><b>Randomised once per episode:</b> grip U(0.4, 1.2), payload ∈ {0, 1, 3, 5, 8} kg, motor strength U(0.85, 1.15), slope U(−0.15, 0.15) rad on profile 4 only. Push: 40 % of episodes get one push of 0.1–0.3 s at 1.0–2.5 s, with F<sub>x</sub>, F<sub>y</sub> each U(−35, 35) N.</li>
+<li><b>Motor strength</b> is applied after the torque clip: <code>data.ctrl = τ · s</code> (line 356). This scales the torque limit too.</li>
+<li><b>PD runs at 50 Hz, not at the physics rate.</b> Torque is computed and written inside <code>if step_idx % decimation == 0</code> (lines 279–356), then held for every substep until the next policy tick (line 358 steps every substep). With a PD law τ = k<sub>p</sub>(q* − q) − k<sub>d</sub>q̇, holding τ fixed for a whole 20 ms gives different, less damped dynamics than recomputing it every substep. The team's copy of the evaluator does recompute PD every physics step (<code>dark/scripts/eval_policy_dhav1w.py:515–525</code>: <code>tau_step</code> from <code>q_step</code> and <code>dq_step</code>, then <code>mj_step</code>). So his data comes from a different closed loop from the one we evaluate with. (Found by agy neon, confirmed by us.)</li>
+<li><b>No fall termination.</b> The only <code>break</code> in the rollout loop belongs to the push search (line 270). Episodes where the robot falls stay in the data, and nothing marks them. This may explain v<sub>x</sub> reaching 4.74 m/s against a 4.0 m/s command ceiling. That cause is a guess.</li>
+<li><b>No sensor noise, no delays.</b> Nothing in the repo adds noise or delay (grep for <code>noise|delay|latency</code> finds only a comment in <code>models.py:211</code>). The README's "Contract Noise" column (±0.2 rad/s gyro and so on) is not applied anywhere. Our E10/E13 showed that a guesser trained clean becomes over-confident once errors are added: ±1σ coverage fell to 0.29–0.58.</li>
+<li><b>Start:</b> the robot is dropped from z = 0.42 m (0.47 m on slopes) in its default pose (line 237). The landing transient is inside the training data. The first 49 windows of each episode are padded with copies of frame 0 (lines 491–495). That is 49/200 = <b>24.5 %</b> of all windows.</li>
+</ul>
+</section>
+
+<section>
+<h2>3. The 18 targets, one by one</h2>
+<p class="src"><code>collect_rollouts.py:110–166</code></p>
+
+<div class="card">
+<h3>Height: wrong sign in the plane normal <span class="tag bad">bug</span></h3>
+<p>The floor is tilted with the quaternion <code>(cos θ/2, 0, sin θ/2, 0)</code> (lines 97–99). That is a rotation by θ about +y. It sends the up-axis to</p>
+<pre>n_true = R_y(θ)·ẑ = [ +sin θ, 0, cos θ ]</pre>
+<p>The code uses <code>n = [−sin θ, 0, cos θ]</code> (line 136). For a body point at distance h above the plane, the plane is z = −x·tan θ, so z = −x·tan θ + h/cos θ. Then</p>
+<pre>height_code = p·n_code = −x sin θ + z cos θ = h − 2·x·sin θ</pre>
+<p>So the label drifts by <b>2·x·sin θ</b> as the robot travels. We replayed his random seed (<code>default_rng(42)</code>, the same draw order as lines 403–459). The replay reproduces his metadata exactly: 7,800 windows and 4 stairs episodes. It gives these 6 sloped episodes. The error is at the end of the episode, assuming the robot holds its commanded v<sub>x</sub> in +x:</p>
+<div class="tw"><table>
+<tr><th>θ (rad)</th><th>v<sub>x</sub> cmd (m/s)</th><th>x after 4 s (m)</th><th>−2·x·sin θ (m)</th></tr>
+<tr><td class="n">−0.148</td><td class="n">1.55</td><td class="n">6.2</td><td class="n">+1.83</td></tr>
+<tr><td class="n">−0.051</td><td class="n">1.58</td><td class="n">6.3</td><td class="n">+0.64</td></tr>
+<tr><td class="n">+0.142</td><td class="n">0.68</td><td class="n">2.7</td><td class="n">−0.77</td></tr>
+<tr><td class="n">−0.055</td><td class="n">0.73</td><td class="n">2.9</td><td class="n">+0.32</td></tr>
+<tr><td class="n">+0.028</td><td class="n">0.70</td><td class="n">2.8</td><td class="n">−0.16</td></tr>
+<tr><td class="n">−0.065</td><td class="n">0.94</td><td class="n">3.8</td><td class="n">+0.49</td></tr>
+</table></div>
+<p>The metadata maximum of 1.871 m fits the first row: a robot about 0.4 m tall plus up to 1.83 m of error. A 0.42 m robot cannot really be 1.87 m above the ground. The third row predicts labels well below 0, but the data minimum is only −0.064 m. That robot may have turned (ω<sub>z</sub> up to ±0.5 rad/s) or covered less ground in +x. Without his data we can't tell. <b>Certain:</b> the formula is wrong. <b>Estimated:</b> the size of the error in each episode.</p>
+<p>His own numbers show the pattern too (<code>evaluation_summary.json</code>, height). MAE is 0.027 m and RMSE 0.118 m. Mean σ is 0.026 m, but the error std is 0.117 m, so σ is 4.5× too small. Coverage is still 73 %. That fits most frames (flat episodes) being fine, with large errors piled into a few episodes. On the stairs scene the label is world z (line 140), not height above the step under the robot.</p>
+<p><b>Effect:</b> the height R² of 0.536 is measured against a target that is wrong on part of the data. It says nothing about how well height can be guessed. Ours is 0.97–0.98 with the correct label.</p>
+<p><b>Fix:</b> <code>n = [np.sin(θ), 0, np.cos(θ)]</code>. Better still, read the distance with <code>mj_ray</code> straight down, which also works on stairs.</p>
+</div>
+
+<div class="card">
+<h3>Slip: ignores turning <span class="tag bad">bug</span></h3>
+<p>Line 148–155:</p>
+<pre>slip_i = clip( | |ω_i|·r − |v_x| | / max(|v_x|, |ω_i|·r, 0.1), 0, 1 )</pre>
+<p>Every wheel is compared with the body's forward speed v<sub>x</sub>. A wheel at half-track b = 0.1976 m from the centre line moves over the ground at v<sub>x</sub> ± ω<sub>z</sub>·b. It also moves sideways with v<sub>y</sub>, and its hub moves when the leg moves. None of this is in the formula. So a wheel that rolls perfectly, with no slip, still gets a non-zero label whenever the robot turns:</p>
+<div class="tw"><table>
+<tr><th>v<sub>x</sub> (m/s)</th><th>ω<sub>z</sub> (rad/s)</th><th>Wheel</th><th>True ground speed</th><th>Label for pure rolling</th></tr>
+<tr><td class="n">0.5</td><td class="n">1.5</td><td>outer</td><td class="n">0.796</td><td class="n">0.372</td></tr>
+<tr><td class="n">0.5</td><td class="n">1.5</td><td>inner</td><td class="n">0.204</td><td class="n">0.593</td></tr>
+<tr><td class="n">1.0</td><td class="n">1.0</td><td>outer / inner</td><td class="n">1.198 / 0.802</td><td class="n">0.165 / 0.198</td></tr>
+<tr><td class="n">2.0</td><td class="n">0.3</td><td>outer / inner</td><td class="n">2.059 / 1.941</td><td class="n">0.029 / 0.030</td></tr>
+</table></div>
+<p>Profiles 1 and 3 command |ω<sub>z</sub>| up to 1.0 and 1.5 rad/s. On those, "slip" is mostly turning geometry, and the network can read it straight from the gyro. That makes the slip R² of 0.77–0.85 easier than real slip.</p>
+<p><b>Fix:</b> compare each wheel with its own centre's ground speed along its rolling direction. Ours (E13, <code>design/tools/stage2a_identify.py:148–154</code>):</p>
+<pre>d_roll = (spin_axis × ẑ) / ‖spin_axis × ẑ‖
+slip_i = ω_i·r − v_centre,i · d_roll        (m/s; v_centre from mj_objectVelocity on the wheel body)</pre>
+<p>This stays correct when the robot turns and when the legs move. Our height label uses the tilted floor's own normal, <code>geom_xmat[floor][:,2]</code> (line 160), so it does not have the sign bug.</p>
+</div>
+
+<div class="card">
+<h3>Contacts: threshold of 1 N on the normal force <span class="tag warn">weak target</span></h3>
+<p><code>c_i = 1 if F_normal,i > 1.0 N</code> (line 145). A wheel robot keeps its wheels down almost all the time, so the base rate is high. R² on a 0/1 label trained with a Gaussian loss is the wrong measure. You need the base rate, the hit rate and the false-alarm rate, or AUC. The repo reports none of these.</p>
+</div>
+
+<div class="card">
+<h3>Push: right definition, wrong tool <span class="tag warn">not learnable this way</span></h3>
+<p>The target is the force applied right now, and 0 outside the push (lines 265–270). The expected share of non-zero frames is 0.4 × E[duration]/T = 0.4 × 0.2 / 4 ≈ 2 %. The seed replay gives <b>182 of 7,800 frames (2.33 %)</b>, of which <b>42</b> are in validation. The network predicts μ ≈ 0, so R² ≈ 0. Coverage is 81–89 % because σ just becomes the overall spread of the force. That coverage number shows nothing. It is what you get from a network that has learned nothing about pushes. This is the same result as our E13.</p>
+<p>On top of that, the label leads the observation by one tick. On the first tick of a push, the force is written (line 275) and the label recorded (lines 308–320) before <code>mj_step</code> (line 358), so that frame cannot show any effect of the push yet. A push lasts 5–15 ticks, so this is a small effect.</p>
+</div>
+
+<div class="card">
+<h3>v<sub>x</sub>, v<sub>y</sub>, v<sub>z</sub>, grip, payload, slope, motor strength <span class="tag ok">correct definitions</span></h3>
+<p>Body-frame velocity comes from <code>drv.root_link_lin_vel_b</code> (line 127). Grip, payload, slope and motor strength are the episode's randomised values, copied in directly (lines 159–162). These are correct. But the four constants are each <b>one number per episode</b>, so there are only 40 distinct values, and for slope only 6 non-zero ones. See section 4 for why that matters.</p>
+</div>
+</section>
+
+<section>
+<h2>4. The split: validation is not held out <span class="tag bad">main issue</span></h2>
+<p class="src"><code>collect_rollouts.py:510–513</code>: <code>indices = rng.permutation(total_samples)</code>, then the first 20 % go to val. <code>dataset.py:205</code> does the same with <code>random_split</code>.</p>
+<p>The split is <b>by window, not by episode</b>. Three facts together:</p>
+<ol>
+<li><b>Every validation episode is also in training.</b> An episode would be missing from training only if all of its 150–200 windows landed in val. The chance is 0.2<sup>150</sup> ≈ 10<sup>−105</sup>. The seed replay confirms it: <b>40 of 40 episodes</b> are in both sets. Codex's replay also finds that 1,497 of the 1,560 val windows sit directly next to a training window from the same episode.</li>
+<li><b>Neighbouring windows are nearly identical.</b> Windows t and t+1 share 49 of 50 frames.</li>
+<li><b>The input holds an episode fingerprint.</b> The speed command (obs 0–2) and the pose command (obs 57–59) are fixed for the whole episode. They are drawn from continuous uniforms (lines 408–437). So these 6 numbers are different for every episode. A network can learn the lookup "(command, pose) → (grip, payload, slope, motor strength)" exactly, without reading any physics.</li>
+</ol>
+<p>So for the four per-episode constants, his validation R² measures memory, not estimation. The top limit is R² = 1, and it is reachable with no physical signal at all. The motor strength result shows this. He gets <b>0.721</b>. We get <b>≈ 0</b> on 80 truly held-out episodes, with 10× more data. Our E10 also showed that removing the command from the input changed nothing for us. That is what you expect when the split is clean.</p>
+<p>For values that change with time (v<sub>x</sub>, slips, contacts), the leak is smaller but still there. A val window at time t sits between training windows at t−1 and t+1, whose targets are almost the same.</p>
+<p><b>Second, smaller bias:</b> the best checkpoint is picked by lowest val NLL (<code>train.py:198–218</code>). <code>run_evaluation.py:30</code> then reports on that same <code>val.npz</code>. So the reported numbers are also the ones that were selected for.</p>
+<p><b>Fix (cheap):</b> split by episode, and keep a third test set of episodes never used for picking the checkpoint. For the constants, run it twice: once with obs 0–2 and 57–59 removed from the input, and once with them in. If R² falls a lot without them, the earlier number was memory.</p>
+</section>
+
+<section>
+<h2>5. Model and loss</h2>
+<p class="src"><code>models.py:162–320</code>, <code>loss.py:20–66</code></p>
+<ul>
+<li><b>Multi-scale encoder</b> with three branches, joined by Linear(320→256) + ELU + LayerNorm:
+<ul>
+<li>the last 6 frames: Conv1d 60→64→32 (k = 3), then Linear(192→128);</li>
+<li>every 5th frame, 10 frames in all: the same convolutions, then Linear(320→128);</li>
+<li>statistics: the means over the last 10, 25 and 50 frames plus the std over 50 frames (240 numbers), then 128→64.</li>
+</ul></li>
+<li><b>Heads:</b> separate MLPs for μ and log σ (256→128→18 each). By our hand count, the whole model has <b>293,540 parameters</b>.</li>
+<li><b>No input scaling.</b> The raw frame goes in as it is, apart from the driver's own scales (gyro ×0.25, joint speed ×0.05). Most terms are O(1), so this is not a big problem.</li>
+<li><b>Loss:</b> L = Σ<sub>k</sub> [ ½(y<sub>k</sub>−μ<sub>k</sub>)²·e<sup>−2 log σ<sub>k</sub></sup> + log σ<sub>k</sub> ], summed over the 18 targets and averaged over the batch. This is correct Gaussian NLL. log σ is hard-clamped to [−6, 3] (line 311). When the clamp is active the gradient is 0, so a head stuck at the edge cannot move back. A soft clamp (tanh scaling) avoids that. Each target has its own σ, so the targets' different units do not bias the loss beyond a constant.</li>
+<li><b>Training:</b> AdamW, lr 1e-3, weight decay 1e-4, cosine schedule down to 5e-5, gradient-norm clip 1.0. The suite that produced the reported models (<code>train_all.py</code>) uses 25 epochs at batch 128 on 6,240 windows. The README's "50 epochs" command uses <code>--history-len</code>, but the parser only accepts <code>--history_len</code>.</li>
+<li><b>Two multi-scale runs exist.</b> <code>guesser_multiscale_50_metrics.json</code> has mean R² 0.347 and val NLL −20.19. <code>guesser_multiscale_50_multiscale_metrics.json</code> has mean R² 0.548 and val NLL −41.93. Both list the same config. The report uses the second one, and nothing in the repo explains the difference.</li>
+<li><b><code>guesser_v2.py</code></b> (wheel odometry, notch filter, gyro bias) is not used in training or evaluation. It is only imported in <code>__init__.py</code> and one test.</li>
+</ul>
+</section>
+
+<section>
+<h2>6. Metrics</h2>
+<ul>
+<li><b>R²</b> is per target: 1 − Σ(y−μ)²/Σ(y−ȳ)² (<code>loss.py:135–140</code>). This is correct. The "overall mean R² 0.548" averages 18 targets that have different units and types (binary contacts, a push that is almost always 0), so it has no physical meaning.</li>
+<li><b>Coverage</b> is the share of y inside [μ−σ, μ+σ], per target (<code>loss.py:143</code>). This is correct. The pooled 74.3 % against a nominal 68.3 % means the spread is too wide on average. Per target it ranges from 64.5 % (grip) to 88.8 % (push). "Honest" only means something per target and on held-out episodes. Neither holds here.</li>
+<li><b>ECE</b> is the mean of |empirical − nominal| over 12 levels from 10 % to 99 %, then averaged over the targets (<code>evaluate.py:184–230</code>). This is the right idea, but it uses the same leaked val set.</li>
+<li><b>"Best layer" is a rule, not the top score.</b> <code>evaluate.py:305–322</code> picks the shortest history within 0.015 R² of the best. So for v<sub>x</sub> it picks 6 frames (0.980 against 0.985 at 50). <i>Correction: our first version of this page called this a contradiction. It is not.</i> The rule is reasonable, but the gaps it allows are about the size of seed noise, and only one seed was run.</li>
+<li><b>Text and tables disagree.</b> The prose says slips "benefit from 25 frames", but the rule picks 6 for all four. The README says thinned frames span "500 ms". In fact <code>window[::5]</code> takes frames 0, 5, …, 45, which spans 900 ms. The headline "best history layer" column puts depth choices from three single-scale models next to numbers from the multi-scale model, which was never ablated branch by branch.</li>
+<li><b>The report text is a fixed template.</b> <code>evaluate.py:400–430</code> hard-codes the phrase "verified team findings table evaluating held-out episode rollouts", the grouping of targets into 6, 25 and 50 frames, and the claim "E[σ<sub>k</sub>] ≈ std(y<sub>k</sub> − μ<sub>k</sub>)". They are printed whatever the results are. That is why the prose disagrees with its own tables. It is also why the report says "held-out episodes" when there are none. The height row disproves the σ claim: 0.026 against 0.117.</li>
+<li>The numbers themselves match between the report and the JSON files, to the precision shown. Codex checked all 18 main, 18 ablation and 12 calibration rows, and agy hydrogen found only float32 rounding differences in the 7th decimal place.</li>
+</ul>
+</section>
+
+<section>
+<h2>7. Tests</h2>
+<p>There are 14 test functions in <code>tests/</code> and <code>test_implementation.py</code>. They check shapes, that the two layouts give the same result, the NLL formula and its gradient, the σ bounds, the coverage formula on synthetic Gaussians, and the odometry sign. <b>None of them test a target formula or the split.</b> Those are exactly the places where the bugs are.</p>
+</section>
+
+<section>
+<h2>8. What holds, and what to take from it</h2>
+<div class="tw"><table>
+<tr><th>Item</th><th>Status</th><th>Why</th></tr>
+<tr><td>Gaussian NLL head, separate μ/σ heads</td><td><span class="tag ok">holds</span></td><td>Correct formula, tested. Same idea as ours.</td></tr>
+<tr><td>Multi-scale history (6 raw + 10 thinned + 4 stats)</td><td><span class="tag ok">worth testing</span></td><td>Close to our "layered" input (E10/E13: beats plain 50 frames on 22–23 of 36). Uses 1,800 + 240 inputs; ours used 1,081. A clean A/B on our data would settle it.</td></tr>
+<tr><td>R² for v<sub>x</sub>, v<sub>y</sub>, v<sub>z</sub></td><td><span class="tag warn">probably close</span></td><td>Correct targets. A small leak from neighbouring windows. Our clean v<sub>x</sub> is 0.99.</td></tr>
+<tr><td>Grip, payload, slope, motor strength R²</td><td><span class="tag bad">not evidence</span></td><td>Constant per episode, 40 episodes, fingerprint in the input, split by window.</td></tr>
+<tr><td>Motor strength is learnable (0.721)</td><td><span class="tag bad">contradicts E13</span></td><td>We get ≈ 0 held out. Most likely memory. Needs the episode-split rerun.</td></tr>
+<tr><td>Height R²</td><td><span class="tag bad">wrong target</span></td><td>Plane-normal sign bug; label up to 1.87 m.</td></tr>
+<tr><td>Slip R²</td><td><span class="tag bad">wrong target</span></td><td>Turning geometry counted as slip.</td></tr>
+<tr><td>"Calibrated, honest σ"</td><td><span class="tag warn">unproven</span></td><td>Leaked val, no noise or delay, push coverage shows nothing.</td></tr>
+<tr><td>Anything at 6–8 m/s</td><td><span class="tag bad">no data</span></td><td>v<sub>x</sub> ≤ 4.74 m/s in the whole dataset.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>9. Tests that would settle it</h2>
+<p>These are for you and Sai to decide on. None has been run.</p>
+<ol>
+<li><b>Episode split.</b> Same 40 episodes, 32 for training and 8 for test, then retrain. Prediction: v<sub>x</sub> stays near 0.98, and motor strength, grip and payload drop. Cost: minutes on his laptop, using the data he already has.</li>
+<li><b>Fingerprint removed.</b> Zero obs 0–2 and 57–59, then retrain on both splits. The drop between the two splits is the size of the memory effect.</li>
+<li><b>Fix height and slip,</b> using the two code changes in section 3. Then recollect.</li>
+<li><b>Scale up</b> to the E13 setup: at least 400 episodes, our real-robot noise and delays, and a driver that reaches 6–8 m/s. Without this, the numbers do not apply to our speed range.</li>
+<li><b>Push:</b> replace it with a weighted yes/no classifier and report AUC. This is the same open item as in our E13.</li>
+</ol>
+</section>
+
+<section id="cross">
+<h2>10. Second checks</h2>
+<p>Codex (gpt-6.2-sol, read-only sandbox) audited the repo on its own, from the same prompt. Its full answer is in <code>design/reports/sai_stage2_audit/codex.md</code>. We checked every item below against the code or JSON before including it.</p>
+<div class="tw"><table>
+<tr><th>Point</th><th>Codex</th><th>Our reading</th><th>Result</th></tr>
+<tr><td>Window split, every episode in both sets</td><td>Yes, from a seed replay: 40/40, and 1,497 of 1,560 val windows adjacent to a training window</td><td>Yes: 40/40 from our own replay</td><td><span class="tag ok">agree</span></td></tr>
+<tr><td>Height normal sign, stairs label is world z</td><td>Yes, error −2·p<sub>x</sub>·sin θ</td><td>Same</td><td><span class="tag ok">agree</span></td></tr>
+<tr><td>Slip ignores turning, airborne wheels, sign</td><td>Yes, and it adds: the label is built from a wheel speed the input already contains</td><td>Same</td><td><span class="tag ok">agree</span></td></tr>
+<tr><td>Push-active frames in val</td><td>42 of 1,560</td><td>42 (our replay)</td><td><span class="tag ok">agree</span></td></tr>
+<tr><td>Parameter count</td><td>293,540 (multi-scale); single-scale 176,676 / 193,060 / 193,060</td><td>293,540 by hand count</td><td><span class="tag ok">agree</span></td></tr>
+<tr><td>"Best layer" contradicts the table</td><td>No, it is a 0.015 parsimony rule</td><td>We said yes; <code>evaluate.py:305–322</code> shows Codex is right</td><td><span class="tag warn">we were wrong, fixed in §6</span></td></tr>
+<tr><td>Training settings</td><td>25 epochs, batch 128 (<code>train_all.py</code>)</td><td>We had written 50 / 256 (the README and <code>train.py</code> defaults)</td><td><span class="tag warn">we were wrong, fixed in §5</span></td></tr>
+<tr><td>Two multi-scale runs (R² 0.347 vs 0.548)</td><td>Found</td><td>Confirmed in both JSON files</td><td><span class="tag ok">new, added in §5</span></td></tr>
+<tr><td>Height σ too small (0.026 vs error std 0.117)</td><td>Found; it contradicts the README's "never over-confident"</td><td>Confirmed in <code>evaluation_summary.json</code></td><td><span class="tag ok">new, added in §3</span></td></tr>
+<tr><td>Thinned frames span 900 ms, not 500 ms</td><td>Found</td><td>Confirmed: <code>window[::5]</code> gives frames 0…45</td><td><span class="tag ok">new, added in §6</span></td></tr>
+<tr><td>ECE averaged per target; the pooled curve gives 4.95 points</td><td>Found</td><td>Definition confirmed (<code>evaluate.py:184–230</code>); 4.95 not recomputed by us</td><td><span class="tag warn">one check only</span></td></tr>
+<tr><td>Not reproducible from the repo</td><td>Absolute <code>/home/USER/...</code> paths, README flag typo; the <code>evaluate.py</code> CLI does nothing</td><td>Paths and flag confirmed; CLI not checked</td><td><span class="tag ok">agree on what we checked</span></td></tr>
+<tr><td>Unit tests</td><td>All 12 unit tests plus 3 root checks pass once imports are mapped; the README test command fails on import</td><td>Not run by us (no runs on the laptop)</td><td><span class="tag warn">one check only</span></td></tr>
+</table></div>
+<p><b>agy.</b> The first four agy runs gave no output, because the model tried <code>pwd && ls -la</code> and headless mode denied it. Adding "Do not use any tools or run any commands" to the prompt fixed this, with no settings changed. agy neon then audited the core code (pasted in, about 110 KB). agy hydrogen checked the tables against the JSON. Their answers are in <code>agy_neon.md</code> and <code>agy_hydrogen.md</code>.</p>
+<div class="tw"><table>
+<tr><th>Point</th><th>agy</th><th>Our check</th><th>Result</th></tr>
+<tr><td>Window split, episode fingerprint, no test set</td><td>neon: same, and "0 held-out episodes"</td><td>Matches us and Codex</td><td><span class="tag ok">three agree</span></td></tr>
+<tr><td>Height sign, stairs world z, slip formula</td><td>neon: same. It also finds −0.06 m fits a +0.1415 rad episode at x ≈ 1.7 m</td><td>Matches; this also explains our −0.064 m minimum puzzle, but still only as an estimate</td><td><span class="tag ok">three agree</span></td></tr>
+<tr><td>Parameter counts</td><td>neon: 293,540 / 176,676 / 193,060</td><td>Matches us and Codex</td><td><span class="tag ok">three agree</span></td></tr>
+<tr><td>PD held at 50 Hz across substeps</td><td>neon: new</td><td>Confirmed, lines 279–358</td><td><span class="tag ok">new, added in §2</span></td></tr>
+<tr><td>No fall termination</td><td>neon: new</td><td>Confirmed: the only <code>break</code> is the push search</td><td><span class="tag ok">new, added in §2</span></td></tr>
+<tr><td>Report prose hard-coded</td><td>neon: new</td><td>Confirmed, <code>evaluate.py:400–430</code></td><td><span class="tag ok">new, added in §6</span></td></tr>
+<tr><td>Push label one tick ahead of the observation</td><td>neon and Codex</td><td>Confirmed, lines 275 / 308–320 / 358</td><td><span class="tag ok">added in §3</span></td></tr>
+<tr><td>NLL spikes of about 1e8 on push frames if σ<sub>push</sub> sinks to e<sup>−6</sup></td><td>neon: ½·35²·e<sup>12</sup> ≈ 1.0e8</td><td>The arithmetic is right. Whether σ<sub>push</sub> really sinks is unknown without the weights</td><td><span class="tag warn">possible mechanism, one check</span></td></tr>
+<tr><td>Stairs friction not randomised (step geoms not named "floor")</td><td>neon: a guess</td><td>The stairs XML is not in the repo</td><td><span class="tag warn">unchecked</span></td></tr>
+<tr><td>The code's ranges differ from the docstring (push ±35 vs ±40 N, slope ±0.15 vs ±0.2, motor 0.85–1.15 vs 0.8–1.2)</td><td>neon</td><td>Confirmed (lines 5–12 vs 441–458)</td><td><span class="tag ok">minor</span></td></tr>
+<tr><td>Two multi-scale runs; prose against tables</td><td>hydrogen: same as Codex</td><td>Confirmed</td><td><span class="tag ok">three agree</span></td></tr>
+<tr><td>"Best layer" vs top R² for v<sub>x</sub> and grip</td><td>hydrogen: flags both as mismatches</td><td>It saw only the tables, not the 0.015 rule in the code</td><td><span class="tag warn">explained by the rule</span></td></tr>
+<tr><td>README points to <code>docs/evaluation_report.md</code></td><td>hydrogen: the file is at the repo root</td><td>Confirmed</td><td><span class="tag ok">minor</span></td></tr>
+</table></div>
+<p>So the top findings (the split, height, slip, push, data scope) now have <b>four independent checks</b>: our reading, Codex, agy neon, and the seed replay. Items marked "one check" or "unchecked" are kept separate.</p>
+</section>
+
+<div class="remember">
+<h3>Remember</h3>
+<ul>
+<li>His validation set shares every episode with training, and 6 input numbers identify the episode. His R² for grip, payload, slope and motor strength (0.67, 0.30, 0.91, 0.72) cannot be compared with our held-out E13 (0.56, 0.76, 0.97, ≈ 0).</li>
+<li>Height label: wrong sign in the plane normal, error 2·x·sin θ, up to 1.85 m. Slip label: a perfectly rolling wheel reads 0.37–0.59 "slip" in a tight turn.</li>
+<li>40 episodes, v<sub>x</sub> ≤ 4.74 m/s, no noise, no delay. Our design range of 6–8 m/s is not covered.</li>
+<li>Worth keeping: the multi-scale encoder idea and the NLL head. Test them on our data.</li>
+<li>The cheapest test that settles the main question is an episode split on his existing data.</li>
+</ul>
+</div>
+</main>

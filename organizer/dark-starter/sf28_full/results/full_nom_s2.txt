@@ -1,0 +1,25 @@
+# gate_s2r  policy J_L23c/final.pt  vx max 11  wz max 0.5  profiles nominal  seeds 2
+# thresholds (provisional): {"rough_roll_max_deg": 15.0, "rough_roll_rms_deg": 5.0, "rough_wz_rms": 0.5, "rough_lane_m": 0.5, "slip_lane_exit_m": 2.0, "peak_vx": 9.0, "launch_pitch_max_deg": 30.0, "launch_roll_max_deg": 20.0, "contact_frac": 0.99, "down_force_share": 0.05, "hands_off_lateral_m": 2.0, "turn_ratio": [0.7, 1.3], "spin_drift_m": 1.5, "brake_pitch_max_deg": 30.0, "brake_v_end": 0.5, "push_roll_max_deg": 35.0}
+nominal  s2 rough_full     FAIL  roll max: 17.5 deg (<= 15)
+nominal  s2 rough_6        PASS  roll max: 9.8 deg (<= 15); roll rms: 3.1 deg (<= 5); yaw rate rms: 0.37 rad/s (<= 0.5); lane error: 0.41 m (<= 0.5); reached 100 m: x end 86 m, mean speed 3.70 m/s (info)
+nominal  s2 slip_full      PASS  no lane exit: max offset 0.64 m (<= 2); reached 100 m: x end 75 m, mean speed 3.70 m/s (info)
+nominal  s2 slip_6         PASS  no lane exit: max offset 0.23 m (<= 2); reached 100 m: x end 83 m, mean speed 3.58 m/s (info)
+nominal  s2 peak_full      FAIL  peak vx: 8.53 m/s (>= 9)
+nominal  s2 roll_flat_1    PASS  wheels in contact: all four 1.000 of steps (>= 0.99), per wheel [1.0, 1.0, 1.0, 1.0], clearance mean/max 0.8/1.9 mm; legs quiet (info): leg joint speed rms 0.02 rad/s, COT 0.390, speed 0.88 m/s
+nominal  s2 roll_flat_2    PASS  wheels in contact: all four 1.000 of steps (>= 0.99), per wheel [1.0, 1.0, 1.0, 1.0], clearance mean/max 1.1/1.7 mm; legs quiet (info): leg joint speed rms 0.04 rad/s, COT 0.501, speed 1.75 m/s
+nominal  s2 roll_flat_3    PASS  wheels in contact: all four 1.000 of steps (>= 0.99), per wheel [1.0, 1.0, 1.0, 1.0], clearance mean/max 1.0/2.1 mm; legs quiet (info): leg joint speed rms 0.05 rad/s, COT 0.608, speed 2.54 m/s
+nominal  s2 roll_rough_1   PASS  wheels in contact: all four 0.998 of steps (>= 0.99), per wheel [1.0, 1.0, 1.0, 0.998], clearance mean/max 1.8/5.9 mm; legs quiet (info): leg joint speed rms 0.24 rad/s, COT 0.436, speed 0.90 m/s
+nominal  s2 roll_rough_2   FAIL  wheels in contact: all four 0.872 of steps (>= 0.99), per wheel [0.998, 0.998, 0.916, 0.942], clearance mean/max 2.5/31.7 mm
+nominal  s2 roll_rough_3   FAIL  wheels in contact: all four 0.597 of steps (>= 0.99), per wheel [0.98, 0.984, 0.733, 0.784], clearance mean/max 3.1/38.9 mm
+nominal  s2 hands_off_5    PASS  lateral drift at 100 m (gated again 29 Nov: the user needs a straight 100 m): at 100 m 0.75 m, max 0.91 m, end 0.23 m, heading end 4.1 deg, speed 5.51 (<= 2); hip sway (info): hip ab/ad vel rms 0.676 rad/s, roll rate rms 0.757 rad/s
+nominal  s2 hands_off_7    PASS  lateral drift at 100 m (gated again 29 Nov: the user needs a straight 100 m): at 100 m 0.94 m, max 1.08 m, end 0.50 m, heading end 4.3 deg, speed 6.32 (<= 2); hip sway (info): hip ab/ad vel rms 1.141 rad/s, roll rate rms 0.903 rad/s
+nominal  s2 hands_off_9    FAIL  lateral drift at 100 m (gated again 29 Nov: the user needs a straight 100 m): at 100 m 3.47 m, max 4.78 m, end -4.78 m, heading end -3.6 deg, speed 8.38 (<= 2)
+nominal  s2 turn_2         PASS  turn-rate tracking: ratio 0.97 (cmd -0.40, got -0.39 rad/s, speed 1.77; 0.7..1.3)
+nominal  s2 turn_5         FAIL  turn-rate tracking: ratio 0.48 (cmd -0.40, got -0.19 rad/s, speed 5.32; 0.7..1.3)
+nominal  s2 turn_8         FAIL  turn-rate tracking: ratio 0.47 (cmd -0.40, got -0.19 rad/s, speed 6.00; 0.7..1.3)
+nominal  s2 spin           PASS  turn-rate tracking: ratio 0.94 (cmd -0.50, got -0.47 rad/s, speed -0.00; 0.7..1.3); spin drift: max 0.07 m from the start (<= 1.5)
+nominal  s2 brake_full     PASS  brake pitch: 8.0 deg from 6.42 m/s, stop distance 11.4 m (<= 30); stopped: end speed -0.00 m/s (<= 0.5)
+nominal  s2 push_2         PASS  roll after push: 10.182059818604277 deg, moved 0.22 m sideways in 3 s (<= 35)
+nominal  s2 push_5         PASS  roll after push: 13.265048051287321 deg, moved 0.04 m sideways in 3 s (<= 35)
+
+SUMMARY nominal s2: 14/21 rows PASS, falls 0

@@ -1,0 +1,34 @@
+# PARAM normal run: a benchmark or any other one-off job. Fill it in, then: farm-param check normal/CARD_ID.yaml
+# Normal runs go before every fine-tuning card in queue/. No smoke test, no approval step: every arm x seed runs once.
+# Guide: normal/README.md.
+id: CARD_ID
+goal: ""                # one plain sentence: what this measures and why
+target: benchmark       # benchmark: the run writes metrics.json ({name: number}) itself
+                        # coarse_retrieval: the run writes topk.json and the farm's common scorer scores it (R@K)
+config: {}              # settings passed to run.py (job.json "config")
+# arms:                 # optional named variants: name -> settings that change
+#   small: {model: vit_s}
+#   large: {model: vit_l}
+seeds: [0]              # one job per arm per seed
+# est_vram_gib: 12     # optional: GPU memory per job in GiB on an A100 80GB (predicted from earlier runs when blank)
+est_gpu_h: 0.5          # A100-hours per job (the SLURM limit is 3 x this + 15 min); at most 24
+gpus: 1                 # 0 = CPU job, 1 or 2 = GPU job
+# cpus: 8              # CPU jobs only: cores from 1 to 48
+code_release: ""        # a name from releases.yaml (farm-param release FOLDER NAME --about "...")
+datasets: []            # names from datasets.yaml the job reads (job.json "dataset_paths"); may be empty
+downloads: []           # what the job needs from the internet, fetched on the login node BEFORE the job may start
+                        # (compute nodes have no internet). The job gets {name: local path} in job.json "download_paths".
+#   - {hub: amaralibey/bag-of-queries, fn: get_trained_boq, kwargs: {backbone_name: dinov2, output_dim: 12288}}
+#   - {hf: facebook/dinov2-base}                       # Hugging Face model (type: dataset for a dataset)
+#   - {pip: "timm==1.0.9"}                             # pure Python, installed --no-deps into $FARM/pylib
+#   - {url: "https://example.org/w.pth", name: w.pth, sha256: "<64 hex>"}   # unpack: true for .zip / .tar
+submitter: ""           # your alias (worker-NN), never your name
+# priority: 0           # order among normal runs (higher first); all of them still go before fine-tuning
+# status: approved      # the default; write proposed to hold the card without running it
+# pass_rule:            # optional: judge a number instead of only recording it
+#   metric: accuracy    # a key of metrics.json
+#   threshold: 0.8
+#   lower_is_better: false
+#   seeds: 1
+#   eval_set: own
+# notes: ""

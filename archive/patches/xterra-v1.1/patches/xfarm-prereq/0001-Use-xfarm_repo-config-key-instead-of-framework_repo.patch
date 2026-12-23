@@ -1,0 +1,82 @@
+From 5536e2d76d96e0e62934583052f6afeee105f8cf Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Tue, 3 Nov 2026 10:33:11 +0530
+Subject: [PATCH] Use xfarm_repo config key instead of framework_repo
+
+---
+ config/xfarm.example.yaml | 2 +-
+ xfarm/config.py           | 4 ++--
+ xfarm/queue.py            | 4 ++--
+ xfarm/runners/kaggle.py   | 2 +-
+ 4 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/config/xfarm.example.yaml b/config/xfarm.example.yaml
+index 4b6897f..83d8dc0 100644
+--- a/config/xfarm.example.yaml
++++ b/config/xfarm.example.yaml
+@@ -3,7 +3,7 @@
+ #   DHAV_ASSETS_DIR, XFARM_STARTER_DIR, XFARM_TASK_ID, XFARM_BENCHMARKS
+ github:
+   org: energy-dust
+-  framework_repo: xfarm          # also hosts the `queue` branch
++  xfarm_repo: xfarm          # also hosts the `queue` branch
+   environments_repo: environments
+   benchmarks_repo: benchmarks
+ 
+diff --git a/xfarm/config.py b/xfarm/config.py
+index 7879b7e..22899fe 100644
+--- a/xfarm/config.py
++++ b/xfarm/config.py
+@@ -21,7 +21,7 @@ PLACEHOLDER = "<FILL_ME>"
+ DEFAULTS: dict[str, Any] = {
+     "github": {
+         "org": "energy-dust",
+-        "framework_repo": "xfarm",
++        "xfarm_repo": "xfarm",
+         "environments_repo": "environments",
+         "benchmarks_repo": "benchmarks",
+     },
+@@ -32,7 +32,7 @@ DEFAULTS: dict[str, Any] = {
+     },
+     "queue": {
+         "mode": "branch",
+-        "remote": None,          # None -> origin of this repo, else github org/framework_repo
++        "remote": None,          # None -> origin of this repo, else github org/xfarm_repo
+         "branch": "queue",
+         "stale_claim_min": 45,
+     },
+diff --git a/xfarm/queue.py b/xfarm/queue.py
+index c38b318..c0e44ef 100644
+--- a/xfarm/queue.py
++++ b/xfarm/queue.py
+@@ -1,4 +1,4 @@
+-"""Job queue = JSON files on an orphan ``queue`` branch of the framework repo.
++"""Job queue = JSON files on an orphan ``queue`` branch of the xfarm repo.
+ 
+ Every mutation is: fetch -> reset to origin/queue -> edit files -> commit -> push.
+ A push is accepted only if it fast-forwards, so two workers that claim the same
+@@ -69,7 +69,7 @@ def queue_remote(cfg: Config) -> str:
+     if url:
+         return url
+     g = cfg["github"]
+-    return f"https://github.com/{g['org']}/{g['framework_repo']}.git"
++    return f"https://github.com/{g['org']}/{g['xfarm_repo']}.git"
+ 
+ 
+ class QueueStore:
+diff --git a/xfarm/runners/kaggle.py b/xfarm/runners/kaggle.py
+index 920e145..db05ca0 100644
+--- a/xfarm/runners/kaggle.py
++++ b/xfarm/runners/kaggle.py
+@@ -37,7 +37,7 @@ def bootstrap_source(job: dict, settings: dict) -> str:
+ 
+ def xfarm_git(cfg: Config) -> str:
+     g = cfg["github"]
+-    return f"https://github.com/{g['org']}/{g['framework_repo']}"
++    return f"https://github.com/{g['org']}/{g['xfarm_repo']}"
+ 
+ 
+ class KaggleRunner(Runner):
+-- 
+2.47.3
+

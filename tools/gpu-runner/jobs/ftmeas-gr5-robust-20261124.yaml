@@ -1,0 +1,11 @@
+goal: Robustness fine-tune of C_full_s2 with slopes to 25 deg, 1.1 m/s pushes, measured leg curve and a light torque-window penalty, 1500 iterations
+submitter: team
+code: release-src/ftmeas-gr5-robust-20261124
+command: ARM=C_full_meas_robust.json WARM=cfull_s2.pt NENVS=2560 SEED=7 python train_job.py
+est_hours: 4.0
+bots: 2560
+vram_base_gib: 1.5
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

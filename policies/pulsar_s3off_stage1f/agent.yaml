@@ -1,0 +1,34 @@
+policy: single network, one TorchScript module (S3OffPipelinePolicy + guarded export)
+architecture:
+  code: src/deep/s4/export/pipeline.py (S3OffPipelinePolicy = S1 frame layout + frozen belief_fast S2 + single DeterministicActor, S3 off, export guards)
+  components:
+    - s2_belief: frozen streaming belief estimator (120,688 parameters; belief_fast.pt)
+    - s3_limiter: disabled (0 parameters)
+    - actor: single MLP 512-256-128-16, ELU, squashed-Gaussian deterministic mean head (274,320 parameters)
+  switching: none (single unified actor network; no multi-network router or hand-written gait generator)
+  memory: streaming S2 belief hidden state + 6-frame history unpack, cleared by reset()
+  parameters: 395008
+  actor_parameters: 274320
+  s2_parameters: 120688
+  s3_parameters: 0
+inputs: 360 (6 frames x 60, term_major_oldest_first)
+outputs: 16
+control_rate_hz: 50
+command_range:
+  vx: [-2.0, 11.0]
+  vy: [-1.5, 1.5]
+  wz: [-2.0, 2.0]
+training:
+  stage: Stage 2.2 (Ultimate Wave Pure-Dwell Surgical PPO — U4B_u360)
+  method: Constrained Lagrangian PPO with pure-dwell C3 overload shaping and FAILURE_REPORT.md curriculum
+  warm_start_lineage: stage1F -> stage1G_dreamteam_p50_dagger -> round3a_clamped -> round4a_s1g_turbo -> round4c_arm1_turbo_u280 -> U2_u300 -> U4B_u360
+  simulator: mjlab / MuJoCo Warp, 500 Hz training / 1 kHz evaluation (condim 6, 35 rad/s loaded wheel speed), 50 Hz control
+  motor_model: dyno_p50 (measured P50 leg curve) + wheel speed cap 33-35 rad/s, official gains (kp=40, leg kd=1.0, wheel kd=0.5)
+  seed: 0
+  actor_learning_rate: 1.8e-5
+  kl_early_stop: 0.22
+  mirror_augmentation: false
+  has_conv1d: false
+  local_1thread_latency_ms:
+    median: 0.504
+    p99: 0.885

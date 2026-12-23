@@ -1,0 +1,9 @@
+goal: "S2 quick round 2: all 9 held-out drivers, seed 0, up to 100 epochs (round 1 stopped at its 30-epoch cap); round-1 leaders + combos (jdrop+phys, jdrop+adv) vs baselines"
+submitter: sai
+code: release-src/s2-quick-20261130
+command: "cd stage2/runs/s2_recurrent_fix && S2FIX_WORKERS=6 S2FIX_CPUS=15 OMP_NUM_THREADS=1 python job.py --quick --seeds 0 --max-epochs 100 --heldouts A1106 RMA Hybrid CfullS2 NotFall AuxPPO HIM Lateral Dark --arms gru tcn_t gru_crop_t lru_crop_t gru_crop_jdrop_t gru_crop_phys_t gru_crop_adv_t gru_crop_jdrop_phys_t gru_crop_jdrop_adv_t lru_crop_jdrop_t"
+est_hours: 1.5
+est_vram_gib: 8
+gpus: 1
+cpus: 16
+server: a100

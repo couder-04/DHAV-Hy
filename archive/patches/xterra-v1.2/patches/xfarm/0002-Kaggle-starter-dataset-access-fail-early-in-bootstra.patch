@@ -1,0 +1,538 @@
+From 8d2c3f2c27d0b5a6b830ac9a4899cb806040d0cf Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Tue, 3 Nov 2026 23:47:52 +0530
+Subject: [PATCH 2/2] Kaggle starter dataset access: fail early in bootstrap,
+ pool check, skip accounts without access
+
+- bootstrap: find_starter() stops before any work when the starter dataset is not
+  mounted, names the dataset and the account to share it with (Viewer), lists
+  /kaggle/input; also finds nested mounts and rejects an empty kit
+- kaggle runner: starter_access()/starter_blocked() via 'kaggle datasets status' with
+  each account's own credentials, cached (kaggle.starter_check_ttl_min)
+- xfarm pool check; xfarm doctor runs it when the pool password is available
+- worker skips accounts that cannot see the dataset, with a log line
+- tests/test_starter_check.py
+---
+ README.md                    |   2 +
+ config/xfarm.example.yaml    |   2 +
+ docs/ADMIN.md                |   4 +-
+ docs/v0_3.md                 |   8 ++
+ tests/test_starter_check.py  | 138 +++++++++++++++++++++++++++++++++++
+ xfarm/cli.py                 |   7 ++
+ xfarm/config.py              |   2 +
+ xfarm/doctor.py              |  31 +++++++-
+ xfarm/runners/kaggle.py      |  67 ++++++++++++++++-
+ xfarm/templates/bootstrap.py |  51 +++++++++++--
+ xfarm/worker.py              |  10 +++
+ 11 files changed, 310 insertions(+), 12 deletions(-)
+ create mode 100644 tests/test_starter_check.py
+
+diff --git a/README.md b/README.md
+index 11c10ea..f394ed5 100644
+--- a/README.md
++++ b/README.md
+@@ -153,6 +153,8 @@ The worker finds envsuite in `XFARM_ENVSUITE_REPO`, `paths.envsuite_repo` (defau
+ 
+ **Kaggle session limit.** Kaggle runs at most 2 GPU sessions per account. Before claiming, the worker lists each pool account's running or queued kernels with the Kaggle API and skips accounts at `kaggle.max_running_kernels` (2), falling through to the next account. A push the API didn't predict (for example a notebook open by hand in the web UI, which the API can't see) sends the job back to the queue for another account. If every account is busy, the worker prints `all N kaggle pool accounts are busy ...` and leaves the jobs queued.
+ 
++**Starter dataset sharing.** The starter kit is a private Kaggle dataset, so it must be shared (Viewer) with every pool account. `xfarm pool check` (and `xfarm doctor` when `XFARM_POOL_PASSWORD` is set) asks the Kaggle API, with each account's own credentials, whether that account can see `kaggle.starter_dataset`. Workers skip accounts that can't (`[worker] kaggle: skipping accN: cannot see starter dataset ...`, re-checked every `kaggle.starter_check_ttl_min` minutes). A kernel that starts without the dataset stops right away with the exact fix and a listing of `/kaggle/input`.
++
+ ## Queue
+ 
+ - Jobs are JSON files on this repo's **`queue` branch**. You don't need a server or a shared token, and git history doubles as the audit log.
+diff --git a/config/xfarm.example.yaml b/config/xfarm.example.yaml
+index 8d0e7e5..7bc05b9 100644
+--- a/config/xfarm.example.yaml
++++ b/config/xfarm.example.yaml
+@@ -60,6 +60,8 @@ kaggle:
+   code_transport: dataset        # dataset: private <account>/xfarm-code-<commits> dataset, made once per
+                                  #   commit and reused | inline: wheels embedded in run.py (no dataset)
+   max_running_kernels: 2         # Kaggle allows 2 running GPU sessions per account; busy accounts are skipped
++  check_starter_access: true     # skip pool accounts that cannot see starter_dataset (`xfarm pool check`)
++  starter_check_ttl_min: 30      # re-check each account at most this often
+ 
+ param:
+   config_file: config/param.yaml
+diff --git a/docs/ADMIN.md b/docs/ADMIN.md
+index 3a774e0..d55bf0f 100644
+--- a/docs/ADMIN.md
++++ b/docs/ADMIN.md
+@@ -19,7 +19,7 @@ export XFARM_POOL_PASSWORD='long random passphrase'   # share via a password man
+ xfarm pool init                      # creates secrets/pool.enc
+ xfarm pool add acct01                # prompts (hidden) for username + API key / KGAT_ token
+ xfarm pool import accounts.json      # bulk: same shape as secrets/pool.example.json, then delete the file
+-xfarm pool list && xfarm pool usage
++xfarm pool list && xfarm pool usage && xfarm pool check   # check: every account sees the starter dataset
+ git add secrets/pool.enc && git commit -m "pool: update" && git push
+ ```
+ 
+@@ -33,7 +33,7 @@ git add secrets/pool.enc && git commit -m "pool: update" && git push
+ 
+ | Target | Put the starter kit (task module + robot assets) at |
+ |---|---|
+-| Kaggle | a **private dataset** shared with every pool account; set `kaggle.starter_dataset: owner/slug` |
++| Kaggle | a **private dataset** shared with every pool account (Viewer); set `kaggle.starter_dataset: owner/slug`. Check with `xfarm pool check`: an account that cannot see it is skipped by workers, and a kernel without it stops at bootstrap with `starter dataset <slug> not mounted; share it with Kaggle user <username> as Viewer` |
+ | Colab | `starter.zip` in the shared Drive folder (`drive.colab_root`) |
+ | PARAM | uploaded by xfarm from `paths.starter_dir` on first submit |
+ 
+diff --git a/docs/v0_3.md b/docs/v0_3.md
+index 7968e69..cce2cc1 100644
+--- a/docs/v0_3.md
++++ b/docs/v0_3.md
+@@ -162,3 +162,11 @@ those files.
+ ## Smoke scenarios
+ 
+ `smoke.scenarios` is now `[stress_kp, stress_obs_delay]`: two short suite v1.2 scenarios.
++
++## Starter dataset access (Kaggle pool)
++
++The starter kit is a private Kaggle dataset (`kaggle.starter_dataset: owner/slug`), so it has to be shared as Viewer with every pool account. Before this change, a kernel on an account without access installed its wheels and then crashed with `FileNotFoundError` at `starter.iterdir()`.
++
++- **Bootstrap** (`xfarm/templates/bootstrap.py`, `find_starter`): if the dataset isn't mounted, the kernel stops before doing any work. It prints `[xfarm] starter dataset owner/slug not mounted; share it with Kaggle user <username> as Viewer (...)` and a two-level listing of `/kaggle/input`, then exits with code 3. It also finds the slug if Kaggle mounts it deeper under `/kaggle/input`, and stops cleanly when the kit is empty.
++- **`xfarm pool check`**: for each enabled account, runs `kaggle datasets status <slug>` with that account's own credentials. It prints ok/FAIL/warn per account and exits 1 if any account fails. `xfarm doctor` runs the same check when `XFARM_POOL_PASSWORD` is set and the kaggle CLI is installed; otherwise it reminds you to run `xfarm pool check`.
++- **Workers**: before claiming Kaggle jobs, the worker skips accounts that can't see the dataset and logs `[worker] kaggle: skipping accN: cannot see starter dataset owner/slug: share it with Kaggle user <username> as Viewer ...`. Results are cached per account for `kaggle.starter_check_ttl_min` (30). An inconclusive result (network or CLI error) never blocks an account. If no account can see the dataset, jobs stay queued with a note. Turn the check off with `kaggle.check_starter_access: false`.
+diff --git a/tests/test_starter_check.py b/tests/test_starter_check.py
+new file mode 100644
+index 0000000..7956b0b
+--- /dev/null
++++ b/tests/test_starter_check.py
+@@ -0,0 +1,138 @@
++"""Starter dataset visibility: bootstrap fails early, pool check / doctor warn, workers skip."""
++import ast
++import subprocess
++import zipfile
++
++import pytest
++
++from xfarm import doctor
++from xfarm.config import load_config
++from xfarm.runners.kaggle import KaggleRunner
++
++from .test_runners import job
++from .test_worker import FakeRunner, _busy_setup
++
++DS = "owner/xfarm-starter"
++
++
++@pytest.fixture
++def cfg(repo):
++    return load_config(root=repo.root, env={"XFARM_KAGGLE__STARTER_DATASET": DS})
++
++
++def _find_starter(cfg, tmp_path):
++    d = KaggleRunner(cfg, pool=object()).generate(job(), "pool-user-1", tmp_path / "k")
++    src = (d / "run.py").read_text()
++    tree = ast.parse(src)
++    fns = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("_listing", "find_starter")]
++    ns: dict = {}
++    exec("import pathlib, shutil, tarfile, zipfile\n" + "\n".join(ast.unparse(f) for f in fns), ns)  # noqa: S102
++    return ns["find_starter"], src
++
++
++def test_bootstrap_fails_early_when_dataset_missing(cfg, tmp_path, capsys):
++    find_starter, _src = _find_starter(cfg, tmp_path)
++    inp = tmp_path / "input"
++    (inp / "other-data").mkdir(parents=True)
++    (inp / "other-data" / "a.csv").write_text("x")
++    with pytest.raises(SystemExit) as e:
++        find_starter(inp / "xfarm-starter", tmp_path / "work" / "starter", DS, "pool-user-1", str(inp))
++    assert e.value.code == 3
++    out = capsys.readouterr().out
++    assert f"starter dataset {DS} not mounted; share it with Kaggle user pool-user-1 as Viewer" in out
++    assert "input/other-data/" in out and "input/other-data/a.csv" in out
++    assert not (tmp_path / "work" / "starter").exists()
++
++
++def test_bootstrap_unpacks_starter_and_finds_nested_mount(cfg, tmp_path):
++    find_starter, _ = _find_starter(cfg, tmp_path)
++    nested = tmp_path / "input" / "datasets" / "owner" / "xfarm-starter"
++    nested.mkdir(parents=True)
++    with zipfile.ZipFile(nested / "kit.zip", "w") as z:
++        z.writestr("kit/pkg/__init__.py", "")
++    got = find_starter(tmp_path / "input" / "xfarm-starter", tmp_path / "w" / "starter", DS, "u", str(tmp_path / "input"))
++    assert got.name == "kit" and (got / "pkg" / "__init__.py").is_file()
++
++
++def test_settings_carry_dataset_and_username(cfg):
++    s = KaggleRunner(cfg, pool=object()).settings(job(), None, "pool-user-1")
++    assert s["starter_dataset"] == DS and s["kaggle_username"] == "pool-user-1"
++    assert s["starter_src"] == "/kaggle/input/xfarm-starter" and s["input_root"] == "/kaggle/input"
++
++
++def _fake_status(monkeypatch, by_user):
++    calls = []
++
++    def run(argv, env=None, **kw):
++        calls.append((argv, env.get("KAGGLE_USERNAME")))
++        rc, out = by_user[env.get("KAGGLE_USERNAME")]
++        return subprocess.CompletedProcess(argv, rc, stdout=out, stderr="")
++    monkeypatch.setattr("xfarm.runners.kaggle.subprocess.run", run)
++    monkeypatch.setattr("xfarm.runners.kaggle.shutil.which", lambda n: "/usr/bin/kaggle")
++    KaggleRunner._access_cache.clear()
++    return calls
++
++
++def test_starter_access_classifies(cfg, monkeypatch):
++    calls = _fake_status(monkeypatch, {"u1": (0, "ready"), "u2": (1, "403 Client Error: Forbidden for url"),
++                                       "u3": (1, "Connection reset")})
++    r = KaggleRunner(cfg, pool=object())
++    assert r.starter_access({"username": "u1", "key": "k1"})[0] is True
++    ok, msg = r.starter_access({"username": "u2", "key": "k2"})
++    assert ok is False and "share it with Kaggle user u2 as Viewer" in msg and DS in msg
++    assert r.starter_access({"username": "u3", "key": "k3"})[0] is None
++    assert calls[0][0] == ["kaggle", "datasets", "status", DS] and calls[1][1] == "u2"
++
++
++class _Pool:
++    def __init__(self, accts):
++        self._a = accts
++
++    def accounts(self, enabled_only=True):
++        return [a for a in self._a if a.get("enabled", True) or not enabled_only]
++
++    def get(self, name):
++        return next(a for a in self._a if a["name"] == name)
++
++
++ACCTS = [{"name": "acc01", "username": "u1", "key": "k1"}, {"name": "acc02", "username": "u2", "key": "k2"},
++         {"name": "acc03", "username": "u3", "key": "k3", "enabled": False}]
++
++
++def test_pool_check_rows_and_cache(cfg, monkeypatch, capsys):
++    calls = _fake_status(monkeypatch, {"u1": (0, "ready"), "u2": (1, "404 Not Found"), "u3": (0, "ready")})
++    pool = _Pool(ACCTS)
++    rows = doctor.starter_access_checks(cfg, pool=pool)
++    assert [(n, ok) for n, ok, _ in rows] == [("starter @ acc01", True), ("starter @ acc02", False)]
++    r = KaggleRunner(cfg, pool=pool)
++    assert list(r.starter_blocked(ACCTS)) == ["acc02"]
++    assert "[worker] kaggle: skipping acc02: cannot see starter dataset owner/xfarm-starter" in capsys.readouterr().out
++    n = len(calls)
++    assert list(r.starter_blocked(ACCTS)) == ["acc02"] and len(calls) == n  # cached
++    assert capsys.readouterr().out == ""  # logged once per check, not every tick
++
++
++def test_pool_check_without_dataset(repo):
++    c = load_config(root=repo.root, env={})
++    assert doctor.starter_access_checks(c, pool=_Pool(ACCTS))[0][1] is None
++
++
++def test_worker_skips_accounts_without_starter(repo, bare_remote, tmp_path, capsys):
++    from xfarm.worker import tick
++    cfg, store, _jobs, accts = _busy_setup(repo, bare_remote, tmp_path, n_jobs=2)
++    fake = FakeRunner(tmp_path)
++    fake.starter_blocked = lambda accounts: {"acc01": "cannot see starter dataset"}
++    s = tick(cfg, store, ["kaggle"], "me", accounts=accts, runners={"kaggle": fake},
++             running={"acc01": 0, "acc02": 0, "acc03": 0})
++    used = {j["kaggle"]["account"] for j in fake.submitted}
++    assert len(s["submitted"]) == 2 and "acc01" not in used
++
++
++def test_worker_all_accounts_without_starter_stay_queued(repo, bare_remote, tmp_path, capsys):
++    from xfarm.worker import tick
++    cfg, store, jobs, accts = _busy_setup(repo, bare_remote, tmp_path)
++    fake = FakeRunner(tmp_path)
++    fake.starter_blocked = lambda accounts: {a["name"]: "x" for a in accounts}
++    s = tick(cfg, store, ["kaggle"], "me", accounts=accts, runners={"kaggle": fake}, running={})
++    assert s["claimed"] == [] and store.get(jobs[0]["id"])["state"] == "queued"
++    assert "no pool account can see the starter dataset" in capsys.readouterr().out
+diff --git a/xfarm/cli.py b/xfarm/cli.py
+index 801e8a3..75b9db0 100644
+--- a/xfarm/cli.py
++++ b/xfarm/cli.py
+@@ -219,6 +219,12 @@ def cmd_pool(cfg, a):
+         else:
+             p.set_enabled(a.name, a.pool_cmd == "enable")
+         print(f"{a.pool_cmd}d {a.name}")
++    elif a.pool_cmd == "check":
++        from .doctor import starter_access_checks
++        rows = starter_access_checks(cfg, pool=p)
++        for name, ok, msg in rows:
++            print(f"[{'ok  ' if ok else ('warn' if ok is None else 'FAIL')}] {name:<20} {msg}")
++        return 1 if any(ok is False for _n, ok, _m in rows) else 0
+     elif a.pool_cmd == "usage":
+         from .queue import week_key
+         from .scheduler import usage_table
+@@ -367,6 +373,7 @@ def build_parser() -> argparse.ArgumentParser:
+     q = ps.add_parser("add"); q.add_argument("name", nargs="?"); q.add_argument("--hours", type=float, default=30.0)
+     q = ps.add_parser("import"); q.add_argument("src")
+     ps.add_parser("list")
++    ps.add_parser("check", help="can each enabled account see kaggle.starter_dataset? (Kaggle API)")
+     q = ps.add_parser("usage"); q.add_argument("--week")
+     for c in ("remove", "enable", "disable"):
+         ps.add_parser(c).add_argument("name")
+diff --git a/xfarm/config.py b/xfarm/config.py
+index 704b0ef..a872d36 100644
+--- a/xfarm/config.py
++++ b/xfarm/config.py
+@@ -73,6 +73,8 @@ DEFAULTS: dict[str, Any] = {
+         "dataset_wait_s": 300,
+         "max_running_kernels": 2,     # Kaggle's concurrent GPU session limit per account
+         "check_running": True,        # ask the Kaggle API before claiming / pushing
++        "check_starter_access": True,  # skip pool accounts that cannot see starter_dataset
++        "starter_check_ttl_min": 30,  # re-check each account at most this often
+     },
+     "remote": {
+         "assets_subdir": PLACEHOLDER,  # robot assets folder inside the starter kit
+diff --git a/xfarm/doctor.py b/xfarm/doctor.py
+index 437917d..787506a 100644
+--- a/xfarm/doctor.py
++++ b/xfarm/doctor.py
+@@ -3,6 +3,7 @@
+ from __future__ import annotations
+ 
+ import importlib
++import os
+ import shutil
+ import subprocess
+ import sys
+@@ -23,7 +24,6 @@ def checks(cfg: Config) -> list[tuple[str, bool | None, str]]:
+     out.append(("python", (3, 10) <= v[:2] < (3, 14), sys.version.split()[0]))
+     out.append(("uv", *_cmd("uv", "--version")))
+     out.append(("git", *_cmd("git", "--version")))
+-    import os
+     if os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"):
+         out.append(("github auth", True, "GITHUB_TOKEN set (this laptop only)"))
+     else:
+@@ -71,6 +71,15 @@ def checks(cfg: Config) -> list[tuple[str, bool | None, str]]:
+         out.append(("mujoco render", ok or None, msg or "ok"))
+     except Exception as e:  # noqa: BLE001
+         out.append(("mujoco render", None, f"skipped: {e}"))
++    if pool and pool.is_file() and not is_placeholder((cfg.get("kaggle") or {}).get("starter_dataset")):
++        if os.environ.get("XFARM_POOL_PASSWORD") and shutil.which("kaggle"):
++            try:
++                out.extend(starter_access_checks(cfg))
++            except Exception as e:  # noqa: BLE001
++                out.append(("starter dataset", None, f"pool check skipped: {e}"))
++        else:
++            out.append(("starter dataset", None, ("not checked per account (needs XFARM_POOL_PASSWORD and the "
++                        "kaggle CLI); run `xfarm pool check`")))
+     bench = cfg.get_path("paths", "benchmarks_clone")
+     out.append(("benchmarks clone", bool(bench and bench.is_dir()) or None, str(bench)))
+     return out
+@@ -107,6 +116,26 @@ def remote_code_checks(cfg: Config) -> list[tuple[str, bool | None, str]]:
+     return out
+ 
+ 
++def starter_access_checks(cfg: Config, pool=None, runner=None) -> list[tuple[str, bool | None, str]]:
++    """One row per enabled pool account: can it see ``kaggle.starter_dataset``? Uses each account's
++    own credentials (Kaggle API ``datasets status``). A private dataset must be shared with every
++    pool account, or that account's jobs die at bootstrap."""
++    ds = (cfg.get("kaggle") or {}).get("starter_dataset")
++    if is_placeholder(ds):
++        return [("starter dataset", None, "kaggle.starter_dataset not set")]
++    if pool is None:
++        from .pool import Pool
++        pool = Pool(cfg.get_path("kaggle", "pool_file"))
++    if runner is None:
++        from .runners.kaggle import KaggleRunner
++        runner = KaggleRunner(cfg, pool=pool)
++    out: list[tuple[str, bool | None, str]] = []
++    for a in pool.accounts():
++        ok, msg = runner.starter_access(a)
++        out.append((f"starter @ {a['name']}", ok, msg))
++    return out or [("starter dataset", None, "no enabled pool accounts")]
++
++
+ def doctor(cfg: Config) -> int:
+     bad = 0
+     for name, ok, msg in checks(cfg):
+diff --git a/xfarm/runners/kaggle.py b/xfarm/runners/kaggle.py
+index 6759664..e738dad 100644
+--- a/xfarm/runners/kaggle.py
++++ b/xfarm/runners/kaggle.py
+@@ -19,6 +19,7 @@ import tempfile
+ import time
+ from importlib import resources
+ from pathlib import Path
++from typing import ClassVar
+ 
+ from .. import codepack
+ from ..config import Config, is_placeholder
+@@ -72,7 +73,7 @@ class KaggleRunner(Runner):
+             raise RunnerError(f"kaggle.code_transport must be dataset|inline, got {t!r}")
+         return t
+ 
+-    def settings(self, job: dict, pack: dict | None = None) -> dict:
++    def settings(self, job: dict, pack: dict | None = None, username: str | None = None) -> dict:
+         k = self.cfg["kaggle"]
+         ds = k.get("starter_dataset")
+         starter_src = f"/kaggle/input/{ds.split('/')[-1]}" if not is_placeholder(ds) else "/kaggle/input"
+@@ -81,7 +82,9 @@ class KaggleRunner(Runner):
+         else:  # dataset mounts under /kaggle/input/...; the bootstrap searches it by file name + sha256
+             code = codepack.settings_block(pack, "/kaggle/input", inline=self.transport() == "inline")
+         return {"work_dir": "/kaggle/working/xfarm", "out_dir": "/kaggle/working/out", "code": code,
+-                "starter_src": starter_src, "device": "cuda:0", "env": remote_env(self.cfg)}
++                "starter_src": starter_src, "device": "cuda:0", "env": remote_env(self.cfg),
++                "starter_dataset": None if is_placeholder(ds) else ds, "kaggle_username": username,
++                "input_root": "/kaggle/input"}
+ 
+     def generate(self, job: dict, username: str, dest: Path, pack: dict | None = None) -> Path:
+         dest.mkdir(parents=True, exist_ok=True)
+@@ -99,7 +102,7 @@ class KaggleRunner(Runner):
+         if k.get("accelerator") not in (None, "gpu", "none"):
+             meta["machine_shape"] = k["accelerator"]  # e.g. NvidiaTeslaT4
+         (dest / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+-        (dest / "run.py").write_text(bootstrap_source(job, self.settings(job, pack)), encoding="utf-8")
++        (dest / "run.py").write_text(bootstrap_source(job, self.settings(job, pack, username)), encoding="utf-8")
+         return dest
+ 
+     def pack(self, job: dict) -> dict | None:
+@@ -195,6 +198,64 @@ class KaggleRunner(Runner):
+             h["code_pack"] = pack["key"]
+         return h
+ 
++    # ---- starter dataset access (a private dataset must be shared with every pool account) ----
++    _access_cache: ClassVar[dict] = {}  # {(username, dataset): (time, ok, message)}, shared by runner instances
++
++    def starter_access(self, account: dict) -> tuple[bool | None, str]:
++        """Can this account see ``kaggle.starter_dataset``? (True, msg) / (False, how to fix) /
++        (None, why unknown: no dataset configured, CLI missing, network error)."""
++        ds = self.cfg["kaggle"].get("starter_dataset")
++        if is_placeholder(ds):
++            return None, "kaggle.starter_dataset not set"
++        try:
++            env = self._env(account)
++        except RunnerError as e:
++            return None, str(e)
++        p = subprocess.run(["kaggle", "datasets", "status", ds], env=env, text=True, capture_output=True,
++                           check=False)
++        msg = ((p.stdout or "") + (p.stderr or "")).strip()
++        low = msg.lower()
++        if p.returncode == 0 and "ready" in low:
++            return True, f"sees {ds}"
++        if re.search(r"403|404|forbidden|not found|permission|unauthori[sz]ed|does not exist", low):
++            return False, (f"cannot see starter dataset {ds}: share it with Kaggle user {account['username']} "
++                           f"as Viewer (kaggle.com/datasets/{ds} -> Settings -> Sharing)")
++        if p.returncode == 0:
++            return None, f"{ds} status: {msg[-120:] or 'empty'}"
++        return None, f"kaggle datasets status {ds} failed: {msg[-160:] or f'exit {p.returncode}'}"
++
++    def starter_blocked(self, accounts: list[dict], log=print) -> dict[str, str]:
++        """{account name: reason} for enabled accounts that cannot see the starter dataset.
++        Results are cached for ``kaggle.starter_check_ttl_min`` (default 30) per account; unknown
++        results (network/CLI errors) never block an account."""
++        ttl = float(self.cfg["kaggle"].get("starter_check_ttl_min", 30)) * 60
++        ds = self.cfg["kaggle"].get("starter_dataset")
++        blocked: dict[str, str] = {}
++        if is_placeholder(ds):
++            return blocked
++        for a in accounts:
++            if not a.get("enabled", True):
++                continue
++            try:
++                acct = self.pool.get(a["name"])
++            except Exception as e:  # noqa: BLE001
++                log(f"[worker] kaggle: cannot read pool account {a['name']} ({e}); not checking the starter dataset")
++                continue
++            key = (acct["username"], ds)
++            hit = self._access_cache.get(key)
++            if hit and time.time() - hit[0] < ttl:
++                ok, msg = hit[1], hit[2]
++            else:
++                ok, msg = self.starter_access(acct)
++                self._access_cache[key] = (time.time(), ok, msg)
++                if ok is False:
++                    log(f"[worker] kaggle: skipping {a['name']}: {msg}")
++                elif ok is None:
++                    log(f"[worker] kaggle: starter dataset check for {a['name']} inconclusive ({msg}); using it")
++            if ok is False:
++                blocked[a["name"]] = msg
++        return blocked
++
+     # ---- concurrent-session limit (Kaggle: 2 running GPU sessions per account) --------
+     def max_running(self) -> int:
+         return int(self.cfg["kaggle"].get("max_running_kernels", 2))
+diff --git a/xfarm/templates/bootstrap.py b/xfarm/templates/bootstrap.py
+index 942f5f3..1ff8131 100644
+--- a/xfarm/templates/bootstrap.py
++++ b/xfarm/templates/bootstrap.py
+@@ -102,9 +102,41 @@ else:  # remote.code_source: git (fallback). Private repos need a GITHUB_TOKEN s
+             "or attach a GITHUB_TOKEN secret to this kernel/notebook")
+ 
+ # starter kit (task registration + robot assets; never vendored in git)
+-src = pathlib.Path(SETTINGS["starter_src"])
+-starter = WORK / "starter"
+-if not starter.exists():
++def _listing(root, depth=2):
++    root = pathlib.Path(root)
++    if not root.exists():
++        return [f"{root} (missing)"]
++    rows = []
++    for p in sorted(root.rglob("*")):
++        rel = p.relative_to(root)
++        if len(rel.parts) <= depth:
++            rows.append(f"{root.name}/{rel}{'/' if p.is_dir() else ''}")
++    return rows or [f"{root} (empty)"]
++
++
++def find_starter(src, starter, dataset=None, username=None, input_root=None):
++    """Unpack/copy the starter kit into ``starter``; fail early with a clear message if the
++    dataset is not mounted (e.g. a private dataset not shared with this Kaggle account)."""
++    src, starter = pathlib.Path(src), pathlib.Path(starter)
++    if starter.exists() and any(starter.iterdir()):
++        kids = [p for p in starter.iterdir() if not p.name.startswith((".", "__MACOSX"))]
++        return kids[0] if len(kids) == 1 and kids[0].is_dir() else starter
++    if not src.exists() and input_root and dataset:  # newer mount layouts nest the slug deeper
++        slug = dataset.split("/")[-1]
++        hits = [p for p in sorted(pathlib.Path(input_root).rglob(slug)) if p.is_dir()] \
++            if pathlib.Path(input_root).exists() else []
++        if hits:
++            src = hits[0]
++    if not src.exists():
++        who = f"Kaggle user {username}" if username else "this Kaggle account"
++        lines = [f"[xfarm] starter dataset {dataset or src} not mounted; share it with {who} as Viewer"
++                 + (f" (kaggle.com/datasets/{dataset} -> Settings -> Sharing)" if dataset else "")
++                 + ", then resubmit.", f"[xfarm] looked for {src}"]
++        if input_root:
++            lines.append(f"[xfarm] {input_root} contains:")
++            lines += ["[xfarm]   " + r for r in _listing(input_root)]
++        print("\n".join(lines), flush=True)
++        raise SystemExit(3)
+     if src.is_dir():
+         zips = sorted(list(src.rglob("*.zip")) + list(src.rglob("*.tar.gz")))
+         if zips:
+@@ -112,10 +144,17 @@ if not starter.exists():
+         else:
+             shutil.copytree(src, starter)
+     if src.is_file():
+-        (zipfile.ZipFile(src).extractall if src.suffix == ".zip" else tarfile.open(src).extractall)(starter)
++        with (zipfile.ZipFile(src) if src.suffix == ".zip" else tarfile.open(src)) as arc:
++            arc.extractall(starter)
++    if not starter.exists() or not any(starter.iterdir()):
++        print(f"[xfarm] starter kit at {src} is empty or not a zip/tar.gz/folder", flush=True)
++        raise SystemExit(3)
+     kids = [p for p in starter.iterdir() if not p.name.startswith((".", "__MACOSX"))]
+-    if len(kids) == 1 and kids[0].is_dir():
+-        starter = kids[0]
++    return kids[0] if len(kids) == 1 and kids[0].is_dir() else starter
++
++
++starter = find_starter(SETTINGS["starter_src"], WORK / "starter", SETTINGS.get("starter_dataset"),
++                       SETTINGS.get("kaggle_username"), SETTINGS.get("input_root"))
+ 
+ os.environ.update(SETTINGS.get("env", {}))
+ os.environ["XFARM_STARTER_DIR"] = str(starter)
+diff --git a/xfarm/worker.py b/xfarm/worker.py
+index 9691dc4..a3dea05 100644
+--- a/xfarm/worker.py
++++ b/xfarm/worker.py
+@@ -157,6 +157,16 @@ def tick(cfg: Config, store: QueueStore, targets: list[str], me: str, accounts:
+         busy_fn = getattr(R("kaggle"), "busy_accounts", None)
+         running = busy_fn(accounts) if busy_fn else None  # one API pass per tick, before claiming
+     notes: list[str] = []
++    if (accounts and "kaggle" in targets and active < max_active
++            and cfg["kaggle"].get("check_starter_access", True)
++            and any(j["state"] == "queued" and j["target"] == "kaggle" for j in jobs)):
++        blocked_fn = getattr(R("kaggle"), "starter_blocked", None)
++        blocked = blocked_fn(accounts) if blocked_fn else {}
++        if blocked:
++            accounts = [a for a in accounts if a["name"] not in blocked]
++            if not accounts:
++                notes.append(f"kaggle: no pool account can see the starter dataset "
++                             f"({', '.join(sorted(blocked))} skipped). Kaggle jobs stay queued.")
+     prepare = kaggle_prepare(cfg, accounts, running, notes) if accounts is not None and "kaggle" in targets else None
+     usable = [t for t in targets if t != "kaggle" or accounts]
+     bounces = 0
+-- 
+2.47.3
+

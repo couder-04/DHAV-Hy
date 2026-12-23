@@ -1,0 +1,40 @@
+name: Sync upstream -> dark
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency: sync-upstream
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.IIT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.IIT_TOKEN }}
+      - name: Merge upstream/main
+        run: |
+          git config user.name  "IIT-5709-IIITTM15"
+          git config user.email "349451648+IIT-5709-IIITTM15@users.noreply.github.com"
+          git remote add upstream "https://x-access-token:${GH_TOKEN}@github.com/xterra-robotics/xterra_high_speed_challenge.git"
+          git fetch upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date"; exit 0
+          fi
+          if git merge --no-edit upstream/main; then
+            git push origin HEAD:main
+          else
+            git merge --abort
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "Upstream sync conflict ($(git rev-parse --short upstream/main))" \
+              --body "Merging upstream/main into main conflicts. Merge it manually."
+            exit 1
+          fi

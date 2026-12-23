@@ -1,0 +1,29 @@
+{
+ "name": "dash_brake",
+ "fell": {
+  "t": 19.2,
+  "x": 103.2,
+  "tilt": 70.3
+ },
+ "finished": false,
+ "t_finish": null,
+ "mean_speed": 5.375,
+ "peak_1s": 6.086,
+ "peak_inst": 6.128,
+ "steady_last_3s": 3.953,
+ "x_end": 103.2,
+ "y_end": 4.49,
+ "cot": 1.002,
+ "sat80_leg": 0.948,
+ "sat80_wheel": 0.9079,
+ "self_contact_s": 0.0,
+ "max_tilt": 70.3,
+ "min_z": 0.265,
+ "wall_s": 6.9,
+ "v": 6.5,
+ "line": 100.0,
+ "reached_line": true,
+ "t_line": 17.68,
+ "stopped": false,
+ "stop_distance_m": 3.2
+}

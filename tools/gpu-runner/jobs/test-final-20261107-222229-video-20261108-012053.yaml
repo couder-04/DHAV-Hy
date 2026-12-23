@@ -1,0 +1,11 @@
+goal: 'Videos on farm_speed: course_marble'
+submitter: team
+code: release-src/test-final-20261107-222229
+command: python -m envsuite run --policy final.pt --deploy deploy.yaml --farm farm_speed
+  --scenarios course_marble --video-scenarios course_marble --episodes 1 --no-step-logs
+  --plots none --out $XTERRA_OUT/video
+est_hours: 0.2
+est_vram_gib: 1
+gpus: 1
+cpus: 4
+server: a100

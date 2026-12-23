@@ -1,0 +1,11 @@
+goal: Train DHAV-Hy r8 continued
+submitter: team
+code: release-src/train-dhav-r6-r8-cont-20261109-031329
+command: python train_job.py dhav-r6-r8-cont
+est_hours: 4.5
+bots: 8912
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

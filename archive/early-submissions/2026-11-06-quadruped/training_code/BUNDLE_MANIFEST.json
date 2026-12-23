@@ -1,0 +1,958 @@
+{
+  "LICENSE": {
+    "bytes": 11350,
+    "sha256": "963528e8f30af721037dcbceaafc16999b3204fe8aba7cd725aba805de6c452e"
+  },
+  "farm_suite/environments_latest/.gitattributes": {
+    "bytes": 209,
+    "sha256": "6d6c9354ebdff598fd79d5f7939cb340c297bfec39b7d000d05a6198ac31b9a9"
+  },
+  "farm_suite/environments_latest/.github/workflows/ci.yml": {
+    "bytes": 639,
+    "sha256": "39b2995c801b887e51a63accecf4a7a66564a3b31b2c0c82ebe2784e12fc4962"
+  },
+  "farm_suite/environments_latest/.gitignore": {
+    "bytes": 367,
+    "sha256": "1050313e60b26ce84ca00d5499bef43ad9e6345604c7b48800c47d3f98fd8e75"
+  },
+  "farm_suite/environments_latest/CHANGELOG.md": {
+    "bytes": 6109,
+    "sha256": "e555f456e412a795dd0f0d93d6e94bf637ff00a649b0ac2189609b8689e62866"
+  },
+  "farm_suite/environments_latest/LICENSE": {
+    "bytes": 1224,
+    "sha256": "cd80026c8e7ca93ff3ffcc680d9091673bb6d56d5f3816039fedb0aff976d194"
+  },
+  "farm_suite/environments_latest/README.md": {
+    "bytes": 20751,
+    "sha256": "15156d72543f637ed660fdb27146fcaf42a3ea5ffee4157648c810d1f933be1b"
+  },
+  "farm_suite/environments_latest/config.example.yaml": {
+    "bytes": 1281,
+    "sha256": "8d5589a2486b8181a2e08a39513feda2384f91418dd63dd25ed088715cad04b6"
+  },
+  "farm_suite/environments_latest/docs/images/dash_100m.png": {
+    "bytes": 101144,
+    "sha256": "0bab3acab65eb9c407bacdb035d7a251173ddb15be65630096466d055c8aa9b7"
+  },
+  "farm_suite/environments_latest/docs/images/dash_100m_grass.png": {
+    "bytes": 154584,
+    "sha256": "b1568f681a3b16cfc564bcae2a1a70d1829d16c82e571658fb6817916f74b8ff"
+  },
+  "farm_suite/environments_latest/docs/images/dash_100m_marble.png": {
+    "bytes": 61628,
+    "sha256": "106543648b4bc7fb0605764d1897233a09be2b47225669c8a7e9e6aaad5235d2"
+  },
+  "farm_suite/environments_latest/docs/images/flat_speed_sweep.png": {
+    "bytes": 109041,
+    "sha256": "eda3756bf092db3ddd6a6b79e3ffa1237bdef7c03654f295380d6122bff6b69f"
+  },
+  "farm_suite/environments_latest/docs/images/flat_tracking.png": {
+    "bytes": 139241,
+    "sha256": "6980c5f698e87a46f20f91c803c25175dcc98b1ce4af3ddc5cafe30f8864ed1d"
+  },
+  "farm_suite/environments_latest/docs/images/lateral_shuffle.png": {
+    "bytes": 138670,
+    "sha256": "8128becfc16d3f42b7e8e4aa822746ad0388ad15d992f32d98f09e6b7845ab59"
+  },
+  "farm_suite/environments_latest/docs/images/low_friction.png": {
+    "bytes": 95089,
+    "sha256": "68044e817c4b48176f5cd1deca18e5d93147998900a8f81cf117f5c5350ae1d8"
+  },
+  "farm_suite/environments_latest/docs/images/mixed_course.png": {
+    "bytes": 115212,
+    "sha256": "b316b11b566d5e5c60b059291a84c7e0f21577652a91f9d3c1ab52f2ddf3b5ea"
+  },
+  "farm_suite/environments_latest/docs/images/payload_shift.png": {
+    "bytes": 138600,
+    "sha256": "66d9f474f675b6d8a0b93635fe25f5639b10bd5d2f943298e20fb9c77f63342b"
+  },
+  "farm_suite/environments_latest/docs/images/push_recovery.png": {
+    "bytes": 125237,
+    "sha256": "c16b8dfebe1d63cb73a707aec943d184ab2eaf1c61f2ff22d01c1c9d83614167"
+  },
+  "farm_suite/environments_latest/docs/images/rough_10cm.png": {
+    "bytes": 227870,
+    "sha256": "1893171b39428deb4bbe8ac380c99a27f4f6d07ed6999cd6e870fa455ae62363"
+  },
+  "farm_suite/environments_latest/docs/images/rough_5cm.png": {
+    "bytes": 205389,
+    "sha256": "29f217ad9b54e0c9f548e663ca4a3499d9ac76bc1f7929f63d15ebcd2d56dea3"
+  },
+  "farm_suite/environments_latest/docs/images/slopes_15deg.png": {
+    "bytes": 72131,
+    "sha256": "948f364aaaaa1da7c3373294995d0b2b2534486e5bc7485b05ff7d968c0e8bfa"
+  },
+  "farm_suite/environments_latest/docs/images/slopes_25deg.png": {
+    "bytes": 60470,
+    "sha256": "b5578edbec286dec12e7a59592089a877445cfacdaf98791c414727421481183"
+  },
+  "farm_suite/environments_latest/docs/images/stand_push_250n.png": {
+    "bytes": 129566,
+    "sha256": "074c73326de55f4e549c12e6204996b1c98572d47743d4ccc49972ea4ed7c93f"
+  },
+  "farm_suite/environments_latest/docs/images/steps_10cm.png": {
+    "bytes": 101389,
+    "sha256": "b2135426b11de6a8db4d785573200677314378b818e220ba080904533be8dceb"
+  },
+  "farm_suite/environments_latest/docs/v1_2.md": {
+    "bytes": 14698,
+    "sha256": "e6e5d5e96681e4cefaff76d20cb0166a6c6eac327efbe5242411dca1066da12b"
+  },
+  "farm_suite/environments_latest/envsuite/__init__.py": {
+    "bytes": 4728,
+    "sha256": "4efec57c88f601e8dddb0ed3c77885d1d66516af64b953809f677150633c2554"
+  },
+  "farm_suite/environments_latest/envsuite/__main__.py": {
+    "bytes": 52,
+    "sha256": "13a1a5b340cdcfc1902b62be90e508c7c71886000d5bf087e7854aadf09fb35e"
+  },
+  "farm_suite/environments_latest/envsuite/api.py": {
+    "bytes": 29184,
+    "sha256": "e55573a913d55633754b4056f54af50bb9470170143707680f25ed9ab644c8d7"
+  },
+  "farm_suite/environments_latest/envsuite/cli.py": {
+    "bytes": 9762,
+    "sha256": "796c4dac430042afd1c92481546fe0c672c113cfbb46b6b6b5ce5dc2875afd6e"
+  },
+  "farm_suite/environments_latest/envsuite/config.py": {
+    "bytes": 3970,
+    "sha256": "f17eb93be2929a0689786f87d6c83577e469af89cca6977ed160346a8331c4b0"
+  },
+  "farm_suite/environments_latest/envsuite/contract.py": {
+    "bytes": 14451,
+    "sha256": "fd149ad20d66e364a32c7a6285f1a78bcf6c19949f2c6a506875d6c6b90da67e"
+  },
+  "farm_suite/environments_latest/envsuite/farm_tools.py": {
+    "bytes": 5320,
+    "sha256": "2b906b4e729e654a978cb843f728a206958208fe745708d1395e01d9eb267b21"
+  },
+  "farm_suite/environments_latest/envsuite/farms.py": {
+    "bytes": 4482,
+    "sha256": "be132ae7075fbba28defc904058c08d2f720c96813b1b1ade401c63630336be7"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/cmd_sweep_flat/env.yaml": {
+    "bytes": 21,
+    "sha256": "9291e04500e181da18497055892d69cfe61bfb117b3662886977d5075742d80e"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/composite_60s/env.yaml": {
+    "bytes": 20,
+    "sha256": "41964e36ca7ad3d74122a9294b9c486de2ef929752a95c55b4cf89c434a04291"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/dash_standing/env.yaml": {
+    "bytes": 20,
+    "sha256": "13dc1ef8435fb64dd01044b2bd8b0c6cda5b11055580bfddd106f01f60fadc22"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/dash_standing_payload/env.yaml": {
+    "bytes": 28,
+    "sha256": "8d06a8cf54677086fe602f879e577c856e125a3814db634dfdc9408f13959846"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_cmd_delay/env.yaml": {
+    "bytes": 23,
+    "sha256": "e78949babe5a2bf2ecc133f101a00b3de7540d6968276cd0957ea9498dbc0f6e"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_drop/env.yaml": {
+    "bytes": 18,
+    "sha256": "b350a22f5dc858315f69cdf409f7298e5f72c05cac8ffa84eef0aedc5245fde0"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_friction/env.yaml": {
+    "bytes": 22,
+    "sha256": "6d849221391379a6965eb3ea1a6af9ea83ee156e2d58bf6133fb98e83150ebc2"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_kp/env.yaml": {
+    "bytes": 16,
+    "sha256": "41a526aea4601477db6836367b617f9f3b49d943cf21c5d286df3a956765d0d1"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_kt/env.yaml": {
+    "bytes": 16,
+    "sha256": "809ce807afde0c6f74cab5b81e9a9f567a52bd48caf0c9385e982060ab5ad944"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_obs_delay/env.yaml": {
+    "bytes": 23,
+    "sha256": "5820e7dfd00952fcde51f2f21f44886d4784aa012dab373eeb25d4a86a97b7a9"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_obstacle/env.yaml": {
+    "bytes": 22,
+    "sha256": "43f22bda2d7473b7cb3fecc1bc4db3eeee3a649e2f975c343892692831dce7bb"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_payload_com/env.yaml": {
+    "bytes": 25,
+    "sha256": "830257d10a604986f20abc96b0b0c536bf945dd36fbbbfec4219d8568d5861b8"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_payload_mass/env.yaml": {
+    "bytes": 26,
+    "sha256": "e126c896d3a296fde5ee12c5ca7375b7ec5e63333e3f4bcbf04a92bf94286ebe"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_push/env.yaml": {
+    "bytes": 18,
+    "sha256": "02b912f3341cf43b04f79b284d6548e085d328c33c174290c6b811f59c9c8288"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_rolling/env.yaml": {
+    "bytes": 21,
+    "sha256": "7163db9d75df457516feba62277dccad648e31e1bbf15e5a6c27cbc664f654f0"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_slope/env.yaml": {
+    "bytes": 19,
+    "sha256": "5c4eb9246f10356943acce47a931fc85c1b85a43b5beb1a371d8108ea73e44b4"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_stairs/env.yaml": {
+    "bytes": 20,
+    "sha256": "11e328c95208121025e9418127e301a2b2b90d6c41fc0e94dbf16b8784ac66ec"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/stress_voltage/env.yaml": {
+    "bytes": 21,
+    "sha256": "175d74ec34279635749c9d80523aa9d979b3f66298ecab3f37a287859fe9c3dd"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/terrain_sweep_flat/env.yaml": {
+    "bytes": 25,
+    "sha256": "b157de762e237697e0fc3d2056ef7fb338698824ab812070784d588ce2717402"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/terrain_sweep_stairs/env.yaml": {
+    "bytes": 27,
+    "sha256": "8e81a6b43a7e9ec20cae094a237f640654172ffa15b404d43e43499b8650e048"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/terrain_sweep_uneven/env.yaml": {
+    "bytes": 27,
+    "sha256": "107cc3df196def8ff66c09efda3eff3e7f96db346c585e32ef404ed88d051632"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/top_speed_fine/env.yaml": {
+    "bytes": 21,
+    "sha256": "672f92b93340d5c2584b3165d3c13948d6ece2d8b06efbd1238c34ac50aae618"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/environments/turn_at_speed/env.yaml": {
+    "bytes": 20,
+    "sha256": "9e828c326daac79c59d3b1ebcaee4bb267f7a1797f051cfc57c2b28ddb50b6a6"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/farm.yaml": {
+    "bytes": 120,
+    "sha256": "195c39b6f7308c534985186e3978e860fcf473e3ec58c6c44e46e52cc8bc8024"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/releases/1.yaml": {
+    "bytes": 1030,
+    "sha256": "5bd123eeb10d6e84e642023b2ef0b260324a666ca58944c8b6b59e8fc144d6d0"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_base/scoring/scoring_v1.md": {
+    "bytes": 1057,
+    "sha256": "39956ed47a52899c216551e7bccc1d0cbb5fda1757bceb7f28915fc231ef9901"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_real/farm.yaml": {
+    "bytes": 128,
+    "sha256": "63c3ca1f9023815e217622f403615f2a78d11753d0fe8439d4d1dd9a5a0875e2"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_real/releases/1.yaml": {
+    "bytes": 212,
+    "sha256": "136e29d4165d7ff8c9da94fe802688ca5e34cbf244a4cb4d4c4b6631bf40a88e"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_real/scoring/scoring_v1.md": {
+    "bytes": 153,
+    "sha256": "9d52bac48c29642b9890058baaa54bf6712eb43ce957c74435850cb9f13f8d64"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/cmd_sweep_flat/env.yaml": {
+    "bytes": 21,
+    "sha256": "9291e04500e181da18497055892d69cfe61bfb117b3662886977d5075742d80e"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/composite_60s/env.yaml": {
+    "bytes": 20,
+    "sha256": "41964e36ca7ad3d74122a9294b9c486de2ef929752a95c55b4cf89c434a04291"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/course_bumps_10cm/env.yaml": {
+    "bytes": 65,
+    "sha256": "61ef626aa55bf0bb7c16cc9ae1a0193784402eac3339072d21695e2bdb1ed580"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/course_bumps_5cm/env.yaml": {
+    "bytes": 64,
+    "sha256": "a44b44fae359c46c807e8ea66e5be2a96e36f35180018f452e97cdf2e81abebf"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/course_flat/env.yaml": {
+    "bytes": 38,
+    "sha256": "d4da9c2797e176dc5dc6eef626327d49d8ec65ab233da550f5809a2ff30600f7"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/course_grass/env.yaml": {
+    "bytes": 35,
+    "sha256": "1e2619c12f822748243468d9791a6b63fb921665a1304153687c9fb470cbc69e"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/course_marble/env.yaml": {
+    "bytes": 36,
+    "sha256": "24202b5d189902499a808c1bb5d89733250a67aba5d6f8b84dd3e04b81a8e931"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/dash_standing/env.yaml": {
+    "bytes": 20,
+    "sha256": "13dc1ef8435fb64dd01044b2bd8b0c6cda5b11055580bfddd106f01f60fadc22"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/dash_standing_payload/env.yaml": {
+    "bytes": 28,
+    "sha256": "8d06a8cf54677086fe602f879e577c856e125a3814db634dfdc9408f13959846"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_cmd_delay/env.yaml": {
+    "bytes": 23,
+    "sha256": "e78949babe5a2bf2ecc133f101a00b3de7540d6968276cd0957ea9498dbc0f6e"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_drop/env.yaml": {
+    "bytes": 18,
+    "sha256": "b350a22f5dc858315f69cdf409f7298e5f72c05cac8ffa84eef0aedc5245fde0"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_friction/env.yaml": {
+    "bytes": 22,
+    "sha256": "6d849221391379a6965eb3ea1a6af9ea83ee156e2d58bf6133fb98e83150ebc2"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_kp/env.yaml": {
+    "bytes": 16,
+    "sha256": "41a526aea4601477db6836367b617f9f3b49d943cf21c5d286df3a956765d0d1"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_kt/env.yaml": {
+    "bytes": 16,
+    "sha256": "809ce807afde0c6f74cab5b81e9a9f567a52bd48caf0c9385e982060ab5ad944"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_obs_delay/env.yaml": {
+    "bytes": 23,
+    "sha256": "5820e7dfd00952fcde51f2f21f44886d4784aa012dab373eeb25d4a86a97b7a9"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_obstacle/env.yaml": {
+    "bytes": 22,
+    "sha256": "43f22bda2d7473b7cb3fecc1bc4db3eeee3a649e2f975c343892692831dce7bb"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_payload_com/env.yaml": {
+    "bytes": 25,
+    "sha256": "830257d10a604986f20abc96b0b0c536bf945dd36fbbbfec4219d8568d5861b8"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_payload_mass/env.yaml": {
+    "bytes": 26,
+    "sha256": "e126c896d3a296fde5ee12c5ca7375b7ec5e63333e3f4bcbf04a92bf94286ebe"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_push/env.yaml": {
+    "bytes": 18,
+    "sha256": "02b912f3341cf43b04f79b284d6548e085d328c33c174290c6b811f59c9c8288"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_rolling/env.yaml": {
+    "bytes": 21,
+    "sha256": "7163db9d75df457516feba62277dccad648e31e1bbf15e5a6c27cbc664f654f0"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_slope/env.yaml": {
+    "bytes": 19,
+    "sha256": "5c4eb9246f10356943acce47a931fc85c1b85a43b5beb1a371d8108ea73e44b4"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_stairs/env.yaml": {
+    "bytes": 20,
+    "sha256": "11e328c95208121025e9418127e301a2b2b90d6c41fc0e94dbf16b8784ac66ec"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/stress_voltage/env.yaml": {
+    "bytes": 21,
+    "sha256": "175d74ec34279635749c9d80523aa9d979b3f66298ecab3f37a287859fe9c3dd"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/terrain_sweep_flat/env.yaml": {
+    "bytes": 25,
+    "sha256": "b157de762e237697e0fc3d2056ef7fb338698824ab812070784d588ce2717402"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/terrain_sweep_stairs/env.yaml": {
+    "bytes": 27,
+    "sha256": "8e81a6b43a7e9ec20cae094a237f640654172ffa15b404d43e43499b8650e048"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/terrain_sweep_uneven/env.yaml": {
+    "bytes": 27,
+    "sha256": "107cc3df196def8ff66c09efda3eff3e7f96db346c585e32ef404ed88d051632"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/top_speed_fine/env.yaml": {
+    "bytes": 21,
+    "sha256": "672f92b93340d5c2584b3165d3c13948d6ece2d8b06efbd1238c34ac50aae618"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/environments/turn_at_speed/env.yaml": {
+    "bytes": 20,
+    "sha256": "9e828c326daac79c59d3b1ebcaee4bb267f7a1797f051cfc57c2b28ddb50b6a6"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/farm.yaml": {
+    "bytes": 174,
+    "sha256": "64f385cbf8f8ca266063fe49e63a72d366c6fea7810a4a4d80528b088ef56190"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/releases/1.yaml": {
+    "bytes": 1204,
+    "sha256": "57aad0282791fbb6cdcc016fb1b9f2670924624356a9340ddca8e3710329fec0"
+  },
+  "farm_suite/environments_latest/envsuite/farms/farm_speed/scoring/scoring_v1.md": {
+    "bytes": 1061,
+    "sha256": "dca6a248d2d6bfcbd7b913e5eb0480e8e5dbf6c81a4655716658cbea5e34d8f6"
+  },
+  "farm_suite/environments_latest/envsuite/gpu_screen.py": {
+    "bytes": 10568,
+    "sha256": "a07195343884f14c9271b524d2ff2385e8ea131b8e66a8613b228d2641b9b7dc"
+  },
+  "farm_suite/environments_latest/envsuite/manifest_v1.json": {
+    "bytes": 482,
+    "sha256": "476791ed0205799164fde674d7ff11e8bf56b2c5e80802cce1ef851b6e996558"
+  },
+  "farm_suite/environments_latest/envsuite/manifest_v1_1.json": {
+    "bytes": 1125,
+    "sha256": "d86564f0b8f768d49fae896089f9c05995f76b52d32304d1b419cfdf76b8c119"
+  },
+  "farm_suite/environments_latest/envsuite/manifest_v1_2.json": {
+    "bytes": 1588,
+    "sha256": "c7cc5dc53bb4c0a09ba619261e25518a2c4519f2bea9254071bf556a6e11b09a"
+  },
+  "farm_suite/environments_latest/envsuite/manifest_v1_2_1.json": {
+    "bytes": 1725,
+    "sha256": "c763fda228581c5841a75842fba34986c84634302c71dd0068ef8a6d77cd64fa"
+  },
+  "farm_suite/environments_latest/envsuite/manifest_v1_2_2.json": {
+    "bytes": 1764,
+    "sha256": "2bb613b6ca776a27ef936cbb04fcf1ae0f1308b00ca5200bf72e3bda7b0e5e7d"
+  },
+  "farm_suite/environments_latest/envsuite/metrics.py": {
+    "bytes": 14818,
+    "sha256": "9ba4569a5132b7f4486c51ba8f19b1b9aa7bce98b1cf3516b54dd3ecb2c1e58f"
+  },
+  "farm_suite/environments_latest/envsuite/metrics_v12.py": {
+    "bytes": 7357,
+    "sha256": "22d0d13a2cb88357d07ae2a8c23fb6f2dc4b493ce7ea4e22635b50d090aa6a69"
+  },
+  "farm_suite/environments_latest/envsuite/mjlab_adapter.py": {
+    "bytes": 11990,
+    "sha256": "f08800b0d9e8729eb80271c9535057e0a72d1e867444df7c1160858856ad4da8"
+  },
+  "farm_suite/environments_latest/envsuite/plots.py": {
+    "bytes": 6322,
+    "sha256": "c611afc2f8d688f37242672de4ef88335ac0e2c09fc28fc4a28ea7525dfb2780"
+  },
+  "farm_suite/environments_latest/envsuite/policy.py": {
+    "bytes": 12334,
+    "sha256": "5fd916844440340f6860c9737496ca58ee08e041b8e983ed901ebc7eeeac4b90"
+  },
+  "farm_suite/environments_latest/envsuite/render.py": {
+    "bytes": 6817,
+    "sha256": "ed32501cce29fd5b3a27da3377466e220c63f58e64880a0561a709921216e99c"
+  },
+  "farm_suite/environments_latest/envsuite/render_images.py": {
+    "bytes": 2818,
+    "sha256": "29c7fc25e745d8038687038cf2817b4dc4bb1b720fef2df711a7228eee31eeac"
+  },
+  "farm_suite/environments_latest/envsuite/rewards.py": {
+    "bytes": 6768,
+    "sha256": "31e5ebd77372eb4cf904640fd98c8365f7c38d0ca0890790fb38cc368f8a1a49"
+  },
+  "farm_suite/environments_latest/envsuite/run.py": {
+    "bytes": 7660,
+    "sha256": "7a6ca822082e42fbab9be23bf159822e46b2b1aecb663cfa7af187d03d82edd5"
+  },
+  "farm_suite/environments_latest/envsuite/scenarios.py": {
+    "bytes": 24527,
+    "sha256": "b7daf5cce2806ebbccd065d2cc0f5c691a69c274f2947c6cd0ffbb3608246f48"
+  },
+  "farm_suite/environments_latest/envsuite/scenarios_v12.py": {
+    "bytes": 22625,
+    "sha256": "c0c8689924466859e041569afec5244496ef7ec32c0a22a574ea9122337144ab"
+  },
+  "farm_suite/environments_latest/envsuite/scoring_md.py": {
+    "bytes": 7241,
+    "sha256": "202cf884409a3e61162bd7f1dee71838341603b3bb5771f9553de6800e8302a8"
+  },
+  "farm_suite/environments_latest/envsuite/selection.py": {
+    "bytes": 20373,
+    "sha256": "5de693cc6f23a32876f4f6ff71ed66398efab9b692245589d6180a4318b6f58a"
+  },
+  "farm_suite/environments_latest/envsuite/sim.py": {
+    "bytes": 31301,
+    "sha256": "f57ae7405587d59a52d1774e3f287f757d869efa7e4b6c17490be6eae2dcb282"
+  },
+  "farm_suite/environments_latest/envsuite/steplog.py": {
+    "bytes": 13274,
+    "sha256": "f70bdce0e8c1837a1fd9e6fc0879c0173fd4153c7356ddea113565687ed728d0"
+  },
+  "farm_suite/environments_latest/envsuite/suites.py": {
+    "bytes": 12633,
+    "sha256": "1a44dc063d28a03f0d9057191b633292b48308942edbc700ca85595d64ffd90e"
+  },
+  "farm_suite/environments_latest/envsuite/terrain.py": {
+    "bytes": 10000,
+    "sha256": "889737d12be85de5b83baa4943bcf92cf09a35b70d1dd513d3a8903f28b823b1"
+  },
+  "farm_suite/environments_latest/examples/zero_policy.py": {
+    "bytes": 573,
+    "sha256": "44955c7540d43e7acbab3e4ac25c6878aafdf71d1ef4e0188eceb3e56735d313"
+  },
+  "farm_suite/environments_latest/pyproject.toml": {
+    "bytes": 1570,
+    "sha256": "1d848eac3a9a0ddd1332059412ca41a01a7ff08b10e20d776fd0bbcfdd6256e0"
+  },
+  "farm_suite/environments_latest/tests/test_api.py": {
+    "bytes": 7060,
+    "sha256": "2a2d125806e10f050209bfb2186628c241369dd67ec1c0379f83122730b0af4f"
+  },
+  "farm_suite/environments_latest/tests/test_eval_speed.py": {
+    "bytes": 2130,
+    "sha256": "9cfe7a9eada8a304915b190ecd0addf4f9963416ebdafe0d4d34c826a51ad564"
+  },
+  "farm_suite/environments_latest/tests/test_farm_tools.py": {
+    "bytes": 4691,
+    "sha256": "5409e65118b38c53b77510d46e0ffc98630ff350b7321fe6c661b061c9f32a8d"
+  },
+  "farm_suite/environments_latest/tests/test_farms.py": {
+    "bytes": 4661,
+    "sha256": "794f3e602bb047518b84db5e77ffe5234a421c6869e4293f134d98e2fc7cc6a2"
+  },
+  "farm_suite/environments_latest/tests/test_gpu_screen.py": {
+    "bytes": 1988,
+    "sha256": "2cc5f84bb6a5942c00c31de0cb35c23845fd40dc7f85d0ec04299851e2f2cf96"
+  },
+  "farm_suite/environments_latest/tests/test_mjlab_adapter.py": {
+    "bytes": 1819,
+    "sha256": "585f85af79fb939235f3994c561cffa61c17f0a6e68b0c61455d11a2e9ca5a8b"
+  },
+  "farm_suite/environments_latest/tests/test_os_agnostic.py": {
+    "bytes": 2829,
+    "sha256": "59c19a2f97dce40a2ba3070424ee35508d903077cbd31bef0d29ec4b3de7f7e8"
+  },
+  "farm_suite/environments_latest/tests/test_scoring_md.py": {
+    "bytes": 4336,
+    "sha256": "eb428d1b287015205520d9d1bd3edb4e420228e932897e1e527a01163083abd8"
+  },
+  "farm_suite/environments_latest/tests/test_smoke.py": {
+    "bytes": 4259,
+    "sha256": "3b99ea3613e0282509876b0850c3a037346046c12ad37e59e9efe88ccd425926"
+  },
+  "farm_suite/environments_latest/tests/test_v11.py": {
+    "bytes": 8756,
+    "sha256": "6aeafc04243ea0690a9471717dea43718873c69e1bae94c7f684785857860b64"
+  },
+  "farm_suite/environments_latest/tests/test_v12.py": {
+    "bytes": 7250,
+    "sha256": "6d6f836f5a3eacb42d76171d09837e8320272096cd268fa395c37018ea66df14"
+  },
+  "farm_suite/environments_latest/tests/test_v121.py": {
+    "bytes": 12674,
+    "sha256": "1fd3efe248de7b1b72343c383e0c965dc11305e2c574c23dfa981ea34fda7953"
+  },
+  "farm_suite/environments_latest/tests/test_v122.py": {
+    "bytes": 3547,
+    "sha256": "ad2fb40abb72a7921d79d0fe8dba2564655b697309659e85dbabdc5c52428a5e"
+  },
+  "farm_suite/environments_latest/uv.lock": {
+    "bytes": 696542,
+    "sha256": "1bf288a491e40c48fa4904d01934a07c9fdce22837320a661259d445bc1d6f33"
+  },
+  "scripts/_actuator.py": {
+    "bytes": 6607,
+    "sha256": "7bf762cbda235f13ecaaab409913488e7dcd8937e83d080998586234ff9e9220"
+  },
+  "scripts/_analytics.py": {
+    "bytes": 82441,
+    "sha256": "1b30c488aab172ada5ee13bfe501ca7b9bed58cd8113b3e0202eb1fb9ac80933"
+  },
+  "scripts/_chase_cam.py": {
+    "bytes": 10820,
+    "sha256": "4b213237f0107081eb4cd506dbc5877ba339726e565a58a021614bdf139dd0a6"
+  },
+  "scripts/_contacts.py": {
+    "bytes": 8822,
+    "sha256": "a7ca3cd083984cfcd7d630c0877f7eb86a658c67c14ecfa63363d9d7f282bdb5"
+  },
+  "scripts/_pose_frame.py": {
+    "bytes": 2554,
+    "sha256": "8729870e896612127bc86293534863c168350e8c2f5f80e3ca9263fb776106c0"
+  },
+  "scripts/_replay_recorder.py": {
+    "bytes": 2891,
+    "sha256": "0fb3546b662e4a98cafcc9fab72ebded3cfdd6068b4623f63ffbb7745f05dd54"
+  },
+  "scripts/_rewards.py": {
+    "bytes": 15736,
+    "sha256": "cdf0c4ac5bdd567ef576355b7fe3b08067284535030fef8d4dbe53d49ff6bfc1"
+  },
+  "scripts/_scene_builder.py": {
+    "bytes": 21554,
+    "sha256": "d1e2a86d4e2709b2cd654b3b1663bb441c435e0944821458ffef1bc6f193aca5"
+  },
+  "scripts/_scene_load.py": {
+    "bytes": 5208,
+    "sha256": "aa0d1ffcdd9322bee2b49d8735753956f7cc4cb5ff9b9d2c849a642c4466d9ce"
+  },
+  "scripts/eval_policy_dhav1w.py": {
+    "bytes": 66749,
+    "sha256": "1f7c11788744d9796334c964677da33afe0edf67d7fb0c6f3bdf6f240b873c84"
+  },
+  "scripts/export_final.py": {
+    "bytes": 6588,
+    "sha256": "69c2258159f3ab868215df48115cc4b87af64030de7faa3188f68ab173234002"
+  },
+  "scripts/sim2sim_mujoco_dhav1w.py": {
+    "bytes": 81051,
+    "sha256": "9efc2cfa5f0a1d692e17db90336cade436541023a4c9d2fa5fc8adb6a9e4bf5c"
+  },
+  "sprint/command_curriculum.py": {
+    "bytes": 1067,
+    "sha256": "365e8e42ac2f6d1a00acd06d52ced941541a5d5970db0464b8f6e920633e1016"
+  },
+  "sprint/constants.py": {
+    "bytes": 18417,
+    "sha256": "2393fa618b6c735973ba33aca4f11de6e872cb8abf4a8500832def0eb68b0c7c"
+  },
+  "sprint/deploy_template.yaml": {
+    "bytes": 4658,
+    "sha256": "b0d39d0329abc700c3713634185bc0ff4164271ae79dfcc67373753ded181fd7"
+  },
+  "sprint/env.py": {
+    "bytes": 44737,
+    "sha256": "327764331557785226149eaa4449a484a12bf9a5ab34ac56cc4d38d4a369a6a4"
+  },
+  "sprint/gait.py": {
+    "bytes": 8559,
+    "sha256": "942145b777bda7027516ed90698917caf68005ffdef42e96fc262663e7604deb"
+  },
+  "sprint/gauntlet.py": {
+    "bytes": 15907,
+    "sha256": "f8d2981cbd6f8eee70dbded55447186d0cb9af8996a27e328ec5022b9bbce073"
+  },
+  "sprint/gearbox2.py": {
+    "bytes": 2221,
+    "sha256": "7d212f0ba666a399d944ee897ec7231eb174f14b8f2b9c1e07ce004570108627"
+  },
+  "sprint/h100/cfg_h100.json": {
+    "bytes": 1461,
+    "sha256": "17e207f45bde83f405f99d50bddbe09bf2b45a752f9d1d1bf9b25df05d1d4c89"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/__init__.py": {
+    "bytes": 4728,
+    "sha256": "4efec57c88f601e8dddb0ed3c77885d1d66516af64b953809f677150633c2554"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/__main__.py": {
+    "bytes": 52,
+    "sha256": "13a1a5b340cdcfc1902b62be90e508c7c71886000d5bf087e7854aadf09fb35e"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/api.py": {
+    "bytes": 28175,
+    "sha256": "6a0ddd2757a85300b09c8b4978f17f42ba6997993e9aa73b5707c7127d289d1e"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/cli.py": {
+    "bytes": 6879,
+    "sha256": "a237f483ed0c1ae27f624f71939dfb05b3b83f58f7347d2c6e1366f8b2345643"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/config.py": {
+    "bytes": 3970,
+    "sha256": "f17eb93be2929a0689786f87d6c83577e469af89cca6977ed160346a8331c4b0"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/contract.py": {
+    "bytes": 14451,
+    "sha256": "fd149ad20d66e364a32c7a6285f1a78bcf6c19949f2c6a506875d6c6b90da67e"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/manifest_v1.json": {
+    "bytes": 482,
+    "sha256": "476791ed0205799164fde674d7ff11e8bf56b2c5e80802cce1ef851b6e996558"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/manifest_v1_1.json": {
+    "bytes": 1125,
+    "sha256": "d86564f0b8f768d49fae896089f9c05995f76b52d32304d1b419cfdf76b8c119"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/manifest_v1_2.json": {
+    "bytes": 1588,
+    "sha256": "c7cc5dc53bb4c0a09ba619261e25518a2c4519f2bea9254071bf556a6e11b09a"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/manifest_v1_2_1.json": {
+    "bytes": 1725,
+    "sha256": "c763fda228581c5841a75842fba34986c84634302c71dd0068ef8a6d77cd64fa"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/manifest_v1_2_2.json": {
+    "bytes": 1764,
+    "sha256": "2bb613b6ca776a27ef936cbb04fcf1ae0f1308b00ca5200bf72e3bda7b0e5e7d"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/metrics.py": {
+    "bytes": 14818,
+    "sha256": "9ba4569a5132b7f4486c51ba8f19b1b9aa7bce98b1cf3516b54dd3ecb2c1e58f"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/metrics_v12.py": {
+    "bytes": 7357,
+    "sha256": "22d0d13a2cb88357d07ae2a8c23fb6f2dc4b493ce7ea4e22635b50d090aa6a69"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/mjlab_adapter.py": {
+    "bytes": 11990,
+    "sha256": "f08800b0d9e8729eb80271c9535057e0a72d1e867444df7c1160858856ad4da8"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/plots.py": {
+    "bytes": 6322,
+    "sha256": "c611afc2f8d688f37242672de4ef88335ac0e2c09fc28fc4a28ea7525dfb2780"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/policy.py": {
+    "bytes": 12334,
+    "sha256": "5fd916844440340f6860c9737496ca58ee08e041b8e983ed901ebc7eeeac4b90"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/render.py": {
+    "bytes": 6817,
+    "sha256": "ed32501cce29fd5b3a27da3377466e220c63f58e64880a0561a709921216e99c"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/render_images.py": {
+    "bytes": 2818,
+    "sha256": "29c7fc25e745d8038687038cf2817b4dc4bb1b720fef2df711a7228eee31eeac"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/rewards.py": {
+    "bytes": 6768,
+    "sha256": "31e5ebd77372eb4cf904640fd98c8365f7c38d0ca0890790fb38cc368f8a1a49"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/run.py": {
+    "bytes": 7586,
+    "sha256": "3057678e41753c93b1f2627704de35838afa8280f704614cbc13a1c5457b5d70"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/scenarios.py": {
+    "bytes": 24036,
+    "sha256": "15b835dac7d2cf6376af4863647e29a01adf8d9d7f4286ec2aa0f3d0467f5d16"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/scenarios_v12.py": {
+    "bytes": 22625,
+    "sha256": "c0c8689924466859e041569afec5244496ef7ec32c0a22a574ea9122337144ab"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/selection.py": {
+    "bytes": 20373,
+    "sha256": "5de693cc6f23a32876f4f6ff71ed66398efab9b692245589d6180a4318b6f58a"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/sim.py": {
+    "bytes": 30589,
+    "sha256": "a9fd8a757d6188ea4bb7d17fb42c0221bb3ffaf00961e3966a60472f37b5f5e9"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/steplog.py": {
+    "bytes": 13274,
+    "sha256": "f70bdce0e8c1837a1fd9e6fc0879c0173fd4153c7356ddea113565687ed728d0"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/suites.py": {
+    "bytes": 12633,
+    "sha256": "1a44dc063d28a03f0d9057191b633292b48308942edbc700ca85595d64ffd90e"
+  },
+  "sprint/h100/envsuite_pkg/envsuite/terrain.py": {
+    "bytes": 10000,
+    "sha256": "889737d12be85de5b83baa4943bcf92cf09a35b70d1dd513d3a8903f28b823b1"
+  },
+  "sprint/h100/g3_low.pt": {
+    "bytes": 5742551,
+    "sha256": "a0670a7a83ab6b54d5f3bfce1f7619178e83113452a84453537458a6275a220b"
+  },
+  "sprint/h100/g4_clock/deploy.yaml": {
+    "bytes": 4658,
+    "sha256": "c95ec6b71158c015931baf8843a08316bad1b375c4d970727e9d0249eaccdfbc"
+  },
+  "sprint/h100/g4_clock/deploy_stick6.5.yaml": {
+    "bytes": 4658,
+    "sha256": "70ffab106e05cae0fa3ef0fc03ebd5c107e44cadb9a5d4ad6c3e90e85b862177"
+  },
+  "sprint/headinghold3.py": {
+    "bytes": 3471,
+    "sha256": "0d76d11c4e2c80555b668247b960e62ed6bc21e32d73a4d447e70646f9ca8301"
+  },
+  "sprint/mjx_model.py": {
+    "bytes": 5606,
+    "sha256": "072272672e63d6a935f3ee8ccdb25736cb908a7420364ec6582677b11a5d34e6"
+  },
+  "sprint/model.py": {
+    "bytes": 17913,
+    "sha256": "dda4a9e0112ec2ec9d9e7261b1e95fbc415a4928677c1b8e55d0d567a6702331"
+  },
+  "sprint/pipeline/SETUP_RECOVERY.sh": {
+    "bytes": 944,
+    "sha256": "af8526e81cf29faae082699678790f713dedca5681d986c0d81942af3ead2ad8"
+  },
+  "sprint/pipeline/final_plan.py": {
+    "bytes": 1602,
+    "sha256": "bf32c38d7e30218bf835cfba10f33921ef3a6a683b6139005774dfd8fda00a48"
+  },
+  "sprint/pipeline/finalize.py": {
+    "bytes": 8909,
+    "sha256": "2b4f60b12b2cfc5897b91a13bcc5c08020155ca6f0c3dc9556871c4f106e4e50"
+  },
+  "sprint/pipeline/pipeline.py": {
+    "bytes": 13249,
+    "sha256": "afcbbbbdc2cb0397e0a69fd330d9a91af53006c9c1f0c8b7b11ba3a3c936bd2e"
+  },
+  "sprint/pipeline/preflight_recovery.py": {
+    "bytes": 3197,
+    "sha256": "1ed3ada1ffa1754ec4d9e5c68675518273e044f9659f2d81caf1db0b05f542df"
+  },
+  "sprint/pipeline/recovery_assets/d2m_model_1500.pt": {
+    "bytes": 7042309,
+    "sha256": "441cd737fc5b9a7584a40fe204707f996a2651f6a5c7fcbffac50849ec0af3d4"
+  },
+  "sprint/pipeline/recovery_plan.py": {
+    "bytes": 2497,
+    "sha256": "b8b863527c5ff8f17591ce2e762530c1a3b88d3ab2179fb0f257cb63b35d335a"
+  },
+  "sprint/pipeline/repo_eval.py": {
+    "bytes": 2729,
+    "sha256": "417db5ddb2ed685634a7d83dbae34d47edcb93e893fd5c9ba5346323b6e66049"
+  },
+  "sprint/pipeline/run_final.py": {
+    "bytes": 10843,
+    "sha256": "02fd089ebccff6178268553dc157ac0c1396f630ed17606188e5c9a879bf0c77"
+  },
+  "sprint/ppo.py": {
+    "bytes": 13053,
+    "sha256": "e03e7805dbbaefbdba9893c265aac499db03f2bfab438b2496ebbf5df17e91db"
+  },
+  "sprint/return_targets.py": {
+    "bytes": 761,
+    "sha256": "8425380650c7915d29731b63f8a809c0e50b83e688e274e792f8a6abef9177b6"
+  },
+  "sprint/selftest.py": {
+    "bytes": 11150,
+    "sha256": "f046d45ff1ca5de6a4acf3cde0b00240ef3173f1759d73ce294d9943773c9cbf"
+  },
+  "sprint/steer_test.py": {
+    "bytes": 1630,
+    "sha256": "8a804218bdaeb4ad4781b3497346f826be2964ff19975d04214ff1fbac9895a3"
+  },
+  "sprint/terrain.py": {
+    "bytes": 6616,
+    "sha256": "2f08efde4c335830a22484081d307103cc943e1d5e5f813534c91e1cb71d26d4"
+  },
+  "sprint/test_recovery.py": {
+    "bytes": 3221,
+    "sha256": "843140ce64f9528c28a0f3af0cd1001ff69a6b4d2a3215f879cc5abcea9ef3af"
+  },
+  "sprint/test_timeout_state.py": {
+    "bytes": 2331,
+    "sha256": "34f43d1a1d7d315f41dc8b1f696739539c3c292ccd94165776c028149456a3d9"
+  },
+  "sprint/train.py": {
+    "bytes": 15721,
+    "sha256": "6edef20ac2a668666b15967415ce14c8bd5374e8f6f031bc2e82fd5fb8a85be0"
+  },
+  "submission/final_weights.pt": {
+    "bytes": 1993614,
+    "sha256": "21d891cc850c6955ca3acb1e20d90c0a3ab967332d7ef872a39574aeb1e4f4b2"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/LICENSE": {
+    "bytes": 3162,
+    "sha256": "f08526fbf3d698457cce92a7c3b02abf15c29a6a83c9dde4c648ef1f062aeedc"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/__init__.py": {
+    "bytes": 183,
+    "sha256": "ae7fa6ac595bd1fa2db9c6a6010213902bd93edd87553cd66b182f0a3292de1e"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/dhav1w_constants.py": {
+    "bytes": 5961,
+    "sha256": "44cffcf0c7a7229c1863b93ec896a67743e1da5e28ecead26f2a2d2c3257dee0"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/FL_calf.STL": {
+    "bytes": 56984,
+    "sha256": "c2727589b946f3c913465f10c8903e287cde9269e190f2d6c1f346b8e72c0ce6"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/FL_hip.STL": {
+    "bytes": 32584,
+    "sha256": "5c204029a00795894b5b0268c13c3ad902443ff7b3406c76bf07d99e83073d5e"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/FL_thigh.STL": {
+    "bytes": 86384,
+    "sha256": "709d769d65c8f3d6408a40e849186fd114b11095bbbf944f384db7f297d377af"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/FL_wheel.STL": {
+    "bytes": 906584,
+    "sha256": "51c95e80dcd41c0cf1a9575d4d7c2c89855848f7fa2c4bf28f2f10c2e3d639e2"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/FR_calf.STL": {
+    "bytes": 57084,
+    "sha256": "eac1797fefec1ce0c9be5e7d7f9ad083d12e36d287815ebd6edb3506f3ef1108"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/FR_hip.STL": {
+    "bytes": 32584,
+    "sha256": "470fca87083a07fc8d9d79f09d595f37dea8a2cd57688e2a5be0fa726800a634"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/FR_thigh.STL": {
+    "bytes": 45584,
+    "sha256": "33813c803861cd7292a18ae7a3481c0d1c0a431157df2a3f5a949366dc375551"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/FR_wheel.STL": {
+    "bytes": 906584,
+    "sha256": "51c95e80dcd41c0cf1a9575d4d7c2c89855848f7fa2c4bf28f2f10c2e3d639e2"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/RL_calf.STL": {
+    "bytes": 56984,
+    "sha256": "e0fddeb3a866894565e6f5c5a56535cc6e0b6f3f044b0722821f6afb1656419e"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/RL_hip.STL": {
+    "bytes": 32584,
+    "sha256": "5569681d2e5260c4854454b68d36c0ee535394a1fb2835b5ab22d0b9fd4a6873"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/RL_thigh.STL": {
+    "bytes": 86384,
+    "sha256": "d12a0ec3689cd3c7876cf552880d2bdffbc7d56e9dabb6ecfde8e8e46d23fdae"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/RL_wheel.STL": {
+    "bytes": 906584,
+    "sha256": "51c95e80dcd41c0cf1a9575d4d7c2c89855848f7fa2c4bf28f2f10c2e3d639e2"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/RR_calf.STL": {
+    "bytes": 57084,
+    "sha256": "df5a11df29d5437fe651e6a17d71adb209689464d527c56f03e4607c406cfd52"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/RR_hip.STL": {
+    "bytes": 32584,
+    "sha256": "86a2fd7f432cd390f581a57ea04a0da436bc03efc9ba4c1d2f6bc0c9630a134d"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/RR_thigh.STL": {
+    "bytes": 45584,
+    "sha256": "16ae0e4be5f7a9a397e049fc5c4c78be89e6d02aa6c869c591a077a729303bea"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/RR_wheel.STL": {
+    "bytes": 906584,
+    "sha256": "51c95e80dcd41c0cf1a9575d4d7c2c89855848f7fa2c4bf28f2f10c2e3d639e2"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough03.png": {
+    "bytes": 79943,
+    "sha256": "052483da6917a6861933611b758892cfc7053e5ef0ce8bc7aae1a249a49ef2fa"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough07.png": {
+    "bytes": 108621,
+    "sha256": "94d928ce1aa14adf2078fa7e3800212c249d187114418ada5483976b1ab7c2da"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough08.png": {
+    "bytes": 113529,
+    "sha256": "dbd990267977c6a44482784427a25d712102b0c42a7d8886913c5ad9454f5697"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough09.png": {
+    "bytes": 120666,
+    "sha256": "d6178214f49feb408f5aee0943054878f24b0fa89c44e54447a6dde62022e545"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough10.png": {
+    "bytes": 130230,
+    "sha256": "917c1737e7ff059bd8808b13dae25eea5d52936c0aa932d29ae51dec30e7ff71"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough11.png": {
+    "bytes": 134215,
+    "sha256": "f8ed9c300f0ed84c46857967ac67924717728c51a84cb6a5b5b45c5314d803a1"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough12.png": {
+    "bytes": 139921,
+    "sha256": "70a5d7a0b7affca2c329bdf94802463a99806573b56f27cc68176be8113049e0"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough14.png": {
+    "bytes": 147516,
+    "sha256": "1cf7ab006f9eed927bc9a6ed10c0cbf6114e28e44f72a62b2f9979ca3fee4047"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough16.png": {
+    "bytes": 156733,
+    "sha256": "60197464e757e2e268bf4e3eadf6471a904f91d5d2595a744c118ac4bea479be"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough17.png": {
+    "bytes": 161389,
+    "sha256": "b29be524fceebb8f4928f656008cc29eb8b03363b82266b8a21aabbf76b9b3a9"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough18.png": {
+    "bytes": 164749,
+    "sha256": "38b7d74663214ae9dc1c240c4484eb11a2942050e92d6c774aa7489037aa5bf3"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough19.png": {
+    "bytes": 167849,
+    "sha256": "cd483ac688bf642cffd280ac556e5b5924cdbc052c078ae9b79d1872a324f5c7"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/hfield_lrough20.png": {
+    "bytes": 171677,
+    "sha256": "77cc6fd53bceb26c3281dcc6af8c23a5ae1bb613e1510426f1a3f838365575f5"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/meshes/torso.STL": {
+    "bytes": 40084,
+    "sha256": "5c3eda40a165f86f1bdfa1d9cee5c9ba7ba7f680719effce73efcbda4167b63f"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/urdf/dhav1w_rl.urdf": {
+    "bytes": 18697,
+    "sha256": "9da58451ad0a30c7cfe598c430fe4e954acfec0af43b88f48061f744d702a5fb"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/xmls/dhav1w.xml": {
+    "bytes": 22956,
+    "sha256": "bf8c277906ab0d9710fb5b4d85e9466d24ad0eb38d5b3861e52f892baa1e5d40"
+  },
+  "xterra_loco/mjlab/assets/dhav1w/xmls/scene_flat.xml": {
+    "bytes": 949,
+    "sha256": "a365c9c6a080ee3914efbb5941ab1437115c0e44b9fae929dc756867eb25e272"
+  }
+}

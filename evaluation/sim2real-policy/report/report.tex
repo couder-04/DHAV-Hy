@@ -1,0 +1,368 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs,longtable,array,xcolor,colortbl,graphicx,enumitem,float,amssymb,pifont,tikz,rotating,fancyhdr,caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{blue!45!black}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{blue!35!black}}{\thesubsection}{0.6em}{}
+\pagestyle{fancy}\fancyhf{}\fancyfoot[C]{\thepage}\fancyhead[L]{\small RMA locomotion policies}\renewcommand{\headrulewidth}{0.2pt}
+\setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
+
+\begin{document}
+\begin{titlepage}\centering\vspace*{3cm}
+{\Huge\bfseries Wheeled-legged quadruped robot\\[4pt] Six RMA locomotion policies}\\[1.2cm]
+{\Large Performance, evaluation, sim2real readiness and training}\\[2cm]
+\begin{tabular}{rl}
+Models & \texttt{r10k\_it399}, \texttt{r10j\_it499}, \texttt{c4\_r0}, \texttt{r10e\_it499}, \texttt{d1\_r0}, \texttt{r10b\_it400}\\
+Evaluator & official \texttt{envsuite} v1.2.2 (suite and sim2real benchmark)\\
+Robot & wheeled-legged quadruped, 4 legs with wheels, 16 actuated joints, 22.9~kg\\
+Training hardware & one RTX 5050 Laptop GPU (8~GB)\\
+\end{tabular}\\[2cm]
+\parbox{0.8\textwidth}{\small\textbf{Scope.} Stair climbing was not trained and stair scenes are left out of all counts. The 100~m dash scenes and the trotting gait are not discussed. All numbers come from the files in \texttt{results/}.}
+\end{titlepage}
+\tableofcontents\newpage
+
+\section{Summary}
+\begin{center}\small\begin{tabular}{@{}l r r r r r r r@{}}\toprule
+Model & Score & Gate & Falls & Leg & Self- & Peak & Max reliable \\
+ &  & failures & & contacts & collision & speed & speed \\
+ & (0--100) & \footnotesize{(no stairs, no dash)} & \footnotesize{(no stairs)} & \footnotesize{(steps)} & \footnotesize{(s)} & (m/s) & (m/s) \\\midrule
+\texttt{r10k\_it399} & 61.3 & 6 & 0 & 0 & 0.0 & 2.95 & 2.5 \\
+\texttt{r10j\_it499} & 64.6 & 9 & 0 & 0 & 0.0 & 3.06 & 3.1 \\
+\texttt{c4\_r0} & 68.6 & 29 & 0 & 0 & 0.0 & 3.31 & 3.1 \\
+\texttt{r10e\_it499} & 65.6 & 9 & 0 & 0 & 0.0 & 3.05 & 0 \\
+\texttt{d1\_r0} & 64.8 & 15 & 0 & 0 & 0.0 & 3.16 & 3.1 \\
+\texttt{r10b\_it400} & 62.1 & 17 & 4 & 82 & 2.4 & 2.99 & 1.75 \\
+\bottomrule\end{tabular}\end{center}
+\captionof{table}{Key results. \emph{Gate failures}: official gate reasons outside the stair and dash scenes. \emph{Falls} and \emph{leg contacts}: outside stair scenes. \emph{Peak speed}: highest instantaneous forward speed in any non-stair scene. \emph{Max reliable speed}: the suite's measure (highest command held within 10\% error, starting from the lowest command).}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \textbf{None of the six passes the official gate.} The gate is a pass/fail check, and every model has at least six cases (outside stairs and the dash) where a motor, almost always a wheel motor, is asked for more than 80\% of the torque it can deliver for longer than 0.1~s.
+\item \textbf{Best with every modelled sim2real factor trained:} \texttt{r10k\_it399} (fewest gate failures: 6, no falls, no leg contacts) and \texttt{r10j\_it499} (higher score and speed, 9 failures).
+\item \textbf{Highest raw score and speed:} \texttt{c4\_r0} (68.6, 3.31~m/s peak), but with 29 gate failures and without most sim2real training.
+\item \textbf{Only model with falls and leg contacts:} \texttt{r10b\_it400} (stopped early, weaker self-collision settings).
+\item \textbf{Common limits:} wheel torque at speed on uneven ground, over obstacles and with payloads; speed under-tracking above 2.5~m/s; weak response to small turn commands.
+\item \textbf{Stairs were not trained} and are excluded everywhere in this report; so are the 100~m dash scenes.
+\end{itemize}
+\begin{figure}[H]\centering\includegraphics[width=0.95\textwidth]{figs/domains.pdf}\caption{The suite's seven domain scores (higher is better).}\end{figure}
+
+\section{How the models were evaluated}
+All numbers come from the official evaluation suite \texttt{envsuite} (v1.2.2), a CPU MuJoCo simulation with the robot's real motor limits, observation history and fall rules. Commands are limited to 3.5~m/s forward.
+Each scenario is run with several random seeds. The scenarios used here (in plain words):
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \textbf{Command sweep (flat):} forward, sideways and turning commands held for several seconds.
+\item \textbf{Terrain sweeps (flat, uneven):} straight driving at forward commands from 0.25 to 3.5~m/s in steps of 0.25.
+\item \textbf{Top-speed sweep, turning at speed, 60~s mixed drive.}
+\item \textbf{Stress tests:} 10~kg payload (also off-centre), lower battery voltage, weaker motor torque constant, softer leg gains, command and observation delay, slippery ground, sideways pushes, rolling resistance, a 10~cm obstacle, a slope. (A stair test and a cliff-drop test are also in the suite; stairs are excluded here and the drop is unscored.)
+\end{itemize}
+\paragraph{Score.} Each scenario gets 0 to 100 from how close the robot's speeds are to the commands, the distance made, the energy used, a penalty for falls and a penalty for legs touching each other. The suite score is the average over all scored scenarios.
+The suite also gives seven \emph{domain} scores between 0 and 1 (speed, tracking, controllability, stability, efficiency, self-collision, robustness).
+\paragraph{Gate.} A separate pass/fail check. It fails if, at a gate point, the robot falls, any part touches itself or the trunk touches the ground, it tilts 70$^\circ$ or more, a simulation value becomes invalid, or any motor is above 80\% of its \emph{available} torque for more than 0.1~s. Available torque falls as a motor spins faster, so wheels at speed have little spare. \emph{Gate failures} in this report count each failing case separately, outside the stair scenes and the dash scenes.
+\paragraph{Falls, leg contacts, self-collision.} A \emph{fall} is a tilt beyond the limit or the body too close to the ground. \emph{Leg contacts} are simulation steps where two legs touch each other (a reason for the score penalty). \emph{Self-collision time} is the time the self-collision sensor reports contact.
+\paragraph{Speeds.} \emph{Peak speed} is the highest instantaneous forward speed seen in any non-stair scenario. \emph{Max reliable speed} is the suite's stricter measure: the highest command the robot holds within 10\% error, with every lower command also within 10\%; it is lower because the check starts at 0.25~m/s.
+\paragraph{Sim2real benchmark (\texttt{envsuite real}).} Runs 30 realism factors (motors, delays, sensors, drag, contact, simulator settings), each at four increasing levels, in six scenarios (flat cruise, ripples, a push, 10~cm rough ground, 10~cm steps, 15$^\circ$ slopes). A level passes if at least 90\% of the runs succeed (survive and make at least half the commanded progress). The benchmark asks for two passed levels per factor and 90\% success with no factor applied.
+
+\section{How the models were trained}
+\paragraph{Method.} All six use \emph{RMA} (Rapid Motor Adaptation) with reinforcement learning (PPO, rsl\_rl) in the mjlab simulator on the GPU. Phase 1 trains a policy with extra (privileged) information about the robot and terrain; phase 2 trains an adaptation module that infers that information from the last 25 steps of what the robot can sense. The final policy is blind: it uses only the gyro, the gravity direction, joint encoders, its own previous actions and the velocity command. A gait prior (a periodic diagonal-trot pattern) is blended in at high commanded speeds. The policy runs at 50~Hz and exports to one TorchScript file.
+\paragraph{Settings.} 2048 parallel robots, 24 steps per iteration, adaptive learning rate starting at $1.5\times10^{-4}$ (or $3\times10^{-4}$ for the earliest stages), entropy 0.003 to 0.006, speed curriculum that raises the commanded speed only when tracking is good. Phase 2: 300 iterations with 512 robots. One phase-1 iteration took about 2~s; a stage took 12 to 45~minutes.
+\begin{figure}[H]\centering\resizebox{\textwidth}{!}{
+\begin{tikzpicture}[node distance=4mm, every node/.style={font=\footnotesize}, box/.style={draw,rounded corners,fill=blue!6,inner sep=3pt,minimum height=6mm}, fin/.style={draw,rounded corners,fill=green!14,thick,inner sep=3pt,minimum height=6mm}, >=stealth, ->]
+\node[box] (b) at (0,0) {rma4\_stability\_2000};
+\node[box] (c1) at (3.1,0) {c1\_selfcoll};
+\node[box] (c2) at (5.7,0) {c2\_strong};
+\node[box] (c4) at (8.4,0) {c4\_lateral};
+\node[fin] (c4r) at (11.6,0.9) {\textbf{c4\_r0}};
+\node[box] (d1) at (11.2,-0.9) {d1\_full\_dr};
+\node[fin] (d1r) at (14.3,-0.9) {\textbf{d1\_r0}};
+\node[box] (a) at (11.2,2.0) {r10a (300)};
+\node[fin] (b4) at (14.3,2.0) {\textbf{r10b\_it400}};
+\node[box] (e) at (2.2,-2.3) {r10e (500)};
+\node[box] (f) at (4.9,-2.3) {r10f (500)};
+\node[box] (h) at (7.6,-2.3) {r10h (600)};
+\node[box] (j) at (10.3,-2.3) {r10j (500)};
+\node[box] (k) at (13.0,-2.3) {r10k (400)};
+\node[fin] (er) at (2.2,-3.4) {\textbf{r10e\_it499}};
+\node[fin] (jr) at (10.3,-3.4) {\textbf{r10j\_it499}};
+\node[fin] (kr) at (13.0,-3.4) {\textbf{r10k\_it399}};
+\draw (b)--(c1); \draw (c1)--(c2); \draw (c2)--(c4); \draw (c4)--(c4r); \draw (c4)--(d1); \draw (d1)--(d1r); \draw (c4)--(a); \draw (a)--(b4);
+\draw (d1) to[out=200,in=90] (e); \draw (e)--(f); \draw (f)--(h); \draw (h)--(j); \draw (j)--(k); \draw (e)--(er); \draw (j)--(jr); \draw (k)--(kr);
+\end{tikzpicture}}\caption{Training lineage. Blue: training stages (iterations in brackets); green: released models (after phase 2 and export).}\end{figure}
+
+
+\section{Sim2real: what was trained and how the policies do}
+The table shows, for each of the 30 benchmark factors, what each training family covered: green = most of the benchmark range, yellow = part of it, red = not trained. (\texttt{r10b/j/k} share the same settings.)
+{\footnotesize \begin{longtable}{@{}>{\raggedright\arraybackslash}p{2.55cm} >{\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{1.5cm} >{\raggedright\arraybackslash}p{2.0cm}@{}}
+\toprule Factor & Benchmark range (4 levels) & \texttt{c4\_r0} & \texttt{d1\_r0} & \texttt{r10e} & \texttt{r10b/j/k} \\\midrule\endhead
+supply voltage & 0.95--0.65 x nominal & \cellcolor{yellow!30}0.85-1.05x & \cellcolor{yellow!30}0.85-1.05x & \cellcolor{yellow!30}0.85-1.05x & \cellcolor{yellow!30}0.85-1.05x \\
+torque constant & 0.95--0.65 x nominal & \cellcolor{yellow!30}0.9-1.1x & \cellcolor{yellow!30}0.9-1.1x & \cellcolor{yellow!30}0.9-1.1x & \cellcolor{yellow!30}0.9-1.1x \\
+leg kp & 0.9--0.5 x nominal & \cellcolor{yellow!30}0.9-1.1x & \cellcolor{yellow!30}0.9-1.1x & \cellcolor{yellow!30}0.9-1.1x & \cellcolor{yellow!30}0.9-1.1x + per-joint 0.88-1.12x \\
+strength mismatch & 0.03--0.15 std & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{yellow!30}per-joint 0.88-1.12x \\
+joint friction & 0.2--2 N.m & \cellcolor{red!10}no & \cellcolor{yellow!30}0.05-0.8 N.m & \cellcolor{yellow!30}0.05-0.8 N.m & \cellcolor{yellow!30}0.05-0.8 N.m \\
+battery sag & 0.02--0.15 V-frac / kW & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no \\
+backlash & 0.002--0.02 rad & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{yellow!30}to 0.01 rad \\
+joint compliance & 0.0002--0.002 rad/(N.m) & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{yellow!30}to 0.001 rad/N.m \\
+thermal derating & 85--115 deg C at start & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{green!25}torque 0.6-1.0x \\
+cmd delay leg & 0.01--0.06 s & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no \\
+cmd delay wheel & 0.01--0.06 s & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no \\
+obs delay & 0.01--0.06 s & \cellcolor{red!10}no & \cellcolor{yellow!30}0-20 ms & \cellcolor{yellow!30}0-20 ms & \cellcolor{yellow!30}0-20 ms \\
+cmd jitter & 0.005--0.04 s & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no \\
+frame drop & 0.01--0.1 prob & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no \\
+action filter & 0.2--0.8 alpha & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{yellow!30}alpha to 0.4 \\
+control rate jitter & 0.05--0.3 fraction of period & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no \\
+gyro bias & 0.005--0.04 rad/s & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{green!25}to 0.04 rad/s & \cellcolor{green!25}to 0.04 rad/s \\
+gravity bias & 0.005--0.04 unit vec & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{green!25}to 0.04 & \cellcolor{green!25}to 0.04 \\
+encoder offset & 0.005--0.04 rad & \cellcolor{yellow!30}$\pm$0.015 rad & \cellcolor{yellow!30}$\pm$0.015 rad & \cellcolor{green!25}$\pm$0.04 rad & \cellcolor{green!25}$\pm$0.04 rad \\
+encoder quant & 0.0005--0.006 rad & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{yellow!30}0.003 rad \\
+air drag & 0.2--2 N/(m/s)\^{}2 & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{yellow!30}to 1.0 \\
+trunk mass error & 0.03--0.15 std & \cellcolor{green!25}-7\%..+43\% payload & \cellcolor{green!25}-7\%..+43\% payload & \cellcolor{green!25}-7\%..+43\% payload & \cellcolor{green!25}-7\%..+43\% payload \\
+trunk com error & 0.005--0.03 m & \cellcolor{green!25}$\pm$7 cm (z to 14 cm) & \cellcolor{green!25}$\pm$7 cm (z to 14 cm) & \cellcolor{green!25}$\pm$7 cm (z to 14 cm) & \cellcolor{green!25}$\pm$7 cm (z to 14 cm) \\
+cable drag & 1--10 N & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{yellow!30}to 6 N \\
+cable tug & 1--8 N std & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{yellow!30}to 4 N \\
+wheel slip & 0.2--0.7 friction lost & \cellcolor{green!25}friction 0.1-1.5 & \cellcolor{green!25}friction 0.04-1.5 & \cellcolor{green!25}friction 0.04-1.5 & \cellcolor{green!25}friction 0.04-1.5 \\
+rolling resistance & 0.001--0.012 m & \cellcolor{red!10}no & \cellcolor{green!25}randomised & \cellcolor{green!25}randomised & \cellcolor{green!25}randomised \\
+tyre softness & 0.5--4 x contact time-constant & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no \\
+sim timestep & 0.5--8 x timestep & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no \\
+solver iterations & 0.5--0.05 x iterations & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no & \cellcolor{red!10}no \\
+\bottomrule\end{longtable}}
+\subsection{Benchmark result per factor}
+Number = levels passed out of 4 (0 = fails even the mildest level, 2 = meets the benchmark's requirement, 4 = passes the whole range). $^{\ast}$ = passes at least two levels although the factor was \emph{not} in training.
+\begin{figure}[H]\centering\includegraphics[width=0.85\textwidth]{figs/heat.pdf}\caption{Levels passed per factor (of 4).}\end{figure}
+\begin{longtable}{@{}p{3.1cm}cccccc@{}}
+\toprule Factor & \rotatebox{60}{\texttt{r10k\_it399}} & \rotatebox{60}{\texttt{r10j\_it499}} & \rotatebox{60}{\texttt{c4\_r0}} & \rotatebox{60}{\texttt{r10e\_it499}} & \rotatebox{60}{\texttt{d1\_r0}} & \rotatebox{60}{\texttt{r10b\_it400}} \\\midrule\endhead
+supply voltage & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{yellow!25}2 & \cellcolor{green!15}3 & \cellcolor{green!35}4 & \cellcolor{green!35}4 \\
+torque constant & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!15}3 & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4 \\
+leg kp & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{orange!25}1 & \cellcolor{yellow!25}2 & \cellcolor{green!35}4 & \cellcolor{green!35}4 \\
+strength mismatch & \cellcolor{green!35}4 & \cellcolor{yellow!25}2 & \cellcolor{green!15}3$^{\ast}$ & \cellcolor{red!20}0 & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{yellow!25}2 \\
+joint friction & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!15}3$^{\ast}$ & \cellcolor{yellow!25}2 & \cellcolor{green!35}4 & \cellcolor{green!35}4 \\
+battery sag & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ \\
+backlash & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4 \\
+joint compliance & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4 \\
+thermal derating & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{green!15}3$^{\ast}$ & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{green!35}4 \\
+cmd delay leg & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{orange!25}1 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ \\
+cmd delay wheel & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ \\
+obs delay & \cellcolor{green!15}3 & \cellcolor{green!35}4 & \cellcolor{green!15}3$^{\ast}$ & \cellcolor{green!15}3 & \cellcolor{green!35}4 & \cellcolor{green!35}4 \\
+cmd jitter & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ \\
+frame drop & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ \\
+action filter & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!15}3$^{\ast}$ & \cellcolor{green!15}3$^{\ast}$ & \cellcolor{green!35}4 \\
+control rate jitter & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ \\
+gyro bias & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!15}3 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4 \\
+gravity bias & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{red!20}0 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4 \\
+encoder offset & \cellcolor{green!15}3 & \cellcolor{green!35}4 & \cellcolor{orange!25}1 & \cellcolor{yellow!25}2 & \cellcolor{green!35}4 & \cellcolor{green!15}3 \\
+encoder quant & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4 \\
+air drag & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4 \\
+trunk mass error & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4 \\
+trunk com error & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{yellow!25}2 & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4 \\
+cable drag & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4 \\
+cable tug & \cellcolor{green!35}4 & \cellcolor{green!35}4 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{orange!25}1 & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4 \\
+wheel slip & \cellcolor{yellow!25}2 & \cellcolor{yellow!25}2 & \cellcolor{red!20}0 & \cellcolor{orange!25}1 & \cellcolor{green!35}4 & \cellcolor{green!15}3 \\
+rolling resistance & \cellcolor{yellow!25}2 & \cellcolor{orange!25}1 & \cellcolor{red!20}0 & \cellcolor{red!20}0 & \cellcolor{yellow!25}2 & \cellcolor{green!35}4 \\
+tyre softness & \cellcolor{green!15}3$^{\ast}$ & \cellcolor{green!15}3$^{\ast}$ & \cellcolor{red!20}0 & \cellcolor{orange!25}1 & \cellcolor{green!15}3$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ \\
+sim timestep & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ & \cellcolor{green!35}4$^{\ast}$ \\
+solver iterations & \cellcolor{green!15}3$^{\ast}$ & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{yellow!25}2$^{\ast}$ & \cellcolor{green!15}3$^{\ast}$ \\
+\bottomrule\end{longtable}
+\subsection{Overall benchmark outcome}
+\begin{center}\small\begin{tabular}{@{}l c c c c l@{}}\toprule Model & No-disturbance success & Factors with $\geq$2 levels & Factors with all 4 & Scenarios failing at nominal & Numeric parity check \\\midrule
+\texttt{r10k\_it399} & 50\% & 30/30 & 24 & rough\_10cm, steps\_10cm, slopes\_15deg & pass \\
+\texttt{r10j\_it499} & 50\% & 29/30 & 25 & rough\_10cm, steps\_10cm, slopes\_15deg & pass \\
+\texttt{c4\_r0} & 67\% & 25/30 & 13 & rough\_10cm, slopes\_15deg & pass \\
+\texttt{r10e\_it499} & 67\% & 23/30 & 13 & rough\_10cm, slopes\_15deg & pass \\
+\texttt{d1\_r0} & 50\% & 30/30 & 24 & rough\_10cm, steps\_10cm, slopes\_15deg & pass \\
+\texttt{r10b\_it400} & 50\% & 30/30 & 26 & rough\_10cm, steps\_10cm, slopes\_15deg & not met \\
+\bottomrule\end{tabular}\end{center}
+The benchmark has three requirements: (1) at least 90\% success with no disturbance in all six scenarios, (2) at least two passed levels for every factor, (3) float32 and float64 versions of the network give the same actions (within $10^{-3}$). Requirement 2 is met by: \texttt{r10k\_it399}, \texttt{d1\_r0}, \texttt{r10b\_it400}. Requirement 3 is met by: \texttt{r10k\_it399}, \texttt{r10j\_it499}, \texttt{c4\_r0}, \texttt{r10e\_it499}, \texttt{d1\_r0}. Requirement 1 is met by: none. All three (overall pass): none. Requirement 1 is where every model falls short: the three scenarios that fail with no disturbance are 10~cm rough ground, 10~cm steps (a stair-like obstacle, which was not trained) and 15$^\circ$ slopes, so the no-disturbance success is at most 50\% and the other columns of this section are measured on the three scenarios the policy does pass (flat cruise, ripples, a push).
+\paragraph{Passed without being trained for it.} Factors where the policy passes at least two levels although the factor was not randomised in its training:
+\begin{itemize}[leftmargin=*,itemsep=1pt]\item \texttt{r10k\_it399}: battery sag (4 of 4); cmd delay leg (4 of 4); cmd delay wheel (4 of 4); cmd jitter (4 of 4); frame drop (4 of 4); control rate jitter (4 of 4); tyre softness (3 of 4); sim timestep (4 of 4); solver iterations (3 of 4)
+\item \texttt{r10j\_it499}: battery sag (4 of 4); cmd delay leg (4 of 4); cmd delay wheel (4 of 4); cmd jitter (4 of 4); frame drop (4 of 4); control rate jitter (4 of 4); tyre softness (3 of 4); sim timestep (4 of 4); solver iterations (2 of 4)
+\item \texttt{c4\_r0}: strength mismatch (3 of 4); joint friction (3 of 4); battery sag (4 of 4); backlash (4 of 4); joint compliance (4 of 4); thermal derating (2 of 4); cmd delay leg (4 of 4); cmd delay wheel (4 of 4); obs delay (3 of 4); cmd jitter (2 of 4); frame drop (2 of 4); action filter (4 of 4); control rate jitter (4 of 4); gyro bias (4 of 4); gravity bias (2 of 4); encoder quant (4 of 4); air drag (4 of 4); cable drag (2 of 4); cable tug (4 of 4); sim timestep (4 of 4); solver iterations (2 of 4)
+\item \texttt{r10e\_it499}: battery sag (4 of 4); backlash (4 of 4); joint compliance (4 of 4); thermal derating (3 of 4); cmd delay wheel (4 of 4); cmd jitter (2 of 4); frame drop (4 of 4); action filter (3 of 4); control rate jitter (4 of 4); encoder quant (4 of 4); air drag (4 of 4); cable drag (4 of 4); sim timestep (4 of 4); solver iterations (2 of 4)
+\item \texttt{d1\_r0}: strength mismatch (2 of 4); battery sag (4 of 4); backlash (4 of 4); joint compliance (4 of 4); thermal derating (2 of 4); cmd delay leg (4 of 4); cmd delay wheel (4 of 4); cmd jitter (4 of 4); frame drop (4 of 4); action filter (3 of 4); control rate jitter (4 of 4); gyro bias (4 of 4); gravity bias (4 of 4); encoder quant (4 of 4); air drag (4 of 4); cable drag (4 of 4); cable tug (4 of 4); tyre softness (3 of 4); sim timestep (4 of 4); solver iterations (2 of 4)
+\item \texttt{r10b\_it400}: battery sag (4 of 4); cmd delay leg (4 of 4); cmd delay wheel (4 of 4); cmd jitter (4 of 4); frame drop (4 of 4); control rate jitter (4 of 4); tyre softness (4 of 4); sim timestep (4 of 4); solver iterations (3 of 4)\end{itemize}
+
+\section{Per-model results}
+\subsection{\texttt{r10k\_it399}}
+\paragraph{How it was trained.} Chain: \texttt{d1\_full\_dr} $\rightarrow$ \texttt{r10e} (500) $\rightarrow$ \texttt{r10f} (500) $\rightarrow$ \texttt{r10h} (600) $\rightarrow$ \texttt{r10j} (500) $\rightarrow$ \texttt{r10k} (400 it.). Identical to \texttt{r10j\_it499} except for a much sharper heading-drift penalty (weight 3 instead of 1.5, ten times steeper in the accumulated heading error) and more straight forward commands (25\% of the command
+mix instead of 15\%). Every sim2real factor from the full list above was active. Stairs were not trained.
+\paragraph{Scores.} Suite score \textbf{61.3}/100. Domain scores (0 to 1): speed 0.62, tracking 0.90, controllability 0.77,
+stability 0.99, efficiency 0.81, self-collision 1.00, robustness 0.81.
+Falls outside the stair scenes: \textbf{0} (including stairs and the unscored drop test: 3). Leg-contact steps outside stairs: \textbf{0};
+self-collision time outside stairs: 0.0~s; trunk contacts: 0. Highest instantaneous forward speed: \textbf{2.95~m/s}
+(fine top-speed sweep: 2.92~m/s).
+\paragraph{Gate failures (6, stairs and dash not counted).} The gate fails when a motor stays above 80\% of the torque it can deliver for more than 0.1~s (or the robot falls, touches itself, etc.). The cases that failed:
+\begin{center}\small\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm} p{0.7cm} >{\raggedright\arraybackslash}p{6.0cm} >{\raggedright\arraybackslash}p{3.2cm}@{}}\toprule Scenario & \# & Failing cases & Motor(s) over the limit (cases) \\\midrule
+Straight driving on uneven ground & 4 & 2.75, 3, 3.25, 3.5 & wheel (4) \\
+10 kg payload placed off-centre & 1 & (0, -0.07, 0.14) & wheel (1) \\
+Obstacle on the path & 1 & 0.1 m & wheel (1) \\
+\bottomrule\end{tabular}\end{center}
+\noindent\emph{Why:} the evaluator measures the torque each motor is asked for against what that motor can deliver at its current speed. Motors involved overall: wheel (6). The wheel motors dominate: at higher speed their available torque falls (a motor delivers less as it spins faster), and bumps, a payload or low battery voltage then push the demand past 80\%.
+\paragraph{Sim2real benchmark.} Success with no disturbance: 50\% (needs 90\%);
+passes the first two levels of 30 of 30 factors (needs all), and all four levels of 24.
+Factors not reaching two levels: none.
+\paragraph{Limitations (excluding stairs, the 100~m dash and trot).}\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Wheel motors exceed 80\% of their available torque for more than 0.1~s when driving fast on uneven ground (commands from 2.75~m/s up), over a 10~cm obstacle, and with an off-centre 10~kg payload (one placement).
+\item Forward speed falls behind the command at high speed: about 9\% under at a 2.5~m/s command and about 13\% under at 3.0~m/s. It tracks 0.25~m/s as 0.23~m/s (the lowest of the full-factor models together with \texttt{r10e}); the maximum reliable speed (within 10\% error from the lowest command) is only 2.5~m/s.
+\item Weak response to small turn commands: a 0.5~rad/s turn command gives about 0.15~rad/s; 1.0 and 1.5~rad/s give about 0.82 and 1.3.
+\item Weakest scenarios: obstacle (score 43/100), slope (53), top-speed sweep (55). Pushes (70) are handled without falls.
+\item Not modelled in training: timestep, solver iterations, tyre softness, command jitter, frame drop, battery sag, command delay.
+\end{itemize}
+
+\subsection{\texttt{r10j\_it499}}
+\paragraph{How it was trained.} Chain: \texttt{d1\_full\_dr} $\rightarrow$ \texttt{r10e} (500) $\rightarrow$ \texttt{r10f} (500) $\rightarrow$ \texttt{r10h} (600) $\rightarrow$ \texttt{r10j} (500 it.). Built step by step on \texttt{r10e}: \texttt{r10f} added the complete realism group (air drag, cable drag and tug, per-joint strength mismatch, action filter, thermal derating, backlash/compliance/quantisation) and a stronger
+torque margin (below 60\%, weight 0.8); \texttt{r10h} added a \emph{relative} low-speed tracking penalty (error beyond 4\% of the command at 0.15--1.6~m/s, weight 6), which raised the maximum reliable speed;
+\texttt{r10j} added trot-pattern rewards from 1.5~m/s (penalise energy outside the diagonal-trot motion pattern, reward leg swing, weight 2 and 0.5). Stairs were not trained; obstacles (4--10~cm) and rough terrain were.
+\paragraph{Scores.} Suite score \textbf{64.6}/100. Domain scores (0 to 1): speed 0.78, tracking 0.91, controllability 0.72,
+stability 0.99, efficiency 0.78, self-collision 1.00, robustness 0.82.
+Falls outside the stair scenes: \textbf{0} (including stairs and the unscored drop test: 3). Leg-contact steps outside stairs: \textbf{0};
+self-collision time outside stairs: 0.0~s; trunk contacts: 0. Highest instantaneous forward speed: \textbf{3.06~m/s}
+(fine top-speed sweep: 3.04~m/s).
+\paragraph{Gate failures (9, stairs and dash not counted).} The gate fails when a motor stays above 80\% of the torque it can deliver for more than 0.1~s (or the robot falls, touches itself, etc.). The cases that failed:
+\begin{center}\small\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm} p{0.7cm} >{\raggedright\arraybackslash}p{6.0cm} >{\raggedright\arraybackslash}p{3.2cm}@{}}\toprule Scenario & \# & Failing cases & Motor(s) over the limit (cases) \\\midrule
+Straight driving on uneven ground & 7 & 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5 & wheel (7), thigh (1) \\
+10 kg payload placed off-centre & 1 & (0, -0.07, 0.14) & wheel (1) \\
+Obstacle on the path & 1 & 0.1 m & wheel (1), thigh (1) \\
+\bottomrule\end{tabular}\end{center}
+\noindent\emph{Why:} the evaluator measures the torque each motor is asked for against what that motor can deliver at its current speed. Motors involved overall: wheel (9), thigh (2). The wheel motors dominate: at higher speed their available torque falls (a motor delivers less as it spins faster), and bumps, a payload or low battery voltage then push the demand past 80\%.
+\paragraph{Sim2real benchmark.} Success with no disturbance: 50\% (needs 90\%);
+passes the first two levels of 29 of 30 factors (needs all), and all four levels of 25.
+Factors not reaching two levels: rolling resistance.
+\paragraph{Limitations (excluding stairs, the 100~m dash and trot).}\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Wheel torque exceeds 80\% for more than 0.1~s on uneven ground from a 2.0~m/s command (7 of the speeds tested), over a 10~cm obstacle, and with an off-centre payload (one placement).
+\item Speed falls behind the command at the top of the range: about 8\% under at 2.5~m/s and 7\% at 3.0~m/s. Highest peak speed among the full-factor models (about 3.06~m/s); maximum reliable speed 3.1~m/s.
+\item Weak response to small turn commands (0.5~rad/s command gives about 0.11~rad/s; 1.0~rad/s gives 0.69).
+\item Weakest scenarios: obstacle (54/100), slope (56), top-speed sweep (59), composite 60~s drive (74).
+\item Not modelled in training: timestep, solver iterations, tyre softness, command jitter, frame drop, battery sag, command delay.
+\end{itemize}
+
+\subsection{\texttt{c4\_r0}}
+\paragraph{How it was trained.} Chain: \texttt{rma4\_stability\_2000} $\rightarrow$ \texttt{c1\_selfcoll} (1500 it.) $\rightarrow$ \texttt{c2\_strong} (800 it.) $\rightarrow$ \texttt{c4\_lateral} (1000 it.). Starting from an earlier stable walking/driving policy, three stages added safety and agility. Stage 1 added a self-collision sensor with a cost and an early-termination rule, and a
+mix of sideways and turning commands. Stage 2 made leg-crossing a hard error: a self-collision penalty (weight 6), a minimum left-right foot separation of 0.28~m rewarded strongly, and the episode ends
+if legs cross closer than 0.15~m. Stage 3 tripled the sideways-velocity reward and raised exploration (entropy 0.006). Randomisation was the standard set: friction 0.1--1.5, random pushes up to 1.0~m/s,
+payload mass $-7\%$ to $+43\%$ with centre-of-mass offsets up to 7~cm (14~cm high), motor gain/voltage/torque-constant $\pm$10\%, encoder offset $\pm$0.015~rad. It was \emph{not} trained with
+observation delay, joint friction, sensor biases, drag, cable forces, backlash, action filtering or thermal derating.
+\paragraph{Scores.} Suite score \textbf{68.6}/100. Domain scores (0 to 1): speed 0.78, tracking 0.92, controllability 0.69,
+stability 0.99, efficiency 0.76, self-collision 1.00, robustness 0.84.
+Falls outside the stair scenes: \textbf{0} (including stairs and the unscored drop test: 3). Leg-contact steps outside stairs: \textbf{0};
+self-collision time outside stairs: 0.0~s; trunk contacts: 0. Highest instantaneous forward speed: \textbf{3.31~m/s}
+(fine top-speed sweep: 3.20~m/s).
+\paragraph{Gate failures (29, stairs and dash not counted).} The gate fails when a motor stays above 80\% of the torque it can deliver for more than 0.1~s (or the robot falls, touches itself, etc.). The cases that failed:
+\begin{center}\small\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm} p{0.7cm} >{\raggedright\arraybackslash}p{6.0cm} >{\raggedright\arraybackslash}p{3.2cm}@{}}\toprule Scenario & \# & Failing cases & Motor(s) over the limit (cases) \\\midrule
+Flat-ground command sweep & 9 & (vx 2.5), (vx 2.75), (vx 3), (wz -0.5), (wz -1), (vx 1, wz -0.5), (vx 1, wz -1), (vx 2, wz 0.5), (vx 2, wz -0.5) & wheel (5), hip (4) \\
+Straight driving on flat ground & 5 & 2.5, 2.75, 3, 3.25, 3.5 & wheel (5), thigh (1) \\
+Straight driving on uneven ground & 6 & 2.25, 2.5, 2.75, 3, 3.25, 3.5 & wheel (6), thigh (1) \\
+10 kg payload on top & 1 & 10 kg & wheel (1) \\
+10 kg payload placed off-centre & 7 & (0, 0, 0), (0, 0, 0.07), (0, 0, 0.14), (0.07, 0, 0.14), (-0.07, 0, 0.14), (0, 0.07, 0.14), (0, -0.07, 0.14) & wheel (7) \\
+Lower battery voltage & 1 & 0.9x & wheel (1) \\
+\bottomrule\end{tabular}\end{center}
+\noindent\emph{Why:} the evaluator measures the torque each motor is asked for against what that motor can deliver at its current speed. Motors involved overall: wheel (25), hip (4), thigh (2). The wheel motors dominate: at higher speed their available torque falls (a motor delivers less as it spins faster), and bumps, a payload or low battery voltage then push the demand past 80\%.
+\paragraph{Sim2real benchmark.} Success with no disturbance: 67\% (needs 90\%);
+passes the first two levels of 25 of 30 factors (needs all), and all four levels of 13.
+Factors not reaching two levels: leg kp, encoder offset, wheel slip, rolling resistance, tyre softness.
+\paragraph{Limitations (excluding stairs, the 100~m dash and trot).}\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Wheel torque breaches are widespread: flat-ground speeds from 2.5~m/s up, uneven-ground speeds from 2.25~m/s up, six turning/forward combinations at low speed, a 10~kg payload on top and seven off-centre payload placements (including a centred one), and a 0.9$\times$ battery voltage.
+\item It is the fastest model (peak 3.31~m/s on flat ground, but only because it pushes the wheel motors hardest), yet speed still falls short of the command at 2.5--3.0~m/s by up to 5\%.
+\item Weak response to small turn commands (0.5~rad/s command gives about 0.41~rad/s in the mean, but with large variation between trials).
+\item Standard randomisation only: no sensor biases, drag, cable forces, backlash, action filter or thermal derating were in its training, so its safety margin to these factors is lower (see the sim2real section).
+\item Self-collision time 0.4~s in total across the whole suite (all in stair scenes); no leg contacts outside stairs.
+\end{itemize}
+
+\subsection{\texttt{r10e\_it499}}
+\paragraph{How it was trained.} Chain: \texttt{d1\_full\_dr} $\rightarrow$ \texttt{r10e} (500 it.). \texttt{d1\_r0}'s settings (including the strong self-collision and no-crossing rules) continued for 500 iterations with three additions: a heading-drift penalty on straight commands, a torque-margin penalty
+(weight 0.5, below 65\% of available torque), and constant sensor biases (gyro, gravity vector, encoder offset up to 0.04). It deliberately did \emph{not} include the actuator and drag realism (drag, cable forces, action filter,
+thermal derating, strength mismatch, backlash), and stairs were left out. It was trained to find out which additions help and which hurt.
+\paragraph{Scores.} Suite score \textbf{65.6}/100. Domain scores (0 to 1): speed 0.00, tracking 0.91, controllability 0.66,
+stability 0.99, efficiency 0.79, self-collision 1.00, robustness 0.86.
+Falls outside the stair scenes: \textbf{0} (including stairs and the unscored drop test: 3). Leg-contact steps outside stairs: \textbf{0};
+self-collision time outside stairs: 0.0~s; trunk contacts: 0. Highest instantaneous forward speed: \textbf{3.05~m/s}
+(fine top-speed sweep: 2.95~m/s).
+\paragraph{Gate failures (9, stairs and dash not counted).} The gate fails when a motor stays above 80\% of the torque it can deliver for more than 0.1~s (or the robot falls, touches itself, etc.). The cases that failed:
+\begin{center}\small\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm} p{0.7cm} >{\raggedright\arraybackslash}p{6.0cm} >{\raggedright\arraybackslash}p{3.2cm}@{}}\toprule Scenario & \# & Failing cases & Motor(s) over the limit (cases) \\\midrule
+Straight driving on flat ground & 1 & 3.5 & wheel (1) \\
+Straight driving on uneven ground & 7 & 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5 & wheel (7) \\
+Obstacle on the path & 1 & 0.1 m & wheel (1), thigh (1) \\
+\bottomrule\end{tabular}\end{center}
+\noindent\emph{Why:} the evaluator measures the torque each motor is asked for against what that motor can deliver at its current speed. Motors involved overall: wheel (9), thigh (1). The wheel motors dominate: at higher speed their available torque falls (a motor delivers less as it spins faster), and bumps, a payload or low battery voltage then push the demand past 80\%.
+\paragraph{Sim2real benchmark.} Success with no disturbance: 67\% (needs 90\%);
+passes the first two levels of 23 of 30 factors (needs all), and all four levels of 13.
+Factors not reaching two levels: strength mismatch, cmd delay leg, gravity bias, cable tug, wheel slip, rolling resistance, tyre softness.
+\paragraph{Limitations (excluding stairs, the 100~m dash and trot).}\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Wheel torque exceeds 80\% on uneven ground from a 2.0~m/s command (7 speeds), at a 3.5~m/s flat-ground command, and over a 10~cm obstacle.
+\item The maximum reliable speed score is zero: its low-speed tracking is not within 10\% (e.g. 0.25~m/s is tracked as 0.22), so the suite's speed measure never starts. Peak speed reaches 3.05~m/s.
+\item Very weak response to small turn commands: a 0.5~rad/s command gives 0.04~rad/s; turning at speed scores only 62/100.
+\item No actuator/drag realism in training (drag, cable forces, action filter, thermal derating, strength mismatch, backlash).
+\item Weakest scenarios: obstacle (48/100), top-speed sweep (56).
+\end{itemize}
+
+\subsection{\texttt{d1\_r0}}
+\paragraph{How it was trained.} Chain: \texttt{c4\_lateral} $\rightarrow$ \texttt{d1\_full\_dr} (1500 it.). The same recipe as \texttt{c4\_r0}, continued for 1500 iterations with the \emph{full benchmark randomisation} switched on: friction 0.04--1.5, pushes up to 1.2~m/s, joint friction
+(0.05--0.8~N$\cdot$m), joint damping $\times$0.5--2, rotor inertia (armature) $\pm$20\%, link mass $\pm$10\%, leg damping gain $\pm$25\%, wheel rolling resistance, wheel radius $\pm$2\%, and an
+observation delay of 0--1 control steps (up to 20~ms). Sensor biases, drag, cable forces and the other actuator effects were still not included.
+\paragraph{Scores.} Suite score \textbf{64.8}/100. Domain scores (0 to 1): speed 0.78, tracking 0.93, controllability 0.52,
+stability 0.99, efficiency 0.81, self-collision 1.00, robustness 0.84.
+Falls outside the stair scenes: \textbf{0} (including stairs and the unscored drop test: 5). Leg-contact steps outside stairs: \textbf{0};
+self-collision time outside stairs: 0.0~s; trunk contacts: 0. Highest instantaneous forward speed: \textbf{3.16~m/s}
+(fine top-speed sweep: 2.95~m/s).
+\paragraph{Gate failures (15, stairs and dash not counted).} The gate fails when a motor stays above 80\% of the torque it can deliver for more than 0.1~s (or the robot falls, touches itself, etc.). The cases that failed:
+\begin{center}\small\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm} p{0.7cm} >{\raggedright\arraybackslash}p{6.0cm} >{\raggedright\arraybackslash}p{3.2cm}@{}}\toprule Scenario & \# & Failing cases & Motor(s) over the limit (cases) \\\midrule
+Flat-ground command sweep & 2 & (vx 3), (vx 1, wz 1) & wheel (2) \\
+Straight driving on flat ground & 3 & 3, 3.25, 3.5 & wheel (3) \\
+Straight driving on uneven ground & 7 & 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5 & wheel (7) \\
+10 kg payload placed off-centre & 2 & (-0.07, 0, 0.14), (0, 0.07, 0.14) & wheel (2) \\
+Obstacle on the path & 1 & 0.1 m & wheel (1), thigh (1) \\
+\bottomrule\end{tabular}\end{center}
+\noindent\emph{Why:} the evaluator measures the torque each motor is asked for against what that motor can deliver at its current speed. Motors involved overall: wheel (15), thigh (1). The wheel motors dominate: at higher speed their available torque falls (a motor delivers less as it spins faster), and bumps, a payload or low battery voltage then push the demand past 80\%.
+\paragraph{Sim2real benchmark.} Success with no disturbance: 50\% (needs 90\%);
+passes the first two levels of 30 of 30 factors (needs all), and all four levels of 24.
+Factors not reaching two levels: none.
+\paragraph{Limitations (excluding stairs, the 100~m dash and trot).}\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item Wheel torque exceeds 80\% on flat ground at 3.0--3.5~m/s, on uneven ground from 2.0~m/s (7 speeds), over a 10~cm obstacle, in two off-centre payload placements, and in two low-speed combined forward/turn commands.
+\item Poor turning: a 1.5~rad/s turn command gives only 0.54~rad/s and 1.0 gives 0.23~rad/s (the weakest of the six); turning at speed scores 64/100 and the 60~s mixed drive 71/100.
+\item Forward speed under-tracks at the top of the range (about 5\% at 3.0~m/s). Peak speed 3.16~m/s.
+\item Sensor biases, drag, cable forces, backlash, action filter, thermal derating and strength mismatch were not in its training.
+\item Weakest scenarios: obstacle (52/100), top-speed sweep (60).
+\end{itemize}
+
+\subsection{\texttt{r10b\_it400}}
+\paragraph{How it was trained.} Chain: \texttt{c4\_lateral} $\rightarrow$ \texttt{r10a} (300 it.) $\rightarrow$ \texttt{r10b} (400 it.; planned 1800, stopped at 400). The first model trained with the complete ``RMA10'' factor set: everything in \texttt{d1\_r0} plus gait rewards (diagonal legs in phase, the two diagonal pairs in opposition, balanced wheel torque) active from
+1.2~m/s, a penalty for heading drift on straight commands, a torque-margin penalty (stay below 65\% of available torque), 12\% stairs terrain and 10\% obstacle terrain, gyro and gravity-vector bias up to 0.04,
+encoder offset up to 0.04~rad, per-joint strength mismatch ($\pm$12\%), action filtering (up to 0.4), air drag (up to 1.0), cable drag (up to 6~N) and tug (up to 4~N), thermal derating (torque down to 60\%), and encoder
+backlash (0.01~rad), compliance and quantisation. It was stopped early, at iteration 400, and used a \emph{weaker} self-collision weight (2 instead of 6) and none of the no-crossing margins of \texttt{d1\_r0}; this is why it is the only model with leg contacts and falls.
+\paragraph{Scores.} Suite score \textbf{62.1}/100. Domain scores (0 to 1): speed 0.44, tracking 0.86, controllability 0.88,
+stability 0.98, efficiency 0.76, self-collision 0.01, robustness 0.92.
+Falls outside the stair scenes: \textbf{4} (including stairs and the unscored drop test: 15). Leg-contact steps outside stairs: \textbf{82};
+self-collision time outside stairs: 2.4~s; trunk contacts: 0. Highest instantaneous forward speed: \textbf{2.99~m/s}
+(fine top-speed sweep: 2.98~m/s).
+\paragraph{Gate failures (17, stairs and dash not counted).} The gate fails when a motor stays above 80\% of the torque it can deliver for more than 0.1~s (or the robot falls, touches itself, etc.). The cases that failed:
+\begin{center}\small\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm} p{0.7cm} >{\raggedright\arraybackslash}p{6.0cm} >{\raggedright\arraybackslash}p{3.2cm}@{}}\toprule Scenario & \# & Failing cases & Motor(s) over the limit (cases) \\\midrule
+Straight driving on flat ground & 1 & 3.5 & wheel (1) \\
+Straight driving on uneven ground & 8 & 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5 & wheel (8), thigh (1) \\
+10 kg payload on top & 1 & 10 kg & wheel (1) \\
+10 kg payload placed off-centre & 5 & (0, 0, 0), (0, 0, 0.07), (0, 0, 0.14), (0.07, 0, 0.14), (0, 0.07, 0.14) & wheel (5) \\
+Lower battery voltage & 1 & 0.9x & wheel (1) \\
+Obstacle on the path & 1 & 0.1 m & wheel (1), thigh (1) \\
+\bottomrule\end{tabular}\end{center}
+\noindent\emph{Why:} the evaluator measures the torque each motor is asked for against what that motor can deliver at its current speed. Motors involved overall: wheel (17), thigh (2). The wheel motors dominate: at higher speed their available torque falls (a motor delivers less as it spins faster), and bumps, a payload or low battery voltage then push the demand past 80\%.
+\paragraph{Sim2real benchmark.} Success with no disturbance: 50\% (needs 90\%);
+passes the first two levels of 30 of 30 factors (needs all), and all four levels of 26.
+Factors not reaching two levels: none.
+\paragraph{Limitations (excluding stairs, the 100~m dash and trot).}\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item The only model with falls and leg contacts: 4 falls and 82 leg-contact steps (2.4~s of self-collision) outside the stair scenes. It was stopped at 400 iterations with the weaker self-collision settings, so the legs sometimes cross or touch.
+\item Wheel torque breaches on uneven ground from 1.75~m/s (8 speeds, the lowest onset of all models), at 3.5~m/s on flat ground, with a 10~kg payload on top and in five off-centre placements, at 0.9$\times$ voltage, and over a 10~cm obstacle.
+\item Weakest robustness: pushes score 59/100, slippery ground 66, obstacles 31, mixed drive 70.
+\item Forward speed over-shoots the command at moderate speed (2.0~m/s command gives 2.22~m/s) and the sideways response is weak at the lowest command (0.25~m/s gives 0.13).
+\item Only 400 iterations of RMA10 training: the sim2real factors were in training but the policy had not converged.
+\end{itemize}
+
+\section{Comparison and recommendations}
+\begin{figure}[H]\centering\includegraphics[width=0.98\textwidth]{figs/tracking.pdf}\caption{Left: commanded versus achieved forward speed on flat ground. Right: commanded versus achieved turn rate when turning on the spot. Dotted line = perfect tracking.}\end{figure}
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+\item \textbf{Use \texttt{r10k\_it399}} when the aim is the fewest gate failures with every modelled sim2real factor trained. Accept lower top speed (maximum reliable speed 2.5~m/s).
+\item \textbf{Use \texttt{r10j\_it499}} for the same sim2real coverage with more speed (maximum reliable speed 3.1~m/s), at the cost of more torque breaches on uneven ground.
+\item \textbf{\texttt{c4\_r0}} has the highest raw score but the most gate failures; use it only to compare against.
+\item \textbf{\texttt{r10e\_it499}} and \textbf{\texttt{d1\_r0}} are intermediate steps; \texttt{d1\_r0}'s turning is poor.
+\item \textbf{Avoid \texttt{r10b\_it400}}: it has falls and leg contacts.
+\end{itemize}
+\paragraph{Biggest open issue.} Wheel-motor torque at speed. A torque cap or a torque-aware speed command (limiting the commanded speed on rough ground or with a payload) would remove most remaining gate failures without retraining.
+
+\section{Reproducing everything}
+See the repository \texttt{README.md}. In short: \texttt{bash recipes/<model>.sh} retrains a model (last stage only, or \texttt{full} for the whole chain); \texttt{bash tools/evaluate.sh} re-scores it; \texttt{python tools/live\_viewer.py} drives it by keyboard.
+Training is stochastic, so a retrained model will score a few points differently.
+\end{document}

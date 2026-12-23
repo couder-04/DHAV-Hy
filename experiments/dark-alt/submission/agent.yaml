@@ -1,0 +1,30 @@
+policy: single distilled network (alternative to the main submission)
+architecture:
+  code: training/fast_aux/model.py
+  encoder: Conv1d(60,128,3) ELU, Conv1d(128,128,3) ELU, Linear(1280,256) ELU
+  memory: GRUCell(316, 256), state kept between calls
+  integ_dim: 0
+  actor: MLP 572-512-512-256-16, ELU
+inputs: 600 (10 frames x 60, term-major, oldest first)
+outputs: 16
+control_rate_hz: 50
+command_range:
+  vx: [-0.5, 7.0]
+  vy: [-0.5, 0.5]
+  wz: [-0.5, 0.5]
+training:
+  code: training/
+  method: DAgger, 8 rounds
+  simulator: evaluator CPU MuJoCo, 2 kHz, evaluator motor model
+  loss: action error + torque barrier (80 % for more than 4 ticks), torque_weight 1.0
+  random_friction: true
+  data: evaluator battery, suite scenarios, dashes, command switches while moving
+  init: the main submission's policy (training/weights/init_student.pt)
+  teacher:
+    file: training/weights/teacher_v6C.pt
+    code: training/make_teacher6.py, variant C
+    sprint: straight forward command >= 4.5 m/s -> ES-tuned conv + GRU sprint network
+    braking: for a short hold after a sprint, and fast turns -> fast_aux network
+    sideways_turning: |vy| or |wz| >= 0.25 -> network that strafes and turns (sideways capped at 0.5)
+    otherwise: Aux-PPO iteration 1700, forward capped at 3.5 m/s
+    blending: all networks run every step; output cross-fades to the chosen one

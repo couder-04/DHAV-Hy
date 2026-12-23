@@ -1,0 +1,107 @@
+\section{Policy training}\label{sec:training}
+\label{sec:methods}
+This section describes how the actor is trained: the world and command distribution, the asymmetric actor--critic and its per-term PPO update, the reward and cost terms that instantiate Equation~\ref{eq:cmdp}, and the distillation and diagnostic tools used during development.
+
+\subsection{Domain randomisation and command sampling}
+
+For training, a world $w$ specifies terrain, load, actuators, timing, and sensing. The sampler draws seeded Sobol coordinates for configured axes, samples the discrete switches, and applies feasibility checks before accepting a world. For a log-uniform axis with bounds $[a,b]$, a coordinate $u\in[0,1]$ maps to $a(b/a)^u$. The grip--slope compatibility check follows the static bound $\mu\geq\tan|\theta|$ in the simple longitudinal case. In the independent sampler, individual axes can keep their nominal values. The parameter registry distinguishes direct simulation from approximate effects, such as sub-tick timing or soil contact \cite{implementation}.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{Selected S0 source ranges. Individual training runs can select a narrower distribution.}
+  \label{tab:s0-ranges}
+  \begin{tabularx}{\linewidth}{@{}p{0.28\linewidth}X@{}}
+    \toprule
+    Axis & Source range and application \\
+    \midrule
+    Grip and terrain & $\mu$ log-uniform over $0.04$--$1.6$. Longitudinal slopes $\pm25^\circ$, cross-slopes $\pm8^\circ$, rigid bumps up to $0.10\,\mathrm{m}$. \\
+    Mass and disturbances & Base payload change $-1$ to $+20\,\mathrm{kg}$, payload offsets $\pm0.10\,\mathrm{m}$ along $x,y$. Pushes sampled with $\Delta v\in[0,2.2]\,\mathrm{m\,s^{-1}}$. \\
+    Dynamics & Actuator torque-constant factor $0.7$--$1.1$, voltage factor $0.7$--$1.05$, wheel-radius variation $\pm2\%$. \\
+    Timing and sensing & Command delay $0$--$60\,\mathrm{ms}$, observation delay and added jitter $0$--$40\,\mathrm{ms}$ each, frame-drop probability $0$--$0.10$, leg zero-offset amplitude up to $0.04\,\mathrm{rad}$. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The B0 configuration requests nominal values on 20\% of eligible independent axis draws and a separate split-grip share of 20\% before feasibility rejection. Forward, reverse and standstill command shares are $0.75,0.10,0.15$. The six speed bands are 0--1, 1--3, 3--5, 5--8, 8--9 and 9+ $\mathrm{m\,s^{-1}}$, with configured probabilities $0.10,0.15,0.20,0.25,0.15,0.15$ for the speed-band sampler. Commands resample after 3--8 s. The configuration enables world-aware command caps and assigns 30\% of sampled commands a $2.5\,\mathrm{m\,s^{-2}}$ ramp. These are training choices. The evaluator's plants, disturbances and command profiles define separate test conditions \cite{implementation}.
+
+\subsection{Actor, critic and PPO update}
+
+The B0 actor uses a $512$--$256$--$128$ ELU trunk and a 16-value mean head. For action $i$, it samples $z_i\sim\mathcal{N}(\mu_i(x_t),\sigma_{z,i}^{2})$ and uses $a_i=B_i\tanh(z_i)$ with action bound $B_i$. At deterministic export, it uses $z_i=\mu_i(x_t)$. The implementation caps the spread parameter $B_i\sigma_{z, i}$ in action units. The asymmetric critic uses a $1024$--$512$--$256$ ELU trunk with one value head per reward and cost term. It reads simulator state during optimisation, including terrain-height information in B0. Each head uses PopArt return normalisation \cite{implementation,popart}.
+
+For term $k$, let $y_{k,t}$ be its reward or cost, $s_t$ the critic input, and $m_t=1-d_t$ indicate a continuing transition, where $d_t$ is the done flag. The critic supplies the value estimate in the term's return units. The code applies generalised advantage estimation per term and then mixes the estimates.
+\begin{align}
+  \delta_{k,t} &= y_{k,t}+\gamma_k m_t V_k(s_{t+1})-V_k(s_t),\\
+  \widehat A_{k,t} &= \delta_{k,t}+\gamma_k\lambda_{\mathrm{GAE}}m_t\widehat A_{k,t+1},\\
+  A_t &= \sum_k w_k\widehat A^{R}_{k,t}-\sum_j\nu_j\widehat A^{C}_{j,t}.
+  \label{eq:term-advantages}
+\end{align}
+The rollout handles time-limit bootstrap contributions before the recursion. PPO standardises $A_t$ over the batch to form $\widetilde A_t$. With probability ratio $\rho_t=\pi_\theta(a_t\mid x_t)/\pi_{\theta_{\mathrm{old}}}(a_t\mid x_t)$, the actor maximises the clipped surrogate
+\begin{equation}
+  \widehat{\mathbb{E}}_t\!\left[
+    \min\!\left(\rho_t\widetilde A_t,
+    \operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)\widetilde A_t\right)
+  \right].
+\end{equation}
+The update follows PPO with per-term GAE \cite{ppo,gae}. It also optimises the value loss and includes entropy regularisation. B0 specifies $4{,}096$ environments, 24 steps per update, 5 epochs, 4 minibatches, $\epsilon=0.2$, base discount $0.99$, $\lambda_{\mathrm{GAE}}=0.95$, learning rate $10^{-3}$, and target policy KL $0.01$. The baseline schedule calls for 5,000 updates, a checkpoint every 250, and mirror augmentation. The per-head discounts are $0.998$ for C1 and $0.995$ for C2, C3 and C12 \cite{implementation}.
+
+\subsection{Reward terms and safety costs}
+
+Let $c_x$ denote the forward command used by the reward, $v_x$ the measured forward velocity in the body frame, and $[x]_+=\max(x,0)$. With the S3 limiter installed, the reward follows the governed command. The B0 longitudinal reward uses a shared tracking kernel.
+\begin{align}
+ e&=v_x-c_x,\\
+ K(e)&=\exp\!\big[-(e/0.2)^2\big]+0.5[1-|e|/2]_+,\\
+ R_1&=\mathbf{1}[c_x\geq 0]K(e),\\
+ R_2&=\mathbf{1}[c_x\geq 1]\operatorname{clip}(v_x,-1,c_x)/\max(c_x,1),\\
+ R_3&=\big[\min(v_x,c_x,v_{\max}(w))-5.5\big]_+^2,\\
+ R_4&=\mathbf{1}[c_x<0]K(e).
+\end{align}
+The $R_1$ linear tail provides a speed-error slope of magnitude $0.25$ per $\mathrm{m\,s^{-1}}$ up to $|e|=2\,\mathrm{m\,s^{-1}}$, even where the exponential term is small. R1 is split into the six speed-band heads, weighted $(2.5,2.5,3,3,3.5,3.5)$. The weights for R2--R4 are $3,0.5,2$. Sideways tracking (R5) and turning (R6) use a shared function of measured and commanded quantities $(v,c)$ on the relevant axis. With $e=v-c$, define
+\begin{equation*}
+  L(v,c)=\mathbf{1}[|c|\geq 0.08]\left(
+    0.6e^{-(e/0.25)^2}+0.4e^{-(e/0.7)^2}
+    +1.2\frac{\operatorname{clip}(v\operatorname{sgn}c,-1,|c|)}{\max(|c|,1)}\right).
+\end{equation*}
+R7 applies $-\big(1-\exp[-(\Delta\psi/0.2)^2]\big)$ for commands with absolute turn rate below $0.08\,\mathrm{rad\,s^{-1}}$, where $\Delta\psi$ is heading error. R8 sums three exponential kernels $\exp[-(e_i/\sigma_i)^2]$ for height, pitch and roll. The height error is measured from $0.440\,\mathrm{m}$ plus the commanded offset. The widths are $0.03\,\mathrm{m}$, $0.10\,\mathrm{rad}$ and $0.14\,\mathrm{rad}$, respectively. R5--R8 have outer weights $2,2.5,1.5,1.5$ \cite{implementation}.
+
+\begin{table}[htbp]
+  \centering\small
+  \caption{B0 cost heads, configured budgets and fixed PPO penalty weights. These are training quantities in each head's own units.}
+  \label{tab:b0-costs}
+  \begin{tabularx}{\linewidth}{@{}lXrr@{}}
+    \toprule
+    Head & Cost quantity & Budget & Weight \\
+    \midrule
+    C1 & Fall: tilt $>1.0\,\mathrm{rad}$ or terrain-relative base height $<0.12\,\mathrm{m}$. & 0 & 20 \\
+    C2 & Leg-floor contact, robot self-contact, or clearance threshold breach in baseline B0. & 0 & 10 \\
+    C3 & Torque above $0.8\tau_{\mathrm{avail}}$ for over $0.1\,\mathrm{s}$, plus shaping above $0.6\tau_{\mathrm{avail}}$. & 0.05 & 2.5 \\
+    C4 & RMS leg-joint acceleration. & 130 & $10^{-5}$ \\
+    C5a & Squared first and second differences of leg actions. & 1.0 & 0.01 \\
+    C5b & C5a scaled by $(2/\max(2,\|c_{xy}\|))^2$. & 0.25 & 0.02 \\
+    C6 & Vertical acceleration above $1.5g$ plus body jerk. & 1.5 & 0.2 \\
+    C7 & Roll error beyond $8^\circ$, pitch error beyond $5^\circ$ steady or $10^\circ$ during ramps. & 0.02 & 2.5 \\
+    C8 & Height outside the pose-adjusted band and hips beyond their limits. & 0.02 & 4.0 \\
+    C9 & Wheel slip, touchdown slip and wheel overspeed above $44\,\mathrm{rad\,s^{-1}}$. & 0.5 & 0.5 \\
+    C10 & Wheels lifting after stance shorter than $60\,\mathrm{ms}$. & 0 & 2.0 \\
+    C11 & $\sum_i|\tau_i\dot{q}_i|/(mg\max(\|c_{xy}\|,1))$. & 1.0 & 0.2 \\
+    C12 & Planar base speed under a zero velocity command. & 0.05 & 1.0 \\
+    C13 & Sum of per-action spread excess above 0.3 action units. & 0.3 & 0.5 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+The design frames locomotion as maximising expected discounted reward $J_R$ with cost budgets $J_{C_j}\leq d_j$. A corresponding Lagrangian is $J_R-\sum_j\nu_j(J_{C_j}-d_j)$ for $\nu_j\geq0$. B0 uses fixed $\nu_j$ in Equation~\ref{eq:term-advantages}, logs budget exceedance, and adds constraints as terminations (CaT). The implementation takes the maximum over per-cost termination probabilities,
+\begin{equation}
+  p_{\mathrm{stop}}=\max_j p_j^{\max}
+  \operatorname{clip}\big((C_j-\kappa_j)/s_j,0,1\big),
+\end{equation}
+where $\kappa_j$ is the per-tick threshold and $s_j$ the scale. In B0, only C1 and C2 have $p_j^{\max}=1$ and both are binary, so either active cost triggers termination. Reporting budget $d_j$ and per-tick threshold $\kappa_j$ are separate quantities. This distinction matters when comparing a near-clearance event in B0 with a physical-contact event in a test harness \cite{implementation, cat}.
+
+\subsection{Distillation and diagnostics}
+
+The DAgger branch \cite{dagger} collects states under a mixture of student and teacher behaviour, queries a teacher on visited states, and refits on the accumulated labels. B0 configures six rounds with teacher probability $\beta_r=\max(0.15,0.50-0.12r)$, a 96-tick collection window per round, and five supervised passes per round. The implementation supports both pre-squash and bounded-action supervision. For the default pre-squash MSE, each bounded teacher label $a_i^T$ is mapped through a numerically clamped inverse $\operatorname{atanh}(a_i^T/B_i)$ and compared with the corresponding student mean $\mu_i(x)$. The PPO stage then updates the student using rollout returns. Run-specific changes, including teacher identity, sample limits, label space and warm-up settings, belong with the checkpoint record \cite{implementation}.
+
+The bounded-adversary trainer described in the team records applies horizontal trunk forces during learning, following the robust adversarial RL formulation \cite{rarl}. Its force cap combines a peak-force and an impulse constraint, $\|F\|\leq\min(\kappa_F F_{\mathrm{tip}},\kappa_J J_{\mathrm{tip}}/T_{\mathrm{on}})$, for the planned push duration $T_{\mathrm{on}}$. The trainer alternates protagonist and adversary PPO updates and mixes current-adversary, historical-adversary, random-push and nominal episodes. The adversary uses a shaped objective that includes a force penalty and rewards falls following a qualifying push. The estimator predicts force and impulse from onboard history with simulator labels. The RARL-mk7 record ends at smoke tests for this trainer \cite{robustness-notes}.
+
+For the default sampled PPO divergence diagnostic, $\ell_t=\log\pi_\theta(a_t\mid x_t)-\log\pi_{\theta_{\mathrm{old}}}(a_t\mid x_t)$ and the reported estimate averages $e^{\ell_t}-1-\ell_t$ over samples. The mean and tails are useful under different observation regimes. In particular, a large p99 with a smaller median can reveal a subset of inputs on which the actor moved sharply. The implementation also supports analytic Gaussian KL before squashing. Tracking is measured separately as $\operatorname{mean}|v_x-c_x|$ by command band. The training logs can report tracking against both the governed command and the raw stick to expose the effect of a limiter \cite{implementation}.
+
+To diagnose interference between terms, let $u_{k,t}$ be the term advantage with its signed PPO weight and let $\widetilde A$ be the standardised mixed advantage. The implementation logs $\operatorname{sd}(u_k)/\sum_i\operatorname{sd}(u_i)$ and the cosine of $u_k$ with $\widetilde A$ over the rollout samples. A separate reward audit measured the signed parameter-space gradients $g_k$ of individual objectives, using $\cos(g_i,g_j)=g_i^{\mathsf T}g_j/(\|g_i\|\|g_j\|)$. The recurrent PPO audit recorded cosines of $-0.999$ for lateral tracking versus lateral drift and $-0.970$ for forward tracking versus wheel-target difference. Together, the wheel-target-difference and yaw-rate-zero terms accounted for 74.77\% of the audit's scalarised loss magnitude. These values describe that audit and explain why the team measured term conflict along with aggregate reward \cite{implementation,reward-audit}.

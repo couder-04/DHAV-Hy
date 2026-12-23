@@ -1,0 +1,94 @@
+% =============================================================================
+% SECTION 9: Comprehensive Cross-Lineage Benchmarks, Cluster Registry & Forensics
+% =============================================================================
+\section{Master Cross-Lineage Benchmarks, Cluster Campaigns \& Audit Forensics}
+\label{sec:forensics}
+
+\subsection{Master Quantitative Comparison Across All Major Policy Families}
+
+Figure~\ref{fig:policy_comparison} and Table~\ref{tab:master_policies} synthesize the head-to-head capabilities of 15 milestone policies produced across our repositories over the 33-day competition window.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig6_policy_comparison.pdf}
+  \caption{\textbf{Cross-Lineage Quantitative Synthesis.} \emph{(a)} Measured top/peak forward velocity across 14 policy milestones relative to the $3.44\text{ m/s}$ pure-rolling mechanical limit. \emph{(b)} Pareto frontier between standing-start 100\,m dash completion time and multi-scenario aggregate benchmark score.}
+  \label{fig:policy_comparison}
+\end{figure}
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\rowcolors{2}{xRowAlt}{white}
+\begin{longtable}{@{}L{2.75cm}L{1.35cm}L{2.45cm}C{1.05cm}C{1.3cm}C{1.25cm}L{4.75cm}@{}}
+\caption{\textbf{Unified Comparison of All 15 Milestone Policies Across Generations 0--8.}}
+\label{tab:master_policies}\\
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Policy / Artifact}} & {\color{white}\textbf{Date}} & {\color{white}\textbf{Method / Arch}} & {\color{white}\textbf{Obs}} & {\color{white}\textbf{Peak $v_x$}} & {\color{white}\textbf{100\,m}} & {\color{white}\textbf{Payload, Stairs, Push \& Gate Summary}} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Policy / Artifact}} & {\color{white}\textbf{Date}} & {\color{white}\textbf{Method / Arch}} & {\color{white}\textbf{Obs}} & {\color{white}\textbf{Peak $v_x$}} & {\color{white}\textbf{100\,m}} & {\color{white}\textbf{Payload, Stairs, Push \& Gate Summary}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+\texttt{Aux-PPO} (\texttt{it1600}) & Nov 04 & 1D-CNN + Mirror MLP & $360$ & $3.20\text{ m/s}$ & $31.2\text{ s}$ & \badgepass{Gate \#1 (60.34)}; 10\,kg OK; 0\,s SC; $38\text{ rad/s}$ clip \\
+\texttt{draco-multi-teacher} & Nov 04 & CaT + DAgger + Clamp & $360$ & $3.30\text{ m/s}$ & $35.48\text{ s}$ & \badgepass{Gate PASS (64.18)}; strong ice ($51.1$) \& load ($81.4$) \\
+\texttt{dark-horse limc\_1700} & Nov 04--08 & Asymmetric PPO & $360$ & $\sim 5.4\text{ m/s}$ & $\sim 19.5\text{ s}$ & Suite v1.2.2 score \textbf{73.24}; torque sat $>80\%$ \\
+PARAM \texttt{dag4C\_r8} / \texttt{sub} & Nov 08 & Conv1D+GRU DAgger & $600$ & $6.99\text{ m/s}$ & $15.28\text{ s}$ & 0/8 switch falls; \badgefail{5/6 10\,kg falls}; $-22\text{ m}$ drift \\
+\texttt{saipipeline1 it1839} & Nov 08 & CNN + Roll/Stride MLP & $600$ & $6.07\text{ m/s}$ & $17.90\text{ s}$ & \texttt{farm\_base} $65.1$; weak high-speed yaw ($1/8$ dash) \\
+\texttt{thou-shall-not-fall} & Nov 10 & PPO \texttt{r7-sweep k2000} & $360$ & $5.45\text{ m/s}$ & $51.6\text{ s}$* & $4.81\text{ m/s}$ mean w/ 10\,kg; fails $\ge 5\text{ cm}$ stairs \\
+\texttt{r10\_crawl k3900} & Nov 12 & Blind MLP + Scan Critic & $360$ & $1.20\text{ m/s}$ & Stair spec & Climbs 6--10\,cm stairs blind ($32.9\text{ h}$ A100) \\
+\texttt{quadruped-1106} & Nov 12 & Dual-branch MJX PPO & $600$ & $5.10\text{ m/s}$ & $\sim 19.6\text{ s}$ & 8/8 obstacles; penalty-choked turn ($0.08\text{ rad/s}$) \\
+\texttt{train\_fast s-f12-b} & Nov 16 & CPG + MLP (16k envs) & $360$ & $6.00\text{ m/s}$ & $17.60\text{ s}$ & \texttt{farm\_speed} $86.08$; $12.5\text{ s}$ SC; episode-reset bug \\
+\texttt{auto8\_it1200} (Lat) & Nov 20 & 2-Phase RMA Conv1D & $1500$ & $2.80\text{ m/s}$ & Lat/Spin & \badgepass{63/63 low-speed gate}; $\pm 1\text{ m/s}$ $v_y$; no stairs \\
+\texttt{dark 62d9c6a} (\texttt{F3v11}) & Nov 20 & 3-Net \texttt{TerrainSwitch} & $360$ & $7.51\text{ m/s}$ & $16.04\text{ s}$ & \badgepass{0/39 battery, 0/78 push}; ranked 8th @ $7.28\text{ m/s}$ \\
+\texttt{part\_train C\_field\_s0} & Nov 22 & CPG + LaunchFix + CBF & $360$ & $6.23\text{ m/s}$ & $17.79\text{ s}$ & 3/3 $+10\text{ kg}$ dash; 0\,s SC; $101/101$ zero-fall dark \\
+\texttt{f3\_afterburner v3d} & Nov 23 & 5-Stage IRRL + 4-Net & $360$ & \textbf{9.09\,m/s} & \textbf{13.87\,s} & \badgepass{245/245 zero-fall, 0 SC}; $8.57\text{ m/s}$ true CoM \\
+\texttt{stable\_mk7} / \texttt{merged\_v3} & Nov 25 & CNN + Mirror + Shim & $600$ & $5.57\text{ m/s}$ & $18.29\text{ s}$ & Crosses \textbf{10\,cm stairs @ speed}; \texttt{MK9}: \textbf{300/314} gate \\
+\texttt{s2r\_beta6} (\texttt{final\_fast}) & Nov 27 & \texttt{C\_full\_s2} + 1.5s Blend & $360$ & $8.00\text{ m/s}$ & $17.20\text{ s}$ & \badgepass{Gate PASS (63.29)}; $2.5\text{ N}\cdot\text{m}$ brake cap; $3.8\text{ ms}$ p99 \\
+\textbf{\texttt{sf28\_full} (\texttt{final.pt})} & \textbf{Nov 29} & \textbf{5-Net + 9-Layer TS} & $\mathbf{360}$ & \textbf{9.80\,m/s} & \textbf{$\sim$10.9\,s} & \textbf{9.61\,m/s cruise}; $5.15\text{ m/s}$ @ 10\,kg; $105\text{ m}$ stairs; \badgepass{0 driven falls} \\
+\end{longtable}
+\endgroup
+
+\subsection{\texttt{t18} 9,774-Trial Failure Forensics \& Cluster Compute Registry}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig7_s2r_and_t18_forensics.pdf}
+  \caption{\textbf{Stress-Test Forensics \& Final Multi-Regime Performance.} \emph{(a)} Breakdown of $9{,}774$ \texttt{envsuite v1.2.2} trials across 18 \texttt{t18} policies (\texttt{t18\_why.md}), distinguishing high survival inside competition rules ($98\%$ at $250\text{ N}\times 0.1\text{ s} \approx 1.09\text{ m/s}$ impulse) from beyond-rule suite cliffs ($2.0\text{ m}$ drop) and the $5\text{ cm}$ blind-step trap. \emph{(b)} Verified performance of \texttt{sf28\_full} across speed, S2R, 10\,kg payload, stairs, and braking.}
+  \label{fig:forensics}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig8_pulsar_s1_s4_and_compute.pdf}
+  \caption{\textbf{Cluster Training Scale \& Embedded Real-Time Compute Verification.} \emph{(a)} Distribution of 302 scheduled \texttt{GPU\_Runner} YAML jobs across Nov 7--30 (\texttt{xterra\_1036..1329}, \texttt{5016..5040}). \emph{(b)} Single-tick p99 CPU inference latency across deployed wrappers vs.\ the 20.0\,ms 50\,Hz deadline.}
+  \label{fig:compute_latency}
+\end{figure}
+
+Our post-mortem of 18 \texttt{t18} runs (\texttt{9,774} trials, \texttt{297} falls, \texttt{t18\_why.md}) uncovered three subtle evaluation/training traps that directly shaped \texttt{sf28\_full} and Pulsar S3:
+\begin{enumerate}[leftmargin=*,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Rule-Level vs.\ Beyond-Rule Gate Masking:} $100\%$ of runs failed the raw binary \texttt{v1.2.2} gate solely due to an untrained $2.0\text{ m}$ vertical cliff drop ($0\%$ survival) and $2.0\text{ m/s}$ impulse kicks ($\approx 460\text{ N}$), masking the fact that the actual competition push ($250\text{ N}\times 0.1\text{ s} / 22.9\text{ kg} = 1.09\text{ m/s}$) had \textbf{98\% survival}!
+  \item \textbf{The 5\,cm Blind-Stair Paradox:} Policies survived $10\text{ cm}$ stairs ($89\%$) far better than $5\text{ cm}$ stairs ($56\%$) because $10\text{ cm}$ risers cleanly tripped kinematic blockage/step detectors whereas $5\text{ cm}$ risers let the robot hit at $2.0\text{ m/s}$ without shifting into stair mode---motivating \texttt{StairRouter}'s \texttt{--low-max 2.4} band in \texttt{sf28\_full}.
+  \item \textbf{Evaluator \texttt{mrs} Fallback Artifact:} \texttt{envsuite} commanded standing dashes at each policy's sweep-measured ``max reliable speed'' (\texttt{mrs}), except when \texttt{mrs = 0.0}, where a fallback bug commanded $8.0\text{ m/s}$! All subsequent evaluations (\texttt{gate\_s2r.py}, \texttt{dark} battery) enforced fixed, explicit velocity commands.
+\end{enumerate}
+
+\subsection{Cross-Repository S4-0 Audit: Seven Systemic Pitfalls Identified \& Solved}
+
+On November 29 (\texttt{pulsar-design/experiments/s4\_policy\_review\_2026-11-29/INDEX.md}), we conducted a read-only forensic audit across 14 team repositories. Every cross-cutting defect discovered and its final engineering resolution are cataloged below:
+
+\begin{warnbox}{Seven Systemic RL Deployment Pitfalls Discovered Across 14 Repositories}
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=1pt]
+  \item \textbf{Missing Inter-Episode State Reset:} Evaluators instantiate \texttt{final.pt} once and run consecutive episodes without calling \texttt{.reset()}. Stateful policies (\texttt{HIM-PPO}, \texttt{part\_train}, \texttt{train\_fast}) carried stale $1.15\text{--}7.95\text{ m/s}$ speed references into episode 2! \textbf{Fix:} \texttt{sf28\_full} implements both explicit \texttt{.reset()} and automatic zero-action reset whenever $\|\mathbf{a}_{t-1}\|_\infty < 10^{-6}$ (\texttt{no\_reset\_max\_diff = 0.0}).
+  \item \textbf{Uncompensated $K_d$ Gain Mismatch Across Composed Nets:} Combining a stair/lateral specialist trained at $K_d=[1,1,1,0.5]$ into a file deployed at $K_d=[1.15,0.2,0.05,0.9]$ alters joint damping torques drastically. \textbf{Fix:} Analytical torque-matching shim \texttt{StairCleanWrap} (Eq.~\ref{eq:stair_shim}) and \texttt{kd\_shim.py}.
+  \item \textbf{Phase Discontinuity $\phi = f(\mathbf{c})\cdot t$:} Computing oscillator phase as frequency times wall-clock $t$ caused instantaneous leg-target jumps whenever joystick command $\mathbf{c}$ changed (\texttt{RMA}, \texttt{sim2real-policy}). \textbf{Fix:} Incremental phase accumulation $\phi_{t+1} = (\phi_t + 2\pi f(\mathbf{c}_t)\Delta t) \bmod 2\pi$, or stateless phase-free IRRL (\texttt{t27} / \texttt{H15b}).
+  \item \textbf{Disabled Self-Collision Filter (\texttt{conaffinity=0}):} Stock \texttt{mjlab} ignored robot--robot contacts, making sensor-based \texttt{self\_collisions} rewards vacuous (\texttt{0.0}). \textbf{Fix:} Analytical FK clearance barriers (\texttt{leg\_barrier} CBF + \texttt{ipsilateral\_clearance} + \texttt{fk\_ipsilateral\_strike}).
+  \item \textbf{Wheel Actuator Delay Omission:} Early S2R trainers delayed leg position targets while leaving wheel velocity targets instantaneous, causing real-bus phase lag instability. \textbf{Fix:} \texttt{SF\_WHEEL\_DELAY=1} applied uniformly to all 16 actuators in \texttt{R7} and \texttt{sf\_L22/L23}.
+  \item \textbf{Last-Action Feedback Mismatch Under Outer Shims:} Modifying actions outside an actor without updating \texttt{obs[246:342]} feeds false action history on the next tick. \textbf{Fix:} Per-branch private action histories (\texttt{hist\_r}, \texttt{hist\_l}, \texttt{hist\_h}, \texttt{base\_last}) maintained inside TorchScript.
+  \item \textbf{Standstill Calibration vs.\ Sloped/Rushed Starts:} \texttt{YawKit2} and \texttt{PayloadCap} require $1.5\text{--}2.0\text{ s}$ stationary level startup (\texttt{<= 5 deg} clamp prevents large slope miscalibration); documented in \texttt{MODEL\_CARD.md} operational procedure ($2\text{--}3\text{ s}$ standstill before launch).
+\end{enumerate}
+\end{warnbox}

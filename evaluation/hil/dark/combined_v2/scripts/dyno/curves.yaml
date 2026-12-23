@@ -1,0 +1,105 @@
+# Motor torque-speed envelopes, JOINT side (the space the organiser's mjlab clips in).
+#
+# Every consumer (training env, CPU evaluator, gait search, runtime limiter) reads THIS file through dyno/dyno.py.
+# When the real dyno arrives: add a profile with `model: table` groups (or edit `measured`), rerun
+#     python dyno/test_dyno.py            (checks the file and every backend)
+#     python gaitsearch/gait_search.py --profile measured
+# and nothing else changes.
+#
+# Group keys: hip (abduction), thigh (hip pitch), knee, wheel. Speeds rad/s, torques N m, both at the JOINT.
+#
+# model: dc     organiser law (mjlab dc_motor_clip), reproduced exactly:
+#                 v_c = clip(v, +-no_load * (1 + cap / stall))
+#                 tau_max = min(stall * ( 1 - v_c / no_load),  cap)
+#                 tau_min = max(stall * (-1 - v_c / no_load), -cap)
+#               i.e. drive capacity falls linearly to 0 at no_load; braking ("flipped curve") is stall*(1 + |v|/no_load)
+#               capped at `cap`.
+# model: table  measured dyno, piecewise linear in |v|, held flat past the last point:
+#                 drive: [[|v|, max torque WITH the motion], ...]      (may go negative past no-load: must brake there)
+#                 brake: [[|v|, max torque AGAINST the motion], ...]   (omit -> mirror of drive about stall: the flipped curve)
+#                 cap:   continuous limit, applied to both
+#
+# Profiles may derive from another (`base`) and scale torque / speed per group. A scaled `dc` group scales stall and cap
+# by `torque` and no_load by `speed`; a scaled table scales its torque column and its speed column.
+
+profiles:
+  official:
+    source: "robot motor spec (hip/thigh/knee/wheel DC motor parameters)"
+    note: >-
+      Leg endpoints are real (40 N m gear-10 actuator; knee 2:1 after the motor). Wheel no-load 45 rad/s is an operator
+      PLACEHOLDER pinned to the command clip; 14 N m stall is measured. The organisers say the linear droop is approximate.
+    groups:
+      hip:   {model: dc, stall: 40.0, cap: 40.0, no_load: 19.0315}
+      thigh: {model: dc, stall: 40.0, cap: 40.0, no_load: 19.0315}
+      knee:  {model: dc, stall: 80.0, cap: 80.0, no_load: 9.51575}
+      wheel: {model: dc, stall: 14.0, cap: 14.0, no_load: 45.0}
+
+  derated:
+    source: "team assumption (organisers: motors are derated on hardware, do not rely on peak torque)"
+    note: >-
+      Legs at 60 % torque and 85 % speed (battery sag + thermal), wheels official: the wheel curve has not been shared yet
+      and its free-spin speed already sets the 3.44 m/s rolling ceiling. 60 % matches MK8's LEG_STRENGTH lower bound.
+    base: official
+    scale:
+      hip:   {torque: 0.60, speed: 0.85}
+      thigh: {torque: 0.60, speed: 0.85}
+      knee:  {torque: 0.60, speed: 0.85}
+
+  derated_all:
+    source: "team assumption, pessimistic"
+    note: "derated legs AND wheels (wheel free spin drops from 40 to about 32 rad/s)"
+    base: official
+    scale:
+      hip:   {torque: 0.60, speed: 0.85}
+      thigh: {torque: 0.60, speed: 0.85}
+      knee:  {torque: 0.60, speed: 0.85}
+      wheel: {torque: 0.60, speed: 0.85}
+
+  measured:
+    source: "PLACEHOLDER: copy of official until the organisers' dyno arrives; replace the groups with `model: table`"
+    base: official
+
+  derated_mild:
+    source: "team assumption, sensitivity case"
+    note: "legs at 85 % torque and 95 % speed, wheels official"
+    base: official
+    scale:
+      hip:   {torque: 0.85, speed: 0.95}
+      thigh: {torque: 0.85, speed: 0.95}
+      knee:  {torque: 0.85, speed: 0.95}
+
+  # ---- measured leg curve: tau = min(38.71, 53.34 - 0.9759 w - 0.04997 w^2), 0..24.3 rad/s
+  # p50 fit of the joint-side torque sensor, all 12 units; knee = 2x torque at half speed. Braking side NOT measured:
+  # assumed flat at the plateau (org_p50) or weaker (brk60). Wheels stay official (wheel curve not shared yet).
+  org_p50:
+    source: "organisers' measured leg curve (p50 fit), team braking assumption"
+    note: "measured p50 leg curve, braking = plateau"
+    base: official
+    groups:
+      hip:   {model: table, drive: [[0.000, 38.710], [2.000, 38.710], [4.000, 38.710], [6.000, 38.710], [8.000, 38.710], [9.940, 38.702], [11.000, 36.559], [12.000, 34.434], [13.000, 32.208], [14.000, 29.883], [15.000, 27.458], [16.000, 24.933], [17.000, 22.308], [18.000, 19.584], [19.000, 16.759], [20.000, 13.834], [21.000, 10.809], [22.000, 7.685], [23.000, 4.460], [24.340, -0.017], [26.000, -5.813], [28.000, -13.162]], brake: [[0.0, 38.710], [40.0, 38.710]], cap: 38.710}
+      thigh: {model: table, drive: [[0.000, 38.710], [2.000, 38.710], [4.000, 38.710], [6.000, 38.710], [8.000, 38.710], [9.940, 38.702], [11.000, 36.559], [12.000, 34.434], [13.000, 32.208], [14.000, 29.883], [15.000, 27.458], [16.000, 24.933], [17.000, 22.308], [18.000, 19.584], [19.000, 16.759], [20.000, 13.834], [21.000, 10.809], [22.000, 7.685], [23.000, 4.460], [24.340, -0.017], [26.000, -5.813], [28.000, -13.162]], brake: [[0.0, 38.710], [40.0, 38.710]], cap: 38.710}
+      knee:  {model: table, drive: [[0.000, 77.420], [1.000, 77.420], [2.000, 77.420], [3.000, 77.420], [4.000, 77.420], [4.970, 77.405], [5.500, 73.117], [6.000, 68.867], [6.500, 64.417], [7.000, 59.767], [7.500, 54.916], [8.000, 49.867], [8.500, 44.617], [9.000, 39.167], [9.500, 33.517], [10.000, 27.668], [10.500, 21.619], [11.000, 15.369], [11.500, 8.920], [12.170, -0.035], [13.000, -11.626], [14.000, -26.323]], brake: [[0.0, 77.420], [40.0, 77.420]], cap: 77.420}
+  org_p50_brk60:
+    source: "organisers' measured leg curve (p50 fit), team braking assumption"
+    note: "measured p50 leg curve, braking only 60 % of plateau"
+    base: official
+    groups:
+      hip:   {model: table, drive: [[0.000, 38.710], [2.000, 38.710], [4.000, 38.710], [6.000, 38.710], [8.000, 38.710], [9.940, 38.702], [11.000, 36.559], [12.000, 34.434], [13.000, 32.208], [14.000, 29.883], [15.000, 27.458], [16.000, 24.933], [17.000, 22.308], [18.000, 19.584], [19.000, 16.759], [20.000, 13.834], [21.000, 10.809], [22.000, 7.685], [23.000, 4.460], [24.340, -0.017], [26.000, -5.813], [28.000, -13.162]], brake: [[0.0, 38.710], [0.5, 23.226], [40.0, 23.226]], cap: 38.710}
+      thigh: {model: table, drive: [[0.000, 38.710], [2.000, 38.710], [4.000, 38.710], [6.000, 38.710], [8.000, 38.710], [9.940, 38.702], [11.000, 36.559], [12.000, 34.434], [13.000, 32.208], [14.000, 29.883], [15.000, 27.458], [16.000, 24.933], [17.000, 22.308], [18.000, 19.584], [19.000, 16.759], [20.000, 13.834], [21.000, 10.809], [22.000, 7.685], [23.000, 4.460], [24.340, -0.017], [26.000, -5.813], [28.000, -13.162]], brake: [[0.0, 38.710], [0.5, 23.226], [40.0, 23.226]], cap: 38.710}
+      knee:  {model: table, drive: [[0.000, 77.420], [1.000, 77.420], [2.000, 77.420], [3.000, 77.420], [4.000, 77.420], [4.970, 77.405], [5.500, 73.117], [6.000, 68.867], [6.500, 64.417], [7.000, 59.767], [7.500, 54.916], [8.000, 49.867], [8.500, 44.617], [9.000, 39.167], [9.500, 33.517], [10.000, 27.668], [10.500, 21.619], [11.000, 15.369], [11.500, 8.920], [12.170, -0.035], [13.000, -11.626], [14.000, -26.323]], brake: [[0.0, 77.420], [0.25, 46.452], [40.0, 46.452]], cap: 77.420}
+  org_p85:
+    source: "team margin case"
+    note: "org_p50 at 85 % torque (units below the p50 line, heat, battery sag)"
+    base: org_p50
+    scale:
+      hip:   {torque: 0.85, speed: 0.95}
+      thigh:   {torque: 0.85, speed: 0.95}
+      knee:   {torque: 0.85, speed: 0.95}
+  org_p85_brk60:
+    source: "team margin case"
+    note: "org_p50_brk60 at 85 % torque (units below the p50 line, heat, battery sag)"
+    base: org_p50_brk60
+    scale:
+      hip:   {torque: 0.85, speed: 0.95}
+      thigh:   {torque: 0.85, speed: 0.95}
+      knee:   {torque: 0.85, speed: 0.95}

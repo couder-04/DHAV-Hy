@@ -1,0 +1,82 @@
+<mujoco model="wheeled_quad_scene">
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0 0 0"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="135" elevation="-20"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3"
+      markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
+    <material name="body" rgba="0.15 0.15 0.18 1"/>
+    <material name="leg" rgba="0.25 0.25 0.28 1"/>
+    <material name="wheel" rgba="0.05 0.05 0.05 1"/>
+  </asset>
+
+  <default>
+    <geom friction="1.2 0.005 0.0001" condim="3"/>
+    <joint damping="0.05" armature="0.002"/>
+    <velocity kv="2" ctrlrange="-25 25" forcerange="-30 30"/>
+  </default>
+
+  <worldbody>
+    <light pos="0 0 2" dir="0 0 -1" directional="true"/>
+    <geom name="floor" type="plane" size="0 0 0.05" material="groundplane"/>
+
+    <!-- Low chassis + stub legs + 4 driven wheels (wheeled quadruped silhouette). -->
+    <body name="trunk" pos="0 0 0.18">
+      <freejoint name="root"/>
+      <geom name="chassis" type="box" size="0.28 0.16 0.05" material="body" mass="8"/>
+      <site name="imu" pos="0 0 0"/>
+
+      <!-- Front-right -->
+      <body name="FR_leg" pos="0.20 -0.14 -0.02">
+        <geom type="capsule" fromto="0 0 0 0 0 -0.08" size="0.02" material="leg" mass="0.3"/>
+        <body name="FR_wheel" pos="0 0 -0.08">
+          <joint name="FR_wheel_joint" type="hinge" axis="0 1 0"/>
+          <geom type="cylinder" size="0.07 0.03" quat="0.7071 0.7071 0 0" material="wheel" mass="0.5"/>
+        </body>
+      </body>
+      <!-- Front-left -->
+      <body name="FL_leg" pos="0.20 0.14 -0.02">
+        <geom type="capsule" fromto="0 0 0 0 0 -0.08" size="0.02" material="leg" mass="0.3"/>
+        <body name="FL_wheel" pos="0 0 -0.08">
+          <joint name="FL_wheel_joint" type="hinge" axis="0 1 0"/>
+          <geom type="cylinder" size="0.07 0.03" quat="0.7071 0.7071 0 0" material="wheel" mass="0.5"/>
+        </body>
+      </body>
+      <!-- Rear-right -->
+      <body name="RR_leg" pos="-0.20 -0.14 -0.02">
+        <geom type="capsule" fromto="0 0 0 0 0 -0.08" size="0.02" material="leg" mass="0.3"/>
+        <body name="RR_wheel" pos="0 0 -0.08">
+          <joint name="RR_wheel_joint" type="hinge" axis="0 1 0"/>
+          <geom type="cylinder" size="0.07 0.03" quat="0.7071 0.7071 0 0" material="wheel" mass="0.5"/>
+        </body>
+      </body>
+      <!-- Rear-left -->
+      <body name="RL_leg" pos="-0.20 0.14 -0.02">
+        <geom type="capsule" fromto="0 0 0 0 0 -0.08" size="0.02" material="leg" mass="0.3"/>
+        <body name="RL_wheel" pos="0 0 -0.08">
+          <joint name="RL_wheel_joint" type="hinge" axis="0 1 0"/>
+          <geom type="cylinder" size="0.07 0.03" quat="0.7071 0.7071 0 0" material="wheel" mass="0.5"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <velocity name="FR_wheel" joint="FR_wheel_joint"/>
+    <velocity name="FL_wheel" joint="FL_wheel_joint"/>
+    <velocity name="RR_wheel" joint="RR_wheel_joint"/>
+    <velocity name="RL_wheel" joint="RL_wheel_joint"/>
+  </actuator>
+
+  <keyframe>
+    <key name="home" qpos="0 0 0.18 1 0 0 0  0 0 0 0"/>
+  </keyframe>
+</mujoco>

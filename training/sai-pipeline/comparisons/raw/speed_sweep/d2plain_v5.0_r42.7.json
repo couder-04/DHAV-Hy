@@ -1,0 +1,76 @@
+{
+ "name": "course",
+ "fell": {
+  "t": 9.94,
+  "x": 45.8,
+  "tilt": 71.7
+ },
+ "finished": false,
+ "t_finish": null,
+ "mean_speed": 4.612,
+ "peak_1s": 5.743,
+ "peak_inst": 5.797,
+ "steady_last_3s": 4.372,
+ "x_end": 45.85,
+ "y_end": -0.74,
+ "cot": 1.111,
+ "sat80_leg": 0.9171,
+ "sat80_wheel": 0.9445,
+ "self_contact_s": 0.04,
+ "max_tilt": 71.7,
+ "min_z": 0.318,
+ "wall_s": 4.3,
+ "approach": {
+  "t0": 6.08,
+  "mean_v": 5.73,
+  "min_v": 5.42,
+  "wheels": 0.9,
+  "two_or_less": 0.99
+ },
+ "stairs": {
+  "t0": 8.7,
+  "mean_v": 2.48,
+  "min_v": 1.24,
+  "wheels": 1.02,
+  "two_or_less": 0.95
+ },
+ "stairs_all": {
+  "t0": 8.7,
+  "mean_v": 2.48,
+  "min_v": 1.24,
+  "wheels": 1.02,
+  "two_or_less": 0.95
+ },
+ "course": {
+  "ramp_up": [
+   42.7,
+   42.7
+  ],
+  "deck": [
+   42.7,
+   42.7
+  ],
+  "ramp_down": [
+   42.7,
+   40.2
+  ],
+  "stairs_up": [
+   42.7,
+   47.7
+  ],
+  "landing": [
+   47.7,
+   50.7
+  ],
+  "stairs_down": [
+   50.7,
+   55.7
+  ],
+  "end": 58.7
+ },
+ "stick": 5.0,
+ "rise": 0.1,
+ "deg": 15.0,
+ "runup": 42.7,
+ "parts": "stairs"
+}

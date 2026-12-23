@@ -1,0 +1,3 @@
+bili: started proxy at http://127.0.0.1:18787 (MITM domains: defaults) (HTTP /bili/ rewrites: 1)
+bili: proxy log: /tmp/bili-proxy-18787.log
+bili: sparing the shared proxy at http://127.0.0.1:18787 — 3 other watchers still attached; it will retire when the last one exits

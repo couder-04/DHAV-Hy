@@ -1,0 +1,99 @@
+# Experiment: baseline
+# One knob change per experiment is easiest to compare on the leaderboard.
+name: baseline
+paper: ""            # reference: the starter PPO recipe, unchanged
+notes: ""
+
+task:
+  task_id: null      # null -> train.task_id from config/xfarm.yaml
+  num_envs: 4096
+
+algo:                # rsl_rl PPO (agent_cfg.algorithm)
+  learning_rate: 1.0e-3
+  schedule: adaptive
+  gamma: 0.99
+  lam: 0.95
+  clip_param: 0.2
+  entropy_coef: 0.01
+  desired_kl: 0.01
+  num_learning_epochs: 5
+  num_mini_batches: 8
+  max_grad_norm: 1.0
+  value_loss_coef: 1.0
+  num_steps_per_env: 24
+  max_iterations: 3000
+  seed: 42
+
+model:
+  actor_hidden_dims: [512, 256, 128]
+  critic_hidden_dims: [512, 256, 128]
+  activation: elu
+  obs_normalization: false
+  asymmetric_critic: true   # critic sees privileged obs; false -> critic uses actor obs
+  init_std: 1.0
+
+curriculum:
+  speed:             # speed_levels curriculum params (m/s); values below = task default
+    x_min: 0.5
+    x_max: 5.0       # = RC full stick (deploy.yaml commands.vx_max); suite v1.2.1 default.
+                     # Reaching 5.0 may need curriculum.speed_first (and more iterations).
+    step_up: 0.10
+    step_down: 0.15
+  terrain: true      # false disables the terrain level curriculum
+  speed_first:       # hold the terrain curriculum until the speed curriculum reaches terrain_after_vx
+    enabled: false   # true -> learn to go fast on easy ground first (dash_100m), then terrain
+    terrain_after_vx: 2.0
+
+terrain:             # evaluation (suites v1.1/v1.2) has slopes up to 25 deg
+  max_slope_deg: 25  # caps every sloped sub-terrain; null -> task default
+
+domain_rand:                     # null -> task default (applied after the section7 layer)
+  section7: true                 # spec section 7 ranges (xfarm/randomisation.py); false -> task defaults
+  section7_overrides: {}         # item: [lo, hi] or null (skip), e.g. joint_damping_scale: [0.6, 1.6]
+  payload: false                 # training: no added mass. The 10 kg / +14 cm payload is an eval stress only
+  friction: null                 # wheel/foot friction range, task default [0.04, 1.5]
+  push: true                     # false removes the push event
+  push_interval_s: null          # e.g. [1.0, 3.0]
+  push_velocity: null            # e.g. {x: [-0.6, 0.6], y: [-0.6, 0.6]}
+  com_offset_m: 0.005            # base COM/load shift +/- m (x, y, z or one number); the
+                                 # rules allow a few mm. null + payload: false -> 0.005
+  mass_alpha: null               # base mass x exp(2*alpha), e.g. [-0.05, 0.1]; null + payload: false -> [0, 0]
+
+termination:
+  tilt_deg: 70                   # fall = tilt >= 70 deg (as in the suite); null -> task terminations only
+
+pd_gains: unchanged  # the rules fix the PD gains: keep the robot's stiffness/damping
+
+obs:
+  history_init: standing  # suite v1.2.1: the history starts as H-1 standing frames, then the
+                          # first frame (the dash starts standing). current | zeros also train.
+
+reward_preset: section6   # section6: spec section 6 weights (docs/rewards_v12.md) | task: the task's own
+rewards: {}          # section-6 or task name: weight   or   name: {weight: w, params: {...}}
+
+overrides:           # advanced: dotted paths on the mjlab cfgs, e.g.
+  env: {}            #   commands.twist.resampling_time_range: [7.0, 7.0]
+  agent: {}          #   save_interval: 200
+
+compute:
+  target: kaggle     # kaggle | colab | param | local
+budget:
+  gpu_hours: 6       # reserved on the Kaggle pool; clamped to the session limit
+  time_limit_min: null   # stop training early (still exports + evaluates)
+
+smoke:               # `xfarm smoke` (CPU, minutes)
+  num_envs: 16
+  iterations: 2
+  num_steps_per_env: 24
+  scenarios: [stress_kp, stress_obs_delay]   # two short suite v1.2 scenarios
+
+full_run:            # used by `xfarm promote` -> PARAM
+  num_envs: 8192
+  max_iterations: 20000
+  gpu_hours: 24
+
+eval:
+  scenarios: null    # null -> all 21 scenarios of the pinned suite (v1.2, 3 seeds, incl. the dashes)
+  episodes: null   # null -> the suite's seed count (3 for v1.2.x)
+  video: true
+  video_scenarios: dash   # film only the dash scenarios; `all` films every one (scores unaffected)

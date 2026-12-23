@@ -1,0 +1,93 @@
+{
+  "case": {
+    "id": "g6/L_realistic_flat_cmd6",
+    "catalog": "g6",
+    "backend": "drive",
+    "scorer": "gate_s2r",
+    "spec": {
+      "track": 0,
+      "secs": 6.0,
+      "cmd": "0:6,0",
+      "steer": true,
+      "kind": "run",
+      "v": 6.0,
+      "model_fixed_delay_ms": 6.0
+    },
+    "exact": false,
+    "pin": {
+      "profile": "realistic",
+      "seed": 0
+    },
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "realistic",
+  "realism": "eval",
+  "batch": 5,
+  "set_id": 43,
+  "set_name": "edge_friction_max",
+  "factors": {
+    "joint_friction": 0.45,
+    "wheel_friction": 0.12,
+    "backlash": 0.008,
+    "joint_compliance": 0.0008,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "wheel_vnl": 34.0,
+      "act_lag_ms": 0.0
+    },
+    "s2r": {
+      "leg_friction": 0.45,
+      "wheel_friction": 0.12
+    },
+    "rz": {
+      "backlash_rad": 0.008,
+      "compliance_rad_per_nm": 0.0008
+    },
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {},
+  "pinned": [
+    "backlash",
+    "joint_compliance",
+    "joint_friction",
+    "load_sim",
+    "wheel_friction",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "fixed",
+    "fixed_delay_ms": 6.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [
+    "g6/L_realistic_flat_cmd6: action delay is the case's MODEL fixed 6 ms + 14 ms controller lag (a command reaches the motor no sooner than 20 ms after it is sent)"
+  ],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

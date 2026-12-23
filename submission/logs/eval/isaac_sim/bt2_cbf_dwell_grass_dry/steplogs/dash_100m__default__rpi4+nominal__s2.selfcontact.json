@@ -1,0 +1,210 @@
+{
+ "file": "/tmp/isaac_eval_check/results/bt2_cbf_dwell_grass_dry/steplogs/dash_100m__default__rpi4+nominal__s2.npz",
+ "rate_hz": "50",
+ "steps": 1146,
+ "far_pairs": 438,
+ "adjacent_pairs": 64,
+ "far_min_distance_m": -0.04793745571609087,
+ "far_min_at_t": 18.082000858848915,
+ "far_min_pair": [
+  "FR_wheel_collision",
+  "RR_wheel_collision"
+ ],
+ "far_steps_with_overlap": 7,
+ "far_steps_under_5mm": 465,
+ "far_closest_pairs": [
+  [
+   "FR_wheel_collision",
+   "RR_wheel_collision",
+   -0.04793745571609087
+  ],
+  [
+   "FR_calf_collision2",
+   "RR_wheel_collision",
+   -0.011830381054049148
+  ],
+  [
+   "FL_wheel_collision",
+   "RL_wheel_collision",
+   -0.004585038974518177
+  ],
+  [
+   "trunk_collision",
+   "FL_thigh_collision1",
+   0.0
+  ],
+  [
+   "trunk_front_right_collision",
+   "FL_thigh_collision1",
+   0.0
+  ],
+  [
+   "trunk_front_right_collision",
+   "FR_thigh_collision2",
+   0.0
+  ]
+ ],
+ "far_pairs_that_overlap": [
+  [
+   "FL_wheel_collision",
+   "RL_wheel_collision",
+   -0.004585038974518177,
+   1
+  ],
+  [
+   "FR_calf_collision2",
+   "RR_wheel_collision",
+   -0.011830381054049148,
+   1
+  ],
+  [
+   "FR_wheel_collision",
+   "RR_wheel_collision",
+   -0.04793745571609087,
+   6
+  ]
+ ],
+ "adjacent_pairs_overlapping_in_run": [
+  [
+   "trunk_collision",
+   "FL_hip_collision",
+   -0.000599999994994792,
+   1146
+  ],
+  [
+   "trunk_collision",
+   "FR_hip_collision",
+   -0.0005999999949946246,
+   1146
+  ],
+  [
+   "trunk_collision",
+   "RL_hip_collision",
+   -0.0005999999949946404,
+   1146
+  ],
+  [
+   "trunk_collision",
+   "RR_hip_collision",
+   -0.0005999999949948656,
+   1146
+  ]
+ ],
+ "adjacent_overlap_growth_m": 3.7123061786062395e-12,
+ "joint_limits": {
+  "FL_hip_joint": {
+   "min": -0.20212014019489288,
+   "max": 0.2906479835510254,
+   "range": [
+    -0.8378,
+    0.8378
+   ],
+   "frac_within_1deg_of_limit": 0.0
+  },
+  "FL_thigh_joint": {
+   "min": -0.15903791785240173,
+   "max": 1.110551357269287,
+   "range": [
+    -1.7169,
+    2.5758
+   ],
+   "frac_within_1deg_of_limit": 0.0
+  },
+  "FL_calf_joint": {
+   "min": -2.2881815433502197,
+   "max": -0.8615379333496094,
+   "range": [
+    -2.8,
+    -0.86
+   ],
+   "frac_within_1deg_of_limit": 0.0017452006980802793
+  },
+  "FR_hip_joint": {
+   "min": -0.14810819923877716,
+   "max": 0.2284003496170044,
+   "range": [
+    -0.8378,
+    0.8378
+   ],
+   "frac_within_1deg_of_limit": 0.0
+  },
+  "FR_thigh_joint": {
+   "min": 0.05968715250492096,
+   "max": 1.0961339473724365,
+   "range": [
+    -1.7169,
+    2.5758
+   ],
+   "frac_within_1deg_of_limit": 0.0
+  },
+  "FR_calf_joint": {
+   "min": -2.120943784713745,
+   "max": -0.861115038394928,
+   "range": [
+    -2.8,
+    -0.86
+   ],
+   "frac_within_1deg_of_limit": 0.0034904013961605585
+  },
+  "RL_hip_joint": {
+   "min": -0.27611657977104187,
+   "max": 0.09742514044046402,
+   "range": [
+    -0.8378,
+    0.8378
+   ],
+   "frac_within_1deg_of_limit": 0.0
+  },
+  "RL_thigh_joint": {
+   "min": 0.0794747918844223,
+   "max": 1.699999451637268,
+   "range": [
+    -1.7169,
+    2.5758
+   ],
+   "frac_within_1deg_of_limit": 0.0
+  },
+  "RL_calf_joint": {
+   "min": -2.7761526107788086,
+   "max": -0.85999995470047,
+   "range": [
+    -2.8,
+    -0.86
+   ],
+   "frac_within_1deg_of_limit": 0.006980802792321117
+  },
+  "RR_hip_joint": {
+   "min": -0.25733062624931335,
+   "max": 0.20856836438179016,
+   "range": [
+    -0.8378,
+    0.8378
+   ],
+   "frac_within_1deg_of_limit": 0.0
+  },
+  "RR_thigh_joint": {
+   "min": -0.08588661998510361,
+   "max": 1.4417684078216553,
+   "range": [
+    -1.7169,
+    2.5758
+   ],
+   "frac_within_1deg_of_limit": 0.0
+  },
+  "RR_calf_joint": {
+   "min": -1.7545090913772583,
+   "max": -0.8599995374679565,
+   "range": [
+    -2.8,
+    -0.86
+   ],
+   "frac_within_1deg_of_limit": 0.056719022687609075
+  }
+ },
+ "joints_touching_limit": [
+  "FL_calf_joint",
+  "FR_calf_joint",
+  "RL_calf_joint",
+  "RR_calf_joint"
+ ]
+}

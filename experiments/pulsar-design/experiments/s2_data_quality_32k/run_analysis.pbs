@@ -1,0 +1,28 @@
+#!/bin/bash
+# Stage 2 data quality (numpy only, no simulation) on a garuda compute node, inside the udocker container.
+#   cd ${PULSAR_HOME} && qsub pulsar_design/design/experiments/s2_data_quality_32k/run_analysis.pbs
+# Reads every runs/s2_collect_<job>_full folder of the 32k collection (5399-5416, those with parts); writes
+# runs/s2_quality/quality.json (compact answers) and quality.episodes.npz (per-episode table). Reads only, deletes nothing.
+#PBS -N s2_quality
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=40gb:host=node1
+#PBS -l walltime=03:00:00
+#PBS -j oe
+set -uo pipefail
+ROOT="${PULSAR_ROOT:-$HOME/pulsar_interIIT}"
+export UDOCKER_DIR="$ROOT/.udocker"
+U="$ROOT/udocker-1.3.17/udocker/udocker"
+echo "host $(hostname)  start $(date +%T)"
+"$U" run --nobanner s2py test -f /etc/debian_version || export PROOT_NO_SECCOMP=1
+"$U" run --nobanner -v "$ROOT:/work" s2py bash -s <<'IN'
+set -uo pipefail
+mkdir -p /work/runs/s2_quality
+cd /work/pulsar_design/design/experiments/s2_data_quality_32k
+DIRS=$(ls -d /work/runs/s2_collect_54{0[0-9],1[0-6]}_full /work/runs/s2_collect_5399_full 2>/dev/null | sort -u)
+OMP_NUM_THREADS=2 /work/venv312/bin/python analyse.py /work/runs/s2_quality/quality.json $DIRS
+IN
+rc=$?
+echo "end $(date +%T)  rc $rc"
+gzip -9 -c "$ROOT/runs/s2_quality/quality.json" | base64 -w 50 > "$ROOT/runs/s2_quality/quality.json.gz.b64"
+wc -l "$ROOT/runs/s2_quality/quality.json.gz.b64"
+exit $rc

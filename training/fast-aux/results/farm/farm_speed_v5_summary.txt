@@ -1,0 +1,31 @@
+[cmd_sweep_flat] score=54.7 fell=True progress=1.0 vx=1.5584 rmse_vx=0.1817 cot=0.3819
+[composite_60s] score=85.5 fell=False progress=1.0 vx=2.039 rmse_vx=0.0959 cot=0.165
+[course_bumps_10cm] score=0.2 fell=True progress=0.6265 vx=2.3781 rmse_vx=5.4043 cot=0.973
+[course_bumps_5cm] score=0.7 fell=True progress=0.7018 vx=3.0818 rmse_vx=4.685 cot=0.9096
+[course_flat] score=2.1 fell=True progress=0.8241 vx=6.6861 rmse_vx=2.146 cot=0.7193
+[course_grass] score=3.3 fell=True progress=0.8567 vx=4.1287 rmse_vx=3.6618 cot=0.8696
+[course_marble] score=1.5 fell=True progress=0.7322 vx=5.3808 rmse_vx=3.168 cot=0.7396
+[dash_standing_payload] score=6.7 fell=False progress=0.4185 vx=0.4181 rmse_vx=0.0807 cot=0.0595
+[dash_standing] score=9.5 fell=False progress=0.5485 vx=0.5487 rmse_vx=0.0515 cot=0.0906
+farm=farm_speed@1 scoring=scoring_v1.md score=None fell on course_flat
+gate=FAIL robust_speed=1.891 mrs=0.5 degradation=0.1235 dash_100m=None hw=0.4251 simple_sum=4.16 domains={'speed': 0.125, 'tracking': 0.8042, 'controllability': 0.5707, 'stability': 0.9225, 'efficiency': 0.8255, 'self_collision': 0.0011, 'robustness': 0.911}
+[stress_cmd_delay] score=87.4 fell=False progress=1.0 vx=1.8338 rmse_vx=0.0919 cot=0.217
+[stress_drop] score=64.9 fell=True progress=0.8344 vx=1.6622 rmse_vx=0.1024 cot=0.2223
+[stress_friction] score=80.1 fell=False progress=0.9718 vx=1.7915 rmse_vx=0.1722 cot=0.2236
+[stress_kp] score=81.2 fell=False progress=0.9556 vx=1.7483 rmse_vx=0.1403 cot=0.2114
+[stress_kt] score=88.1 fell=False progress=1.0 vx=1.8324 rmse_vx=0.0787 cot=0.216
+[stress_obs_delay] score=87.9 fell=False progress=1.0 vx=1.8374 rmse_vx=0.0818 cot=0.2168
+[stress_obstacle] score=66.0 fell=False progress=0.9608 vx=1.7512 rmse_vx=0.3307 cot=0.4139
+[stress_payload_com] score=87.9 fell=False progress=0.9979 vx=1.8292 rmse_vx=0.106 cot=0.1604
+[stress_payload_mass] score=80.1 fell=False progress=1.0 vx=1.907 rmse_vx=0.2359 cot=0.1761
+[stress_push] score=42.8 fell=True progress=0.6685 vx=1.515 rmse_vx=0.1299 cot=0.2321
+[stress_rolling] score=88.1 fell=False progress=1.0 vx=1.8319 rmse_vx=0.0791 cot=0.2161
+[stress_slope] score=69.6 fell=False progress=1.0 vx=2.0384 rmse_vx=0.3277 cot=0.4967
+[stress_stairs] score=13.3 fell=True progress=0.4689 vx=0.8055 rmse_vx=1.1449 cot=1.4947
+[stress_voltage] score=88.1 fell=False progress=1.0 vx=1.8317 rmse_vx=0.0793 cot=0.2162
+suite=v1.2.2 score=51.645 falls=27 mean_rmse_vx=0.9073 mean_cot=0.404 -> results.json
+[terrain_sweep_flat] score=66.6 fell=False progress=0.9153 vx=2.1469 rmse_vx=0.3522 cot=0.2977
+[terrain_sweep_stairs] score=38.1 fell=False progress=0.7788 vx=1.7789 rmse_vx=0.7939 cot=0.7308
+[terrain_sweep_uneven] score=44.3 fell=False progress=0.8247 vx=1.9013 rmse_vx=0.5776 cot=0.5772
+[top_speed_fine] score=69.9 fell=False progress=0.9516 vx=2.6202 rmse_vx=0.3371 cot=0.2949
+[turn_at_speed] score=12.0 fell=True progress=0.2805 vx=0.244 rmse_vx=0.1996 cot=0.6988

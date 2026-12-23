@@ -1,0 +1,342 @@
+{
+ "counts": {
+  "excluded": {
+   "episodes": 0,
+   "rows": 0
+  },
+  "test": {
+   "episodes": 4,
+   "rows": 240
+  },
+  "train": {
+   "episodes": 13,
+   "rows": 780
+  },
+  "val_fit": {
+   "episodes": 2,
+   "rows": 120
+  },
+  "val_heldout": {
+   "episodes": 7,
+   "rows": 420
+  },
+  "val_score": {
+   "episodes": 1,
+   "rows": 60
+  }
+ },
+ "derived_names": [
+  "fall_h05",
+  "fall_h10",
+  "push_recent"
+ ],
+ "driver_names": [
+  "drvA",
+  "drvB",
+  "drvC",
+  "drvD"
+ ],
+ "episodes": 23,
+ "event_names": [
+  "t_since_start",
+  "slip_seen",
+  "sat_seen",
+  "t_to_fall"
+ ],
+ "files": {
+  "act": {
+   "file": "act.npy",
+   "sha256": "9b08afc6a6355915bb661306a55a52cadcd3030a8fb780b7fd8ea70ee519841f"
+  },
+  "clean": {
+   "file": "clean.npy",
+   "sha256": "6969d2d60cff420cd17f8c4cab3d9f448865ff6425545cc1e8335da05897fadb"
+  },
+  "derived": {
+   "file": "derived.npy",
+   "sha256": "5e64519fc01bc55ccffc35fe23ca33cc27a87d26736ab2cf38a1cb8174404b64"
+  },
+  "epi_driver": {
+   "file": "epi_driver.npy",
+   "sha256": "60edc61a4a231e4db5075b95b2782cac76c47fc7d96ea77e3d6747493839e0bb"
+  },
+  "epi_key": {
+   "file": "epi_key.npy",
+   "sha256": "558ad3ba7fdb479beede4bc4a101be6b705041e866fa44ee537a1d36b8e48175"
+  },
+  "epi_offsets": {
+   "file": "epi_offsets.npy",
+   "sha256": "a86ea76b3e9f8713a50e9b738e437078a0fa6af675a34b48184d0883e11e1fc4"
+  },
+  "epi_period": {
+   "file": "epi_period.npy",
+   "sha256": "959fcd4f4eb2ca78c9dc05bc6ac0b5580386c28a4c2082ee307d92afbf43fe91"
+  },
+  "epi_seed": {
+   "file": "epi_seed.npy",
+   "sha256": "af4ec2c5dc3e0b9b52d3dc1d0b4e7418742df2d5b38b5394f604633bdd8c65c0"
+  },
+  "epi_set": {
+   "file": "epi_set.npy",
+   "sha256": "07c828bfc56ecaee96a8c1f518a89f43e7d08ce5a591c6af799d0c2c7094a14f"
+  },
+  "events": {
+   "file": "events.npy",
+   "sha256": "3d386847e0f4621ac64bbca3b921ce491ebba723a35f3c64a0ed03552293f942"
+  },
+  "seen": {
+   "file": "seen.npy",
+   "sha256": "55d63e14fb3773a846fc15aa9257e276cdbfb3ee368e8d529c609f38e8f77389"
+  },
+  "t": {
+   "file": "t.npy",
+   "sha256": "185965548f9bdc39561acf681035dd6a3d744fb2f327983dde91486689e749c5"
+  },
+  "tick": {
+   "file": "tick.npy",
+   "sha256": "c85ad250d3e873f8cbeb3c223792758859a94542746fcb70c71e6b667141b51e"
+  },
+  "truth": {
+   "file": "truth.npy",
+   "sha256": "3c75a81c5fb46cc9e2a335ed53fa14b09906755e6c482d5794656036bae4ad7f"
+  },
+  "world": {
+   "file": "world.npy",
+   "sha256": "0e6799452d7d68515a69145a7ce98c3bff6c76ebaaef958264948e6b20c1968d"
+  }
+ },
+ "folder_settings": {
+  "c_alpha": {
+   "actuator": "sim",
+   "budget": 4,
+   "cmd_mode": "independent",
+   "delays_always": true,
+   "duration": 1.2,
+   "seed": 11
+  },
+  "c_beta": {
+   "actuator": "sim",
+   "budget": 4,
+   "cmd_mode": "independent",
+   "delays_always": true,
+   "duration": 1.2,
+   "seed": 12
+  }
+ },
+ "folders": {
+  "c_alpha": "310e563c4bd9c85ecabe109d4286009870760c7e00ed3f3144471d61799121f1",
+  "c_beta": "a6802f079df432ac7856368de6c9c6bd96ef6cc52144e7c1cd705fe9024b1c15"
+ },
+ "heldout_driver": "drvB",
+ "loader_version": "p1-2026-11-24",
+ "pack_version": "dp-2026-11-25",
+ "phys": {
+  "drvA": {
+   "kd_calf": 1.0,
+   "kd_wheel": 0.5,
+   "kp_calf": 40.0,
+   "r_wheel": 0.086,
+   "scale_calf": 0.25,
+   "scale_wheel": 5.0,
+   "wheel_noload": 45.0,
+   "wheel_stall": 14.0
+  },
+  "drvB": {
+   "kd_calf": 1.0,
+   "kd_wheel": 0.5,
+   "kp_calf": 40.0,
+   "r_wheel": 0.086,
+   "scale_calf": 0.25,
+   "scale_wheel": 5.0,
+   "wheel_noload": 45.0,
+   "wheel_stall": 14.0
+  },
+  "drvC": {
+   "kd_calf": 1.0,
+   "kd_wheel": 0.5,
+   "kp_calf": 40.0,
+   "r_wheel": 0.086,
+   "scale_calf": 0.25,
+   "scale_wheel": 5.0,
+   "wheel_noload": 45.0,
+   "wheel_stall": 14.0
+  },
+  "drvD": {
+   "kd_calf": 1.0,
+   "kd_wheel": 0.5,
+   "kp_calf": 40.0,
+   "r_wheel": 0.086,
+   "scale_calf": 0.25,
+   "scale_wheel": 5.0,
+   "wheel_noload": 45.0,
+   "wheel_stall": 14.0
+  }
+ },
+ "push_counts_all_worlds": {
+  "kicked_start": 4,
+  "push_count_gt0": 18,
+  "push_count_gt0_dv_gt0": 13,
+  "worlds": 28
+ },
+ "rows": 1380,
+ "sealed": {
+  "dir": "test_sealed",
+  "manifest_sha256": "3428fcede3d9a777bc167354a2f01b3c6932c65e22901bfc6b06716dcd266932"
+ },
+ "sets": [
+  "train",
+  "val_fit",
+  "val_score",
+  "val_heldout"
+ ],
+ "shard": "main",
+ "split_hash": "859c507ae871f233f06900db9101052af22b58a1d874fd56ffe305819cb2c7e3",
+ "split_version": "sp-2026-11-25",
+ "truth_names": [
+  "vx",
+  "vy",
+  "vz",
+  "height",
+  "vx_com",
+  "vy_com",
+  "contact_FL",
+  "contact_FR",
+  "contact_RL",
+  "contact_RR",
+  "slip_FL",
+  "slip_FR",
+  "slip_RL",
+  "slip_RR",
+  "slip_flag_FL",
+  "slip_flag_FR",
+  "slip_flag_RL",
+  "slip_flag_RR",
+  "grip",
+  "payload",
+  "payload_z",
+  "slope",
+  "side_slope",
+  "motor",
+  "rolling",
+  "sinkage",
+  "stickiness",
+  "air_drag",
+  "resistance",
+  "cmd_delay_ms",
+  "obs_delay_ms",
+  "tick_s",
+  "bus_sag",
+  "battery_r",
+  "push_recent",
+  "drop_recent",
+  "saturated",
+  "use_FL_hip",
+  "use_FL_thigh",
+  "use_FL_calf",
+  "use_FL_wheel",
+  "use_FR_hip",
+  "use_FR_thigh",
+  "use_FR_calf",
+  "use_FR_wheel",
+  "use_RL_hip",
+  "use_RL_thigh",
+  "use_RL_calf",
+  "use_RL_wheel",
+  "use_RR_hip",
+  "use_RR_thigh",
+  "use_RR_calf",
+  "use_RR_wheel",
+  "mu_used_FL",
+  "mu_used_FR",
+  "mu_used_RL",
+  "mu_used_RR",
+  "grip_bound",
+  "motor_bound",
+  "grip_margin",
+  "torque_headroom",
+  "fall",
+  "leg_hit",
+  "probe_active",
+  "event_slip",
+  "event_saturation",
+  "event_action_step"
+ ],
+ "world_names": [
+  "mu",
+  "patch_count",
+  "patch_depth",
+  "patch_len_m",
+  "c_r",
+  "softness_s",
+  "air_cda",
+  "soil_on",
+  "soil_n",
+  "soil_kc",
+  "soil_kphi",
+  "soil_c_kpa",
+  "soil_phi_deg",
+  "grass",
+  "grass_mu",
+  "grass_cr",
+  "turf_bump_m",
+  "slope_deg",
+  "side_deg",
+  "bump_m",
+  "bump_spacing_m",
+  "step_m",
+  "step_tread_m",
+  "step_count",
+  "step_random",
+  "obstacle_m",
+  "obstacle_count",
+  "drop_m",
+  "drop_on",
+  "smooth_noise_m",
+  "smooth_len_m",
+  "wave_m",
+  "wave_count",
+  "wave_len_m",
+  "payload_kg",
+  "payload_x",
+  "payload_y",
+  "payload_z",
+  "link_mass",
+  "joint_friction",
+  "damping",
+  "armature",
+  "kp",
+  "kd",
+  "kt",
+  "voltage",
+  "battery_r",
+  "wheel_gain",
+  "wheel_radius",
+  "push_count",
+  "push_dv",
+  "cmd_delay_ms",
+  "obs_delay_ms",
+  "jitter_ms",
+  "drop_p",
+  "loop_rate",
+  "smoothing",
+  "errors_on",
+  "gyro_bias",
+  "grav_bias",
+  "grav_lag_s",
+  "joint_zero",
+  "rounding",
+  "play",
+  "flex",
+  "start",
+  "driver",
+  "probe_on",
+  "k_hard",
+  "surf_c_r",
+  "surf_mu",
+  "surf_sink_m",
+  "surf_stick_n",
+  "surf_turf_m",
+  "v_max",
+  "driver_local"
+ ]
+}

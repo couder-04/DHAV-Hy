@@ -1,0 +1,33 @@
+{
+ "_why": "MK9 adaptation stage: warm start from MK8's final stage-2 checkpoint (upgraded: new actor/critic inputs start at zero weight, so the policy starts exactly as MK8). Every MK8 stage-2 randomisation stays; the MK9 hardware ranges (leg speed 0.8-1.05, curve shape 0.8-1.25, wheel no-load 42-60, sub-step delay 0-15 ms, descriptor known half the time) are on from the start. A short critic warm-up lets the value function learn the new privileged inputs before the policy moves. Wheel exploration is reset to 0.2 and capped at 0.5 (MK8's grew to the 4.0 cap); legs reset to 0.4. Warm start used: MK8 Kaggle seed 1 stage 2 iteration 600 (best gate 283/314 with the least wheel-noise damage), weights extracted from its TorchScript (no critic): critic warm-up 100. Recovery stepping on: a standing robot with splayed / crossed legs steps in place back to its stance (MK8 gate: stance recovery failed after every push test). adapt3 (from adapt2 it 400, gate 281/314): (1) forward driving had collapsed (2 m/s step -> 0.0, 3 m/s -> -1.17, also in training) because track_vx is flat below cmd - ACS_DV: linear progress reward (weight 2) gives a gradient at every speed; (2) after pushes the robot stands crouched (rear knees -0.20..-0.23 rad, front thighs +0.12, 0.421 m) and drives 2-5 cm low: thigh / knee pose weights 1 / 0.5 -> 2 / 2, base_height -1 -> -2. Critic warm-up 30 for the new reward scale. adapt4 (from adapt3, gate 276-280): height target aligned with the gate (drop 0.06 -> 0.03, deadband 0.03 -> 0.02: training accepted 0.37-0.43 at 2 m/s, the gate wants >= 0.397); rear-wheel-behind-hip penalty beyond 0.10 m; stepping reference gains TURN_GAIN 2.8, VY_GAIN 1.4 (sidewalk / turn in place were 33-57 % of the command).",
+ "CRITIC_WARMUP_ITERS": 20,
+ "INIT_STD_LEGS": 0.4,
+ "INIT_STD_WHEELS": 0.2,
+ "LR_INIT": 5e-05,
+ "RECOVERY_STEP": true,
+ "POSE_W": [
+  6.0,
+  2.0,
+  2.0,
+  0.0,
+  6.0,
+  2.0,
+  2.0,
+  0.0,
+  6.0,
+  2.0,
+  2.0,
+  0.0,
+  6.0,
+  2.0,
+  2.0,
+  0.0
+ ],
+ "REWARD_WEIGHTS": {
+  "progress": 2.0,
+  "base_height": -2.0,
+  "rear_behind": -2.0
+ },
+ "HEIGHT_DROP": 0.03,
+ "HEIGHT_DEADBAND": 0.02
+}

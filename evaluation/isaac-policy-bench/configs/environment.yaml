@@ -1,0 +1,142 @@
+# Real-life environment for the Isaac Sim / MuJoCo evaluation. Everything is OFF unless a preset (or --env-set) turns it on.
+# Every number carries a tag:
+#   [SOURCED]    from a document opened during this work (see docs/ENVIRONMENT_EVIDENCE.md)
+#   [ANCHORED]   chosen inside a range a source gives, source says what the range means
+#   [ASSUMPTION] my estimate, no source opened. Treat as a placeholder to calibrate against your robot / your pitch.
+# Units are in the key names. Metres, kilograms, seconds, newtons.
+
+terrain:                          # uneven, non-professional pitch. One fixed pitch per run (seeded), like a real field.
+  enabled: false
+  seed: 11
+  res_m: 0.25                     # mesh / height-map spacing; shortest wavelength is 1 m (4 samples)
+  # FIFA Natural-Pitch Rating: evenness measured with a 3 m straightedge; "no deformation > 10 / 20 / 30 mm" = 10 / 5 / 1 points
+  # [SOURCED: FIFA natural pitch rating system, May 2022]. A non-professional pitch is worse than the 30 mm band, so the layers
+  # below are sized to give 20-40 mm straightedge deviations: [ANCHORED] (exact rms values are [ASSUMPTION]).
+  swell:  {wavelength_m: [8.0, 25.0], rms_m: 0.015, modes: 24}     # long undulations
+  bumps:  {wavelength_m: [1.0, 3.0],  rms_m: 0.006, modes: 32}     # lumps, worn tracks
+  divots: {density_per_100m2: 5.0, radius_m: [0.25, 0.6], depth_m: [0.01, 0.04]}   # [ASSUMPTION] studs / worn holes
+  crown_m: 0.05                   # [ASSUMPTION] drainage crown: centreline higher than the touchlines by this much
+
+surface:                          # friction, rolling resistance, soil stiffness, wet and mud patches, all varying over the field
+  enabled: false
+  seed: 21
+  soft_ground: true               # spring-damper contact + compaction resistance; false = friction / rolling variation only
+  deformable_soil: false          # plastic rutting / sinkage memory on soft soil (turned on in pitch presets)
+  soil_rut_recovery: 0.15         # elastic rebound fraction (0 = pure plastic rut, 1 = no permanent rut)
+  soil_rut_tau_s: 0.12            # time constant for soil compaction under load
+  weather_moisture: 0.0           # 0 dry ... 1 soaked; raises moisture everywhere. Qualitative effect of moisture is sourced
+                                  # (wet grass lowers friction and raises sinkage + rolling resistance: Pytka et al. 2017), numbers are not.
+  mu_dry: 0.65                    # [ASSUMPTION] rubber wheel on dry short grass (same value used by the grass_dry material)
+  mu_noise_rel: 0.10              # [ASSUMPTION] relative std of the spatially correlated friction noise
+  mu_corr_len_m: 3.0              # [ASSUMPTION] correlation length of that noise
+  mu_wet_drop: 0.35               # [ASSUMPTION] fraction of mu lost at full moisture
+  mu_mud: 0.25                    # [ASSUMPTION] mu on mud (matches the earlier `mud` material)
+  mu_min: 0.10
+  mu_max: 1.00
+  rolling_m_dry: 0.0043           # [ASSUMPTION] metres (MuJoCo convention), = 0.05 unitless
+  rolling_wet_gain: 0.6           # [ASSUMPTION] rolling resistance x (1 + gain*moisture)
+  rolling_m_mud: 0.0172           # [ASSUMPTION] = 0.2 unitless
+  contact_stiffness_N_per_m: {dry: 28000.0, wet: 7000.0, mud: 2200.0}   # [ANCHORED] static sinkage of one 56 N wheel: 2 / 8 / 25 mm;
+                                  # FIFA lists 4-11 mm "vertical deformation" as excellent natural turf (its test load is in the FIFA test
+                                  # manual, not in the document I read), so these are the right order of magnitude, not a calibration.
+  contact_damping_ratio: 0.3      # [ASSUMPTION]
+  sinkage_k_Pa: {dry: 4000000.0, wet: 2000000.0, mud: 800000.0}      # [ASSUMPTION] Bekker-like modulus for the compaction-resistance estimate
+  sinkage_n: 1.0
+  sinkage_max_m: {dry: 0.01, wet: 0.015, mud: 0.03}
+  wet_patches: {density_per_1000m2: 0.6, radius_m: [2.0, 6.0], moisture: [0.6, 1.0], fixed: []}   # fixed: [[x, y, radius, moisture], ...]   # [ASSUMPTION] puddles / low spots
+  mud_patches: {density_per_1000m2: 0.4, radius_m: [1.5, 4.0], fixed: []}              # [ASSUMPTION] goalmouths, worn runs; fixed: [[x, y, radius, 1.0], ...]
+
+mud:                              # what mud does to a wheel that is in it (needs surface.enabled)
+  enabled: false
+  viscous_drag_Ns_per_m: 20.0     # [ASSUMPTION] drag force per m/s of wheel speed (low speed), scaled by mud amount
+  viscous_max_load_fraction: 0.3  # [ANCHORED] the drag is capped at this fraction of the wheel's load. Rolling-resistance coefficients of 0.2-0.4 are
+                                  # quoted for a car tyre on LOOSE sand (Engineering ToolBox rolling-resistance table, seen as a search result, not
+                                  # opened); mud is not sand, so this is an order of magnitude, not a measurement. Uncapped, 20 N s/m was 3x body weight.
+  suction_N: 25.0                 # [ASSUMPTION] holding force when the wheel has been in mud for a while
+  suction_tau_s: 1.5              # [ASSUMPTION] time to build up
+  pickup_kg_per_m: 0.02           # [ASSUMPTION] mud carried per metre travelled in full mud
+  max_kg: 0.25                    # [ASSUMPTION] per wheel (the wheel itself is 0.562 kg)
+  shed_per_s: 0.15                # [ASSUMPTION] fraction thrown off per second at full spin
+  rolling_m_per_kg: 0.004         # [ASSUMPTION] extra rolling resistance per kg of carried mud
+  # Qualitative anchor: soil adhesion to rubber rises with moisture up to the liquid limit (2025 MDPI rubber-soil adhesion study).
+
+air:                              # drag on the robot body and gusting wind
+  enabled: false
+  rho_kg_m3: 1.225                # [SOURCED] standard sea-level air density (ISA)
+  cd: 1.05                        # [SOURCED] cube, Hoerner 1951, quoted in arXiv 2104.11976. The robot is a bluff body, so same order
+  frontal_area_m2: 0.087          # [COMPUTED] scripts/frontal_area.py: y-z projection of the robot's collision geoms, standing pose, overlaps removed
+  wind_mean_mps: [0.0, 3.0]       # [ASSUMPTION] light breeze; mean speed drawn per episode, direction random
+  gust_sigma_mps: 1.0             # [ASSUMPTION] Ornstein-Uhlenbeck gust standard deviation
+  gust_tau_s: 3.0                 # [ASSUMPTION] gust correlation time
+
+slip_friction:                    # friction falls from its peak towards a sliding value as the wheel slips
+  enabled: false
+  sliding_ratio: 0.85             # [ASSUMPTION] sliding mu / peak mu
+  slip_scale: 0.15                # [ASSUMPTION] slip ratio at which most of the drop has happened
+
+battery:                          # torque limit shrinks with electrical load and with the energy already used
+  enabled: false
+  sag_per_kW: 0.04                # [ASSUMPTION] fractional voltage (and so torque-limit) loss per kW drawn
+  capacity_Wh: 300.0              # [ASSUMPTION]
+  soc_start: 0.9                  # [ASSUMPTION]
+  ocv_drop_at_empty: 0.12         # [ASSUMPTION] fractional open-circuit voltage loss at 0 % charge (quadratic in discharge)
+  efficiency: 0.85                # [ASSUMPTION] mechanical -> electrical
+  copper_loss_W_per_Nm2: 0.04     # [ASSUMPTION] winding loss per joint = c * torque^2
+
+thermal:                          # winding temperature rises with torque^2 and derates the joint's torque limit
+  enabled: false
+  ambient_C: 25.0                 # [ASSUMPTION]
+  start_C: 25.0                   # [ASSUMPTION] set e.g. 70 for a hot start
+  heat_capacity_J_per_K: 60.0     # [ASSUMPTION] per joint
+  resistance_K_per_W: 3.0         # [ASSUMPTION] winding to ambient
+  derate_start_C: 100.0           # [ASSUMPTION]
+  derate_end_C: 150.0             # [ASSUMPTION]
+  derate_floor: 0.5               # [ASSUMPTION] torque fraction left at derate_end_C
+
+presets:                          # dotted overrides applied on top of the defaults above
+  lab_flat: {}
+  amateur_pitch_dry:
+    terrain.enabled: true
+    surface.enabled: true
+    surface.deformable_soil: true
+    surface.mud_patches.density_per_1000m2: 0.0
+    surface.wet_patches.density_per_1000m2: 0.0
+    air.enabled: true
+    slip_friction.enabled: true
+    battery.enabled: true
+    thermal.enabled: true
+  amateur_pitch_wet:
+    terrain.enabled: true
+    surface.enabled: true
+    surface.deformable_soil: true
+    surface.weather_moisture: 0.45                                                    # morning dew across the pitch (no mud)
+    surface.wet_patches.fixed: [[-33.0, 0.4, 4.0, 0.8], [22.0, -0.3, 5.0, 0.75]]     # damper dew patches on the dash lane
+    surface.mud_patches.fixed: []
+    surface.mud_patches.density_per_1000m2: 0.0
+    mud.enabled: false
+    air.enabled: true
+    slip_friction.enabled: true
+    battery.enabled: true
+    thermal.enabled: true
+  indoor_marble:                                                                      # indoor polished marble floor: flat, rigid, low rolling resistance, still air, sharper slip drop
+    terrain.enabled: false
+    surface.enabled: true
+    surface.soft_ground: false
+    surface.deformable_soil: false
+    surface.weather_moisture: 0.0
+    surface.mu_dry: 0.70                                                              # matches marble_dry in field.yaml
+    surface.mu_noise_rel: 0.06                                                        # slight tile-to-tile polish variation
+    surface.mu_corr_len_m: 2.0
+    surface.mu_min: 0.12
+    surface.rolling_m_dry: 0.0005                                                     # = 0.0058 unitless (matches marble_dry in field.yaml)
+    surface.wet_patches.density_per_1000m2: 0.0
+    surface.mud_patches.density_per_1000m2: 0.0
+    mud.enabled: false
+    air.enabled: true
+    air.wind_mean_mps: [0.0, 0.0]                                                     # still indoor air (aerodynamic drag only, no wind)
+    air.gust_sigma_mps: 0.0
+    slip_friction.enabled: true
+    slip_friction.sliding_ratio: 0.70                                                 # sharper traction drop when rubber slips on smooth marble
+    slip_friction.slip_scale: 0.12
+    battery.enabled: true
+    thermal.enabled: true

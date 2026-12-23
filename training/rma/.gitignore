@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+logs/
+analysis/
+submission/
+submission_*/
+*.npz
+*.mp4
+.DS_Store
+.vscode/
+.idea/

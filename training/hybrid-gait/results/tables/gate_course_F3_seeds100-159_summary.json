@@ -1,0 +1,91 @@
+{
+ "dash": {
+  "runs": 60,
+  "falls": 4,
+  "falls_str": "4/60 (<=14.6 %)",
+  "falls_loaded": 4,
+  "terminations": {
+   "completed": 47,
+   "tilt": 4,
+   "lane_exit": 9
+  },
+  "lane_exits": 10,
+  "lane_exits_str": "10/60 (<=26.6 %)",
+  "finished": 39,
+  "t100_median": 24.65999999998556,
+  "stop_dist_median": 1.4079685792633623,
+  "failed_seeds": [
+   [
+    105,
+    "tilt"
+   ],
+   [
+    109,
+    "lane_exit"
+   ],
+   [
+    112,
+    "lane_exit"
+   ],
+   [
+    115,
+    "tilt"
+   ],
+   [
+    117,
+    "tilt"
+   ],
+   [
+    118,
+    "lane_exit"
+   ],
+   [
+    122,
+    "lane_exit"
+   ],
+   [
+    126,
+    "lane_exit"
+   ],
+   [
+    135,
+    "lane_exit"
+   ],
+   [
+    140,
+    "lane_exit"
+   ],
+   [
+    143,
+    "lane_exit"
+   ],
+   [
+    153,
+    "lane_exit"
+   ],
+   [
+    157,
+    "tilt"
+   ]
+  ]
+ },
+ "stand": {
+  "runs": 60,
+  "falls": 0,
+  "falls_str": "0/60 (<=4.9 %)",
+  "falls_loaded": 0,
+  "terminations": {
+   "timeout": 60
+  },
+  "creep_median_m": 0.10444094945923618
+ },
+ "all": {
+  "runs": 120,
+  "falls": 4,
+  "falls_str": "4/120 (<=7.5 %)"
+ },
+ "seconds": 182,
+ "policy": "<WORK>/runs/t19/arms/F3/final.pt",
+ "full_stick_vx": 6.0,
+ "full_stick_source": "deploy.yaml"
+}

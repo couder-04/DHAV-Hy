@@ -1,0 +1,16 @@
+# Versions of the 5 repos that work together. Update after testing them as a set.
+dark:
+  url: https://github.com/energy-dust/dark.git
+  commit: cf024e5591e13d190bfbd2a6ca9851ef0a1d2388
+benchmarks:
+  url: https://github.com/energy-dust/benchmarks.git
+  commit: 2b69e405dd738d8da971d9aac75186f370948509
+environments:
+  url: https://github.com/energy-dust/environments.git
+  commit: fa1fc672ed24428fffbca354f4c90f88742d0067
+GPU_Runner:
+  url: https://github.com/energy-dust/GPU_Runner.git
+  commit: 05b39029e804afaeb86eef1c07cb7bbd46a1f43c
+xfarm:
+  url: https://github.com/energy-dust/xfarm.git
+  commit: 746ba9275618009dac60248ddcac31b871e8287f

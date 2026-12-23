@@ -1,0 +1,48 @@
+{
+  "_sources": {
+    "training_config": "Effective S4 robot training JSON used for this run",
+    "belief_path": "The exact streaming belief.pt supplied to S4 through --belief-path",
+    "limiter_values": "The design values JSON passed to deep.s3.limiter.build --values",
+    "conformal_k": "The frozen S2 conformal_k.py output passed to --conformal",
+    "measured_values": "The values_from_data.py output passed to --measured and S4 --s3-values",
+    "template_deploy_path": "A deploy.yaml with the evaluator's joint and observation terms. For evaluator_dc, use the nominal DC leg actuator descriptor.",
+    "history.history_ticks": "Policy history_size in the approved deploy contract",
+    "history.history_layout": "Policy history_layout in the approved deploy contract",
+    "history.is_backfilled": "Policy history_backfill_first_frame in the approved deploy contract",
+    "commands.lin_vel_x": "Approved submitted forward command range [min, max] in m/s",
+    "commands.lin_vel_y": "Approved submitted lateral command range [min, max] in m/s",
+    "commands.ang_vel_z": "Approved submitted yaw command range [min, max] in rad/s",
+    "commands.vx_max_m_s": "Approved submitted full-stick vx in m/s, equal to lin_vel_x[1]",
+    "battery_config": "Approved evaluation battery JSON for the comparison",
+    "scripts_dir": "Local directory containing the organisers' evaluator scripts",
+    "actuator": "Actuator model selected by the evaluation protocol. Set dcmotor or auto for evaluator_dc.",
+    "gains": "Official gains required by D86",
+    "episode_timeout_s": "Per-episode wall-clock limit in seconds from the battery job settings",
+    "arm": "Arm label of the training run",
+    "training_seed": "Effective seed of the training run after any --seed override"
+  },
+  "training_config": null,
+  "belief_path": null,
+  "limiter_values": null,
+  "conformal_k": null,
+  "measured_values": null,
+  "template_deploy_path": null,
+  "history": {
+    "history_ticks": null,
+    "history_layout": null,
+    "is_backfilled": null
+  },
+  "commands": {
+    "lin_vel_x": null,
+    "lin_vel_y": null,
+    "ang_vel_z": null,
+    "vx_max_m_s": null
+  },
+  "battery_config": null,
+  "scripts_dir": null,
+  "actuator": null,
+  "gains": "official",
+  "episode_timeout_s": null,
+  "arm": null,
+  "training_seed": null
+}

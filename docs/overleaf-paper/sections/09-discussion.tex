@@ -1,0 +1,13 @@
+\section{Discussion and limitations}\label{sec:discussion}
+
+\paragraph{Speed and safety are measured separately.}
+Our fastest results carry incidents; the fastest organiser result without falls or self-contact is the slower P2 (Table~\ref{tab:board}). The staged rolling checkpoint after 30 updates (u30, Table~\ref{tab:policy-names}) had no falls or self-contact on the replay but a leg struck the floor in 54 cases; later checkpoints traded these off. We report all incident types with speed and check incident-free peaks against their scenario (Section~\ref{sec:results}).
+
+\paragraph{Estimator gains must survive a new driver.}
+In the S2 held-out-driver test, an estimator that improved on the training drivers was worse on a new one. Because the deployed actor shifts the states the estimator sees, we promote estimator heads only after matched held-out tests; this shift is the main open question.
+
+\paragraph{Evaluation parity limits causal claims.}
+Comparison policies used different plant settings, contact models and evaluator versions, and several staged checkpoints differ in more than one training factor. Each result carries its protocol; differences are not attributed to architecture alone.
+
+\paragraph{Limitations.}
+The architecture, executable and deployment descriptor of the selected candidate P1 are missing, so it cannot be replayed or timed on the target board. No staged checkpoint is both incident-free on the replay and faster than the rolling limit of Equation~\ref{eq:wheel-limit}. All results are from simulation; there is no physical 100~m dash or actuator-latency measurement. The embedded timing results use archived checkpoints of partly unresolved identity.

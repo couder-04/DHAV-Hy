@@ -1,0 +1,932 @@
+From a6af361457a5e1f1fed2269f84bd245f643ad51c Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Wed, 4 Nov 2026 00:58:19 +0530
+Subject: [PATCH 1/3] xfarm 0.3.1: pin envsuite v1.2.1 (suite v1.2.1), vx_max
+ 5.0, standing history init
+
+- envsuite tag v1.2.1, suite_version v1.2.1 (config defaults, example, pyproject).
+- curriculum.speed.x_max 3.0 -> 5.0 in the template and baseline (RC full stick);
+  export / runner.py fallback vx_max 5.0. Only the cap moves: speed_first may be needed.
+- obs.history_init: standing (new default). Training fills mjlab's observation
+  history buffers with the standing frame at reset (xfarm/history_init.py); zeros
+  now trains as declared too. deploy.yaml gets history_init (+ the backfill flag
+  for envsuite < 1.2.1); runner.py and the model card follow it.
+- Docs (README, docs/v0_3.md, ADMIN suite table) and tests.
+
+Run 'uv lock' after the environments tag v1.2.1 is pushed.
+---
+ README.md                        |  37 ++++++---
+ config/xfarm.example.yaml        |   4 +-
+ docs/ADMIN.md                    |   4 +-
+ docs/v0_3.md                     |  30 ++++++-
+ experiments/baseline/config.yaml |   7 +-
+ pyproject.toml                   |   4 +-
+ tests/conftest.py                |  18 ++---
+ tests/test_cli_config.py         |   2 +-
+ tests/test_codepack.py           |   6 +-
+ tests/test_v11.py                |  14 +++-
+ tests/test_v121.py               | 129 +++++++++++++++++++++++++++++++
+ xfarm/__init__.py                |   2 +-
+ xfarm/config.py                  |   4 +-
+ xfarm/experiment.py              |  15 +++-
+ xfarm/export.py                  |  24 ++++--
+ xfarm/history_init.py            |  93 ++++++++++++++++++++++
+ xfarm/teleop.py                  |   6 +-
+ xfarm/templates/config.yaml      |   7 +-
+ xfarm/templates/export_runner.py |  31 ++++++--
+ xfarm/train.py                   |  14 ++--
+ 20 files changed, 386 insertions(+), 65 deletions(-)
+ create mode 100644 tests/test_v121.py
+ create mode 100644 xfarm/history_init.py
+
+diff --git a/README.md b/README.md
+index f394ed5..9035b48 100644
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,7 @@ Team farm for training and evaluating PPO locomotion policies for the **DHAV-Hy*
+ quadruped (blind: joint states + IMU). You write an experiment, then xfarm:
+ 
+ - trains it on **Kaggle** (a shared, encrypted account pool), **Colab** or **PARAM** (SLURM)
+-- scores it with the frozen eval suite, [`envsuite`](https://github.com/energy-dust/environments) `v1.2.0` (suite **v1.2**)
++- scores it with the frozen eval suite, [`envsuite`](https://github.com/energy-dust/environments) `v1.2.1` (suite **v1.2.1**)
+ - publishes the score to the shared **benchmarks** repo and its `LEADERBOARD.md`
+ 
+ ```
+@@ -19,14 +19,14 @@ Needs Python 3.10–3.13, [uv](https://docs.astral.sh/uv/) and git.
+ 
+ ```bash
+ git clone https://github.com/energy-dust/xfarm && cd xfarm
+-uv sync --extra train --extra kaggle      # envsuite comes pinned from the environments repo, tag v1.2.0
++uv sync --extra train --extra kaggle      # envsuite comes pinned from the environments repo, tag v1.2.1
+ source .venv/bin/activate                 # Windows: .venv\Scripts\activate
+ ```
+ 
+ - Gamepad for `xfarm teleop`: add `--extra teleop` (pygame). Keyboard works without it.
+ - Private repos: run `gh auth login && gh auth setup-git` first.
+ - Hacking on envsuite: `uv pip install -e ../environments` (it overrides the pin; go back with `uv sync`).
+-- Using plain pip: install envsuite first (`pip install "dhav-envsuite[onnx,torch] @ git+https://github.com/energy-dust/environments@v1.2.0"`), then run `pip install -e ".[train,kaggle]"`.
++- Using plain pip: install envsuite first (`pip install "dhav-envsuite[onnx,torch] @ git+https://github.com/energy-dust/environments@v1.2.1"`), then run `pip install -e ".[train,kaggle]"`.
+ 
+ ## One-time setup
+ 
+@@ -75,7 +75,7 @@ xfarm teleop runs/<exp>/<job>            # drive it yourself in the MuJoCo viewe
+ Every training job runs the checks too (`job_result.json` → `checks`); they never fail a job.
+ 
+ **`xfarm export`** writes a submission folder: `final.pt` (TorchScript; `policy.pt` is a byte-identical alias), `deploy.yaml` (with
+-`commands: vx_max/vy_max/wz_max`, `policy_dt` and `history_backfill_first_frame`),
++`commands: vx_max/vy_max/wz_max`, `policy_dt`, `history_init` and `history_backfill_first_frame`),
+ `architecture.json` + `architecture.py`, `actor_weights.npz`, a numpy-only `runner.py` (verified
+ against TorchScript on random inputs), an auto-filled `model.card` and `SHA256SUMS`. Fill in the
+ `<team>` contact (`--contact`) and anything marked TODO in the card.
+@@ -98,6 +98,21 @@ limits, DC-motor clip, observation history, reset rule). Commands are stick frac
+ - **Windows / Linux:** plain `xfarm teleop`. With no display (SSH, CI) it falls back to `--headless`: a scripted
+   drive (`--script "2:0,0,0;5:0.5,0,0;3:0,0,0.5"`) that prints telemetry and can record `--video out.mp4`.
+ 
++## Suite v1.2.1 (xfarm 0.3.1)
++
++xfarm 0.3.1 pins envsuite `v1.2.1` (suite **v1.2.1**: the v1.2 scenarios, unchanged). What changed:
++
++- **RC full stick = 5.0 m/s:** `curriculum.speed.x_max: 5.0` in the template and baseline, so `deploy.yaml`
++  `commands.vx_max` is 5.0. The export fallback is 5.0 too. Only the cap moved: reaching it may need
++  `curriculum.speed_first` and more iterations. The wheel no-slip limit (~3.4 m/s) still bounds the real speed.
++- **History starts standing:** `obs.history_init: standing` (new default). After every reset the 6-frame
++  history holds 5 standing frames (all zero, gravity [0, 0, -1]) and then the first real frame, in training
++  (mjlab history buffers), in `deploy.yaml` (`history_init: standing`), in `runner.py` and in the suite.
++  `current` and `zeros` still work, in training as well.
++- **Dash score:** the suite normalises the dash speed term by 5.0 m/s instead of 3.5, so dash scores are lower
++  than under v1.2. Compare runs only within one suite; v1.2 results stay in their own leaderboard section
++  (`xfarm eval <policy> --suite v1.2` re-scores on the old suite).
++
+ ## Suite v1.2 (xfarm 0.3)
+ 
+ See [docs/v0_3.md](docs/v0_3.md) for the details. In short:
+@@ -119,13 +134,13 @@ See [docs/v0_3.md](docs/v0_3.md) for the details. In short:
+ | Slopes up to 25° | `terrain.max_slope_deg: 25` in the template and baseline |
+ | A few mm of COM / load offset | `domain_rand.com_offset_m: 0.005` (±5 mm on x/y/z); with `payload: false` (default since 0.3) no payload mass is added |
+ | PD gains are fixed | `pd_gains: unchanged`; `overrides.env` keys with stiffness/damping/actuator are rejected |
+-| History starts from the current frame | `obs.history_init: current` (exported as `history_backfill_first_frame: true`) |
+-| Suites are ranked separately | `results`/`leaderboard --suite v1.2`; v1, v1.1 and v1.2 runs never share a table |
++| History starts from the current frame (v1.1/v1.2; v1.2.1 starts standing) | `obs.history_init: current` (exported as `history_init: current`, `history_backfill_first_frame: true`) |
++| Suites are ranked separately | `results`/`leaderboard --suite v1.2.1`; v1, v1.1, v1.2 and v1.2.1 runs never share a table |
+ 
+ Assumptions (also written into each `model.card`):
+ 
+ - **Command limits** (what stick = 1.0 means): `deploy.yaml` `commands:` > the training speed curriculum
+-  (`speed_levels` `x_max`, `y_cap`, `yaw_cap`) > the suite default of 3.0 m/s, 0.5 m/s, 1.0 rad/s.
++  (`speed_levels` `x_max`, `y_cap`, `yaw_cap`) > the suite default of 5.0 m/s (suite v1.2.1; 3.0 m/s in v1.1/v1.2), 0.5 m/s, 1.0 rad/s.
+ - **Latency:** the robot computer (Raspberry Pi 4B) has a 20 ms policy tick. Assuming it is about 4× slower
+   than a laptop core, the laptop budget is 5 ms p99 on one thread.
+ - **Friction** comes from the suite scenarios (e.g. grass, marble); xfarm does not change it.
+@@ -173,12 +188,12 @@ The worker finds envsuite in `XFARM_ENVSUITE_REPO`, `paths.envsuite_repo` (defau
+ 
+ ## Results & leaderboard
+ 
+-- Each run ends with `runs/<exp>/<job>/eval/results.json` from envsuite. Score is 0–100, higher is better, and falls are counted. Suite v1.2 adds a `selection` block (gate, robust speed, …, domain subscores, `simple_sum`, per-scenario scores). `xfarm leaderboard` also writes `LEADERBOARD.csv`.
+-- Each suite version has its own leaderboard section. `xfarm results <exp> --suite v1.2` and `xfarm leaderboard --suite v1.2` filter to one; `xfarm eval <policy> --suite v1` re-scores on an older suite.
++- Each run ends with `runs/<exp>/<job>/eval/results.json` from envsuite. Score is 0–100, higher is better, and falls are counted. Suites v1.2 and v1.2.1 add a `selection` block (gate, robust speed, …, domain subscores, `simple_sum`, per-scenario scores). `xfarm leaderboard` also writes `LEADERBOARD.csv`.
++- Each suite version has its own leaderboard section. `xfarm results <exp> --suite v1.2.1` and `xfarm leaderboard --suite v1.2.1` filter to one; `xfarm eval <policy> --suite v1` re-scores on an older suite.
+ - Workers auto-publish full-suite runs to `../benchmarks/runs/<exp>/<run>/` and regenerate `LEADERBOARD.md`. Commits stay local unless `worker.auto_push: true`. To publish by hand, run `xfarm publish <run> [--push]`.
+ - Smoke or partial runs are never ranked.
+ - Videos and checkpoints go to the shared Drive folder. The benchmarks repo stores only links, and xfarm refuses to commit anything over 50 MB.
+-- `xfarm promote <exp>` gates the run against the best other entry. Suite v1.2: the suite gate must pass and the run must rank strictly above it. v1/v1.1: score ≥ best × 1.02 with no extra falls. If it passes, a full PARAM run is queued (`gate:` in the config).
++- `xfarm promote <exp>` gates the run against the best other entry. Suites v1.2/v1.2.1: the suite gate must pass and the run must rank strictly above it. v1/v1.1: score ≥ best × 1.02 with no extra falls. If it passes, a full PARAM run is queued (`gate:` in the config).
+ 
+ ## Secrets
+ 
+@@ -197,7 +212,7 @@ The worker finds envsuite in `XFARM_ENVSUITE_REPO`, `paths.envsuite_repo` (defau
+ |---|---|
+ | `train.task_id is not set` | fill in `config/xfarm.yaml` → `train` (or set `XFARM_TASK_ID`) |
+ | `robot assets not found` | set `DHAV_ASSETS_DIR` or `paths.assets_dir` |
+-| `envsuite x != pinned v1.2.0` / `not the pinned v1.2` | `uv sync` (drop the editable override) |
++| `envsuite x != pinned v1.2.1` / `not the pinned v1.2.1` | `uv sync` (drop the editable override) |
+ | `xfarm teleop` viewer won't open | macOS: `mjpython -m xfarm teleop ...`; no display: `--headless [--video out.mp4]` |
+ | `check` warns about latency | shrink the hidden layers; time it on the robot if you can |
+ | remote log: `git clone ... exit status 128` during pip install | the job used `remote.code_source: git` with no token. Switch to `archive` (default) and resubmit |
+diff --git a/config/xfarm.example.yaml b/config/xfarm.example.yaml
+index 7bc05b9..fe928aa 100644
+--- a/config/xfarm.example.yaml
++++ b/config/xfarm.example.yaml
+@@ -9,8 +9,8 @@ github:
+ 
+ envsuite:                        # frozen eval suite (must match pyproject pin)
+   git: https://github.com/energy-dust/environments
+-  tag: v1.2.0
+-  suite_version: v1.2               # v1 results stay in their own leaderboard section
++  tag: v1.2.1
++  suite_version: v1.2.1             # v1 results stay in their own leaderboard section
+ 
+ queue:
+   mode: branch                   # JSON files on the `queue` branch (see README)
+diff --git a/docs/ADMIN.md b/docs/ADMIN.md
+index d55bf0f..8ef608f 100644
+--- a/docs/ADMIN.md
++++ b/docs/ADMIN.md
+@@ -7,7 +7,7 @@ One person (or two) owns these. Everything here is one-time unless noted.
+ | Repo | Purpose |
+ |---|---|
+ | `energy-dust/xfarm` | this code + `queue` branch (created automatically by the first `xfarm submit`) |
+-| `energy-dust/environments` | envsuite; tags `v1.0.0` and `v1.1.0` must exist (pinned in `pyproject.toml` / `uv.lock`) |
++| `energy-dust/environments` | envsuite; tags `v1.0.0`, `v1.1.0`, `v1.2.0` and `v1.2.1` must exist (pinned in `pyproject.toml` / `uv.lock`) |
+ | `energy-dust/benchmarks` | published `runs/` + `LEADERBOARD.md`; workers need write access to push |
+ 
+ Branch protection: protect `main`. Leave `queue` unprotected (workers push to it constantly).
+@@ -71,6 +71,8 @@ xfarm submit baseline --target param --dry-run   # review sbatch + transfer plan
+ |---|---|---|---|
+ | 0.1.x | 1.0.0 | v1 | 10 scenarios |
+ | 0.2.x | 1.1.0 | v1.1 | 16 scenarios: v1 + `dash_100m` (+ `_grass`, `_marble`), `stand_push_250n`, `slopes_25deg`, `lateral_shuffle`; hardware torque/velocity limits, 50 Hz required, history starts from the current frame, leg-collision penalty. xfarm adds `check`, `export`, `teleop` |
++| 0.3.0 | 1.2.0 | v1.2 | 21 scenarios, seeds 0/1/2, lexicographic selection (see `docs/v0_3.md`) |
++| 0.3.1 | 1.2.1 | v1.2.1 | the v1.2 scenarios with RC full stick vx_max 5.0 m/s, dash speed normalised by 5.0 m/s, history starts standing (`obs.history_init: standing`) |
+ 
+ - envsuite 1.1 still evaluates `v1` (`xfarm eval <policy> --suite v1`), so old runs can be re-scored for comparison.
+ - Leaderboard sections are per suite. Never mix them; `promote` compares within the run's suite only.
+diff --git a/docs/v0_3.md b/docs/v0_3.md
+index cce2cc1..63a6b02 100644
+--- a/docs/v0_3.md
++++ b/docs/v0_3.md
+@@ -1,4 +1,32 @@
+-# xfarm 0.3: suite v1.2 (envsuite 1.2.0)
++# xfarm 0.3: suite v1.2 (envsuite 1.2.0) and v1.2.1 (envsuite 1.2.1)
++
++## 0.3.1: suite v1.2.1
++
++xfarm 0.3.1 pins envsuite `v1.2.1`. Suite **v1.2.1** runs the same 21 scenarios as v1.2 (same
++environment digests, seeds 0/1/2); only three defaults change. v1.2 stays frozen and evaluable
++(`xfarm eval <policy> --suite v1.2`), and the two suites never share a leaderboard section.
++
++| | v1.2 (0.3.0) | v1.2.1 (0.3.1) |
++|---|---|---|
++| RC full stick `vx_max` (suite default, export fallback) | 3.0 m/s | 5.0 m/s |
++| `curriculum.speed.x_max` (template, baseline) | 3.0 | 5.0 |
++| Dash speed term | `min(1, v / 3.5)` | `min(1, v / 5.0)` |
++| History on reset (`obs.history_init`) | `current` | `standing` |
++
++- **`obs.history_init: standing`**: after a reset the history holds H-1 standing frames (every term 0,
++  `projected_gravity` [0, 0, -1], clipped and scaled like the live term), then the first real frame.
++  Training applies it to mjlab's observation history buffers (`xfarm/history_init.py`), `deploy.yaml`
++  gets `history_init: standing` (plus `history_backfill_first_frame: true` for envsuite < 1.2.1), and the
++  exported `runner.py` starts the same way. `zeros` now also trains as declared (it used to change only
++  `deploy.yaml`); `current` keeps mjlab's default.
++- **Speed cap only:** raising `x_max` to 5.0 does not make a policy faster. The wheel no-slip limit is about
++  3.4 m/s (40 rad/s x 0.086 m), and getting near it may need `curriculum.speed_first.enabled: true` and
++  more iterations.
++- **Dash scores** under v1.2.1 are lower than under v1.2 for the same run (the speed term is scaled by
++  3.5/5.0 = 0.7 below 3.5 m/s). Compare within one suite.
++- Runs trained under 0.3.0 (`x_max` 3.0, `history_init: current`) keep `vx_max` 3.0 from their `deploy.yaml`
++  when re-scored under v1.2.1; their history mode is whatever the suite is told (`--history-init`).
++
+ 
+ xfarm 0.3 pins envsuite `v1.2.0` (suite **v1.2**: 21 scenarios, seeds 0/1/2). Results from
+ suites v1/v1.1 stay readable and keep their own leaderboard sections.
+diff --git a/experiments/baseline/config.yaml b/experiments/baseline/config.yaml
+index bcc8d57..a32c2af 100644
+--- a/experiments/baseline/config.yaml
++++ b/experiments/baseline/config.yaml
+@@ -35,7 +35,8 @@ model:
+ curriculum:
+   speed:             # speed_levels curriculum params (m/s); values below = task default
+     x_min: 0.5
+-    x_max: 3.0
++    x_max: 5.0       # = RC full stick (deploy.yaml commands.vx_max); suite v1.2.1 default.
++                     # Reaching 5.0 may need curriculum.speed_first (and more iterations).
+     step_up: 0.10
+     step_down: 0.15
+   terrain: true      # false disables the terrain level curriculum
+@@ -64,8 +65,8 @@ termination:
+ pd_gains: unchanged  # the rules fix the PD gains: keep the robot's stiffness/damping
+ 
+ obs:
+-  history_init: current   # suite v1.1 resets the 6-frame history with the current frame
+-                          # (zeros only changes deploy.yaml; training always backfills)
++  history_init: standing  # suite v1.2.1: the history starts as H-1 standing frames, then the
++                          # first frame (the dash starts standing). current | zeros also train.
+ 
+ reward_preset: section6   # section6: spec section 6 weights (docs/rewards_v12.md) | task: the task's own
+ rewards: {}          # section-6 or task name: weight   or   name: {weight: w, params: {...}}
+diff --git a/pyproject.toml b/pyproject.toml
+index 343f76d..4012eab 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,6 +1,6 @@
+ [project]
+ name = "xfarm"
+-version = "0.3.0"
++version = "0.3.1"
+ description = "Decentralized PPO training + evaluation farm for the DHAV-Hy wheeled-legged quadruped."
+ readme = "README.md"
+ requires-python = ">=3.10,<3.14"
+@@ -27,7 +27,7 @@ xfarm = "xfarm.cli:main"
+ 
+ [tool.uv.sources]
+ # Dev override: `uv pip install -e ../environments` after `uv sync` (see README).
+-dhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.2.0" }
++dhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.2.1" }
+ 
+ [build-system]
+ requires = ["setuptools>=69"]
+diff --git a/tests/conftest.py b/tests/conftest.py
+index eab5c2c..be0ec67 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -46,7 +46,7 @@ def make_results(score, falls=0, full=True, suite="v1.1", dash_s=None):
+         scen["dash_100m"]["dash"] = {"crossed": dash_s is not None, "time_to_distance_s": dash_s,
+                                      "progress_m": 100.0 if dash_s is not None else 12.0}
+     return {"schema_version": 1, "suite_version": suite,
+-            "envsuite_version": {"v1.2": "1.2.0", "v1.1": "1.1.0"}.get(suite, "1.0.0"), "manifest_sha256": "0" * 64,
++            "envsuite_version": {"v1.2.1": "1.2.1", "v1.2": "1.2.0", "v1.1": "1.1.0"}.get(suite, "1.0.0"), "manifest_sha256": "0" * 64,
+             "policy": {"path": "/home/someone/x/policy.pt", "sha256": "ab"},
+             "scenarios": scen,
+             "aggregate": {"score": score, "falls": falls, "mean_rmse_vx": 0.2, "mean_cot": 0.3,
+@@ -70,7 +70,7 @@ def make_run(runs_dir: Path, exp: str, run_id: str, score: float, falls=0, full=
+ def fake_envsuite(monkeypatch, tmp_path):
+     """Stand-in for envsuite (the real suite needs MuJoCo + robot assets)."""
+     m = types.ModuleType("envsuite")
+-    m.__version__, m.SUITE_VERSION, m.SUITES = "1.2.0", "v1.2", ("v1", "v1.1", "v1.2")
++    m.__version__, m.SUITE_VERSION, m.SUITES = "1.2.1", "v1.2.1", ("v1", "v1.1", "v1.2", "v1.2.1")
+     m.list_scenarios = lambda: list(SCEN)
+     calls = []
+ 
+@@ -97,18 +97,18 @@ def _git(cwd, *args):
+ 
+ @pytest.fixture
+ def code_repos(repo, tmp_path):
+-    """Make the xfarm root a git repo pinning a tiny local envsuite clone (tag v1.2.0)."""
++    """Make the xfarm root a git repo pinning a tiny local envsuite clone (tag v1.2.1)."""
+     env = tmp_path / "environments"
+     (env / "envsuite").mkdir(parents=True)
+-    (env / "envsuite" / "__init__.py").write_text('__version__ = "1.2.0"\n')
++    (env / "envsuite" / "__init__.py").write_text('__version__ = "1.2.1"\n')
+     (env / "pyproject.toml").write_text(
+-        '[project]\nname = "dhav-envsuite"\nversion = "1.2.0"\n[project.optional-dependencies]\n'
++        '[project]\nname = "dhav-envsuite"\nversion = "1.2.1"\n[project.optional-dependencies]\n'
+         'onnx = []\ntorch = []\n[build-system]\nrequires = ["setuptools>=69"]\n'
+         'build-backend = "setuptools.build_meta"\n[tool.setuptools.packages.find]\ninclude = ["envsuite*"]\n')
+     subprocess.run(["git", "init", "-q", str(env)], check=True)
+     _git(env, "add", "-A")
+     _git(env, "commit", "-qm", "suite")
+-    _git(env, "tag", "v1.2.0")
++    _git(env, "tag", "v1.2.1")
+     esha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=env, text=True, capture_output=True, check=True).stdout.strip()
+     root = repo.root
+     (root / "xfarm").mkdir(exist_ok=True)
+@@ -117,10 +117,10 @@ def code_repos(repo, tmp_path):
+         '[project]\nname = "xfarm"\nversion = "0.2.1"\ndependencies = ["dhav-envsuite[onnx,torch]"]\n'
+         '[project.optional-dependencies]\ntrain = []\n[build-system]\nrequires = ["setuptools>=69"]\n'
+         'build-backend = "setuptools.build_meta"\n[tool.setuptools.packages.find]\ninclude = ["xfarm*"]\n'
+-        '[tool.uv.sources]\ndhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.2.0" }\n')
++        '[tool.uv.sources]\ndhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.2.1" }\n')
+     (root / "uv.lock").write_text(
+-        f'[[package]]\nname = "dhav-envsuite"\nversion = "1.2.0"\nsource = {{ git = '
+-        f'"https://github.com/energy-dust/environments?tag=v1.2.0#{esha}" }}\n')
++        f'[[package]]\nname = "dhav-envsuite"\nversion = "1.2.1"\nsource = {{ git = '
++        f'"https://github.com/energy-dust/environments?tag=v1.2.1#{esha}" }}\n')
+     (root / ".gitignore").write_text("runs/\n")
+     subprocess.run(["git", "init", "-q", str(root)], check=True)
+     _git(root, "add", "-A")
+diff --git a/tests/test_cli_config.py b/tests/test_cli_config.py
+index 1316314..a3d958c 100644
+--- a/tests/test_cli_config.py
++++ b/tests/test_cli_config.py
+@@ -73,7 +73,7 @@ def test_apply_experiment_maps_knobs(repo):
+     assert env.scene.num_envs == 4096 and agent.max_iterations == 3000
+     assert agent.algorithm.learning_rate == 1e-3 and agent.actor.hidden_dims == (512, 256, 128)
+     assert agent.obs_groups["critic"] == ("critic",)
+-    assert env.curriculum["speed_levels"].params["x_max"] == 3.0
++    assert env.curriculum["speed_levels"].params["x_max"] == 5.0
+     assert env.curriculum["speed_levels"].params["command_name"] == "twist"
+     assert env.events["foot_friction"].params["ranges"] == (0.1, 1.0)
+     assert env.events["push_robot"].interval_range_s == (2.0, 4.0)
+diff --git a/tests/test_codepack.py b/tests/test_codepack.py
+index ad3bd59..7c86a55 100644
+--- a/tests/test_codepack.py
++++ b/tests/test_codepack.py
+@@ -32,7 +32,7 @@ def _job(code_repos, target="kaggle"):
+ def test_pin_and_pack(code_repos):
+     cfg = code_repos.cfg
+     pin = codepack.pinned_envsuite(cfg, code_repos.xsha)
+-    assert pin["tag"] == "v1.2.0" and pin["commit"] == code_repos.esha
++    assert pin["tag"] == "v1.2.1" and pin["commit"] == code_repos.esha
+     man = codepack.build_pack(cfg, code_repos.xsha)
+     assert man["key"] == f"xfarm-code-{code_repos.xsha[:10]}-{code_repos.esha[:8]}" and not man["cached"]
+     fs = codepack.files(man)
+@@ -50,7 +50,7 @@ def test_lock_mismatch_is_an_error(code_repos, tmp_path):
+     other = tmp_path / "other-env"
+     subprocess.run(["git", "clone", "-q", str(code_repos.env), str(other)], check=True)
+     (other / "README").write_text("x")
+-    for a in (["add", "-A"], ["commit", "-qm", "moved"], ["tag", "-f", "v1.2.0"]):
++    for a in (["add", "-A"], ["commit", "-qm", "moved"], ["tag", "-f", "v1.2.1"]):
+         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=other, check=True,
+                        capture_output=True)
+     code_repos.cfg["paths"]["envsuite_repo"] = str(other)
+@@ -88,7 +88,7 @@ def test_kaggle_inline_and_git_fallback(code_repos, tmp_path):
+     assert r.pack(_job(code_repos)) is None
+     code = _settings((r.generate(_job(code_repos), "kuser", tmp_path / "g") / "run.py").read_text())["code"]
+     assert code == {"source": "git", "envsuite_git": "https://github.com/energy-dust/environments",
+-                    "envsuite_tag": "v1.2.0", "xfarm_git": code["xfarm_git"]}
++                    "envsuite_tag": "v1.2.1", "xfarm_git": code["xfarm_git"]}
+     cfg["remote"]["code_source"] = "zip"
+     with pytest.raises(Exception, match="code_source"):
+         codepack.code_source(cfg)
+diff --git a/tests/test_v11.py b/tests/test_v11.py
+index 0de5e5b..0999272 100644
+--- a/tests/test_v11.py
++++ b/tests/test_v11.py
+@@ -99,7 +99,7 @@ def test_export_folder(tmp_path):
+         assert (out / f).is_file(), f
+     dep = yaml.safe_load((out / "deploy.yaml").read_text())
+     assert dep["commands"] == {"vx_max": 4.0, "vy_max": 0.6, "wz_max": 1.5}
+-    assert dep["history_backfill_first_frame"] is True
++    assert dep["history_backfill_first_frame"] is True and dep["history_init"] == "standing"
+     card = (out / "model.card").read_text()
+     assert "demo" in card and "MLP 360 -> 32 -> 16" in card and "31.5" in card and "${" not in card
+     with pytest.raises(FileExistsError):
+@@ -117,6 +117,13 @@ def test_command_limits_precedence():
+     assert lim == {"vx_max": 2.5, "vy_max": 0.5, "wz_max": 1.0}
+     dep, _ = finalize_deploy({}, None, {"obs": {"history_init": "zeros"}})
+     assert dep["history_backfill_first_frame"] is False and dep["policy_dt"] == 0.02
++    assert dep["history_init"] == "zeros"
++    dep, _ = finalize_deploy({}, None, {})
++    assert dep["history_init"] == "standing" and dep["history_backfill_first_frame"] is True
++    dep, _ = finalize_deploy({}, None, {"obs": {"history_init": "current"}})
++    assert dep["history_init"] == "current" and dep["history_backfill_first_frame"] is True
++    with pytest.raises(ValueError):
++        finalize_deploy({}, None, {"obs": {"history_init": "deploy"}})
+ 
+ 
+ # --------------------------------------------------------------------------- teleop helpers
+@@ -234,12 +241,13 @@ def test_validate_rule_knobs(repo):
+ # --------------------------------------------------------------------------- suites
+ def test_pinned_suite_and_eval(repo, fake_envsuite, tmp_path):
+     from xfarm.evaluate import dash_time, pinned_suite, run_eval, summary_line
+-    assert pinned_suite(repo) == "v1.2"
++    assert pinned_suite(repo) == "v1.2.1"
++    assert pinned_suite(repo, "v1.2") == "v1.2"
+     assert pinned_suite(repo, "v1") == "v1"
+     with pytest.raises(RuntimeError):
+         pinned_suite(repo, "v9")
+     res = run_eval(repo, "zero", tmp_path / "e", video=False)
+-    assert fake_envsuite.calls[-1]["suite"] == "v1.2"
++    assert fake_envsuite.calls[-1]["suite"] == "v1.2.1"
+     assert dash_time(res) == 30.0 and "dash_100m=30.0" in summary_line(res)
+ 
+ 
+diff --git a/tests/test_v121.py b/tests/test_v121.py
+new file mode 100644
+index 0000000..60121e0
+--- /dev/null
++++ b/tests/test_v121.py
+@@ -0,0 +1,129 @@
++"""xfarm 0.3.1: suite v1.2.1 pins, vx_max 5.0, standing history init (training, deploy, runner)."""
++
++import importlib.util
++from pathlib import Path
++from types import SimpleNamespace
++
++import numpy as np
++import pytest
++
++torch = pytest.importorskip("torch")
++cb = pytest.importorskip("mjlab.utils.buffers")
++
++
++def test_versions_and_pins():
++    import xfarm
++    from xfarm.config import DEFAULTS
++    assert xfarm.__version__ == "0.3.1"
++    assert DEFAULTS["envsuite"]["tag"] == "v1.2.1" and DEFAULTS["envsuite"]["suite_version"] == "v1.2.1"
++    root = Path(__file__).resolve().parents[1]
++    pp = (root / "pyproject.toml").read_text()
++    assert 'version = "0.3.1"' in pp and 'tag = "v1.2.1"' in pp
++    import yaml
++    for f in ("xfarm/templates/config.yaml", "experiments/baseline/config.yaml"):
++        c = yaml.safe_load((root / f).read_text())
++        assert c["curriculum"]["speed"]["x_max"] == 5.0, f
++        assert c["obs"]["history_init"] == "standing", f
++
++
++def test_history_init_mode_and_validation():
++    from xfarm.experiment import history_init_mode
++    assert history_init_mode(None) == "standing" and history_init_mode({"obs": {}}) == "standing"
++    assert history_init_mode({"obs": {"history_init": "current"}}) == "current"
++    with pytest.raises(ValueError):
++        history_init_mode({"obs": {"history_init": "deploy"}})
++
++
++def test_command_limit_fallback_is_5():
++    from xfarm.export import command_limits
++    lim, src = command_limits(None, None, {})
++    assert lim == {"vx_max": 5.0, "vy_max": 0.5, "wz_max": 1.0} and src == "suite default"
++
++
++def _om(n_envs=3, H=6):
++    terms = {"command": SimpleNamespace(func=None, clip=None, scale=None),
++             "projected_gravity": SimpleNamespace(func=None, clip=(-100.0, 100.0), scale=torch.tensor(1.0)),
++             "joint_vel": SimpleNamespace(func=None, clip=None, scale=torch.tensor(0.05))}
++    bufs = {k: cb.CircularBuffer(H, n_envs, "cpu") for k in terms}
++    om = SimpleNamespace(_group_obs_term_history_buffer={"actor": bufs},
++                         _group_obs_term_names={"actor": list(terms)},
++                         _group_obs_term_cfgs={"actor": list(terms.values())})
++    return SimpleNamespace(observation_manager=om), bufs
++
++
++def _push(bufs, val):
++    n = bufs["command"].batch_size
++    bufs["command"].append(torch.full((n, 3), val))
++    bufs["projected_gravity"].append(torch.tensor([[0.1, 0.0, -0.9]] * n))
++    bufs["joint_vel"].append(torch.full((n, 4), val))
++
++
++def test_standing_fill_in_mjlab_buffers():
++    from xfarm.history_init import install_history_init
++    env, bufs = _om()
++    assert install_history_init(SimpleNamespace(unwrapped=env), "standing") == 3
++    assert install_history_init(env, "standing") == 3          # idempotent (already patched)
++    _push(bufs, 1.0)                                            # first ever push (buffer not allocated)
++    b = bufs["command"].buffer
++    assert b.shape == (3, 6, 3) and torch.all(b[:, :5] == 0) and torch.all(b[:, 5] == 1)
++    g = bufs["projected_gravity"].buffer
++    assert torch.allclose(g[:, :5], torch.tensor([0.0, 0.0, -1.0])) and torch.allclose(g[:, 5], torch.tensor([0.1, 0, -0.9]))
++    assert torch.all(bufs["joint_vel"].buffer[:, :5] == 0)
++    _push(bufs, 2.0)
++    assert torch.all(bufs["command"].buffer[:, 4] == 1) and torch.all(bufs["command"].buffer[:, 5] == 2)
++    for buf in bufs.values():                                   # env 1 resets
++        buf.reset(torch.tensor([1]))
++    _push(bufs, 3.0)
++    c = bufs["command"].buffer
++    assert torch.all(c[1, :5] == 0) and torch.all(c[1, 5] == 3)                      # reset row: standing
++    assert torch.all(c[0, 3] == 1) and torch.all(c[0, 4] == 2) and torch.all(c[0, 5] == 3)  # others untouched
++    g = bufs["projected_gravity"].buffer
++    assert torch.allclose(g[1, :5], torch.tensor([0.0, 0.0, -1.0]))
++    assert torch.allclose(g[0, :3], torch.tensor([0.0, 0.0, -1.0]))           # env 0: still its start fill
++    # lagged reads still work: lag 1 on the reset row is a standing frame
++    assert torch.all(bufs["command"][1][1] == 0)
++
++
++def test_zeros_and_current_modes():
++    from xfarm.history_init import install_history_init
++    env, bufs = _om()
++    install_history_init(env, "zeros")
++    _push(bufs, 1.0)
++    assert torch.all(bufs["projected_gravity"].buffer[:, :5] == 0)
++    env, bufs = _om()
++    assert install_history_init(env, "current") == 0
++    _push(bufs, 1.0)
++    assert torch.all(bufs["command"].buffer == 1)                # mjlab backfill unchanged
++    with pytest.raises(ValueError):
++        install_history_init(env, "deploy")
++
++
++def _runner_mod():
++    p = Path(__file__).resolve().parents[1] / "xfarm" / "templates" / "export_runner.py"
++    spec = importlib.util.spec_from_file_location("xfarm_export_runner", p)
++    m = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(m)
++    return m
++
++
++@pytest.mark.parametrize("mode", ["standing", "current", "zeros"])
++def test_export_runner_history(mode):
++    m = _runner_mod()
++    r = object.__new__(m.Runner)
++    r.H, r.history_init = 3, mode
++    r.terms = [{"name": n, "func": n, "dim": m.DIMS[n], "scale": s, "clip": (-100.0, 100.0), "params": {}}
++               for n, s in (("generated_commands", 1.0), ("projected_gravity", 1.0), ("joint_vel_rel", 0.05))]
++    r.default = np.zeros(16, dtype=np.float32)
++    r.wheel = np.zeros(16, dtype=bool)
++    r.pose_cmd = np.zeros(3, dtype=np.float32)
++    r.a_idx = np.arange(16)
++    r.reset()
++    obs = r.observation([1.0, 0, 0], np.zeros(3), [0.1, 0, -0.9], np.zeros(16), np.ones(16))[0]
++    cmd, grav = obs[:9].reshape(3, 3), obs[9:18].reshape(3, 3)
++    assert np.allclose(cmd[-1], [1, 0, 0]) and np.allclose(grav[-1], [0.1, 0, -0.9])
++    if mode == "standing":
++        assert np.allclose(cmd[:2], 0) and np.allclose(grav[:2], [0, 0, -1])
++    elif mode == "current":
++        assert np.allclose(cmd[:2], [1, 0, 0]) and np.allclose(grav[:2], [0.1, 0, -0.9])
++    else:
++        assert np.allclose(cmd[:2], 0) and np.allclose(grav[:2], 0)
+diff --git a/xfarm/__init__.py b/xfarm/__init__.py
+index 63f8d32..b3648bf 100644
+--- a/xfarm/__init__.py
++++ b/xfarm/__init__.py
+@@ -1,3 +1,3 @@
+ """xfarm: decentralized PPO training + evaluation farm for the DHAV-Hy quadruped."""
+ 
+-__version__ = "0.3.0"
++__version__ = "0.3.1"
+diff --git a/xfarm/config.py b/xfarm/config.py
+index a872d36..18b853e 100644
+--- a/xfarm/config.py
++++ b/xfarm/config.py
+@@ -27,8 +27,8 @@ DEFAULTS: dict[str, Any] = {
+     },
+     "envsuite": {
+         "git": "https://github.com/energy-dust/environments",
+-        "tag": "v1.2.0",
+-        "suite_version": "v1.2",     # leaderboard section + gate key; "v1" still evaluates
++        "tag": "v1.2.1",
++        "suite_version": "v1.2.1",   # leaderboard section + gate key; "v1" still evaluates
+     },
+     "queue": {
+         "mode": "branch",
+diff --git a/xfarm/experiment.py b/xfarm/experiment.py
+index f1a1c80..bbfe252 100644
+--- a/xfarm/experiment.py
++++ b/xfarm/experiment.py
+@@ -13,12 +13,21 @@ from typing import Any
+ import yaml
+ 
+ from .config import Config, deep_merge
++from .history_init import DEFAULT_HISTORY_INIT, HISTORY_INIT_MODES
+ 
+ NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_\-]{0,39}$")
+ FILES = ("config.yaml", "policy.py")
+ TARGETS = ("kaggle", "colab", "param", "local")
+ 
+ 
++def history_init_mode(exp: dict | None) -> str:
++    """``obs.history_init`` of an experiment; ``standing`` when unset (xfarm >= 0.3.1)."""
++    hi = (((exp or {}).get("obs") or {}).get("history_init")) or DEFAULT_HISTORY_INIT
++    if hi not in HISTORY_INIT_MODES:
++        raise ValueError(f"obs.history_init must be one of {HISTORY_INIT_MODES}, got {hi!r}")
++    return hi
++
++
+ def template(name: str) -> str:
+     return resources.files("xfarm").joinpath("templates", name).read_text(encoding="utf-8")
+ 
+@@ -76,9 +85,9 @@ def validate(exp: dict) -> list[str]:
+     vals = com if isinstance(com, list) else [com]
+     if com is not None and not all(isinstance(v, (int, float)) and 0 <= v <= 0.05 for v in vals):
+         errs.append("domain_rand.com_offset_m must be metres in [0, 0.05] (a few mm per the rules)")
+-    hi = (exp.get("obs") or {}).get("history_init", "current")
+-    if hi not in ("current", "zeros"):
+-        errs.append("obs.history_init must be 'current' or 'zeros'")
++    hi = (exp.get("obs") or {}).get("history_init", DEFAULT_HISTORY_INIT)
++    if hi not in HISTORY_INIT_MODES:
++        errs.append("obs.history_init must be 'standing', 'current' or 'zeros'")
+     b = (exp.get("budget") or {}).get("gpu_hours")
+     if not isinstance(b, (int, float)) or b <= 0:
+         errs.append("budget.gpu_hours must be > 0")
+diff --git a/xfarm/export.py b/xfarm/export.py
+index 89fe283..5c97789 100644
+--- a/xfarm/export.py
++++ b/xfarm/export.py
+@@ -7,7 +7,8 @@ Writes:
+ * ``policy.pt``          byte-identical alias of ``final.pt`` (envsuite / older tools)
+ * ``policy.onnx``        copied when the run has one
+ * ``deploy.yaml``        the training deploy spec, plus ``commands`` (vx/vy/yaw max) and
+-                         ``history_backfill_first_frame`` (history init = current)
++                         ``history_init`` (standing | current | zeros) with
++                         ``history_backfill_first_frame`` for envsuite < 1.2.1
+ * ``architecture.json``  layers, activation, normaliser, obs/action layout
+ * ``actor_weights.npz``  the same weights as plain arrays
+ * ``architecture.py``    a torch ``nn.Module`` that rebuilds the actor from the npz
+@@ -128,7 +129,7 @@ def command_limits(run: Path | None, exp: dict | None, deploy: dict) -> tuple[di
+     try:
+         from envsuite.suites import DEFAULT_VX_MAX, DEFAULT_VY_MAX, DEFAULT_WZ_MAX
+     except Exception:  # noqa: BLE001
+-        DEFAULT_VX_MAX, DEFAULT_VY_MAX, DEFAULT_WZ_MAX = 3.0, 0.5, 1.0
++        DEFAULT_VX_MAX, DEFAULT_VY_MAX, DEFAULT_WZ_MAX = 5.0, 0.5, 1.0
+     have = deploy.get("commands") if isinstance(deploy.get("commands"), dict) else {}
+     if all(have.get(k) for k in ("vx_max", "vy_max", "wz_max")):
+         return {k: float(have[k]) for k in ("vx_max", "vy_max", "wz_max")}, "deploy.yaml"
+@@ -145,12 +146,24 @@ def finalize_deploy(deploy: dict, run: Path | None, exp: dict | None) -> tuple[d
+     d = dict(deploy)
+     lim, src = command_limits(run, exp, d)
+     d["commands"] = {**(d.get("commands") if isinstance(d.get("commands"), dict) else {}), **lim}
+-    hi = (((exp or {}).get("obs") or {}).get("history_init")) or "current"
+-    d["history_backfill_first_frame"] = hi == "current"
++    from .experiment import history_init_mode
++    hi = history_init_mode(exp)
++    d["history_init"] = hi
++    # envsuite < 1.2.1 only reads the backfill flag: standing falls back to "current" there
++    d["history_backfill_first_frame"] = hi in ("current", "standing")
+     d.setdefault("policy_dt", 0.02)
+     return d, src
+ 
+ 
++HISTORY_INIT_LABELS = {"standing": "standing (H-1 standing frames, then the first frame)",
++                       "current": "current (first frame repeated)", "zeros": "zeros (H-1 zero frames)"}
++
++
++def _history_init_label(dep: dict) -> str:
++    hi = dep.get("history_init") or ("current" if dep.get("history_backfill_first_frame", True) else "zeros")
++    return HISTORY_INIT_LABELS.get(hi, str(hi))
++
++
+ # ----------------------------------------------------------------------------- run metadata
+ def _read_json(p: Path) -> dict:
+     try:
+@@ -261,6 +274,7 @@ def export(src: Path, out: Path, cfg=None, name: str | None = None, checkpoint:
+             "policy_dt": dep.get("policy_dt"), "history_size": dep.get("history_size"),
+             "num_one_step_obs": dep.get("num_one_step_obs"),
+             "history_layout": dep.get("history_layout", "term_major_oldest_first"),
++            "history_init": dep.get("history_init"),
+             "history_backfill_first_frame": dep.get("history_backfill_first_frame")}
+ 
+     shutil.copy2(loc["policy"], out / "final.pt")
+@@ -322,7 +336,7 @@ def _card(out: Path, name: str, meta: dict, arch: dict, dep: dict, cmd_src: str,
+         "params": f"{arch['params']:,}", "obs_dim": arch["obs_dim"],
+         "one_step_obs": dep.get("num_one_step_obs", "?"), "history_size": dep.get("history_size", "?"),
+         "history_layout": dep.get("history_layout", "term_major_oldest_first"),
+-        "history_init": "current (first frame repeated)" if dep.get("history_backfill_first_frame") else "zeros",
++        "history_init": _history_init_label(dep),
+         "act_dim": arch["act_dim"], "policy_dt": dep.get("policy_dt"),
+         "policy_hz": round(1 / float(dep["policy_dt"]), 2) if dep.get("policy_dt") else "?",
+         "vx_max": dep["commands"]["vx_max"], "vy_max": dep["commands"]["vy_max"],
+diff --git a/xfarm/history_init.py b/xfarm/history_init.py
+new file mode 100644
+index 0000000..b048bb6
+--- /dev/null
++++ b/xfarm/history_init.py
+@@ -0,0 +1,93 @@
++"""Observation-history fill at episode reset during mjlab training (``obs.history_init``).
++
++* ``standing`` (default since xfarm 0.3.1 / suite v1.2.1): after a reset the history
++  holds H-1 copies of the nominal standing observation (every term 0, except
++  ``projected_gravity`` = [0, 0, -1]; clipped and scaled like the live term), then the
++  first real frame. The dash starts from a stand, and envsuite v1.2.1 evaluates the same way.
++* ``zeros``: H-1 zero frames, then the first real frame.
++* ``current``: mjlab's own behaviour, the first real frame repeated H times.
++
++mjlab's ``CircularBuffer`` backfills every row whose push count is 0 with the first
++appended frame. :func:`install_history_init` wraps ``append`` on the history buffers of
++an env's ``ObservationManager``: before the append, rows that were just reset get the
++fill value and a push count of 1, so the backfill never fires for them.
++"""
++
++from __future__ import annotations
++
++from typing import Any
++
++HISTORY_INIT_MODES = ("standing", "current", "zeros")
++DEFAULT_HISTORY_INIT = "standing"
++GRAVITY_TERMS = ("projected_gravity",)
++
++
++def _term_fill(term_name: str, term_cfg: Any, dim: int, mode: str, device):
++    import torch
++
++    v = torch.zeros(dim, device=device)
++    if mode == "standing" and (term_name in GRAVITY_TERMS
++                               or getattr(getattr(term_cfg, "func", None), "__name__", "") in GRAVITY_TERMS):
++        if dim == 3:
++            v[2] = -1.0
++    clip = getattr(term_cfg, "clip", None)
++    if clip:
++        v = v.clip(min=clip[0], max=clip[1])
++    scale = getattr(term_cfg, "scale", None)
++    if scale is not None:
++        v = v * torch.as_tensor(scale, device=device, dtype=v.dtype)
++    return v
++
++
++def patch_buffer(buf: Any, fill_fn) -> None:
++    """Wrap ``buf.append`` so that rows with no pushes start from ``fill_fn(data)``
++    (shape ``data.shape[1:]``) in every history slot instead of the first frame."""
++    import torch
++
++    if getattr(buf, "_xfarm_history_fill", False):
++        return
++    orig = buf.append
++
++    def append(data: torch.Tensor) -> None:
++        fresh = buf._num_pushes == 0
++        if bool(fresh.any()):
++            fill = fill_fn(data).to(device=data.device, dtype=data.dtype)
++            if buf._buffer is None:
++                buf._buffer = fill.expand(buf._max_len, data.shape[0], *data.shape[1:]).clone()
++                buf._pointer = -1
++            else:
++                idx = fresh.nonzero(as_tuple=True)[0].to(buf._buffer.device)
++                buf._buffer[:, idx] = fill.to(buf._buffer.device)
++            buf._num_pushes[fresh] = 1
++        orig(data)
++
++    buf.append = append
++    buf._xfarm_history_fill = True
++
++
++def install_history_init(env: Any, mode: str) -> int:
++    """Apply ``mode`` to every observation history buffer of ``env`` (an mjlab
++    ``ManagerBasedRlEnv``, or a wrapper with ``.unwrapped``). Returns the number of
++    buffers patched (0 for ``current``, which is mjlab's default)."""
++    if mode not in HISTORY_INIT_MODES:
++        raise ValueError(f"history_init must be one of {HISTORY_INIT_MODES}, got {mode!r}")
++    if mode == "current":
++        return 0
++    env = getattr(env, "unwrapped", env)
++    om = env.observation_manager
++    n = 0
++    for group, bufs in getattr(om, "_group_obs_term_history_buffer", {}).items():
++        names = om._group_obs_term_names[group]
++        cfgs = dict(zip(names, om._group_obs_term_cfgs[group], strict=False))
++        for term, buf in bufs.items():
++            cfg = cfgs.get(term)
++
++            def fill_fn(data, term=term, cfg=cfg):
++                if data.ndim != 2:   # only flat (num_envs, dim) terms carry a standing value
++                    import torch
++                    return torch.zeros(data.shape[1:], device=data.device)
++                return _term_fill(term, cfg, int(data.shape[1]), mode, data.device)
++
++            patch_buffer(buf, fill_fn)
++            n += 1
++    return n
+diff --git a/xfarm/teleop.py b/xfarm/teleop.py
+index 25bd0d2..cdcda18 100644
+--- a/xfarm/teleop.py
++++ b/xfarm/teleop.py
+@@ -2,9 +2,9 @@
+ 
+ Commands are RC-style stick fractions in -1..1 (forward vx 0..1 at full
+ stick, vy and yaw both ways), scaled by the policy's command limits exactly
+-as suite v1.1 does: explicit flags > ``deploy.yaml`` ``commands:`` >
+-envsuite ``config.yaml`` ``commands:`` > suite default (3.0 m/s, 0.5 m/s,
+-1.0 rad/s). The simulation is the evaluation one (same model, hardware
++as the suite does: explicit flags > ``deploy.yaml`` ``commands:`` >
++envsuite ``config.yaml`` ``commands:`` > suite default (5.0 m/s in suite v1.2.1,
++3.0 m/s in v1.1/v1.2; 0.5 m/s, 1.0 rad/s). The simulation is the evaluation one (same model, hardware
+ limits, DC-motor clip, observation history and reset rule), so what you
+ feel here is what the suite scores.
+ 
+diff --git a/xfarm/templates/config.yaml b/xfarm/templates/config.yaml
+index c194f05..ef48896 100644
+--- a/xfarm/templates/config.yaml
++++ b/xfarm/templates/config.yaml
+@@ -35,7 +35,8 @@ model:
+ curriculum:
+   speed:             # speed_levels curriculum params (m/s); values below = task default
+     x_min: 0.5
+-    x_max: 3.0
++    x_max: 5.0       # = RC full stick (deploy.yaml commands.vx_max); suite v1.2.1 default.
++                     # Reaching 5.0 may need curriculum.speed_first (and more iterations).
+     step_up: 0.10
+     step_down: 0.15
+   terrain: true      # false disables the terrain level curriculum
+@@ -58,8 +59,8 @@ domain_rand:                     # null -> task default
+ pd_gains: unchanged  # the rules fix the PD gains: keep the robot's stiffness/damping
+ 
+ obs:
+-  history_init: current   # suite v1.1 resets the 6-frame history with the current frame
+-                          # (zeros only changes deploy.yaml; training always backfills)
++  history_init: standing  # suite v1.2.1: the history starts as H-1 standing frames, then the
++                          # first frame (the dash starts standing). current | zeros also train.
+ 
+ rewards: {}          # name: weight   or   name: {weight: w, params: {...}}
+ 
+diff --git a/xfarm/templates/export_runner.py b/xfarm/templates/export_runner.py
+index e4c7bb8..63510d7 100644
+--- a/xfarm/templates/export_runner.py
++++ b/xfarm/templates/export_runner.py
+@@ -12,8 +12,10 @@
+ Joint order is ``deploy.yaml`` ``joint_names``; send the targets to the robot's own
+ PD loop (the PD gains are the robot's, unchanged). ``cmd`` is in m/s and rad/s;
+ ``Runner.rc(fx, fy, fw)`` turns 0..1 stick fractions into a command with the
+-``commands`` limits in deploy.yaml. Observation history starts filled with the first
+-frame (``history_backfill_first_frame``), as in training. Run ``python runner.py``
++``commands`` limits in deploy.yaml. After ``reset()`` the observation history starts
++as in training (``history_init`` in deploy.yaml): ``standing`` = H-1 standing frames
++(all zero, gravity [0, 0, -1]) then the first real frame; ``current`` = the first
++frame repeated; ``zeros`` = H-1 zero frames. Run ``python runner.py``
+ for a timing self-test.
+ """
+ 
+@@ -81,7 +83,10 @@ class Runner:
+         n = len(self.joint_names)
+         self.dt = float(d.get("policy_dt", 0.02))
+         self.H = int(d.get("history_size", 1))
+-        self.backfill = bool(d.get("history_backfill_first_frame", True))
++        self.history_init = d.get("history_init") or (
++            "current" if d.get("history_backfill_first_frame", True) else "zeros")
++        if self.history_init not in ("standing", "current", "zeros"):
++            raise ValueError(f"unknown history_init {self.history_init!r}")
+         self.raw_clip = float(d.get("raw_action_clip", 100.0))
+         self.default = np.asarray(d.get("default_joint_pos", [0.0] * n), dtype=np.float32)
+         self.wheel = np.array(["wheel" in j for j in self.joint_names])
+@@ -112,7 +117,7 @@ class Runner:
+         self.a_scale = np.array(scale, dtype=np.float32)
+         self.a_lo, self.a_hi = np.array(lo, dtype=np.float32), np.array(hi, dtype=np.float32)
+         c = d.get("commands") or {}
+-        self.limits = np.array([c.get("vx_max", 3.0), c.get("vy_max", 0.5), c.get("wz_max", 1.0)], dtype=np.float32)
++        self.limits = np.array([c.get("vx_max", 5.0), c.get("vy_max", 0.5), c.get("wz_max", 1.0)], dtype=np.float32)
+         self.pose_cmd = np.zeros(3, dtype=np.float32)   # base_pose command (height/pitch/roll offsets), 0 = nominal
+         self.reset()
+ 
+@@ -147,10 +152,26 @@ class Runner:
+             out.append(np.clip(v * t["scale"], *t["clip"]).astype(np.float32))
+         return out
+ 
++    def standing_frame(self) -> list[np.ndarray]:
++        """The nominal standing observation: every term 0, gravity straight down."""
++        out = []
++        for t in self.terms:
++            v = np.zeros(t["dim"], dtype=np.float32)
++            if t["func"] == "projected_gravity":
++                v[2] = -1.0
++            out.append(np.clip(v * t["scale"], *t["clip"]).astype(np.float32))
++        return out
++
+     def observation(self, cmd, ang_vel, gravity, q, dq) -> np.ndarray:
+         frame = self._frame(cmd, ang_vel, gravity, q, dq)
+         if self.hist is None:   # first frame after reset
+-            self.hist = [np.stack([f if self.backfill else np.zeros_like(f)] * self.H) for f in frame]
++            if self.history_init == "current":
++                fill = frame
++            elif self.history_init == "standing":
++                fill = self.standing_frame()
++            else:
++                fill = [np.zeros_like(f) for f in frame]
++            self.hist = [np.stack([f] * self.H) for f in fill]
+         for i, f in enumerate(frame):
+             self.hist[i] = np.concatenate([self.hist[i][1:], f[None]], axis=0)
+         # term-major, oldest first
+diff --git a/xfarm/train.py b/xfarm/train.py
+index f6f8c75..7c327ec 100644
+--- a/xfarm/train.py
++++ b/xfarm/train.py
+@@ -18,7 +18,7 @@ from pathlib import Path
+ from typing import Any
+ 
+ from .config import Config, is_placeholder
+-from .experiment import load_hooks, set_dotted
++from .experiment import history_init_mode, load_hooks, set_dotted
+ 
+ ALGO_KEYS = ("learning_rate", "schedule", "gamma", "lam", "clip_param", "entropy_coef",
+              "desired_kl", "num_learning_epochs", "num_mini_batches", "max_grad_norm",
+@@ -115,10 +115,6 @@ def apply_experiment(env_cfg: Any, agent_cfg: Any, exp: dict, report: dict | Non
+                            "terrain_after_vx": float(sf.get("terrain_after_vx", 2.0))}
+             term.func = speed_first_terrain_levels
+ 
+-    if ((exp.get("obs") or {}).get("history_init") or "current") != "current":
+-        warn.append("obs.history_init: zeros only changes deploy.yaml; mjlab training still backfills "
+-                    "the history with the first frame (suite v1.1 resets with the current frame)")
+-
+     ter = exp.get("terrain") or {}
+     if ter.get("max_slope_deg") is not None:
+         import math
+@@ -241,6 +237,10 @@ def train(cfg: Config, exp: dict, exp_dir: Path, out_dir: Path, device: str = "a
+     dump_yaml(log_dir / "params" / "env.yaml", asdict(env_cfg))
+ 
+     env = ManagerBasedRlEnv(cfg=env_cfg, device=device)
++    from .history_init import install_history_init
++    hist_mode = history_init_mode(exp)
++    n_hist = install_history_init(env, hist_mode)
++    print(f"[xfarm] obs.history_init: {hist_mode} ({n_hist} history buffers)")
+     env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
+     obs_dim = int(env.get_observations()["actor"].shape[-1])
+     runner_cls = load_runner_cls(task_id) or MjlabOnPolicyRunner
+@@ -283,8 +283,8 @@ def export(runner, log_dir: Path, dest: Path, obs_dim: int, exp: dict | None = N
+     """policy.pt (TorchScript) + policy.onnx + deploy.yaml + agent.yaml, loadable by envsuite.
+ 
+     deploy.yaml gains ``commands`` (vx/vy/yaw max at full stick, from the speed
+-    curriculum) and ``history_backfill_first_frame`` (``obs.history_init``), which
+-    envsuite v1.1 reads. ``xfarm export`` builds the full submission folder."""
++    curriculum), ``history_init`` (``obs.history_init``, read by envsuite >= 1.2.1) and
++    ``history_backfill_first_frame`` (envsuite v1.1/v1.2). ``xfarm export`` builds the full submission folder."""
+     dest.mkdir(parents=True, exist_ok=True)
+     runner.export_policy_to_jit(str(dest), "policy.pt")
+     shutil.copy2(dest / "policy.pt", dest / "final.pt")  # final.pt = submitted policy; policy.pt = alias
+-- 
+2.47.3
+

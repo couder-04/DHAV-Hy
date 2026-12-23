@@ -1,0 +1,82 @@
+% =============================================================================
+% SECTION 4: Forensic Reward Audit, CPG-Launch Coupling & Round-C Redesign
+% =============================================================================
+\section{Forensic Speed-Ceiling Diagnostics \& Round-C CPG-Launch Redesign}
+\label{sec:round_c}
+
+By mid-November (\texttt{train\_fast} \texttt{s-f12} at 16,384 parallel Warp envs and \texttt{part\_train} Stage-3 \texttt{xterra\_5016..5021}), we observed two acute optimization pathologies across team policies:
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Static Penalty Gradient Dominance (Job \texttt{1106} / \texttt{MK6} Audit):} Decomposing $|w_k \mathbb{E}[r_k]| / \sum_j |w_j \mathbb{E}[r_j]|$ on \texttt{1106} rollouts proved that just two static anti-asymmetry terms---\texttt{wheel\_target\_diff} ($w=-2.0$, \textbf{51.0\%} of total weighted reward magnitude) and \texttt{yaw\_rate\_zero} ($w=-10.0$, \textbf{24.0\%})---consumed \textbf{75\% of the optimization signal}, leaving \texttt{speed + track\_vx} at a mere \textbf{2.5\%} (Figure~\ref{fig:reward_roundc}a). Every transient differential wheel torque during stride acceleration or commanded yaw was crushed.
+  \item \textbf{The Pre-Round-C Standing-Start Launch Choke (\texttt{A0..A123}):} Policies whose sweep evaluations reached $4.55\text{--}5.90\text{ m/s}$ still took \textbf{31.2--32.2\,s} ($\sim 3.1\text{ m/s}$ average) to complete a standing-start 100\,m dash!
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_reward_audit_and_round_c.pdf}
+  \caption{\textbf{Reward Gradient Forensics \& Round-C Standing-Start Breakthrough.} \emph{(a)} Empirical reward magnitude share in \texttt{1106}/\texttt{MK6}, explaining why turning froze at $0.08\text{ rad/s}$. \emph{(b)} Stage-3 (\texttt{A0}, \texttt{A3}, \texttt{A123}) vs.\ Round-C (\texttt{C\_field\_s0}, \texttt{C\_full\_s2}): decoupling rolling launch penalties from CPG gallop engagement cut 100\,m dash time by \textbf{$-44.8\%$} ($32.21\text{ s} \to 17.43\text{ s}$).}
+  \label{fig:reward_roundc}
+\end{figure}
+
+\subsection{Mathematical Resolution of Five CPG-RL Optimization Bottlenecks}
+
+In our 27-policy campaign (\texttt{part\_train}, Nov 19--22, documented in \path{Report_DHAV_Hy_Speed_Fixes_RoundC_XFarm.tex}), the internal actor consumes $420$-D observations ($6 \times [60\text{-D proprioception} \oplus 10\text{-D stateful CPG phase features}]$), while the exported TorchScript \texttt{final.pt} encapsulates the stateful CPG oscillator internally to strictly honor the $360 \to 16$ external contract. Five targeted mathematical fixes resolved the standing-start choke and high-speed falls:
+
+\begin{mathbox}{Round-C Mathematical Formulations (\texttt{speed-fixes} Branch)}
+\begin{enumerate}[leftmargin=*,itemsep=3pt,topsep=2pt]
+  \item \textbf{CPG-Gated Launch Window (\texttt{DARK\_LAUNCH\_FIX=1}):} In Stage-3, five 4-wheel rolling launch penalties (\texttt{launch\_support} $-3$, \texttt{launch\_front\_load} $-1.5$, \texttt{launch\_grip\_balance} $-1.5$, \texttt{launch\_pitch} $-1$, \texttt{launch\_slip} $-1$) remained active across $t \in [0, 1.5]\text{ s}$ even after the CPG launch latch opened into a bound/gallop, punishing aerial lift-off! We modulated the rolling launch weight $W_{\text{roll}}(t)$ by the CPG gait gate $g_{\text{gate}}(v_{\text{ref}}) \in [0,1]$:
+  \begin{equation}
+    W_{\text{roll}}(t) = \mathbb{I}(t \le 1.5\text{ s})\,\operatorname{clip}\!\big(1 - g_{\text{gate}}(v_{\text{ref}}),\, 0,\, 1\big).
+    \label{eq:launch_fix}
+  \end{equation}
+  \item \textbf{Closed-Loop Wheel-Lead Reference Pacing (\texttt{DARK\_CPG\_WHEEL\_LEAD=1.2}):} Open-loop $v_{\text{ref}}$ previously ramped at $7.0\text{ m/s}^2$ regardless of physical robot inertia, outrunning wheel rim speed $v_{\text{wheel}} = R_w \bar{\omega}_w$ and saturating tracking error kernels. We paced $v_{\text{ref}}$ to lead physical wheel speed by at most $\Delta v_{\text{lead}} = 1.2\text{ m/s}$:
+  \begin{equation}
+    v_{\text{ref}}(t + \Delta t) = \min\!\Big(v_{\text{next}}^{\text{open}},\; \max\!\big(v_{\text{ref}}(t),\; \max(v_{\text{wheel}}(t), 0) + 1.2\text{ m/s}\big)\Big),
+    \label{eq:wheel_lead}
+  \end{equation}
+  while extending the hybrid gallop transition band $b_{\max}: 3.5 \to 5.0\text{ m/s}$ and $v_{\text{norm}}: 3.0 \to 5.5\text{ m/s}$ ($v_x^{\text{cmd}} \in [-0.5, 8.0]\text{ m/s}$).
+  \item \textbf{Quadratic High-Speed Smoothness Attenuation ($p=2$, \texttt{DARK\_SMOOTH\_P=2}):} Fixed action-rate $\|a_t - a_{t-1}\|^2$ and second-order jerk $\|a_t - 2a_{t-1} + a_{t-2}\|^2$ penalties severely damp rapid $3.5\text{--}6\text{ Hz}$ swing-leg reversals above $4\text{ m/s}$. Scaling leg smoothness weights by:
+  \begin{equation}
+    s(v_{\text{ref}}) = \max\!\left(0.20,\; \left(\frac{2.5}{\max(v_{\text{ref}},\, 2.5)}\right)^{\!p}\right), \qquad p = 2,
+    \label{eq:smooth_p2}
+  \end{equation}
+  preserved bit-identical low-speed damping below $2.5\text{ m/s}$ while cutting scored high-speed falls by \textbf{$-45.8\%$} relative to linear $p=1$ (\texttt{A2b}: $8.67$ falls vs.\ \texttt{A2a}: $16.00$ falls; suite score $54.445$ vs.\ $51.440$).
+  \item \textbf{Coning-Compensated True Heading Rate \& \texttt{MergedDrift} (\texttt{DARK\_MERGED\_DRIFT=1}):} Integrating raw body-frame $\omega_{b,z}$ during simultaneous pitch/roll trot oscillations accumulated a \textbf{$16.93^\circ$ phantom heading drift} over $30\text{ s}$ at $5\text{ m/s}$. Projecting $\dot{\psi}_{\text{true}} = -\frac{\boldsymbol{\omega}_b \cdot \mathbf{g}_b}{g_{b,y}^2 + g_{b,z}^2}$ and consolidating four conflicting straight-line terms (\texttt{x\_lane}, \texttt{launch\_heading}, \texttt{straight\_yaw}, lateral \texttt{off\_direction}) into a single turn-gated cone-corridor cost ($w=-0.40$) plus privileged critic \texttt{LaneState} raised 3-seed robust velocity by \textbf{$+36.0\%$} ($1.17 \to 1.591 \pm 0.214\text{ m/s}$ in \texttt{A3}).
+  \item \textbf{Control Barrier Function (\texttt{leg\_barrier}) for Zero Leg Strikes:} Over $M=12$ signed sagittal/coronal wheel-and-calf clearance functions $h_m(\mathbf{q}) = d_m(\mathbf{q}) - d_{\min}$, enforcing discrete-time exponential forward invariance ($\alpha = 10\text{ s}^{-1}$):
+  \begin{equation}
+    \psi_m(\mathbf{q}, \dot{\mathbf{q}}) = \dot{h}_m(\mathbf{q}, \dot{\mathbf{q}}) + \alpha\, h_m(\mathbf{q}) \ge 0,
+    \qquad
+    r_{\text{barrier}} = -0.5 \sum_{m=1}^{12} \operatorname{clip}\!\left(-\frac{\psi_m}{\psi_0},\, 0,\, 3\right)^{\!2},
+    \label{eq:cbf}
+  \end{equation}
+  achieved \textbf{0.000\,s leg-to-leg collision} across all $24$ \texttt{farm\_real@3} scenarios ($267$ rollouts).
+\end{enumerate}
+\end{mathbox}
+
+\subsection{Stage-3 \& Round-C Multi-Seed Ablation Results}
+
+Table~\ref{tab:roundc_ablation} summarizes the controlled 27-policy experiment across Stage-3 (\texttt{xterra\_5016..5021}, 6 arms $\times$ 3 seeds) and Round-C (\texttt{xterra\_5025..5030}, 3 terrain curricula $\times$ 3 seeds, 500 PPO iterations/seed). Notably, \texttt{C\_full} (stairs + drops included) outperformed \texttt{C\_nostairs} (drops without stairs) on nominal top speed ($5.34 \pm 0.28$ vs.\ $4.80 \pm 0.42\text{ m/s}$), robust speed ($0.86$ vs.\ $0.48\text{ m/s}$), and stair survival (\texttt{C\_full\_s2} recorded \textbf{0 falls across all 51 \texttt{terrain\_sweep\_stairs} and 18 \texttt{stress\_stairs} trials}), demonstrating positive transfer from stair foot-clearance to rough-terrain leg recovery. Packaged \textbf{\texttt{C\_field\_s0}} achieved \textbf{84.451 pts} on \texttt{farm\_speed@3} ($15/15$ courses), \textbf{46.237} on \texttt{farm\_real@3} ($98.88\%$ survival), and \textbf{101/101 zero-fall rollouts} on organiser \texttt{dark}.
+
+\begingroup
+\footnotesize
+\rowcolors{2}{xRowAlt}{white}
+\begin{table}[H]
+\centering
+\caption{\textbf{Stage-3 \& Round-C Controlled Multi-Seed Ablation Summary (\texttt{envsuite v1.2.2} \& Multi-Farm).}}
+\label{tab:roundc_ablation}
+\begin{tabularx}{\textwidth}{@{}L{2.55cm}L{3.9cm}C{1.75cm}C{1.55cm}C{1.65cm}Y@{}}
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Arm / Champion}} & {\color{white}\textbf{Active Mechanisms / Terrain}} & {\color{white}\textbf{Suite Score}} & {\color{white}\textbf{Nom. $v_x$}} & {\color{white}\textbf{100\,m Dash}} & {\color{white}\textbf{Key Experimental Takeaway}} \\
+\midrule
+\texttt{A0} (3 seeds) & Stage-3 baseline ($b_{\max}=3.5$) & $55.90 \pm 1.33$ & $4.75\text{ m/s}$ & $31.83\text{ s}$ (1/3) & Choked standing launch; only 1/3 seeds cross \\
+\texttt{A2a} ($p=1$) & Linear high-speed smooth relax & $51.44 \pm 2.10$ & $4.62\text{ m/s}$ & $31.9\text{ s}$ & $16.00$ mean scored falls (excessive swing jerk) \\
+\texttt{A2b} ($p=2$) & Quadratic smooth relax \eqref{eq:smooth_p2} & $54.45 \pm 1.85$ & $4.68\text{ m/s}$ & $31.6\text{ s}$ & \textbf{$-45.8\%$ falls} ($8.67$ vs.\ $16.00$) over $p=1$ \\
+\texttt{A3} (3 seeds) & \texttt{MergedDrift} + True Yaw & $55.33 \pm 3.13$ & $4.70\text{ m/s}$ & $32.03 \pm 0.25\text{ s}$ & \textbf{$+36\%$ robust $v_x$} ($1.59\text{ m/s}$); 3/3 lane cross \\
+\texttt{A123} (3 seeds) & A1 ($8\text{ m/s}$) + A2b + A3 (no LaunchFix) & $52.63 \pm 0.69$ & $4.55\text{ m/s}$ & $31.21\text{ s}$ & Proved A1--A3 alone cannot break launch choke! \\
+\texttt{C\_nostairs} & Round-C LaunchFix, drops only & $50.84 \pm 2.40$ & $4.80\text{ m/s}$ & $>22\text{ s}$ (0/3) & Removing stairs hurt obstacle/rough recovery \\
+\texttt{C\_full} (3 seeds) & LaunchFix + wheel-lead, full terrain & $51.09 \pm 1.82$ & \textbf{5.34\,m/s} & \textbf{17.43\,s} (\texttt{s2}) & \texttt{C\_full\_s2}: $6.74\text{ m/s}$ peak, \textbf{0/69 stair falls} \\
+\textbf{\texttt{C\_field\_s0}} & LaunchFix + wheel-lead, field mix & \textbf{57.09} & $6.23\text{ m/s}$ & \textbf{17.79\,s} (3/3) & 3/3 $+10\text{ kg}$ dash; $84.45$ \texttt{farm\_speed@3}; $101/101$ dark \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\endgroup

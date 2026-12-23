@@ -1,0 +1,138 @@
+#!/bin/bash
+# Pilot (set NCPUS and MEM in the submit shell):
+# qsub -l select=1:ncpus=$NCPUS:mem=$MEM:host=nodeN -l walltime=01:05:00 -v PILOT=1 garuda/s3_tests.pbs
+# Full: override walltime to exceed BUDGET_HOURS. Override select and NODES_FILE together to add node4.
+# Full budget and tier are chosen after the pilot; LAST_PRIORITY=3/4/5/6 selects the final priority.
+#PBS -N s3_tests
+#PBS -q workq
+#PBS -l select=1:ncpus=128:mem=120gb:mpiprocs=1:host=node1+1:ncpus=128:mem=120gb:mpiprocs=1:host=node2+1:ncpus=128:mem=120gb:mpiprocs=1:host=node3
+#PBS -l place=scatter
+#PBS -l walltime=16:00:00
+#PBS -j oe
+set -euo pipefail
+
+run_node() {
+    local node=$1 workers=$2
+    export UDOCKER_DIR="$ROOT/.udocker"
+    local udocker="$ROOT/udocker-1.3.17/udocker/udocker"
+    if ! "$udocker" run --nobanner s2py test -f /etc/debian_version; then
+        export PROOT_NO_SECCOMP=1
+        "$udocker" run --nobanner s2py test -f /etc/debian_version
+        echo "PROOT_NO_SECCOMP=1 on $node"
+    fi
+    "$udocker" run --nobanner -v "$ROOT:/work" \
+        -e WORK_DIR="/work/${SOURCE#"$ROOT/"}" \
+        -e OUT="/work/s3_runs/$RUN" -e JOB="$JOB" -e NODE="$node" -e WORKERS="$workers" \
+        -e OMP_NUM_THREADS=1 -e MKL_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1 \
+        -e PYTHONUNBUFFERED=1 -e MUJOCO_GL=glfw -e XFARM_GL=glfw s2py bash -s <<'IN'
+set -euo pipefail
+cd "$WORK_DIR"
+job_dir="$OUT/jobs/$JOB"
+mapfile -t options < "$job_dir/args"
+exec /work/venv312/bin/python -m deep.jobs.s3_tests \
+    --scripts /work/stack/scripts --policies-dir /work/s3_policies \
+    --code-hash-file "$job_dir/CODE_HASH" --out "$OUT" --nodes-file "$job_dir/nodes" \
+    --job-tag "$JOB" --node "$NODE" --workers "$WORKERS" "${options[@]}"
+IN
+}
+
+if [[ "${1:-}" == --node ]]; then
+    ROOT=$4 SOURCE=$5 JOB=$6 RUN=$7
+    JOB_DIR="$ROOT/s3_runs/$RUN/jobs/$JOB"
+    run_node "$2" "$3"
+    touch "$JOB_DIR/$2.success"
+    exit
+fi
+
+ROOT="${PULSAR_ROOT:-$HOME/robot_interIIT}"
+SOURCE="$ROOT/${S3_SOURCE:-pulsar_design}"
+JOB="${PBS_JOBID:?PBS job required}"
+JOB="${JOB%%.*}"
+RUN="${RUN_NAME:-s3_$JOB}"
+[[ "$RUN" =~ ^[[:alnum:]_][[:alnum:]_.-]*$ ]] || { echo "invalid RUN_NAME"; exit 2; }
+OUT="$ROOT/s3_runs/$RUN"
+JOB_DIR="$OUT/jobs/$JOB"
+
+mkdir -p "$JOB_DIR"
+# Include uncommitted and new source files, excluding caches and run outputs.
+(
+    cd "$SOURCE"
+    find deep garuda -type f \( -name '*.py' -o -name '*.json' -o -name '*.pbs' -o -name '*.sh' \) \
+        -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1
+) > "$JOB_DIR/CODE_HASH"
+cp "$JOB_DIR/CODE_HASH" "$OUT/CODE_HASH"
+awk '{split($1, fields, "."); if (!seen[fields[1]]++) print fields[1]}' "$PBS_NODEFILE" > "$JOB_DIR/nodes"
+mapfile -t nodes < "$JOB_DIR/nodes"
+[[ ${#nodes[@]} -eq $(wc -l < "$PBS_NODEFILE") ]] ||
+    { echo "request one MPI slot per PBS node (mpiprocs=1)"; exit 2; }
+if [[ "${PILOT:-0}" == 1 ]]; then
+    [[ "${#nodes[@]}" == 1 ]] || { echo "pilot requires one PBS host"; exit 2; }
+    budget_hours="${BUDGET_HOURS:-1}"
+else
+    budget_hours="${BUDGET_HOURS:?set BUDGET_HOURS to the selected full-run budget}"
+    if [[ -n "${NODES_FILE:-}" ]]; then
+        diff -u <(awk 'NF {print $1}' "$NODES_FILE" | sort) <(sort "$JOB_DIR/nodes")
+    else
+        diff -u <(printf 'node1\nnode2\nnode3\n') <(sort "$JOB_DIR/nodes")
+    fi
+fi
+printf '%s\n' --budget-hours "$budget_hours" --started-at-s "$(date +%s)" \
+    --expected-wall-s "${EXPECTED_WALL_S:-10}" --last-priority "${LAST_PRIORITY:-6}" \
+    --seed "${S3_SEED:-313}" \
+    --sensor-noise "${SENSOR_NOISE:-${S3_SENSOR_NOISE:-off}}" > "$JOB_DIR/args"
+if [[ "${PILOT:-0}" == 1 ]]; then
+    echo --pilot >> "$JOB_DIR/args"
+fi
+# M0.11 / M0.12 options; unset variables keep the v6 plan (same hash).
+[[ -z "${S3_GAINS:-}" ]] || printf '%s\n' --gains "$S3_GAINS" >> "$JOB_DIR/args"
+[[ -z "${S3_ACTUATOR_MODEL:-}" ]] || printf '%s\n' --actuator-model "$S3_ACTUATOR_MODEL" >> "$JOB_DIR/args"
+[[ -z "${S3_SPEEDS:-}" ]] || printf '%s\n' --speeds "$S3_SPEEDS" >> "$JOB_DIR/args"
+[[ -z "${S3_BRAKE_SPEEDS:-}" ]] || printf '%s\n' --brake-speeds "$S3_BRAKE_SPEEDS" >> "$JOB_DIR/args"
+[[ -z "${S3_GRIP_DROP_SPEEDS:-}" ]] || printf '%s\n' --grip-drop-speeds "$S3_GRIP_DROP_SPEEDS" >> "$JOB_DIR/args"
+[[ "${S3_ALL_CELLS:-0}" != 1 ]] || echo --all-cells >> "$JOB_DIR/args"
+[[ "${S3_SELF_CONTACT:-0}" != 1 ]] || echo --self-contact >> "$JOB_DIR/args"
+[[ "${S3_SMOOTHNESS:-0}" != 1 ]] || echo --smoothness >> "$JOB_DIR/args"
+# D109 presets (deep/jobs/s3_tests/presets.py) and their policy manifests, e.g. job C on several nodes.
+[[ -z "${S3_PRESET:-}" ]] || printf '%s\n' --preset "$S3_PRESET" >> "$JOB_DIR/args"
+[[ -z "${S3_MANIFEST:-}" ]] || printf '%s\n' --manifest "$S3_MANIFEST" >> "$JOB_DIR/args"
+
+allocations=()
+for node in "${nodes[@]}"; do
+    # PBS lists each mpiprocs slot, so inspect its exec_vnode allocation for ncpus. garuda's PBS
+    # has no `qstat -F json`, so parse the text form, whose long values wrap onto tab-led lines.
+    cores=$(qstat -f "$PBS_JOBID" | python3 -c '
+import re, sys
+text = re.sub(r"\n\t", "", sys.stdin.read())
+exec_vnode = re.search(r"exec_vnode = (\S+)", text).group(1)
+print(sum(int(n) for host, n in re.findall(r"\(?([^():+]+):ncpus=(\d+)", exec_vnode)
+          if host.split(".")[0] == sys.argv[1]))
+' "$node")
+    (( cores > 2 )) || { echo "could not read PBS cores for $node"; exit 2; }
+    vnode=$(awk -v host="$node" '{split($1, fields, "."); if (fields[1] == host) {print NR-1; exit}}' "$PBS_NODEFILE")
+    allocations+=("$vnode" "$node" "$((cores - 2))")
+done
+pids=()
+for (( index=0; index < ${#allocations[@]}; index+=3 )); do
+    vnode=${allocations[index]} node=${allocations[index + 1]} workers=${allocations[index + 2]}
+    (
+        # garuda's PBS needs "--" before the program, else it parses our --node as its option.
+        if pbsdsh -n "$vnode" -- /bin/bash "$SOURCE/garuda/s3_tests.pbs" \
+            --node "$node" "$workers" "$ROOT" "$SOURCE" "$JOB" "$RUN" &&
+            [[ -f "$JOB_DIR/$node.success" ]]; then
+            exit 0
+        fi
+        # Signal peers immediately, including when a remote shell fails before Python starts.
+        if [[ ! -e "$JOB_DIR/$node.incomplete" && ! -e "$JOB_DIR/STOP.json" ]]; then
+            printf '%s\n' '{"reason":"PBS node process failed, see node logs"}' > "$JOB_DIR/.STOP.$node"
+            ln "$JOB_DIR/.STOP.$node" "$JOB_DIR/STOP.json" || true
+        fi
+        exit 3
+    ) > "$JOB_DIR/$node.log" 2>&1 &
+    pids+=("$!")
+done
+exit_code=0
+for pid in "${pids[@]}"; do
+    wait "$pid" || exit_code=3
+done
+[[ ! -e "$JOB_DIR/STOP.json" ]] || exit_code=3
+exit "$exit_code"

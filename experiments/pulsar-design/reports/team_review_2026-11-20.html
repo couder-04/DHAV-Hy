@@ -1,0 +1,138 @@
+<title>Team Work Check</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f7f6f2;--card:#ffffff;--fg:#1e2124;--muted:#5d6268;--line:#dcd9d1;--accent:#1f5f8b;--ok:#2d6a3e;--warn:#9a5b00;--bad:#a3302a;--hl:#fff3c4;--hlfg:#3a2f00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181b;--card:#1d2125;--fg:#e6e4df;--muted:#a3a7ac;--line:#33383d;--accent:#7fb6dd;--ok:#7cc48f;--warn:#e0a84a;--bad:#ee8a82;--hl:#3a3218;--hlfg:#f3e2a6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181b;--card:#1d2125;--fg:#e6e4df;--muted:#a3a7ac;--line:#33383d;--accent:#7fb6dd;--ok:#7cc48f;--warn:#e0a84a;--bad:#ee8a82;--hl:#3a3218;--hlfg:#f3e2a6;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:2rem}h2{font-size:1.4rem;border-top:1px solid var(--line);padding-top:24px}h3{font-size:1.1rem}
+p,ul{margin:0}section{display:flex;flex-direction:column;gap:12px}
+ul{padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+.lede{color:var(--muted)}
+code{font-family:"IBM Plex Mono",monospace;font-size:.88em;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.remember{background:var(--hl);color:var(--hlfg);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.remember h3{font-size:1rem;letter-spacing:.06em;text-transform:uppercase}
+.tag{font:500 .75rem "IBM Plex Mono",monospace;letter-spacing:.04em;padding:1px 6px;border-radius:4px;border:1px solid currentColor}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.8rem;letter-spacing:.04em;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:8px">
+<h1>Team work check, 20 Nov</h1>
+<p class="lede">What Sai, Ajhithesh, Rudraneel and Deepak shared. What their files really say, and how it fits with our stage 2 results. No decisions here. These are facts and open questions.</p>
+</header>
+
+<section>
+<h2>How we checked</h2>
+<p>We read each person's files ourselves. We checked each claim against the exact line in their notes or code.</p>
+<p>We also wanted a second check by Codex. That did not run inside the workflow, because the permission system blocked it. So every claim here has <b>one</b> check, not two.</p>
+<p>Ajhithesh's summary came from Antigravity (agy). We then checked his main numbers against his own result files by hand. They match.</p>
+<p>All the numbers below are the teammates' own runs in their own test setups. We have not re-run any of them on our evaluator.</p>
+</section>
+
+<section>
+<h2>Side by side</h2>
+<div class="tw"><table>
+<tr><th>Person</th><th>What it is</th><th>Speed</th><th>Falls (own tests)</th><th>Known way to fail</th></tr>
+<tr><td>Sai</td><td>One network, 10 frames in. Stride guide. Learned hidden-state guess (16 numbers).</td><td>5.1 m/s dash at the main setting. About 6.2 m/s at the fastest setting.</td><td>0 in 58 starter runs. 8 of 8 obstacles. Single runs.</td><td>Knees brush the ground on hard stops from about 4.6 m/s. No sideways or turn-in-place.</td></tr>
+<tr><td>Ajhithesh</td><td>Dark's F3v7 network, frozen. New hand-written layers and a speed-scheduled stiffness inside the file. No new training.</td><td>100 m in 16.23 s. Peak 7.455 m/s. Sustained 6.63–6.69 m/s.</td><td>0 of 120 on his hidden gate course. 1 of 80 on devgate.</td><td>Torque above 80 % for 16.6 s in a row on the dash. Hand-written layers may not be allowed.</td></tr>
+<tr><td>Rudraneel</td><td>RMA-style policy. 25 frames squeezed into 16 numbers.</td><td>Tops out at 2.4–2.5 m/s.</td><td>0 of 63 on his gate. Sideways and turns 10 of 10.</td><td>Falls at 7 m/s. One fall on stairs.</td></tr>
+<tr><td>Deepak</td><td colspan="4">We found no new reward files from him in what was shared. We need his link or branch.</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>Sai</h2>
+<p>Sai built one network with no memory. It reads the last 10 frames (600 numbers) and sends 16 joint commands, 50 times a second.</p>
+<p>A hand-written stride guide sets when each leg steps. With its default setting it is a trot. One number moves it toward a gallop. Below 2.7 m/s the robot only rolls. The legs fade in up to 3.6 m/s.</p>
+<p>The main rewards are speed tracking (2.5), dash speed (6.0), foot timing (1.0) and a leg sweep (0.5). Falling costs −4.0.</p>
+<p>A small learned part guesses hidden things: speed, slip, contact, terrain and gait phase. He does not report how accurate it is.</p>
+<div class="card">
+<h3>Things to know</h3>
+<ul>
+<li>All 13 claims we checked match his files. <span class="tag ok">holds</span></li>
+<li>His files disagree on one point: whether the brake cap is used in training. The code default turns it off. <span class="tag warn">unclear</span></li>
+<li>His test runner stops at the finish line, so falls after it are not checked. It also checks average torque, not the 0.1 s rule.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>Ajhithesh</h2>
+<p>Ajhithesh did not train a new network. He kept dark's F3v7 network as it is. Around it he added hand-written parts inside the TorchScript file:</p>
+<ul>
+<li>a heading hold from the gyro,</li>
+<li>input guards (limits on the commands),</li>
+<li>a command remap above 4 m/s (×1.2, cap 6.8),</li>
+<li>a stiffness (<code>kp</code>) that rises with speed between 4.0 and 5.2 m/s, while the config file stays at 40.</li>
+</ul>
+<p>He tried about 130 versions and picked one by its test numbers. The best is <code>F3v9_vkp_w09</code>. It runs 100 m in 16.23 s (F3v7 took 17.75 s). Peak speed 7.455 m/s.</p>
+<div class="card">
+<h3>Things to know</h3>
+<ul>
+<li>His speed and fall numbers match his result files. <span class="tag ok">holds</span></li>
+<li><b>Torque:</b> on the dash, one joint stays above 80 % torque for 16.6 s in a row. His file says this plainly. If the real judge uses a "more than 0.1 s above 80 %" rule, this fails the whole run. <span class="tag bad">risk</span></li>
+<li><b>Allowed?</b> His own README says the hand-written layers were never confirmed as allowed. It says not to submit before that is confirmed. <span class="tag bad">risk</span></li>
+<li>He skipped the frozen team suite for this version. No uphill, sensor noise or delay tests yet.</li>
+<li>Small contradictions between his own files: 6 vs 7 falls of 40 on one test, and a peak of 6.54 vs 6.60 m/s for F3v7.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>Rudraneel</h2>
+<p>Rudraneel built an RMA-style policy. It squeezes 25 frames into a 16-number summary, then a network turns that summary plus the newest frame into joint commands.</p>
+<p>A hand-written rhythm sets the legs: trot above 2.8 m/s, gallop above 4.0 m/s. His wheel speed cap of 32 rad/s and the wheel radius (0.086 m) give about 2.75 m/s from the wheels alone. His forward speed reward is 0. Together these explain why he tops out near 2.5 m/s.</p>
+<p>Sideways motion is his strong side. It tracks well on flat and uneven ground.</p>
+<div class="card">
+<h3>Things to know</h3>
+<ul>
+<li>11 of 12 claims match his files. <span class="tag ok">holds</span></li>
+<li>One summary claim was wrong: it said a <code>phase</code> input in his reward code was unused. It is used. It builds the foot-contact schedule. The unused one is a different variable, <code>p</code>. <span class="tag warn">corrected</span></li>
+<li>His model card says 60 numbers per frame. One code file uses 76. The shipped file may use different code, so this may not matter.</li>
+<li>Later checkpoints got worse (iteration 1800 failed 2 of 63). The training file for the chosen one was not kept.</li>
+</ul>
+</div>
+</section>
+
+<section>
+<h2>How this fits with our stage 2 results</h2>
+<p>Our guesser reads forward speed, height, slope and slip well (R² 0.93–0.99). It is weak on grip (0.56). It cannot read motor strength, delays or pushes (about 0).</p>
+<ul>
+<li><b>Sai</b> guesses much the same things as us, but gives no accuracy. His critic sees push, delay and motor strength. Those are the three we cannot guess. That helps training, not the robot at run time.</li>
+<li><b>Rudraneel's</b> 16-number summary might hold delay or motor strength. Nobody has measured it.</li>
+<li><b>Ajhithesh</b> uses no learned guess at all. His gains come from hand tuning on top of F3v7. Our stage 2 runs showed F3v7 falls on 9 % of side pushes, and 39 % with sensor errors added. His tests do not include sensor errors, so we don't know if his tuning helps or hurts there.</li>
+<li><b>Uphill:</b> F3v7 gets stuck near 3 m/s on slopes. None of the three tested fast uphill running.</li>
+</ul>
+</section>
+
+<section>
+<h2>Open questions for you and the team</h2>
+<ul>
+<li>Are hand-written layers inside the file allowed? Ajhithesh's best result depends on it.</li>
+<li>Does the real judge use the "80 % torque for more than 0.1 s" rule? Ajhithesh's dash and Sai's one torque flag depend on it. (Dark 2d8051d was ranked even though the team suite failed it, so the real rule may differ.)</li>
+<li>Do we run all three on our own evaluator, with the same slopes, pushes and sensor errors as F3v7?</li>
+<li>Do we measure what is inside Sai's and Rudraneel's 16-number summaries?</li>
+<li>Where is Deepak's reward work?</li>
+</ul>
+</section>
+
+<div class="remember">
+<h3>Remember</h3>
+<ul>
+<li>Each claim had one check, not two. Codex was blocked inside the workflow.</li>
+<li>Ajhithesh is fastest (7.455 m/s peak, 100 m in 16.23 s), but has two big risks: 16.6 s above 80 % torque, and hand-written layers that may not be allowed.</li>
+<li>Sai reaches 5.1–6.2 m/s. His knees brush the ground on hard stops.</li>
+<li>Rudraneel is safe and good sideways, but capped near 2.5 m/s.</li>
+<li>Nobody guesses delay, motor strength or pushes well. That is still our open gap.</li>
+</ul>
+</div>
+</main>

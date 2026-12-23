@@ -1,0 +1,34 @@
+===NET===
+curl_http:000curl: (6) Could not resolve host: download.pytorch.org
+
+ping: connect: Network is unreachable
+===ROUTE===
+10.42.0.0/24 dev eth0 proto kernel scope link src 10.42.0.2 
+169.254.0.0/16 dev eth0 proto kernel scope link src 169.254.42.2 
+===WLAN===
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+eth0             UP             88:a2:9e:90:ad:83 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+wlan0            DOWN           88:a2:9e:90:ad:85 <NO-CARRIER,BROADCAST,MULTICAST,UP> 
+===PY===
+venv_ok
+===SVC===
+ActiveState=active
+FragmentPath=/etc/systemd/system/xterra-live.service
+MainPID=922
+User=xterra
+# /etc/systemd/system/xterra-live.service
+[Unit]
+Description=xTerra live MuJoCo viewer (browser stream on localhost:8080, reach it through an SSH tunnel)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=xterra
+WorkingDirectory=/home/xterra/xterra
+ExecStart=/bin/bash -lc '. /home/xterra/.xterra_env && exec python /home/xterra/xterra/ops_kit/rpi4/pi_live.py --dark /home/xterra/xterra/dark'
+Restart=on-failure
+RestartSec=3
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

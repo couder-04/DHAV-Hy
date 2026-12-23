@@ -1,0 +1,22 @@
+#!/bin/bash
+# S3 episode summary (M0.12): reads one run's episode JSONs (no .npz), writes a NEW folder.
+# qsub -v RUN_NAME=s3_c_envsuite_v6 garuda/s3_summary.pbs   (written, not yet run)
+#PBS -N s3_summary
+#PBS -q workq
+#PBS -l select=1:ncpus=32:mem=64gb
+#PBS -l walltime=01:00:00
+#PBS -j oe
+set -euo pipefail
+ROOT="${PULSAR_ROOT:-$HOME/pulsar_interIIT}"
+SOURCE="$ROOT/${S3_SOURCE:-pulsar_design}"
+RUN="${RUN_NAME:?set RUN_NAME}"
+OUT="${SUMMARY_OUT:-s3_runs/${RUN}_summary}"
+[[ ! -e "$ROOT/$OUT" ]] || { echo "refusing to overwrite $ROOT/$OUT"; exit 2; }
+export UDOCKER_DIR="$ROOT/.udocker"
+"$ROOT/udocker-1.3.17/udocker/udocker" run --nobanner -v "$ROOT:/work" \
+    -e WORK_DIR="/work/${SOURCE#"$ROOT/"}" -e RUN="$RUN" -e OUT="$OUT" \
+    -e OMP_NUM_THREADS=1 -e PYTHONUNBUFFERED=1 s2py bash -s <<'IN'
+set -euo pipefail
+cd "$WORK_DIR"
+exec /work/venv312/bin/python -m deep.s3.summary "/work/s3_runs/$RUN" "/work/$OUT" --workers 30
+IN

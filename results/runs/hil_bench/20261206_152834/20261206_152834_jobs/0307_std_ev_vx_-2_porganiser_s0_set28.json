@@ -1,0 +1,83 @@
+{
+  "case": {
+    "id": "std/ev_vx_-2",
+    "catalog": "std",
+    "backend": "drive",
+    "scorer": "bench_std",
+    "spec": {
+      "track": 0,
+      "secs": 8,
+      "cmd": "0:-2,0,0",
+      "steer": false,
+      "kind": "evsweep",
+      "v": -2.0,
+      "noclip": true
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 3,
+  "set_id": 28,
+  "set_name": "eval_motor_drag",
+  "factors": {
+    "motor_strength_global": 0.85,
+    "air_drag": 0.5,
+    "cable_drag": 3.0,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "motor_strength_global": 0.85,
+      "wheel_vnl": 34.0
+    },
+    "s2r": {},
+    "rz": {
+      "drag_coeff": 0.5,
+      "cable_drag_n": 3.0
+    },
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {},
+  "pinned": [
+    "air_drag",
+    "cable_drag",
+    "load_sim",
+    "motor_strength_global",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

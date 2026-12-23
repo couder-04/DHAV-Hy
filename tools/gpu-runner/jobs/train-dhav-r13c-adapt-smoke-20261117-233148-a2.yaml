@@ -1,0 +1,11 @@
+goal: 'Train r13c adaptive adversary smoke, job A2: adapt-powers, 2048 envs (A OOM''d)'
+submitter: team
+code: release-src/train-dhav-r13c-adapt-smoke-20261117-233148
+command: python train_job.py dhav-r13c-adapt-smoke
+est_hours: 1.0
+bots: 2048
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: auto

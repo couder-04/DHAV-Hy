@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Policy leaderboard</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="/favicon.svg" alt="">
+    <h1>Policy leaderboard <span id="suiteLabel"></span></h1>
+    <div class="spacer"></div>
+    <span id="syncInfo" class="muted small" hidden></span>
+    <button id="syncBtn" type="button" hidden>Run sync</button>
+    <button id="subBtn" type="button" class="primary" hidden>Make submission</button>
+    <a class="small" href="/api/logout">Log out</a>
+  </header>
+  <div class="controls">
+    <label class="muted small" for="suite">Farm</label>
+    <select id="suite"></select>
+    <input id="q" type="search" placeholder="Filter by experiment or run…" autocomplete="off">
+    <label class="muted small"><input type="checkbox" id="gateOnly"> gate pass only</label>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="card tablewrap">
+    <table>
+      <thead><tr id="head"></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+  <div class="card legend">
+    <b>How runs are ranked.</b> Each farm release is ranked on its own, using the scoring file shown (scores across releases are not comparable). <code>farm_speed</code> ranks by average 100 m time, lowest first. The rest of this legend describes <code>farm_base</code>.
+    Lexicographic order, each criterion quantised by its tolerance; the next one only breaks ties:
+    <ol>
+      <li>Safety gate (pass before fail)</li>
+      <li>Robust speed (m/s, higher)</li>
+      <li>Max reliable speed, MRS (m/s, higher)</li>
+      <li>Degradation under stress (lower)</li>
+      <li>Dash 100 m time (s, lower)</li>
+      <li>Hardware load (lower)</li>
+      <li>Nominal top speed (m/s, higher)</li>
+      <li>Cost of transport, CoT (lower)</li>
+    </ol>
+    <div style="margin-top:6px">The 0–100 score and the simple sum of the 7 domain subscores are for reference only.
+    Unscored stress scenarios and the starter-kit sweep (in the row details) never enter the rank or the gate.
+    Click a column to re-sort the view; “#” restores the official order. Click a row for details.</div>
+  </div>
+  <footer id="foot"></footer>
+</div>
+<dialog id="subDlg">
+  <form method="dialog" id="subForm">
+    <b>Make submission</b>
+    <div class="muted small">Snapshots dark main onto the fork as one commit.</div>
+    <input id="subMsg" type="text" value="Update solution" maxlength="200" placeholder="Commit message" autocomplete="off">
+    <input id="subPw" type="password" placeholder="Password" autocomplete="off">
+    <div id="subErr" class="small" style="color:var(--bad,#f66)"></div>
+    <div class="row"><button type="button" id="subCancel">Cancel</button><button class="primary" id="subGo" type="submit">Submit</button></div>
+  </form>
+</dialog>
+<script src="/logs.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

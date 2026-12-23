@@ -1,0 +1,9 @@
+goal: Train Pulsar S4 from Hybrid 6383842 measured MuJoCo rollouts and evaluate the fixed S2/S3/S4 combination
+submitter: builder
+code: release-src/pulsar-s2-s3
+command: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python -m pulsar_policy.train_s4_hybrid --teacher drivers/hybrid_638384 --require-cuda --train-episodes 240 --val-episodes 48 --epochs 50 --workers 8 --out $XTERRA_OUT
+est_hours: 4
+est_vram_gib: 2.5
+gpus: 1
+cpus: 8
+server: a100

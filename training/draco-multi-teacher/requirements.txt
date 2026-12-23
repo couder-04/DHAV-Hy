@@ -1,0 +1,15 @@
+# Pinned Dependencies for Master Locomotion Policy & Distillation
+# Python 3.12 / Linux / NVIDIA GPU (CUDA 12.x)
+
+torch>=2.1.0
+mujoco>=3.10.0
+mujoco-warp>=3.10.0.3
+warp-lang>=1.15.0
+mjlab>=1.5.0
+rsl-rl-lib>=5.4.0
+numpy>=1.26.0
+scipy>=1.12.0
+PyYAML>=6.0.0
+tyro>=0.8.0
+matplotlib>=3.8.0
+imageio>=2.34.0

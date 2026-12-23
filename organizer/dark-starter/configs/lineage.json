@@ -1,0 +1,62 @@
+[
+ {
+  "ckpt": "./work/ultra/wsA/code/training_envs/runs/ULTRA_MID_BT2/model_20.pt",
+  "exists": true,
+  "packaged": "wsA_ULTRA_MID_BT2_model_20.pt",
+  "warm_start": "./work/ultra/wsA/code/training_envs/runs/ULTRA_MID_KXB/model_60.pt"
+ },
+ {
+  "ckpt": "./work/ultra/wsA/code/training_envs/runs/ULTRA_MID_KXB/model_60.pt",
+  "exists": true,
+  "packaged": "wsA_ULTRA_MID_KXB_model_60.pt",
+  "warm_start": "./work/ultra/MID_XC_model_50.pt"
+ },
+ {
+  "ckpt": "./work/ultra/MID_XC_model_50.pt",
+  "exists": true,
+  "packaged": "other_ultra_MID_XC_model_50.pt",
+  "warm_start": null
+ },
+ {
+  "ckpt": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_BT2/model_20.pt",
+  "exists": true,
+  "packaged": "wsD_ULTRA_HIGH_BT2_model_20.pt",
+  "warm_start": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_KXB/model_60.pt"
+ },
+ {
+  "ckpt": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_KXB/model_60.pt",
+  "exists": true,
+  "packaged": "wsD_ULTRA_HIGH_KXB_model_60.pt",
+  "warm_start": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_TERM_SC/model_50.pt"
+ },
+ {
+  "ckpt": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_TERM_SC/model_50.pt",
+  "exists": true,
+  "packaged": "wsD_ULTRA_HIGH_TERM_SC_model_50.pt",
+  "warm_start": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_KEXT5_HARDEN/model_100.pt"
+ },
+ {
+  "ckpt": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_KEXT5_HARDEN/model_100.pt",
+  "exists": true,
+  "packaged": "wsD_ULTRA_HIGH_KEXT5_HARDEN_model_100.pt",
+  "warm_start": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_KEXT4/model_300.pt"
+ },
+ {
+  "ckpt": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_KEXT4/model_300.pt",
+  "exists": true,
+  "packaged": "wsD_ULTRA_HIGH_KEXT4_model_300.pt",
+  "warm_start": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_KEXT3/model_100.pt"
+ },
+ {
+  "ckpt": "./work/ultra/wsD/code/training_envs/runs/ULTRA_HIGH_KEXT3/model_100.pt",
+  "exists": true,
+  "packaged": "wsD_ULTRA_HIGH_KEXT3_model_100.pt",
+  "warm_start": "./work/neon_run/warm_high_v4_fast.pt"
+ },
+ {
+  "ckpt": "./work/neon_run/warm_high_v4_fast.pt",
+  "exists": true,
+  "packaged": "other_neon_run_warm_high_v4_fast.pt",
+  "warm_start": null
+ }
+]

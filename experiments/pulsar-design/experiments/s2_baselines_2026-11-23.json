@@ -1,0 +1,27 @@
+{
+ "vx_from_leg_speed": {
+  "r2_raw": -0.18250089465927122,
+  "r2": 0.4086919416486223,
+  "bias_raw_m_s": 0.9073230008442246,
+  "k": 0.7909085505100585,
+  "c_m_s": -0.43171065007599346,
+  "samples": 33093
+ },
+ "vx_com_from_leg_speed": {
+  "r2": null,
+  "samples": 0,
+  "note": "no labels (older data)"
+ },
+ "payload_from_knee_load": {
+  "r2": 0.007922383216023121,
+  "kg_per_Nm": 0.06228552142674086,
+  "offset_kg": 5.226080188429767,
+  "covered": 0.4322968603632188,
+  "samples": 14306
+ },
+ "split": {
+  "train": 1309,
+  "val": 327,
+  "test": 410
+ }
+}

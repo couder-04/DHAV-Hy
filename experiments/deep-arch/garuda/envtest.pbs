@@ -1,0 +1,36 @@
+#!/bin/bash
+# mech_cpu (PBS) environment test: build the uv env inside a job (never on the login node), check torch and MuJoCo
+# on this old glibc (2.17), then one short episode per driver with the decided worlds (budget 16, delays always).
+#   cd ~/robot_interIIT && qsub pulsar_design/garuda/envtest.pbs
+# Expects in ~/robot_interIIT: pulsar_design/ (this repo), stack/ (the user's own stack copy),
+# drivers/ (fetch_drivers_tar.sh with PULSAR_ROOT=~/robot_interIIT). Writes runs/s2_envtest_<job>/ and its log.
+#PBS -N s2_envtest
+#PBS -q workq
+#PBS -l select=1:ncpus=16:mem=32gb
+#PBS -l walltime=01:00:00
+#PBS -j oe
+set -uo pipefail
+ROOT="${PULSAR_ROOT:-$HOME/robot_interIIT}"
+SRC="$ROOT/pulsar_design"
+export UV_CACHE_DIR="$ROOT/.uv-cache" UV_PYTHON_INSTALL_DIR="$ROOT/.uv-python" UV_INSTALL_DIR="$ROOT/bin"
+export PATH="$ROOT/bin:$PATH" OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1
+echo "host $(hostname)  cores $(nproc)  glibc $(ldd --version | head -1 | awk '{print $NF}')"
+command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+cd "$SRC" || exit 1
+echo "== uv sync"; uv sync --frozen --no-install-project --extra collect 2>&1 | tail -5
+PY="$SRC/.venv/bin/python"
+echo "== imports"; "$PY" -c "import torch, mujoco, sklearn; print('torch', torch.__version__, 'mujoco', mujoco.__version__, 'sklearn', sklearn.__version__)"
+[ $? -eq 0 ] || { echo "IMPORT FAILED: torch/mujoco wheels do not run on this glibc"; exit 2; }
+DRIVERS=$(python3 -c "import json;print(','.join('$ROOT/drivers/'+d['name'] for d in json.load(open('$SRC/deep/data/drivers.json'))['drivers']))")
+OUT="$ROOT/runs/s2_envtest_${PBS_JOBID%%.*}"
+mkdir -p "$OUT"
+export PYTHONPATH="$SRC${PYTHONPATH:+:$PYTHONPATH}"
+for GL in glfw egl osmesa; do
+    echo "== smoke with MUJOCO_GL=$GL"
+    MUJOCO_GL=$GL XFARM_GL=$GL "$PY" -m deep.data.collect --scripts "$ROOT/stack/scripts" --drivers "$DRIVERS" --out "$OUT/$GL" \
+        --episodes 9 --workers 9 --seed 90000 --duration 4 --budget 16 --delays-always > "$OUT/$GL.log" 2>&1
+    rc=$?
+    tail -4 "$OUT/$GL.log"
+    if [ $rc -eq 0 ]; then echo "SMOKE OK with $GL: $(ls "$OUT/$GL"/part_*.npz | wc -l) worker files"; break; fi
+    echo "smoke failed with $GL (rc $rc)"
+done

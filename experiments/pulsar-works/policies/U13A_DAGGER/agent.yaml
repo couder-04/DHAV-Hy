@@ -1,0 +1,32 @@
+policy: single network, one TorchScript module (FastStatelessMLP)
+architecture:
+  code: U13A_DAGGER FastStatelessMLP (360->768->512->256->16, ELU activations only)
+  components:
+    - s3_limiter: disabled (0 parameters)
+    - mlp_policy: Linear(360->768->512->256->16) with ELU activations only (zero LayerNorm, zero GELU, zero Conv1d, zero GRU state)
+  switching: none (single unified network; no multi-network router or hand-written gait generator)
+  memory: stateless 6-frame history input (reset() is a no-op; reset_vs_fresh = 0.0 identically)
+  parameters: 806416
+  buffers: 752
+  s3_parameters: 0
+inputs: 360 (6 frames x 60, term_major_oldest_first)
+outputs: 16
+control_rate_hz: 50
+command_range:
+  vx: [-2.0, 11.0]
+  vy: [-1.5, 1.5]
+  wz: [-2.0, 2.0]
+training:
+  stage: Stage 3.1 (U13A_DAGGER — 3-round pure primary_KXB -> FastStatelessMLP(768,512,256), zero GRU drift, zero static q_tgt clamp)
+  method: 3-round stateless DAgger (betas=[1.0, 0.55, 0.20], 240 ticks/rd, N=384, smooth_l1 beta=0.15) filtering fall/self-contact/nonfinite episodes
+  teacher: primary_KXB_R6_WTX (velocity_ratio wheel shim)
+  simulator: mjlab / MuJoCo Warp, 500 Hz training / 1 kHz evaluation (condim 6, 35 rad/s loaded wheel speed), 50 Hz control
+  motor_model: dyno_p50 (measured P50 leg curve) + wheel speed cap 33-35 rad/s + thermal_derate_max 0.10, official gains (kp=40, leg kd=1.0, wheel kd=0.5)
+  seed: 23
+  has_conv1d: false
+  inference_mode_reset_safe: true
+  reset_vs_fresh: 0.0
+  local_1thread_latency_ms:
+    median: 0.7095
+    p95: 1.8940
+    p99: 4.7355

@@ -1,0 +1,18 @@
+{
+  "org_status": "ok",
+  "org_vx_max_cmd": 5.0,
+  "org_vx_max_achieved": 0.3487,
+  "org_vx_err_rms": 1.1376,
+  "org_vy_err_rms": 0.3019,
+  "org_yaw_err_rms": 0.6296,
+  "org_track_lin_exp": 0.2879,
+  "org_cot": 5.0502,
+  "org_alive_frac": 1.0,
+  "org_falls": 0,
+  "org_runs": 30,
+  "gl": "egl",
+  "vx_max_source": "suite default",
+  "terrain": false,
+  "seconds": 132.2,
+  "dir": "results/orgcheck"
+}

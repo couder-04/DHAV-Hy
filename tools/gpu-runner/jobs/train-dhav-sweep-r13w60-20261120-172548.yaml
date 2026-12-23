@@ -1,0 +1,13 @@
+goal: F3v7 sweep PART 1 wave 2 shard 0/5 reps 5+ factors push_lat,push_long,impulse_ns,obs_lag,v_cmd,kp_scale,effort_scale
+submitter: team
+code: release-src/train-dhav-sweep-r13w60-20261120-172548
+command: python experiments/dhav-sweep-r13w60/run_dhav.py --part 1 --shard 0/5 --reps
+  30 --start-rep 5 --factors push_lat,push_long,impulse_ns,obs_lag,v_cmd,kp_scale,effort_scale
+  --t-end 12 --procs 16 --hours 2.8
+est_hours: 3.5
+bots: 1
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 16
+server: a100

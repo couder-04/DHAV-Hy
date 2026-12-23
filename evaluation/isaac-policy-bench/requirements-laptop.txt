@@ -1,0 +1,8 @@
+# Laptop-side checks (no Isaac Sim, no GPU): unit tests, parity test, config validation, MuJoCo self-check, USD authoring test
+numpy
+pyyaml
+mujoco>=3.2
+torch
+pytest
+usd-core
+pillow

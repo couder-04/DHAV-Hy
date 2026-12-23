@@ -1,0 +1,17 @@
+Full run ${PULSAR_LOCAL}/deep/.venv/bin/python -B ${PULSAR_LOCAL}/pulsar-design-wt/design/experiments/s2_reference_2026-11-26/repredict.py
+tcn_store_s0 first batch versus trainer max difference 0
+tcn_store_s0 calibration max difference {'absolute_difference': 8.251957003269084e-06, 'field': '/sets/val_score/after/use_FL_wheel/cover_1s', 'local': 0.8009885844489807, 'stored': 0.800996836405984}
+tcn_store_s0 fit gain max difference {'absolute_difference': 1.887669150975671e-05, 'field': '/payload', 'local': -0.021548876691509757, 'stored': -0.02153}
+tcn_store_s0 {'val_fit': {'episodes': 2103, 'rows': 965454}, 'val_score': {'episodes': 2102, 'rows': 969563}, 'val_heldout': {'episodes': 3755, 'rows': 1752465}}; 497.0s; {'calibration': {'absolute_difference': 8.251957003269084e-06, 'field': '/sets/val_score/after/use_FL_wheel/cover_1s', 'local': 0.8009885844489807, 'stored': 0.800996836405984}, 'fit_gain': {'absolute_difference': 1.887669150975671e-05, 'field': '/payload', 'local': -0.021548876691509757, 'stored': -0.02153}}
+tcn_store_s0 finished scoring in 535.3s
+mtgru_s0 first batch versus trainer max difference 0
+mtgru_s0 calibration max difference {'absolute_difference': 0.000406085059552197, 'field': '/sets/val_heldout/before/payload/mean_z2', 'local': 135.28643361336145, 'stored': 135.286839698421}
+mtgru_s0 fit gain max difference {'absolute_difference': 0.0002235032182369423, 'field': '/stickiness', 'local': 72.52296649678176, 'stored': 72.52319}
+mtgru_s0 {'val_fit': {'episodes': 2103, 'rows': 965454}, 'val_score': {'episodes': 2102, 'rows': 969563}, 'val_heldout': {'episodes': 3755, 'rows': 1752465}}; 323.1s; {'calibration': {'absolute_difference': 0.000406085059552197, 'field': '/sets/val_heldout/before/payload/mean_z2', 'local': 135.28643361336145, 'stored': 135.286839698421}, 'fit_gain': {'absolute_difference': 0.0002235032182369423, 'field': '/stickiness', 'local': 72.52296649678176, 'stored': 72.52319}}
+mtgru_s0 finished scoring in 367.3s
+mtgru_spread_s0 first batch versus trainer max difference 0
+mtgru_spread_s0 calibration max difference {'absolute_difference': 0.00042680441288212023, 'field': '/sets/val_heldout/before/stickiness/mean_z2', 'local': 465.0041938502477, 'stored': 465.0037670458348}
+mtgru_spread_s0 fit gain max difference {'absolute_difference': 0.0003953009567680965, 'field': '/stickiness', 'local': 102.36161469904323, 'stored': 102.36201}
+mtgru_spread_s0 {'val_fit': {'episodes': 2103, 'rows': 965454}, 'val_score': {'episodes': 2102, 'rows': 969563}, 'val_heldout': {'episodes': 3755, 'rows': 1752465}}; 376.3s; {'calibration': {'absolute_difference': 0.00042680441288212023, 'field': '/sets/val_heldout/before/stickiness/mean_z2', 'local': 465.0041938502477, 'stored': 465.0037670458348}, 'fit_gain': {'absolute_difference': 0.0003953009567680965, 'field': '/stickiness', 'local': 102.36161469904323, 'stored': 102.36201}}
+mtgru_spread_s0 finished scoring in 423.3s
+tok_s0 first batch versus trainer max difference 0

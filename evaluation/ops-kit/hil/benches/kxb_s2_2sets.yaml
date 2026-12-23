@@ -1,0 +1,33 @@
+name: kxb_s2_2sets
+note: stage2_core × batch-2 sets 11+12 only (14×2=28). Round-robin A/B.
+profile: organiser
+wall_factor: 1.6
+jobs:
+  - {case: std/pitch_full, set: 11, lane: A, seed: 0}
+  - {case: std/pitch_full, set: 12, lane: B, seed: 0}
+  - {case: std/rough_full, set: 11, lane: A, seed: 0}
+  - {case: std/rough_full, set: 12, lane: B, seed: 0}
+  - {case: std/roll_flat_2, set: 11, lane: A, seed: 0}
+  - {case: std/roll_flat_2, set: 12, lane: B, seed: 0}
+  - {case: std/roll_rough_2, set: 11, lane: A, seed: 0}
+  - {case: std/roll_rough_2, set: 12, lane: B, seed: 0}
+  - {case: std/turn_5, set: 11, lane: A, seed: 0}
+  - {case: std/turn_5, set: 12, lane: B, seed: 0}
+  - {case: std/spin, set: 11, lane: A, seed: 0}
+  - {case: std/spin, set: 12, lane: B, seed: 0}
+  - {case: std/hip_push_5, set: 11, lane: A, seed: 0}
+  - {case: std/hip_push_5, set: 12, lane: B, seed: 0}
+  - {case: std/obstacles_15, set: 11, lane: A, seed: 0}
+  - {case: std/obstacles_15, set: 12, lane: B, seed: 0}
+  - {case: std/temple_1, set: 11, lane: A, seed: 0}
+  - {case: std/temple_1, set: 12, lane: B, seed: 0}
+  - {case: std/temple_2, set: 11, lane: A, seed: 0}
+  - {case: std/temple_2, set: 12, lane: B, seed: 0}
+  - {case: std/temple_24, set: 11, lane: A, seed: 0}
+  - {case: std/temple_24, set: 12, lane: B, seed: 0}
+  - {case: std/temple_3, set: 11, lane: A, seed: 0}
+  - {case: std/temple_3, set: 12, lane: B, seed: 0}
+  - {case: std/ramp25_stand, set: 11, lane: A, seed: 0}
+  - {case: std/ramp25_stand, set: 12, lane: B, seed: 0}
+  - {case: std/ramp25_hold, set: 11, lane: A, seed: 0}
+  - {case: std/ramp25_hold, set: 12, lane: B, seed: 0}

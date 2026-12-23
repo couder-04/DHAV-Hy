@@ -1,0 +1,87 @@
+name: dhav-r6-x-gate-flat
+paper: ''
+notes: ''
+task:
+  task_id: null
+  num_envs: 4096
+algo:
+  learning_rate: 0.001
+  schedule: adaptive
+  gamma: 0.99
+  lam: 0.95
+  clip_param: 0.2
+  entropy_coef: 0.01
+  desired_kl: 0.01
+  num_learning_epochs: 5
+  num_mini_batches: 8
+  max_grad_norm: 1.0
+  value_loss_coef: 1.0
+  num_steps_per_env: 24
+  max_iterations: 3000
+  seed: 42
+model:
+  actor_hidden_dims:
+  - 512
+  - 256
+  - 128
+  critic_hidden_dims:
+  - 512
+  - 256
+  - 128
+  activation: elu
+  obs_normalization: false
+  asymmetric_critic: true
+  init_std: 1.0
+curriculum:
+  speed:
+    x_min: 0.5
+    x_max: 5.0
+    step_up: 0.1
+    step_down: 0.15
+  terrain: true
+  speed_first:
+    enabled: false
+    terrain_after_vx: 2.0
+terrain:
+  max_slope_deg: 25
+domain_rand:
+  section7: true
+  section7_overrides: {}
+  payload: false
+  friction: null
+  push: true
+  push_interval_s: null
+  push_velocity: null
+  com_offset_m: 0.005
+  mass_alpha: null
+termination:
+  tilt_deg: 70
+pd_gains: unchanged
+obs:
+  history_init: standing
+reward_preset: section6
+rewards: {}
+overrides:
+  env: {}
+  agent: {}
+compute:
+  target: kaggle
+budget:
+  gpu_hours: 6
+  time_limit_min: null
+smoke:
+  num_envs: 16
+  iterations: 2
+  num_steps_per_env: 24
+  scenarios:
+  - stress_kp
+  - stress_obs_delay
+full_run:
+  num_envs: 8192
+  max_iterations: 20000
+  gpu_hours: 24
+eval:
+  scenarios: null
+  episodes: null
+  video: true
+  video_scenarios: dash

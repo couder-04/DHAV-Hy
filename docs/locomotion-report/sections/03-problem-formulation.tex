@@ -1,0 +1,71 @@
+\section{Problem Formulation}\label{sec:problem}
+
+\subsection{Platform and Actuation}
+DHAV-Hy is a 16-degree-of-freedom (DoF) wheeled-legged quadruped robot comprising four symmetrical corners: front left (FL), front right (FR), rear left (RL), and rear right (RR). Each corner is equipped with three revolute leg joints—hip (abduction/adduction), thigh (hip flexion/extension), and calf (knee flexion/extension)—and one continuous-rotation wheel actuator. At each $20$~ms control step ($50$~Hz), the policy outputs a normalised action vector $a_t \in \mathbb{R}^{16}$. For each of the $12$ leg joints $j$ and four wheels $w$, the network output is converted into desired joint positions, desired wheel angular velocities, and nominal actuator torques according to:
+\begin{align}
+ q^{*}_{j} &= q^0_j + s_j a_j, &
+ \tau_j &= K_{p,j}(q^{*}_j - q_j) - K_{d,j}\dot q_j, \label{eq:leg-pd-form}\\
+ \dot q^{*}_{w} &= \operatorname{clip}(s_w a_w, -\Omega_{\mathrm{cmd}}, \Omega_{\mathrm{cmd}}), &
+ \tau_w &= K_{d,w}(\dot q^{*}_w - \dot q_w), \label{eq:wheel-vel-form}
+\end{align}
+where $q^0_j$ denotes the nominal standing joint angle, $s_j$ and $s_w$ are action scaling constants, $K_{p,j}$ and $K_{d,j}$ are the leg proportional-derivative (PD) stiffness and damping gains, $K_{d,w}$ is the wheel velocity-tracking gain, and $\Omega_{\mathrm{cmd}}$ is the software velocity setpoint clamp. The low-level motor controller and plant simulator subsequently enforce physical hardware torque-speed envelopes on the nominal torques $\tau_j$ and $\tau_w$. A deployment descriptor supplies the exact scales, gains, nominal pose, and target clamps paired with each exported checkpoint. Note that the software velocity clamp $\Omega_{\mathrm{cmd}}$ and the physical loaded wheel rate in Equation~\eqref{eq:wheel-limit} refer to distinct quantities: $\Omega_{\mathrm{cmd}}$ bounds the commanded target sent to the motor drive, whereas $33\text{--}35$~rad/s represents the physical motor's loaded rotational speed ceiling under the weight of the robot \cite{sprint-record,board-late}.
+
+\subsection{Observations and the Constrained Control Problem}
+At each $20$~ms tick ($50$~Hz), the policy receives a $60$-channel proprioceptive and command observation frame $o_t \in \mathbb{R}^{60}$ containing:
+\begin{itemize}
+\item \textbf{Velocity command ($3$~channels):} Desired planar linear velocities $(v_x^{\mathrm{cmd}}, v_y^{\mathrm{cmd}})$ and yaw angular rate $\omega_z^{\mathrm{cmd}}$ supplied via a standard radio transmitter (e.g., FlySky or Radiomaster)~\cite{guidelines}.
+\item \textbf{Body angular rate ($3$~channels):} Root angular velocity $\boldsymbol{\omega}_b \in \mathbb{R}^3$ measured by the onboard inertial measurement unit (IMU).
+\item \textbf{Projected gravity ($3$~channels):} The unit gravity vector $\mathbf{g}_b \in \mathbb{R}^3$ expressed in the robot's base frame, encoding pitch and roll orientation.
+\item \textbf{Relative joint positions ($16$~channels):} Current joint angles offset from the nominal standing configuration, $(q - q^0) \in \mathbb{R}^{16}$.
+\item \textbf{Joint velocities ($16$~channels):} Instantaneous joint and wheel angular rates $\dot{q} \in \mathbb{R}^{16}$.
+\item \textbf{Previous action ($16$~channels):} The normalised action vector $a_{t-1} \in \mathbb{R}^{16}$ executed at the preceding $20$~ms step, enabling the network to infer actuator lag and rate-of-change dynamics.
+\item \textbf{Pose command ($3$~channels):} Target body posture parameters (such as nominal base height, pitch, or roll offsets).
+\end{itemize}
+Critically, the controller is completely blind: no exteroceptive sensors (LiDAR, depth cameras, or vision) are available, and privileged physical states—including true root linear velocity $\mathbf{v}_b$, foot-ground contact forces, surface friction coefficients, terrain slope, mounted payload mass and centre-of-mass (CoM) offset, and actuator health—are hidden from the deployed policy~\cite{guidelines}.
+
+We formalise this task as a \emph{Constrained Partially Observable Markov Decision Process} (CPOMDP) defined by the tuple $(\mathcal{S}, \mathcal{A}, \mathcal{O}, \mathcal{P}, \mathcal{E}, R, \{C_j\}_{j=1}^{M}, \{d_j\}_{j=1}^{M}, \gamma)$ \cite{cmdp}. At the start of each episode, a world configuration $w$ is sampled from a domain randomisation distribution $\mathcal{W}$, fixing the unmeasured terrain geometry (flat ground and uneven obstacles up to $\sim 10$~cm), surface friction, mounted payload ($\ge 10$~kg with CoM shifts of at least $\pm 7$~cm in $x,y$ and $+14$~cm in $z$), external impulse disturbances ($250$~N lateral pushes for $0.1$~s), actuator torque-speed parameters, control latency, and sensor noise~\cite{guidelines}. Because the true underlying Markov state $s_t \in \mathcal{S}$ is unobservable, the policy $\pi_\theta(a_t \mid o_{1:t}, c_t)$ maps the temporal history of proprioceptive observations $o_{1:t}$ and user commands $c_t$ to a continuous $16$-dimensional action distribution. The objective is to maximise expected discounted cumulative task return while satisfying $M$ discounted safety and efficiency cost budgets:
+\begin{equation}
+  \max_{\theta}\; J_R(\pi_\theta) = \mathbb{E}_{w\sim\mathcal{W},\,\pi_\theta}\!\left[\sum_{t=0}^{\infty} \gamma^t r_t\right]
+  \quad\text{s.t.}\quad
+  J_{C_j}(\pi_\theta) = \mathbb{E}_{w\sim\mathcal{W},\,\pi_\theta}\!\left[\sum_{t=0}^{\infty} \gamma^t c_{j,t}\right] \leq d_j, \quad \forall j \in \{1,\dots,M\},
+  \label{eq:cmdp}
+\end{equation}
+where $\gamma \in (0, 1)$ is the temporal discount factor, $r_t = R(s_t, a_t, c_t)$ rewards command velocity tracking and upright posture, and $c_{j,t} = C_j(s_t, a_t)$ quantifies instantaneous safety hazards—including body tilt excursions, self-collisions, non-wheel ground strikes, torque/velocity saturation, and mechanical power consumption (Cost of Transport)—subject to scalar cost thresholds $d_j$ \cite{cmdp}. Zero falls (enforced by a hard $70^\circ$ pitch/roll hardware cutoff) and zero self-collisions take strict priority over peak sprint speed, as passing the organiser's hidden simulation safety gate is a mandatory prerequisite before physical deployment \cite{guidelines}.
+
+\subsection{Why the Legs Must Contribute}
+DHAV-Hy's wheels provide high energetic efficiency on level ground, but wheeled actuation alone imposes a hard kinematic ceiling on forward velocity. Given a wheel radius $r_w = 0.086$~m and the loaded wheel angular velocities of $\omega_w = 33\text{--}35$~rad/s recorded during December hardware characterisation, the maximum no-slip, fixed-leg rolling speed is bounded by
+\begin{equation}
+ v_{\mathrm{roll}} = r_w\omega_w = 2.84\text{--}3.01~\mathrm{m/s}.
+ \label{eq:wheel-limit}
+\end{equation}
+To surpass this pure-rolling regime, the robot must actively articulate its legs during ground contact to sweep the wheel axles backward relative to the torso while maintaining stability. On level terrain with negligible longitudinal wheel slip and yaw rate, forward body velocity decomposes kinematically as
+\begin{equation}
+ v_x \simeq r_w\omega_w - \dot{x}_{\mathrm{axle/body}},
+\end{equation}
+where $\dot{x}_{\mathrm{axle/body}} < 0$ denotes backward motion of the wheel axle relative to the base frame during stance. Achieving a target sprint velocity of $8$~m/s at the $2.84\text{--}3.01$~m/s loaded wheel ceiling therefore requires roughly $5$~m/s of backward axle sweep during stance, even before accounting for flight-phase duty factors and ground-impact losses \cite{design-report,training-plan,board-late}. This kinematic necessity explains why low-speed rolling and high-speed wheeled-legged sprinting represent distinct dynamic regimes that cannot be evaluated identically, while motor torque-speed curves and ground friction bounds ultimately govern how much of this kinematic potential is physically attainable.
+
+\subsection{Proximal Policy Optimisation (PPO) Foundation and Terminologies}\label{sec:ppo-foundation}
+To solve the continuous-control problem in Equation~\eqref{eq:cmdp} across thousands of parallel simulated worlds, we build upon \emph{Proximal Policy Optimisation} (PPO) \cite{ppo}, an on-policy actor-critic reinforcement learning algorithm designed to prevent destructively large policy updates while maintaining sample efficiency. Below, we define the core mathematical constructs and terminologies of standard and asymmetric PPO used throughout our training pipeline:
+
+\begin{itemize}
+\item \textbf{Actor-Critic Architecture ($\pi_\theta$ and $V_\phi$):} PPO maintains two neural networks. The \emph{actor} $\pi_\theta(a_t \mid o_{1:t}, c_t)$, parameterised by weights $\theta$, outputs the parameters of a diagonal Gaussian action distribution $\mathcal{N}(\mu_\theta(o_{1:t}, c_t), \Sigma_\theta)$ from which continuous joint/wheel actions $a_t \in \mathbb{R}^{16}$ are sampled during training (and evaluated deterministically via $\mu_\theta$ at deployment). The \emph{critic} $V_\phi(s_t)$, parameterised by $\phi$, estimates the expected future discounted return from state $s_t$.
+\item \textbf{Asymmetric Actor-Critic:} During training in simulation, privileged ground-truth states $s_t$ (exact root velocity, contact forces, ground friction, payload mass, and terrain height scans) are accessible. In an \emph{asymmetric} setup, the critic $V_\phi(s_t)$ conditions on full privileged simulation state $s_t$ to produce low-variance value targets, while the actor $\pi_\theta(a_t \mid o_{1:t}, c_t)$ remains strictly restricted to the $60$-channel proprioceptive history deployable on physical hardware.
+\item \textbf{On-Policy Rollout Buffer and Trajectory:} A set of $N_{\mathrm{env}}$ parallel simulation environments executes the current behaviour policy $\pi_{\theta_{\mathrm{old}}}$ for a fixed horizon of $T$ control steps, collecting a batch of transitions $\{(o_{1:t}, s_t, a_t, r_t, \{c_{j,t}\}, \log \pi_{\theta_{\mathrm{old}}}(a_t \mid o_{1:t}))\}$ before performing multiple epochs of mini-batch gradient updates and discarding the old data.
+\item \textbf{State-Value Function ($V^\pi$), Action-Value Function ($Q^\pi$), and Advantage ($A_t$):} The state-value function $V^\pi(s_t) = \mathbb{E}_\pi[\sum_{k=0}^\infty \gamma^k r_{t+k} \mid s_t]$ measures expected return from $s_t$, whereas the action-value function $Q^\pi(s_t, a_t) = \mathbb{E}_\pi[r_t + \gamma V^\pi(s_{t+1}) \mid s_t, a_t]$ evaluates taking specific action $a_t$ first. The \emph{advantage function},
+\begin{equation}
+ A_t = Q^\pi(s_t, a_t) - V^\pi(s_t),
+\end{equation}
+quantifies how much better or worse action $a_t$ performed relative to the policy's average behaviour in state $s_t$, centering policy gradients to reduce variance.
+\item \textbf{Generalised Advantage Estimation (GAE):} To balance the bias-variance trade-off when estimating $A_t$ from finite rollouts, GAE computes an exponentially weighted average of $k$-step temporal-difference (TD) residuals $\delta_t = r_t + \gamma V_\phi(s_{t+1}) - V_\phi(s_t)$:
+\begin{equation}
+ \hat{A}_t^{\mathrm{GAE}(\gamma, \lambda)} = \sum_{l=0}^{T-t-1} (\gamma\lambda)^l \delta_{t+l},
+\end{equation}
+where $\lambda \in [0, 1]$ controls smoothing ($\lambda = 0$ yields low-variance, higher-bias 1-step TD; $\lambda = 1$ yields unbiased, higher-variance Monte Carlo returns).
+\item \textbf{Probability Ratio and Clipped Surrogate Objective:} To reuse collected rollouts across multiple gradient epochs without diverging from the data-generating policy $\pi_{\theta_{\mathrm{old}}}$, PPO defines the importance-sampling probability ratio $r_t(\theta) = \frac{\pi_\theta(a_t \mid o_{1:t})}{\pi_{\theta_{\mathrm{old}}}(a_t \mid o_{1:t})}$ and maximises the clipped surrogate objective:
+\begin{equation}
+ \mathcal{L}^{\mathrm{CLIP}}(\theta) = \mathbb{E}_t\!\left[\min\!\Big(r_t(\theta)\hat{A}_t,\; \operatorname{clip}\big(r_t(\theta), 1-\epsilon, 1+\epsilon\big)\hat{A}_t\Big)\right],
+\end{equation}
+where the clipping hyperparameter $\epsilon$ (typically $0.2$) removes the incentive for $r_t(\theta)$ to move outside $[1-\epsilon, 1+\epsilon]$, enforcing an approximate trust region in policy space.
+\item \textbf{Value Function Loss and Entropy Regularisation:} Alongside $\mathcal{L}^{\mathrm{CLIP}}(\theta)$, PPO trains the critic by minimising squared Bellman error $\mathcal{L}^{\mathrm{VF}}(\phi) = \mathbb{E}_t[(V_\phi(s_t) - \hat{R}_t)^2]$ against empirical GAE returns $\hat{R}_t = \hat{A}_t + V_{\phi_{\mathrm{old}}}(s_t)$, and adds an entropy bonus $\mathcal{H}(\pi_\theta(\cdot \mid o_{1:t})) = -\mathbb{E}_{a \sim \pi_\theta}[\log \pi_\theta(a \mid o_{1:t})]$ weighted by coefficient $\beta_{\mathrm{ent}}$ to prevent premature collapse of exploration noise $\Sigma_\theta$.
+\item \textbf{KL Divergence Early Stopping and Reward/Value Normalisation:} During mini-batch updates, the approximate Kullback-Leibler divergence $D_{\mathrm{KL}}(\pi_{\theta_{\mathrm{old}}} \parallel \pi_\theta)$ is monitored to trigger learning-rate adaptation or early epoch termination if policy drift exceeds a target threshold $d_{\mathrm{targ}}$. Furthermore, because multi-objective locomotion rewards and safety costs span vastly different numerical magnitudes, adaptive normalisation schemes (such as PopArt \cite{popart}) dynamically rescale critic outputs and advantage targets to preserve uniform gradient conditioning across all reward and cost heads.
+\end{itemize}

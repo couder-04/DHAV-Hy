@@ -1,0 +1,83 @@
+{
+  "case": {
+    "id": "gate/brake_full",
+    "catalog": "gate",
+    "backend": "drive",
+    "scorer": "gate_s2r",
+    "spec": {
+      "track": 6,
+      "secs": 16,
+      "cmd": "1:11,0;10:0,0",
+      "steer": true,
+      "kind": "brake",
+      "v": 11.0,
+      "tb": 10.0
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 3,
+  "set_id": 29,
+  "set_name": "eval_sense_mid",
+  "factors": {
+    "gyro_noise": 0.06,
+    "gyro_bias": 0.012,
+    "frame_drop": 0.03,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "wheel_vnl": 34.0
+    },
+    "s2r": {
+      "gyro_noise": 0.06,
+      "gyro_bias": 0.012,
+      "obs_dropout": 0.03
+    },
+    "rz": {},
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {},
+  "pinned": [
+    "frame_drop",
+    "gyro_bias",
+    "gyro_noise",
+    "load_sim",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "43eb9758ef52a7a14a3d242c6cc713a4da81bd5a70c48c405fbc31d55adf4b31",
+    "deploy_sha": "c10f3a3879b6c0dc8a1ca4e6e50e22ca89e32da746c2f65ee5f310941eea8f53",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "dark/submission/final.pt",
+  "stress": [],
+  "ideal": ""
+}

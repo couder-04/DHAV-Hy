@@ -1,0 +1,32 @@
+{
+  "policy_file": "./workspace/isaac_eval/assets/final.pt",
+  "policy_sha256": "c81dc0338bbd9274c6d365dd378b20160d5eaa1dd7c53a010d19f7ee7438998d",
+  "backend": "isaac",
+  "episodes": 1,
+  "profiles": [
+    "ideal"
+  ],
+  "seeds": 1,
+  "gains_source": "deploy",
+  "kd_used": [
+    1.15,
+    0.2,
+    0.05,
+    0.9
+  ],
+  "obs_history": 6,
+  "forward_command_max": 11.0,
+  "actuator_law": "p50",
+  "policy_dir": null,
+  "dt": 0.001,
+  "decimation": 20,
+  "started": "Sun Dec  6 12:01:52 2026",
+  "ground_models": {
+    "compliant_contact": false,
+    "viscous_drag": false,
+    "suction": false,
+    "sinkage": false
+  },
+  "environment": null,
+  "environment_config": null
+}

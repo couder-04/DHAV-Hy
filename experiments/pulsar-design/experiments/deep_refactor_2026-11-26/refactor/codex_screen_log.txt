@@ -1,0 +1,753 @@
+OpenAI Codex v0.170.0
+--------
+workdir: ${PULSAR_LOCAL}/deep
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR, /tmp/claude-1000]
+reasoning effort: high
+reasoning summaries: none
+session id: 01a21417-9507-72c3-b187-a5cab3eac64f
+--------
+user
+Repo: ${PULSAR_LOCAL}/deep (local, no commits; never commit). Python: ${PULSAR_LOCAL}/deep/.venv/bin/python.
+Task: write param/s2_screen.sbatch: the PARAM (param_iuac: 1 node, 2x A100 80 GB, all CPUs) job for the screen
+job `python -m deep.training.job.screen --pack DIR --split split.json --out DIR [--config base.json] [--arms ...]
+[--seeds 3] [--updates N] [--devices cuda:0,cuda:1] [--per-device K]` (read deep/training/job/screen.py first).
+Copy the header and setup style of param/s2_node.sbatch exactly (SBATCH lines without inline comments, --exclusive,
+--mem=0, --gres=gpu:2, time 06:00:00, --signal=B:TERM@900, job name pulsar_s2_screen, the account note, SRC made
+absolute, PYTHONPATH export, PY env check that exits on failure, nvidia-smi check that both GPUs are visible,
+mkdir OUT || exit 1, the log lines with date). Required env: SRC, PACK, SPLIT, OUT. Optional: CONFIG, ARMS, SEEDS (default 3),
+UPDATES, PER_DEVICE (default 1). Devices: cuda:0,cuda:1. Run the python in the background and forward TERM to it
+(same pattern as s2_node.sbatch), print the exit code and where screen_summary.json is.
+Also: a usage line at the top. Then check: bash -n; and run the same python command locally on CPU on fake data to
+prove the arguments are right: build the fake pack with `from tests.data import test_s2data as TS; f = TS.build(<dir>)`
+(gives f["pack"], f["split"]), then run screen with --devices cpu --arms mlp5,tcn --seeds 1 --updates 4. Scratch dir:
+/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/refactor/screen_dry
+Add one line about it to README.md (how to submit). Touch nothing else. Report: the file, the dry-run output line, any problem.
+
+codex
+I’ll read the screen entry point and the existing PARAM script, then add the submission command and verify it with a CPU dry run.
+exec
+/bin/bash -lc "rg -n -i 'InterIIT26|s2_screen|s2_node|training.job.screen' ${HOME}/.codex/memories/MEMORY.md" in ${PULSAR_LOCAL}/deep
+ exited 1 in 0ms:
+exec
+/bin/bash -lc "git status --short && rg --files --hidden -g AGENTS.md -g '"'!**/.git/**'"' -g '"'!**/.venv/**'"' -g 's2*.sbatch' -g 'README.md' -g 'screen.py' && ls -ld ${HOME}/AGENTS.md ${PULSAR_LOCAL}/AGENTS.md" in ${PULSAR_LOCAL}/deep
+ exited 2 in 0ms:
+?? .gitignore
+?? README.md
+?? deep/
+?? garuda/
+?? kaggle/
+?? param/
+?? pyproject.toml
+?? tests/
+?? uv.lock
+param/s2_node.sbatch
+README.md
+deep/training/job/screen.py
+ls: cannot access '${PULSAR_LOCAL}/AGENTS.md': No such file or directory
+-rw-rw-r-- 1 noblehalogen noblehalogen 6805 Apr  5  2026 ${HOME}/AGENTS.md
+
+exec
+/bin/bash -lc "sed -n '1,300p' deep/training/job/screen.py" in ${PULSAR_LOCAL}/deep
+ succeeded in 0ms:
+"""S2 screen job (the simple path that passed end to end): pre-flight -> arms x seeds over the GPUs -> compare.
+usage: python -m deep.training.job.screen --pack DIR --split split.json --out DIR [--arms a,b] [--seeds 3] [--updates N]
+       [--devices cuda:0,cuda:1] [--per-device 1]
+Every run uses trainer.train_run with the same budget; a run already DONE is skipped (resume = submit again)."""
+import argparse
+import json
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from itertools import cycle
+from pathlib import Path
+
+from deep.training import trainer as TRN          # noqa: E402
+from deep.training import experiments as XP       # noqa: E402
+
+ARMS = "h1,tcn,mtgru,lru,tok,tcn_store,lru_wide,mtgru_spread,mlp5,attn_full"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pack", required=True)
+    ap.add_argument("--split", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--config", help="base run config json (guesses, features, net, train); arch and seed are set here")
+    ap.add_argument("--arms", default=ARMS)
+    ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--updates", type=int, default=None)
+    ap.add_argument("--devices", default="cuda:0,cuda:1")
+    ap.add_argument("--per-device", type=int, default=1)
+    a = ap.parse_args(argv)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    src = TRN.PackedSource(a.pack, a.split)                      # pre-flight: hashes, split match; test never opened
+    base = json.load(open(a.config)) if a.config else {}
+    jobs = []
+    for seed in range(a.seeds):                                  # complete seed rounds, every arm in each
+        for arch in a.arms.split(","):
+            cfg = json.loads(json.dumps(base))
+            cfg.update(name=f"{arch}_s{seed}", arch=arch)
+            cfg.setdefault("train", {})["seed"] = seed
+            if a.updates:
+                cfg["train"]["updates"] = a.updates
+            jobs.append(cfg)
+    devs = a.devices.split(",")
+    slots = [d for d in devs for _ in range(a.per_device)]
+
+    def one(job_dev):
+        cfg, dev = job_dev
+        try:
+            return cfg["name"], str(TRN.train_run(cfg, src, out / "runs" / cfg["name"], dev)), None
+        except Exception as e:                                    # one failed run is masked; the others go on
+            return cfg["name"], None, f"{type(e).__name__}: {e}"
+    with ThreadPoolExecutor(len(slots)) as pool:
+        results = list(pool.map(one, zip(jobs, cycle(slots))))
+    status = {n: ("done" if d else err) for n, d, err in results}
+    done = {n: d for n, d, _ in results if d}
+    cmp = {}
+    for seed in range(a.seeds):                                  # every arm against the reference arm, same seed
+        ref = done.get(f"h1_s{seed}") or done.get(f"mlp5_s{seed}")
+        for n, d in done.items():
+            if n.endswith(f"_s{seed}") and d != ref and ref:
+                try:
+                    cmp[n] = XP.compare(d, ref, split="val_score").get("tallies")
+                except Exception as e:
+                    cmp[n] = f"{type(e).__name__}: {e}"
+    json.dump({"status": status, "compare_vs_ref": cmp}, open(out / "screen_summary.json", "w"), indent=1, default=str)
+    print(json.dumps({"runs": len(jobs), "done": len(done), "failed": len(jobs) - len(done)}))
+    return 0 if done else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+exec
+/bin/bash -lc 'cat ${HOME}/AGENTS.md && for instructions in /AGENTS.md /home/AGENTS.md ./AGENTS.md param/AGENTS.md; do if [[ -f "$instructions" ]]; then cat "$instructions"; fi; done' in ${PULSAR_LOCAL}/deep
+ succeeded in 0ms:
+# AGENTS.md — Coding Agent Guidelines
+
+This repository is a multi-project workspace for the **VinayaBrhami** AI OS and
+related robotics/ML projects. The primary languages are **Rust**, **C**, and
+**Python**. The codebase is early-stage with multiple independent sub-projects.
+
+## Repository Layout
+
+```
+Vinayabrhami/              # Main project — AI OS for robotics
+  cli/vinaya_uplink/       # Rust CLI tool (Cargo project, edition 2024)
+  Vinayabrhami-core/       # C memory system (gcc, bare-metal ARM target)
+  model.py, tokenizer.py   # Llama 3.2 model (PyTorch)
+  setup_env.sh             # seL4 dev environment setup
+r2d2/                      # ROS2 robot — Python brain + comms bridge
+inter_iit25/               # ROS2 warehouse robot — navigation + vision
+vlm/                       # Vision-Language Model (PaliGemma, SigLIP)
+new_junk/synthworld/       # Panda3D + PyBullet robotics simulation (Python)
+new_junk/video_sur/        # DeepSurv — drone surveillance (Python, pytest)
+projects/hello_world/      # Rust learning exercises
+```
+
+## Build / Lint / Test Commands
+
+### Rust (vinaya_uplink)
+
+```sh
+# Build
+cargo build                                    # debug build
+cargo build --release                          # release build
+
+# Run
+cargo run                                      # run the CLI
+
+# Lint
+cargo clippy                                   # lint with clippy
+cargo clippy -- -D warnings                    # treat warnings as errors
+
+# Format
+cargo fmt                                      # auto-format all .rs files
+cargo fmt --check                              # check without modifying
+
+# Test (no tests exist yet — but when added:)
+cargo test                                     # run all tests
+cargo test test_name                           # run a single test by name
+cargo test module::test_name                   # run test in a specific module
+cargo test -- --nocapture                      # show println! output in tests
+```
+
+All Rust commands should be run from the crate root:
+`Vinayabrhami/cli/vinaya_uplink/`
+
+If a Cargo workspace is introduced later, run from the workspace root and use
+`-p <crate>` to target a specific crate:
+`cargo test -p vinaya_uplink test_name`
+
+### C (Vinayabrhami-core)
+
+```sh
+# Compile memory system
+gcc memory_module.c memory.c -o memory
+
+# Compile single file
+gcc test.c -o test
+
+# Cross-compile for ARM bare-metal (if toolchain installed)
+arm-none-eabi-gcc -c memory_module.c -o memory_module.o
+```
+
+Run from: `Vinayabrhami/Vinayabrhami-core/`
+
+### Python
+
+```sh
+# DeepSurv tests (new_junk/video_sur/)
+python -m pytest                               # all tests
+python -m pytest tests/test_config.py          # single file
+python -m pytest tests/test_config.py::test_fn # single test
+
+# Lint (where pyproject.toml exists)
+ruff check .
+black --check .
+```
+
+## Rust Toolchain
+
+- **Rust edition**: 2024 (latest — all crates use this)
+- **Toolchain**: stable (rustc 1.93+)
+- **Key crates in use**: `chrono`, `rand`, `console` (for terminal styling)
+
+## Code Style — Rust
+
+### Formatting
+- Use `cargo fmt` defaults (4-space indentation, 100-char soft limit)
+- The existing code uses tabs — `cargo fmt` will normalize to spaces. Always
+  run `cargo fmt` after editing.
+- No `rustfmt.toml` or `clippy.toml` exists — use default settings for both.
+
+### Imports
+- Group imports: `std` first, then external crates, then local modules.
+- Use `{}` grouping for multiple items from the same crate.
+- Inline comments on imports are acceptable for clarification.
+
+```rust
+use std::io::{self, Write};
+use std::fs::OpenOptions;
+use std::thread;
+use std::time::Duration;
+
+use chrono::Local;
+use console::{style, Term};
+use rand::Rng;
+```
+
+### Naming Conventions
+- Functions and variables: `snake_case`
+- Types and structs: `PascalCase`
+- Constants: `SCREAMING_SNAKE_CASE`
+- Module files: `snake_case.rs`
+
+### Error Handling
+- Use `.expect("descriptive message")` for unrecoverable errors in CLI/binary code.
+- Use `match` or `if let` for recoverable errors, printing styled messages:
+  ```rust
+  if let Err(e) = file.write_all(data) {
+      println!("{} {}", style("Write Error:").red(), e);
+  }
+  ```
+- For library crates: prefer `Result<T, E>` return types with `thiserror` or
+  custom error enums. Do not `.unwrap()` or `.expect()` in library code.
+
+### Module Organization
+- Use `mod.rs` pattern for sub-modules (the project predates inline module style).
+- Declare sub-modules with `pub mod name;` in `mod.rs`.
+- Keep `core/` for engine and config, `modules/` for feature modules.
+
+```
+src/
+  main.rs
+  core/
+    mod.rs
+    engine.rs
+    config.rs
+  modules/
+    mod.rs
+    security.rs
+    logger.rs
+    monitor.rs
+```
+
+### General Rust Conventions
+- Prefer `&str` over `String` for function parameters when ownership isn't needed.
+- Use `const` for compile-time constants at module level.
+- Comments use `//` with a space. Section headers use `// --- SECTION NAME ---`.
+- No doc comments (`///`) are used yet — but add them for any public API.
+- When writing tests, place them in the same file using `#[cfg(test)]` modules.
+
+## Code Style — C
+
+- Include guards: `#ifndef HEADER_H` / `#define HEADER_H` / `#endif`
+- Use `int main()` (not `void main()`) for standards compliance.
+- `typedef struct` for type definitions; keep structs in `.h` files.
+- Static arrays for fixed-size storage; avoid dynamic allocation where possible.
+- Functions should be declared in `.h` and defined in `.c`.
+
+## Code Style — Python
+
+- Follow PEP 8. Use type annotations for function signatures.
+- Classes: `PascalCase`. Functions/variables: `snake_case`. Constants: `UPPER_SNAKE`.
+- Where `pyproject.toml` exists: black (line-length=100), ruff (select E,F,W,I).
+- Imports: stdlib, then third-party, then local (isort-compatible ordering).
+- Use `logging` module for production code, `print()` only in scripts/notebooks.
+- Use f-strings for string formatting.
+
+## Project-Specific Notes
+
+- **VinayaBrhami** is architected in three layers: L0 (edge/robot, Rust),
+  L1 (cloud tactician, Rust+JAX), L2 (cloud strategist, Rust+JAX).
+- The CLI (`vinaya_uplink`) is the first working component — a secure terminal
+  interface with passphrase authentication and styled output.
+- The C memory module implements biologically-inspired memory decay (strength
+  decreases over time). This concept should be preserved in any Rust port.
+- Python ML code (model.py, tokenizer.py) is adapted from Sebastian Raschka's
+  "Build a Large Language Model From Scratch" — attribute appropriately.
+- ROS2 code in `r2d2/` and `inter_iit25/` follows standard ROS2 Python patterns
+  (Node subclass, create_subscription, executor spin).
+- No CI/CD pipeline exists yet. No `.gitignore` at the repo root.
+- The git repo has no commits — all files are untracked.
+
+exec
+/bin/bash -lc "cat param/s2_node.sbatch && rg -n -i 'param|screen|sbatch' README.md && rg -n -A95 '"'^def build'"\\(' tests/data/test_s2data.py && ls -ld .venv/bin/python /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/refactor/screen_dry" in ${PULSAR_LOCAL}/deep
+ exited 2 in 0ms:
+#!/usr/bin/env bash
+# S2 job 1 on ONE param_iuac GPU node (contract E, graph v2): both A100s, all CPU cores, everything in one job.
+# The dependency scheduler runs every task of graph v2; the GPU work shares one queue over both cards.
+#   cd "$SRC"
+#   sbatch [-A <account>] --export=ALL,SRC=<code root>,DATA=<pack dir or dir1,dir2,...>,SPLIT=<split.json>,OUT=<job dir> param/s2_node.sbatch
+# DATA holds commas, so export it in the shell first (sbatch --export splits on commas): export DATA=dir1,dir2,...
+# Account: param_iuac (CLUSTER_USER) uses its default account nsmext (-A iitp is invalid there); own PARAM uses -A iitp.
+# Resume: submit again with the same OUT; finished tasks are skipped (tasks/<key>/DONE.json), runs resume from checkpoint.
+# Python: PY (default $SRC/.venv/bin/python). A uv Python under /home did not start on compute nodes (20 Nov): use an
+# env whose Python lives in /scratch, and test it in a 1-minute job first.
+#SBATCH --job-name=pulsar_s2_job1
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --partition=gpu
+#SBATCH --gres=gpu:2
+# --exclusive: the whole node, all CPU cores (the job reads its affinity at P0)
+#SBATCH --exclusive
+# --mem=0: PARAM nodes register no memory size, never pass --mem=<size>
+#SBATCH --mem=0
+#SBATCH --time=06:00:00
+# walltime trap: TERM to this script 15 min before the end
+#SBATCH --signal=B:TERM@900
+#SBATCH --output=%x_%j.out
+set -uo pipefail
+: "${SRC:?}" "${DATA:?}" "${OUT:?}"
+SRC="$(cd "$SRC" && pwd)" || exit 1                 # absolute, so paths survive cd
+PY="${PY:-$SRC/.venv/bin/python}"
+RULES="${RULES:-$SRC/deep/training/job/rules.json}"
+PROCS_PER_GPU="${PROCS_PER_GPU:-1}"
+mkdir -p "$OUT" || exit 1
+cd "$SRC" || exit 1
+export PYTHONPATH="$SRC${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONUNBUFFERED=1 OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}" MKL_NUM_THREADS="${MKL_NUM_THREADS:-4}"
+echo "$(date +%T) node $(hostname), cores $(nproc), job $SLURM_JOB_ID, out $OUT"
+nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader || echo "no nvidia-smi"
+"$PY" -c "import os, sys, torch; print(sys.version.split()[0], torch.__version__, 'cuda', torch.cuda.device_count(), 'affinity', len(os.sched_getaffinity(0)))" || { echo "python env check failed"; exit 1; }
+
+# NVIDIA MPS when more than one worker process per card (PK measures streams vs MPS; default 1 process, CUDA streams)
+if (( PROCS_PER_GPU > 1 )) && command -v nvidia-cuda-mps-control >/dev/null; then
+    export CUDA_MPS_PIPE_DIRECTORY="/tmp/mps_pipe_${SLURM_JOB_ID}" CUDA_MPS_LOG_DIRECTORY="/tmp/mps_log_${SLURM_JOB_ID}"
+    mkdir -p "$CUDA_MPS_PIPE_DIRECTORY" "$CUDA_MPS_LOG_DIRECTORY"
+    if nvidia-cuda-mps-control -d; then
+        trap_mps='echo quit | nvidia-cuda-mps-control'
+    else
+        unset CUDA_MPS_PIPE_DIRECTORY CUDA_MPS_LOG_DIRECTORY; PROCS_PER_GPU=1
+    fi
+fi
+
+ARGS=(--rules "$RULES" --data "$DATA" --out "$OUT" --gpus 0,1 --procs-per-gpu "$PROCS_PER_GPU")
+[[ -n "${SPLIT:-}" ]] && ARGS+=(--split "$SPLIT")
+"$PY" -m deep.training.job.run "${ARGS[@]}" &
+pid=$!
+# the walltime trap: forward TERM (and USR1) to the scheduler; it stops starting tasks and writes the partial report
+trap 'echo "$(date +%T) signal: forwarding TERM to the scheduler"; kill -TERM "$pid" 2>/dev/null' TERM USR1
+rc=0
+while kill -0 "$pid" 2>/dev/null; do
+    wait "$pid"; rc=$?                    # wait returns early when a trapped signal arrives: loop until it ends
+done
+[[ -n "${trap_mps:-}" ]] && eval "$trap_mps"
+echo "$(date +%T) deep.training.job.run exit $rc (0 done, 1 done with an ALL stop, 2 stopped by the signal); report: $OUT/report/report.html"
+exit "$rc"
+10:- `deep/training/job` schedules training and screening, manages GPU workers, and writes reports.
+11:- `param` contains Slurm jobs and staging scripts for PARAM.
+28:## Submit a PARAM screen
+36:export OUT=/absolute/path/to/screen-output
+38:sbatch --job-name=pulsar_s2_screen --partition=gpu --gres=gpu:2 --exclusive --mem=0 \
+39:  --time=06:00:00 --wrap='.venv/bin/python -m deep.training.job.screen --pack "$PACK" --split "$SPLIT" --out "$OUT"'
+42:Use the default account on `param_iuac` and add `-A iitp` on the project's own PARAM allocation.
+43:Submit again with the same `OUT` to resume. For the full scheduler, use `param/s2_node.sbatch`
+147:def build(out):
+148-    """The three folders, the split and the pack (once per run)."""
+149-    if FIX.get("out") == out:
+150-        return FIX
+151-    root = out / "data"
+152-    if root.exists():
+153-        shutil.rmtree(root)                                                    # our own scratch fixture only
+154-    a, plan_a, eps_a, seeds_a = write_folder(root / "c_alpha", 0, 11)
+155-    b, plan_b, _, _ = write_folder(root / "c_beta", 1, 12, old=True, dup_seed=(4, seeds_a[0]))
+156-    c, plan_c, _, _ = write_folder(root / "c_gamma", 2, 13, copy_prefix=(6,) + eps_a[1])
+157-    dirs = [str(a), str(b), str(c)]
+158-    plan = {**plan_a, **plan_b, **plan_c}
+159-    sp_path = out / "split.json"
+160-    SP.make_split(dirs, sp_path, seed=0, gait_family=FAMILY)
+161-    sp = SP.load_split(sp_path)
+162-    main = {k for k in plan if SP.set_of(sp, k) in SP.SETS}
+163-    # planted after the split (labels and frames only: the split's fingerprints cover collect.json and worlds.npz)
+164-    pay = sorted(k for k in main if plan[k][0] == "none" and k.startswith("c_alpha/part_000"))[0]
+165-    nan_key = sorted(k for k in main if plan[k][0] == "none" and k != pay)[0]
+166-    for key, what in ((pay, "payload"), (nan_key, "nan")):
+167-        folder, part, idx = key.split("/")
+168-        p = root / folder / f"{part}.npz"
+169-        z = dict(np.load(p))
+170-        rows = np.flatnonzero(z["epi"] == int(idx))
+171-        rows = rows[np.argsort(z["t"][rows])]
+172-        if what == "payload":
+173-            col = (TG.NAMES if folder != "c_beta" else OLD_NAMES).index("payload")
+174-            z["truth"][rows, col] += 0.5
+175-        else:
+176-            z["seen"][rows[5], 7] = np.nan
+177-        np.savez_compressed(p, **z)
+178-    pk = out / "pack"
+179-    if pk.exists():
+180-        shutil.rmtree(pk)
+181-    man = PK.pack(dirs, sp_path, pk)
+182-    FIX.clear()
+183-    FIX.update(out=out, dirs=dirs, plan=plan, split=sp_path, sp=sp, pack=pk, man=man, pay=pay, nan_key=nan_key,
+184-               main=main, root=root)
+185-    return FIX
+186-
+187-
+188-def keys_in(sp, plan, sets):
+189-    return {k for k in plan if SP.set_of(sp, k) in sets}
+190-
+191-
+192-# ----------------------------------------------------------------------------- split
+193-@check("split: keys and sets stable under folder reorder and a move to another parent")
+194-def _(out):
+195-    f = build(out)
+196-    sp1 = SP.make_split(f["dirs"][::-1], out / "split_rev.json", seed=0, gait_family=FAMILY)
+197-    moved = out / "moved"
+198-    if moved.exists():
+199-        shutil.rmtree(moved)
+200-    for d in f["dirs"]:
+201-        shutil.copytree(d, moved / Path(d).name)
+202-    sp2 = SP.make_split([str(moved / Path(d).name) for d in f["dirs"]], out / "split_mv.json", seed=0,
+203-                        gait_family=FAMILY)
+204-    sp0 = json.load(open(f["split"]))
+205-    assert sp1["split_hash"] == sp0["split_hash"] == sp2["split_hash"], (sp0["split_hash"], sp1["split_hash"])
+206-    assert sp1["sets"] == sp0["sets"]
+207-    keys = {k for s in sp0["sets"].values() for k in s}
+208-    assert keys <= set(f["plan"]) and all(k.count("/") == 2 for k in keys)
+209-    other = SP.make_split(f["dirs"], out / "split_s1.json", seed=1, gait_family=FAMILY)
+210-    assert other["split_hash"] != sp0["split_hash"], "the split seed changes nothing"
+211-    return f"{len(f['plan'])} saved episodes, hash {sp0['split_hash'][:12]}, same in reversed order and after a move"
+212-
+213-
+214-@check("split: no world seed or world group across sets (test through its hashes); the shared seed stays together")
+215-def _(out):
+216-    f = build(out)
+217-    sp = f["sp"]
+218-    recs, _ = SP.scan(f["dirs"])
+219-    assert SP.check_split(sp, recs) == [], SP.check_split(sp, recs)
+220-    by_seed = {}
+221-    for r in recs:
+222-        by_seed.setdefault(r["seed"], set()).add(SP.set_of(sp, r["key"]))
+223-    assert all(len(s) == 1 for s in by_seed.values()), {k: v for k, v in by_seed.items() if len(v) > 1}
+224-    shared = [s for s, v in by_seed.items() if sum(r["seed"] == s for r in recs) == 2]
+225-    assert len(shared) == 1, shared
+226-    # a planted fault: move one key of the shared pair to another set -> check_split must see it
+227-    pair = [r["key"] for r in recs if r["seed"] == shared[0]]
+228-    s0 = SP.set_of(sp, pair[0])
+229-    bad = json.loads(json.dumps({k: v for k, v in sp.items() if k not in ("set_of", "test_hashes")}, default=list))
+230-    other = [s for s in ("train", "val_fit", "val_score") if s != s0][0]
+231-    if s0 != "test":                                   # a test key cannot be removed from its hashes: add it instead
+232-        bad["sets"][s0].remove(pair[0])
+233-    bad["sets"][other].append(pair[0])
+234-    bad["set_of"] = {k: s for s, ks in bad["sets"].items() for k in ks}
+235-    bad["test_hashes"] = set(bad["test"]["sha256"])
+236-    assert any("crosses sets" in p for p in SP.check_split(bad, recs)), "a moved key was not caught"
+237-    return f"{len(by_seed)} seeds, shared pair in {s0}"
+238-
+239-
+240-@check("split: held-out driver by the rule (median fall rate in a family with >= 2 drivers), absent from train")
+241-def _(out):
+242-    f = build(out)
+ls: cannot access '/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/refactor/screen_dry': No such file or directory
+lrwxrwxrwx 1 noblehalogen noblehalogen 19 Nov 26 00:13 .venv/bin/python -> /usr/bin/python3.12
+
+exec
+/bin/bash -lc "sed -n '19,52p' README.md && stat -c '%a %n' param/s2_node.sbatch && rg --files --hidden -g AGENTS.md -g '"'!**/.git/**'"' -g '"'!**/.venv/**'"' param ." in ${PULSAR_LOCAL}/deep
+ exited 1 in 0ms:
+
+```sh
+uv venv --python 3.12 .venv && uv pip install -e ".[collect]"
+.venv/bin/python -m tests.run_all /tmp/deep-tests
+.venv/bin/python -m tests.e2e_dry /tmp/deep-e2e
+```
+
+The aggregate runner runs 151 checks. Use fresh scratch directories for each run.
+
+## Submit a PARAM screen
+
+Stage this repository on the cluster and run from its root with the Python environment ready.
+Set the path to the packed data, its split, and the output directory.
+
+```sh
+export PACK=/absolute/path/to/pack
+export SPLIT=/absolute/path/to/split.json
+export OUT=/absolute/path/to/screen-output
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+sbatch --job-name=pulsar_s2_screen --partition=gpu --gres=gpu:2 --exclusive --mem=0 \
+  --time=06:00:00 --wrap='.venv/bin/python -m deep.training.job.screen --pack "$PACK" --split "$SPLIT" --out "$OUT"'
+```
+
+Use the default account on `param_iuac` and add `-A iitp` on the project's own PARAM allocation.
+Submit again with the same `OUT` to resume. For the full scheduler, use `param/s2_node.sbatch`
+with its documented inputs and an editable install for the isolated Python check.
+775 param/s2_node.sbatch
+
+exec
+/bin/bash -lc "sed -n '1,55p' tests/data/test_s2data.py && rg -n 'SIGTERM|set_num_threads' deep/training" in ${PULSAR_LOCAL}/deep
+ succeeded in 0ms:
+"""Data (build contract A): split, pack, clean, analysis on a synthetic multi-folder dataset in the real on-disk format
+(collect.json, worlds.npz, part_XXX.npz + part_XXX.json, as collect.py writes them). Tiny, no simulator, no training.
+
+The fixture: 3 folders x 14 requested worlds, 4 drivers (round robin), T = 60 ticks, 2 parts per folder (the second
+with its episodes' rows interleaved, as several workers would not write them, so the loaders must sort). Planted:
+falls (driver drvA, drvC), blow-ups, one dropped episode (json error, no frames), one missing world (no json, no frames),
+one world seed shared by two folders, one copied 50-tick prefix, one folder with an older truth list (no vx_com,
+vy_com), zero-force pushes. After the split: one payload label off by 0.5 kg and one NaN frame before the cut.
+
+usage: python -m tests.data.test_s2data [scratch dir]      or: from tests.data import test_s2data; test_s2data.run(dir)
+"""
+import builtins
+import hashlib
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+import traceback
+from pathlib import Path
+
+import numpy as np
+
+from deep.s1 import sense            # noqa: E402
+from deep.s0 import worlds as W      # noqa: E402
+from deep.s2 import targets as TG    # noqa: E402
+from deep.data import dataset as DS    # noqa: E402
+from deep.data import split as SP, pack as PK, clean as CL, analysis as AN   # noqa: E402
+
+T = 60
+N_W = 14
+DRIVERS = ["drvA", "drvB", "drvC", "drvD"]
+FAMILY = {"drvA": "f1", "drvB": "f1", "drvC": "f2", "drvD": "f3"}
+OLD_NAMES = [n for n in TG.NAMES if n not in ("vx_com", "vy_com")]
+CHECKS = []
+FIX = {}                    # built once per run(): paths, plan, split, pack
+
+
+def check(name):
+    def deco(fn):
+        CHECKS.append((name, fn))
+        return fn
+    return deco
+
+
+# ----------------------------------------------------------------------------- the fixture
+def _period(w):
+    """Hand version of collect.py: policy_dt = 0.02 (1 + loop_rate), loop_rate nominal (0) when errors_on is off."""
+    return 0.02 * (1 + (w["loop_rate"] if w["errors_on"] > 0.5 else 0.0))
+
+
+def _truth(w, rng, kind, at):
+    """(T, 67) truths of one episode written by the collect.py rules, by hand: world labels, clock, signs."""
+    p = _period(w)
+deep/training/job/scheduler.py:300:        """Called from the SIGTERM handler: no new task starts; running tasks get the stop flag; R still runs."""
+deep/training/job/run.py:7:SIGTERM / SIGUSR1 (slurm --signal=B:TERM@600, forwarded by s2_node.sbatch): no new task starts, running ones get the
+deep/training/job/run.py:74:    for s in (signal.SIGTERM, signal.SIGUSR1):
+deep/training/job/report.py:8:                   idle by cause. Every figure has its CSV and JSON next to it (plots._table). Also partial, on SIGTERM.
+deep/training/job/__init__.py:5:              masks.json scopes, complete seed rounds, R as a finally node (also on SIGTERM), resume of DONE tasks
+deep/training/job/tasks.py:14:call.dir the task's own folder, call.stop an Event set on SIGTERM. A result {"ok": False, ...} or an exception is a
+deep/training/job/tasks.py:93:    finally_: bool = False          # R: runs when every other task is terminal, or on SIGTERM
+deep/training/job/tasks.py:165:        self.trap = trap                    # SIGTERM handler installed (P0 checks it)
+deep/training/job/tasks.py:714:        problems.append("no SIGTERM trap")
+
+exec
+/bin/bash -lc 'export PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+export SCREEN_DRY=/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/refactor/screen_dry
+mkdir -p "$SCREEN_DRY" &&
+.venv/bin/python - <<'"'PY'
+import os
+import subprocess
+import sys
+from pathlib import Path
+from tests.data import test_s2data as TS
+
+root = Path(os.environ[\"SCREEN_DRY\"])
+f = TS.build(root)
+subprocess.run(
+    [sys.executable, \"-m\", \"deep.training.job.screen\", \"--pack\", str(f[\"pack\"]),
+     \"--split\", str(f[\"split\"]), \"--out\", str(root / \"out\"), \"--devices\", \"cpu\",
+     \"--arms\", \"mlp5,tcn\", \"--seeds\", \"1\", \"--updates\", \"4\", \"--per-device\", \"1\"],
+    check=True,
+)
+PY" in ${PULSAR_LOCAL}/deep
+ succeeded in 6612ms:
+{"nll_gain": {"A": 1, "tie": 19, "B": 22}, "r2": {"A": 6, "tie": 29, "B": 7}, "logloss": {"A": 6, "tie": 4, "B": 1}} [None, None]
+{"runs": 2, "done": 2, "failed": 0}
+
+apply patch
+patch: completed
+${PULSAR_LOCAL}/deep/README.md
+${PULSAR_LOCAL}/deep/param/s2_screen.sbatch
+diff --git a/README.md b/README.md
+index 61a2afc291019e76a76f63beda23caf40642d46a..9af652e5509aaa297abe8964c0a1f1835bffdaf9
+--- a/README.md
++++ b/README.md
+@@ -34,9 +34,7 @@
+ export PACK=/absolute/path/to/pack
+ export SPLIT=/absolute/path/to/split.json
+ export OUT=/absolute/path/to/screen-output
+-export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+-sbatch --job-name=pulsar_s2_screen --partition=gpu --gres=gpu:2 --exclusive --mem=0 \
+-  --time=06:00:00 --wrap='.venv/bin/python -m deep.training.job.screen --pack "$PACK" --split "$SPLIT" --out "$OUT"'
++SRC="$PWD" sbatch param/s2_screen.sbatch
+ ```
+ 
+ Use the default account on `param_iuac` and add `-A iitp` on the project's own PARAM allocation.
+diff --git a/param/s2_screen.sbatch b/param/s2_screen.sbatch
+new file mode 100644
+index 0000000000000000000000000000000000000000..5ed1af87515f88b69aa78ab7fc131e61411ae081
+--- /dev/null
++++ b/param/s2_screen.sbatch
+@@ -0,0 +1,54 @@
++#!/usr/bin/env bash
++# S2 screen on ONE param_iuac GPU node: both A100s, all CPU cores, everything in one job.
++#   SRC="$PWD" PACK=/path/to/pack SPLIT=/path/to/split.json OUT=/path/to/output sbatch param/s2_screen.sbatch
++# Optional environment: CONFIG, ARMS (comma-separated), SEEDS (default 3), UPDATES, PER_DEVICE (default 1).
++# Account: param_iuac (CLUSTER_USER) uses its default account nsmext (-A iitp is invalid there); own PARAM uses -A iitp.
++# Resume: submit again with the same OUT; finished runs are skipped.
++# Python: PY (default $SRC/.venv/bin/python). A uv Python under /home did not start on compute nodes (20 Nov): use an
++# env whose Python lives in /scratch, and test it in a 1-minute job first.
++#SBATCH --job-name=pulsar_s2_screen
++#SBATCH --nodes=1
++#SBATCH --ntasks=1
++#SBATCH --partition=gpu
++#SBATCH --gres=gpu:2
++# --exclusive: the whole node, all CPU cores
++#SBATCH --exclusive
++# --mem=0: PARAM nodes register no memory size, never pass --mem=<size>
++#SBATCH --mem=0
++#SBATCH --time=06:00:00
++# walltime trap: TERM to this script 15 min before the end
++#SBATCH --signal=B:TERM@900
++#SBATCH --output=%x_%j.out
++set -uo pipefail
++: "${SRC:?}" "${PACK:?}" "${SPLIT:?}" "${OUT:?}"
++SRC="$(cd "$SRC" && pwd)" || exit 1                 # absolute, so paths survive cd
++PY="${PY:-$SRC/.venv/bin/python}"
++SEEDS="${SEEDS:-3}"
++PER_DEVICE="${PER_DEVICE:-1}"
++cd "$SRC" || exit 1
++mkdir -p "$OUT" || exit 1
++export PYTHONPATH="$SRC${PYTHONPATH:+:$PYTHONPATH}"
++export PYTHONUNBUFFERED=1 OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}" MKL_NUM_THREADS="${MKL_NUM_THREADS:-4}"
++echo "$(date +%T) node $(hostname), cores $(nproc), job $SLURM_JOB_ID, out $OUT"
++GPUS="$(nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader)" || { echo "nvidia-smi check failed"; exit 1; }
++echo "$GPUS"
++if (( $(grep -c . <<< "$GPUS") < 2 )); then
++    echo "expected both GPUs to be visible"
++    exit 1
++fi
++"$PY" -c "import os, sys, torch; print(sys.version.split()[0], torch.__version__, 'cuda', torch.cuda.device_count(), 'affinity', len(os.sched_getaffinity(0))); sys.exit(torch.cuda.device_count() < 2)" || { echo "python env check failed"; exit 1; }
++
++ARGS=(--pack "$PACK" --split "$SPLIT" --out "$OUT" --seeds "$SEEDS" --devices cuda:0,cuda:1 --per-device "$PER_DEVICE")
++[[ -n "${CONFIG:-}" ]] && ARGS+=(--config "$CONFIG")
++[[ -n "${ARMS:-}" ]] && ARGS+=(--arms "$ARMS")
++[[ -n "${UPDATES:-}" ]] && ARGS+=(--updates "$UPDATES")
++"$PY" -m deep.training.job.screen "${ARGS[@]}" &
++pid=$!
++# the walltime trap: forward TERM (and USR1) to the screen process
++trap 'echo "$(date +%T) signal: forwarding TERM to the screen process"; kill -TERM "$pid" 2>/dev/null' TERM USR1
++while true; do
++    wait "$pid"; rc=$?                    # wait returns early when a trapped signal arrives: loop until it ends
++    kill -0 "$pid" 2>/dev/null || break
++done
++echo "$(date +%T) deep.training.job.screen exit $rc; summary: $OUT/screen_summary.json"
++exit "$rc"
+
+exec
+/bin/bash -lc "chmod --reference=param/s2_node.sbatch param/s2_screen.sbatch && bash -n param/s2_screen.sbatch && diff -u <(sed -n '/"'^#SBATCH/p'"' param/s2_node.sbatch | sed 's/pulsar_s2_job1/pulsar_s2_screen/') <(sed -n '/"'^#SBATCH/p'"' param/s2_screen.sbatch) && sed -n '28,45p' README.md" in ${PULSAR_LOCAL}/deep
+ succeeded in 0ms:
+## Submit a PARAM screen
+
+Stage this repository on the cluster and run from its root with the Python environment ready.
+Set the path to the packed data, its split, and the output directory.
+
+```sh
+export PACK=/absolute/path/to/pack
+export SPLIT=/absolute/path/to/split.json
+export OUT=/absolute/path/to/screen-output
+SRC="$PWD" sbatch param/s2_screen.sbatch
+```
+
+Use the default account on `param_iuac` and add `-A iitp` on the project's own PARAM allocation.
+Submit again with the same `OUT` to resume. For the full scheduler, use `param/s2_node.sbatch`
+with its documented inputs and an editable install for the isolated Python check.
+
+exec
+/bin/bash -lc ".venv/bin/python - <<'PY'
+import json
+from pathlib import Path
+
+root = Path(\"/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/refactor/screen_dry\")
+summary = root / \"out\" / \"screen_summary.json\"
+result = json.loads(summary.read_text())
+assert result[\"status\"] == {\"mlp5_s0\": \"done\", \"tcn_s0\": \"done\"}, result
+assert isinstance(result[\"compare_vs_ref\"][\"tcn_s0\"], dict), result
+print(summary)
+print(result[\"status\"])
+PY
+git status --short --untracked-files=all -- README.md param/s2_screen.sbatch param/s2_node.sbatch" in ${PULSAR_LOCAL}/deep
+ succeeded in 0ms:
+/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/refactor/screen_dry/out/screen_summary.json
+{'mlp5_s0': 'done', 'tcn_s0': 'done'}
+?? README.md
+?? param/s2_node.sbatch
+?? param/s2_screen.sbatch
+
+codex
+Added [param/s2_screen.sbatch](${PULSAR_LOCAL}/deep/param/s2_screen.sbatch) and updated the [README submission command](${PULSAR_LOCAL}/deep/README.md:37).
+
+`bash -n` passed. The CPU dry run completed both arms and wrote [screen_summary.json](/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/refactor/screen_dry/out/screen_summary.json).
+
+```text
+{"runs": 2, "done": 2, "failed": 0}
+```
+
+No local issues. PARAM execution remains untested.
+tokens used
+30,536
+Added [param/s2_screen.sbatch](${PULSAR_LOCAL}/deep/param/s2_screen.sbatch) and updated the [README submission command](${PULSAR_LOCAL}/deep/README.md:37).
+
+`bash -n` passed. The CPU dry run completed both arms and wrote [screen_summary.json](/tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/refactor/screen_dry/out/screen_summary.json).
+
+```text
+{"runs": 2, "done": 2, "failed": 0}
+```
+
+No local issues. PARAM execution remains untested.

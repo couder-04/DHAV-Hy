@@ -1,0 +1,11 @@
+goal: Train DHAV-Hy round 6 x-gate-c2
+submitter: team
+code: release-src/train-dhav-r6-x-gate-c2-20261108-115333
+command: python train_job.py dhav-r6-x-gate-c2
+est_hours: 3.1
+bots: 8192
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: rudra

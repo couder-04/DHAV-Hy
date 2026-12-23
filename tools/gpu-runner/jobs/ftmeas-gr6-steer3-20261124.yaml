@@ -1,0 +1,11 @@
+goal: Steering-at-speed fine-tune of C_full_s2 (turn commands at 2-6.5 m/s, wider yaw kernel, linear yaw term, slopes and pushes, light torque penalty), 1500 iterations
+submitter: team
+code: release-src/ftmeas-gr6-steer3-20261124
+command: ARM=C_full_meas_steer3.json WARM=cfull_s2.pt NENVS=2560 SEED=17 python train_job.py
+est_hours: 4.0
+bots: 2560
+vram_base_gib: 1.5
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

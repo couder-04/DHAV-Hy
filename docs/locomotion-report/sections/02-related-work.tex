@@ -1,0 +1,16 @@
+\section{Related work}\label{sec:related}
+
+\paragraph{Wheeled-legged locomotion.}
+Model-based controllers for wheeled-legged robots coordinate wheel rotation and foot placement through trajectory optimisation and whole-body feedback control \cite{hybrid-planning}. Learned controllers have since combined rolling and stepping in one policy and run them on hardware for long-range navigation \cite{wheeled-legged-nav}. These systems use exteroception and terrain maps. We study a blind setting in which the controller must infer the ground from its own motion.
+
+\paragraph{Reinforcement learning for legged robots.}
+Simulation-trained policies have achieved agile and robust quadruped locomotion on hardware \cite{agile-legged,challenging-terrain}. Massively parallel GPU simulation reduced training to minutes and made broad terrain curricula practical \cite{parallel-rl}, and adaptive command curricula have pushed legged robots to high running speeds \cite{rapid-locomotion}. Our actor follows this line, using proximal policy optimisation (PPO) with generalised advantage estimation \cite{ppo,gae} and an asymmetric critic that reads simulator state.
+
+\paragraph{State estimation and adaptation from history.}
+A blind policy must recover unobserved state from proprioceptive history. Concurrent training of a policy and an explicit state estimator regresses quantities such as body velocity from simulator truth \cite{concurrent-estimator}. RMA learns a latent of environment parameters with a privileged teacher and then a history-based adaptation module \cite{rma}. DreamWaQ learns an implicit terrain representation with a variational auto-encoder \cite{dreamwaq}, and HIM learns a contrastive latent of the robot's response to external influences \cite{him}. Our estimator is explicit and probabilistic: each head predicts a mean and a variance, so its uncertainty can bound the command and enter the actor.
+
+\paragraph{Safety constraints and multi-objective credit assignment.}
+Constrained Markov decision processes maximise reward under budgets on expected costs \cite{cmdp}. Constraints as terminations (CaT) enforces constraints in legged RL by ending episodes with a probability that grows with constraint violation \cite{cat}. PopArt normalises value targets adaptively, which keeps value heads with very different return scales trainable together \cite{popart}. Our method combines these: one PopArt critic head per reward and cost term, fixed Lagrangian-style cost weights and CaT terminations for falls and contact.
+
+\paragraph{Distillation, robustness and transfer.}
+DAgger labels the states that the student itself visits \cite{dagger}, and teacher--student distillation is a standard route from a privileged policy to a deployable one \cite{challenging-terrain}. Robust adversarial RL trains against a learned disturbance \cite{rarl}, and domain randomisation varies simulator parameters so that the real system appears as another sample \cite{domain-randomisation}. We use DAgger to initialise the blind actor, and our comparison lines use bounded adversaries and wide plant randomisation. Results reported in these publications use their own robots and protocols, and are not directly comparable with ours.

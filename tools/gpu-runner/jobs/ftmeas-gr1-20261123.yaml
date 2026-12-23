@@ -1,0 +1,11 @@
+goal: Fine-tune the C_full_s2 continuation (ftb399) with the measured leg torque curve and torque-window penalty, 1500 iterations
+submitter: team
+code: release-src/ftmeas-gr1-20261123
+command: OVR_DARK_TQ_W=4.0 OVR_DARK_TQ_WHEEL_W=1.5 python train_job.py
+est_hours: 4.0
+bots: 4096
+vram_base_gib: 1.5
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: h100

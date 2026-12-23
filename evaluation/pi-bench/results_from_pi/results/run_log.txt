@@ -1,0 +1,164 @@
+== checks ==
+arch: aarch64
+Python 3.14.8
+policy_A.pt: OK
+policy_B.pt: OK
+inputs.npz: OK
+bench.py: OK
+run.sh: OK
+== environment (local venv in ./.venv, nothing installed system-wide) ==
+WARNING: Retrying (Retry(total=4, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='pypi.org', port=443): Failed to resolve 'pypi.org' ([Errno -3] Temporary failure in name resolution)")': /simple/pip/
+WARNING: Retrying (Retry(total=3, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='pypi.org', port=443): Failed to resolve 'pypi.org' ([Errno -3] Temporary failure in name resolution)")': /simple/pip/
+WARNING: Retrying (Retry(total=2, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='pypi.org', port=443): Failed to resolve 'pypi.org' ([Errno -3] Temporary failure in name resolution)")': /simple/pip/
+WARNING: Retrying (Retry(total=1, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='pypi.org', port=443): Failed to resolve 'pypi.org' ([Errno -3] Temporary failure in name resolution)")': /simple/pip/
+WARNING: Retrying (Retry(total=0, connect=None, read=None, redirect=None, status=None)) after connection broken by 'NameResolutionError("HTTPSConnection(host='pypi.org', port=443): Failed to resolve 'pypi.org' ([Errno -3] Temporary failure in name resolution)")': /simple/pip/
+torch 2.15.0+cpu numpy 2.5.5
+== benchmark (do not use the Pi for anything else until DONE is printed) ==
+/home/xterra/policy_pi_bench2/.venv/lib/python3.14/site-packages/torch/jit/_serialization.py:170: FutureWarning: `torch.jit.load` is not supported in Python 3.14+ and may break. Please switch to `torch.export`.
+  warnings.warn(
+{
+  "time_utc": "2026-10-12T09:30:14Z",
+  "machine": "aarch64",
+  "kernel": "Linux 7.3.0-1004-raspi aarch64",
+  "os_release": "PRETTY_NAME=\"Ubuntu 26.10\"",
+  "pi_model": "Raspberry Pi 4 Model B Rev 1.5",
+  "cpu_cores": 4,
+  "mem_total": "MemTotal:        3867656 kB",
+  "governor": "performance",
+  "cur_freq_khz": "1800000",
+  "max_freq_khz": "1800000",
+  "temp_millideg_c": "54043",
+  "throttled": "Can't open device file: /dev/vcio\nTry creating a device file with: sudo mknod /dev/vcio c 100 0",
+  "loadavg": "5.20 2.74 1.28 1/204 2638",
+  "python": "3.14.8",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.5"
+}
+
+[A] back-to-back, threads=1 ...
+{
+  "n": 6000.0,
+  "mean_ms": 17.9777,
+  "median_ms": 16.9658,
+  "p90_ms": 22.1637,
+  "p99_ms": 26.3555,
+  "p99_9_ms": 30.1575,
+  "max_ms": 32.4445,
+  "std_ms": 2.3549,
+  "over_10ms": 6000.0,
+  "over_20ms": 851.0,
+  "output_max_abs_diff_vs_x86_reference": 3.337860107421875e-06,
+  "output_steps_diff_over_1e-3": 0,
+  "temp_millideg_c_after": "63296"
+}
+
+[B] back-to-back, threads=1 ...
+{
+  "n": 6000.0,
+  "mean_ms": 10.214,
+  "median_ms": 7.9156,
+  "p90_ms": 17.6192,
+  "p99_ms": 19.0707,
+  "p99_9_ms": 21.8399,
+  "max_ms": 24.0144,
+  "std_ms": 3.6372,
+  "over_10ms": 1892.0,
+  "over_20ms": 32.0,
+  "output_max_abs_diff_vs_x86_reference": 3.6954879760742188e-06,
+  "output_steps_diff_over_1e-3": 0,
+  "temp_millideg_c_after": "64270"
+}
+
+[A] back-to-back, threads=4 ...
+{
+  "n": 6000.0,
+  "mean_ms": 17.5058,
+  "median_ms": 16.4757,
+  "p90_ms": 21.7257,
+  "p99_ms": 25.7179,
+  "p99_9_ms": 29.3354,
+  "max_ms": 31.4479,
+  "std_ms": 2.3295,
+  "over_10ms": 6000.0,
+  "over_20ms": 810.0,
+  "output_max_abs_diff_vs_x86_reference": 3.337860107421875e-06,
+  "output_steps_diff_over_1e-3": 0,
+  "temp_millideg_c_after": "65731"
+}
+
+[B] back-to-back, threads=4 ...
+{
+  "n": 6000.0,
+  "mean_ms": 9.86,
+  "median_ms": 7.6603,
+  "p90_ms": 16.9983,
+  "p99_ms": 17.965,
+  "p99_9_ms": 21.2411,
+  "max_ms": 24.1132,
+  "std_ms": 3.5008,
+  "over_10ms": 1897.0,
+  "over_20ms": 20.0,
+  "output_max_abs_diff_vs_x86_reference": 3.6954879760742188e-06,
+  "output_steps_diff_over_1e-3": 0,
+  "temp_millideg_c_after": "68653"
+}
+
+B vs A outputs on this Pi: {"max_abs_diff": 3.337860107421875e-06, "steps_diff_over_1e-4": 0}
+
+[A] paced 50 Hz loop, threads=1 (takes about 2 minutes) ...
+{
+  "n": 6000.0,
+  "mean_ms": 17.9727,
+  "median_ms": 16.9879,
+  "p90_ms": 22.0235,
+  "p99_ms": 26.1614,
+  "p99_9_ms": 29.9595,
+  "max_ms": 32.4191,
+  "std_ms": 2.2993,
+  "over_10ms": 6000.0,
+  "over_20ms": 847.0,
+  "wakeup_jitter": {
+    "n": 6000.0,
+    "mean_ms": 0.0059,
+    "median_ms": 0.0011,
+    "p90_ms": 0.0013,
+    "p99_ms": 0.0016,
+    "p99_9_ms": 0.0116,
+    "max_ms": 28.103,
+    "std_ms": 0.3628,
+    "over_10ms": 1.0,
+    "over_20ms": 1.0
+  },
+  "deadline_misses": 847,
+  "temp_millideg_c_after": "64270"
+}
+
+[B] paced 50 Hz loop, threads=1 (takes about 2 minutes) ...
+{
+  "n": 6000.0,
+  "mean_ms": 10.1914,
+  "median_ms": 7.9183,
+  "p90_ms": 17.5999,
+  "p99_ms": 17.8984,
+  "p99_9_ms": 21.7462,
+  "max_ms": 22.9668,
+  "std_ms": 3.6021,
+  "over_10ms": 1891.0,
+  "over_20ms": 20.0,
+  "wakeup_jitter": {
+    "n": 6000.0,
+    "mean_ms": 0.0021,
+    "median_ms": 0.0012,
+    "p90_ms": 0.0013,
+    "p99_ms": 0.0015,
+    "p99_9_ms": 0.0016,
+    "max_ms": 5.8581,
+    "std_ms": 0.0756,
+    "over_10ms": 0.0,
+    "over_20ms": 0.0
+  },
+  "deadline_misses": 21,
+  "temp_millideg_c_after": "60374"
+}
+
+DONE. Send back the whole results/ folder (report.json, the .npy files and run_log.txt).

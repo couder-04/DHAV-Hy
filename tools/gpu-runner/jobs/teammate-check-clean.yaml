@@ -1,0 +1,9 @@
+goal: Teammate check from a clean clone with no server logins
+submitter: gpu-runner-check
+code: examples/gpu-check
+command: python3 run.py
+est_hours: 0.05
+est_vram_gib: 1
+gpus: 1
+cpus: 2
+server: a100

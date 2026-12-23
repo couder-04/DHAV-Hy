@@ -1,0 +1,5 @@
+job_id,card_id,family,arm,stage,seed,state,set,n,R@1,R@5,R@10,R@20,dR@1,dR@1_lo,dR@1_hi,val_R@1,gpu_hours,s_per_query,peak_vram_gib,gpu_name,ended_at,submitter,est_gpu_h,pred_vram_gib
+p-cpu-test-1-screen-base-s0,CPU-TEST-1,normal,base,screen,0,done,,,,,,,,,,,0.008334475755691528,,0.0,cpu,2026-11-05T20:08:17+00:00,worker-01,0.1,
+p-gpu-test-1-screen-base-s0,GPU-TEST-1,normal,base,screen,0,killed,,,,,,,,,,,,,,,2026-11-05T20:41:37+00:00,worker-01,0.1,
+p-gpu-test-2-screen-base-s0,GPU-TEST-2,normal,base,screen,0,done,,,,,,,,,,,0.009256241056654188,,0.0,NVIDIA A100 80GB PCIe,2026-11-05T21:15:33+00:00,worker-01,0.1,
+p-team-test-1-screen-base-s0,TEAM-TEST-1,normal,base,screen,0,done,,,,,,,,,,,0.005557113885879516,,0.0,cpu,2026-11-05T21:24:37+00:00,worker-02,0.1,

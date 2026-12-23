@@ -1,0 +1,11 @@
+goal: Steering-at-speed fine-tune of C_full_s2 (turns at 2-6.5 m/s, wider yaw kernel, linear yaw term, slopes, pushes) with entropy 0.002 and std cap 1.0, 1000 iterations
+submitter: team
+code: release-src/ftmeas-gr7-stable-20261124
+command: ARM=C_full_meas_steer3.json WARM=cfull_s2.pt NENVS=2560 SEED=43 ITERS=1000 DARK_ENT=0.002 DARK_STD_MAX=1.0 python train_job.py
+est_hours: 4.0
+bots: 2560
+vram_base_gib: 1.5
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

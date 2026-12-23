@@ -1,0 +1,16 @@
+{
+  "arm": "attn_full",
+  "seed": 0,
+  "run": "attn_full_s0",
+  "maximum_false_alarm_rate": 0.01,
+  "event_counts": {
+    "val_score": {
+      "push_recent": 122,
+      "drop_recent": 179
+    },
+    "val_heldout": {
+      "push_recent": 186,
+      "drop_recent": 51
+    }
+  }
+}

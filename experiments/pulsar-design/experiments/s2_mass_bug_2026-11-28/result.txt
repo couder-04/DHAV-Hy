@@ -1,0 +1,5 @@
+data_s2/s2_32k, read-only check, 28 Nov 2026 (mass_check.py):
+episodes 30034; wrong mass 10624 (35.4 %)
+wrong-mass quantiles kg (min, p10, p50, p90, max): 43.5, 502.9, 1.74e5, 3.06e11, 3.23e18
+wrong: n 10624, pushed 1770, fall rate pushed 0.550, not pushed 0.394, fall within 1 s of a push 0.246
+right: n 19410, pushed 2320, fall rate pushed 0.417, not pushed 0.360, fall within 1 s of a push 0.097

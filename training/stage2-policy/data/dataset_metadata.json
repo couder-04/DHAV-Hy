@@ -1,0 +1,98 @@
+{
+  "num_samples": 7800,
+  "num_episodes": 40,
+  "history_len": 50,
+  "obs_dim": 60,
+  "num_targets": 18,
+  "target_names": [
+    "vx",
+    "vy",
+    "vz",
+    "height",
+    "contact_FL",
+    "contact_FR",
+    "contact_RL",
+    "contact_RR",
+    "slip_FL",
+    "slip_FR",
+    "slip_RL",
+    "slip_RR",
+    "grip",
+    "payload",
+    "slope",
+    "motor_strength",
+    "push_x",
+    "push_y"
+  ],
+  "obs_layout": {
+    "cmd": [
+      0,
+      3
+    ],
+    "gyro": [
+      3,
+      6
+    ],
+    "gravity": [
+      6,
+      9
+    ],
+    "joint_pos": [
+      9,
+      25
+    ],
+    "joint_vel": [
+      25,
+      41
+    ],
+    "last_action": [
+      41,
+      57
+    ],
+    "pose_cmd": [
+      57,
+      60
+    ]
+  },
+  "target_ranges": {
+    "vx": [
+      -0.5059341788291931,
+      4.741945743560791
+    ],
+    "vy": [
+      -0.5422945618629456,
+      0.46045419573783875
+    ],
+    "vz": [
+      -0.8861780762672424,
+      1.0031921863555908
+    ],
+    "height": [
+      -0.06449634581804276,
+      1.8712146282196045
+    ],
+    "grip": [
+      0.4043438732624054,
+      1.1841638088226318
+    ],
+    "payload": [
+      0.0,
+      8.0
+    ],
+    "slope": [
+      -0.14779132604599,
+      0.14154793322086334
+    ],
+    "motor_strength": [
+      0.862045407295227,
+      1.1459894180297852
+    ]
+  },
+  "file_paths": {
+    "dataset_50": "/home/sai/Desktop/RL/stage2/data/dataset_50.npz",
+    "train": "/home/sai/Desktop/RL/stage2/data/train.npz",
+    "val": "/home/sai/Desktop/RL/stage2/data/val.npz",
+    "episodes": "/home/sai/Desktop/RL/stage2/data/episodes.npz"
+  },
+  "elapsed_sec": 298.51078391075134
+}

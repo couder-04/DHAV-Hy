@@ -1,0 +1,1728 @@
+From 54830bb410e5111554a19b144632209b2ef5da51 Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Tue, 3 Nov 2026 22:47:46 +0530
+Subject: [PATCH 1/2] remote: ship code as wheels (no GitHub on
+ Kaggle/Colab/PARAM); skip busy Kaggle accounts
+
+Kaggle job 20261103-165712-baseline-1187 died at `pip install git+https://github.com/...`
+(git exit 128): Kaggle secrets attach only to notebooks ticked in the UI, so API-pushed
+kernels never see GITHUB_TOKEN.
+
+Code shipping (remote.code_source: archive, default):
+- new xfarm/codepack.py: the worker builds envsuite (tag pinned by the job commit's
+  pyproject, sha checked against uv.lock; found via XFARM_ENVSUITE_REPO,
+  paths.envsuite_repo, the editable install, or a one-off clone) and xfarm@job commit
+  into wheels, cached per commit pair in runs/_code/<key>/ with a sha256 manifest.
+- Kaggle: private dataset <user>/xfarm-code-<xsha10>-<esha8>, created once per account
+  and commit pair, attached via dataset_sources (kaggle.code_transport: inline embeds them).
+- Colab: wheels in the Drive job folder (jobs/<id>/code/), inline without Drive sync.
+- PARAM: the same wheels uploaded to <workdir>/code/<key>, installed from file://.
+- bootstrap: installs both wheels in one pip call, verifies sha256, copes with
+  auto-extracted dataset files; pip no longer -q; git/pip failures print the
+  command, exit code and a hint. remote.code_source: git keeps the old path (token optional).
+- doctor: no GitHub token needed remotely; checks the envsuite pin resolves.
+
+Kaggle session limit (2 running GPU sessions per account):
+- KaggleRunner.running_kernels/busy_accounts read running/queued kernels via the API.
+- the worker checks once per tick before claiming, skips full accounts
+  (kaggle.max_running_kernels: 2), falls through to the next one, and prints
+  "all N kaggle pool accounts are busy ..." leaving jobs queued.
+- submit re-checks before push; a push refused for the session limit raises
+  AccountBusy and the job is re-queued (reservation released) for another account.
+
+Docs: README code shipping + session limit + troubleshooting; ADMIN drops the
+GITHUB_TOKEN setup step (optional, git mode only). Tests: test_codepack.py, busy-account
+worker tests; runner tests pin code_source: git where they test the legacy path.
+---
+ README.md                    |  19 ++-
+ config/xfarm.example.yaml    |   8 +-
+ docs/ADMIN.md                |   4 +-
+ tests/conftest.py            |  40 +++++
+ tests/test_codepack.py       | 205 ++++++++++++++++++++++++++
+ tests/test_runners.py        |  13 +-
+ tests/test_worker.py         |  54 +++++++
+ xfarm/codepack.py            | 278 +++++++++++++++++++++++++++++++++++
+ xfarm/config.py              |   8 +-
+ xfarm/doctor.py              |  37 ++++-
+ xfarm/runners/base.py        |   8 +
+ xfarm/runners/colab.py       |  45 ++++--
+ xfarm/runners/kaggle.py      | 199 +++++++++++++++++++------
+ xfarm/runners/param.py       |  96 +++++++-----
+ xfarm/templates/bootstrap.py |  93 +++++++++---
+ xfarm/worker.py              |  79 ++++++++--
+ 16 files changed, 1046 insertions(+), 140 deletions(-)
+ create mode 100644 tests/test_codepack.py
+ create mode 100644 xfarm/codepack.py
+
+diff --git a/README.md b/README.md
+index 7bd7ba6..464eafa 100644
+--- a/README.md
++++ b/README.md
+@@ -121,13 +121,25 @@ Assumptions (also written into each `model.card`):
+ 
+ | Target | Best for | How it runs | Limits |
+ |---|---|---|---|
+-| `kaggle` | default experiments | worker pushes a private GPU kernel on the pool account with the most hours left | 30 GPU h/week per account, about 12 h per session (xfarm caps a run at 11.5 h) |
++| `kaggle` | default experiments | worker pushes a private GPU kernel on the pool account with the most hours left | 30 GPU h/week per account, 2 running GPU sessions per account (busy accounts are skipped), about 12 h per session (xfarm caps a run at 11.5 h) |
+ | `colab` | quick personal runs | worker writes `run.ipynb` to Drive; you open it and click **Run all** | your own Colab quota; manual start |
+ | `param` | promoted full runs (`xfarm promote`) | ssh/rsync to the login node, venv staged there, `sbatch` | compute nodes are offline; needs `config/param.yaml` |
+ | `local` | debugging | `xfarm train <name>` or `submit --target local` | your machine |
+ 
+ `xfarm submit <name> --target param --dry-run` renders the kernel, notebook or sbatch file without queuing anything.
+ 
++**Code shipping (no GitHub access remotely).** With `remote.code_source: archive` (the default) the worker builds two wheels on the laptop, envsuite at the tag pinned in `pyproject.toml` (checked against `uv.lock`) and xfarm at the job's commit, and ships them with the job:
++
++| Target | How the wheels travel |
++|---|---|
++| Kaggle | a private dataset `<pool user>/xfarm-code-<xfarm sha>-<envsuite sha>`, created once per account and commit pair and attached to the kernel (`kaggle.code_transport: inline` embeds them in `run.py` instead) |
++| Colab | `jobs/<id>/code/` in the Drive job folder, next to `run.ipynb` (embedded in the notebook if `drive.local_path` is unset) |
++| PARAM | uploaded to `<remote_workdir>/code/<key>/` and installed from `file://` |
++
++The worker finds envsuite in `XFARM_ENVSUITE_REPO`, `paths.envsuite_repo` (default `../environments`) or the editable install. Failing that, it clones once into `runs/_code/` (the laptop's own GitHub access). Packs are cached in `runs/_code/`. `remote.code_source: git` is the old path, where the remote host pip-installs from GitHub and needs a `GITHUB_TOKEN` secret.
++
++**Kaggle session limit.** Kaggle runs at most 2 GPU sessions per account. Before claiming, the worker lists each pool account's running or queued kernels with the Kaggle API and skips accounts at `kaggle.max_running_kernels` (2), falling through to the next account. A push the API didn't predict (for example a notebook open by hand in the web UI, which the API can't see) sends the job back to the queue for another account. If every account is busy, the worker prints `all N kaggle pool accounts are busy ...` and leaves the jobs queued.
++
+ ## Queue
+ 
+ - Jobs are JSON files on this repo's **`queue` branch**. You don't need a server or a shared token, and git history doubles as the audit log.
+@@ -159,7 +171,7 @@ Assumptions (also written into each `model.card`):
+ |---|---|---|
+ | Kaggle accounts | `secrets/pool.enc` (Fernet + scrypt) via `xfarm pool add` | encrypted only |
+ | Pool password | `XFARM_POOL_PASSWORD` or a prompt; shared out of band | never |
+-| GitHub token for private repos (remote) | Kaggle **Secrets** or Colab **userdata** as `GITHUB_TOKEN` | never |
++| GitHub token (remote) | **not needed** with `remote.code_source: archive` (default). Only for `code_source: git`, as a Kaggle Secret or Colab `userdata` `GITHUB_TOKEN` attached to the notebook | never |
+ | PARAM ssh key | `config/param.yaml` holds only the key's *path* | never (git-ignored) |
+ 
+ `secrets/*` is git-ignored except `pool.enc`, `pool.example.json` (fake) and `README.md`.
+@@ -173,6 +185,9 @@ Assumptions (also written into each `model.card`):
+ | `envsuite x != pinned v1.1.0` / `not the pinned v1.1` | `uv sync` (drop the editable override) |
+ | `xfarm teleop` viewer won't open | macOS: `mjpython -m xfarm teleop ...`; no display: `--headless [--video out.mp4]` |
+ | `check` warns about latency | shrink the hidden layers; time it on the robot if you can |
++| remote log: `git clone ... exit status 128` during pip install | the job used `remote.code_source: git` with no token. Switch to `archive` (default) and resubmit |
++| `cannot find envsuite <tag>` / `does not match uv.lock` | point `paths.envsuite_repo` / `XFARM_ENVSUITE_REPO` at an environments clone that has the pinned tag, run `git fetch --tags`, or run `uv lock` after changing the pin |
++| `all N kaggle pool accounts are busy` | every account already has 2 running kernels. Jobs stay queued and start when a session ends. Stop stale sessions on kaggle.com |
+ | mujoco render FAIL (headless) | `export MUJOCO_GL=egl` (or `osmesa`) |
+ | `decryption failed` | wrong pool password |
+ | job stuck in `claimed` | the worker died; the job requeues after 45 min, or run `xfarm retry <id>` |
+diff --git a/config/xfarm.example.yaml b/config/xfarm.example.yaml
+index 510d705..1cce4e7 100644
+--- a/config/xfarm.example.yaml
++++ b/config/xfarm.example.yaml
+@@ -30,6 +30,7 @@ paths:
+   assets_dir: <FILL_ME>          # robot assets folder (license: never commit it)
+   starter_dir: <FILL_ME>         # starter kit root (registers the training task)
+   benchmarks_clone: ../benchmarks
++  envsuite_repo: ../environments   # local environments clone; remote jobs get envsuite built from it
+   runs_dir: runs
+ 
+ train:
+@@ -39,6 +40,9 @@ train:
+ 
+ remote:
+   assets_subdir: <FILL_ME>       # assets path inside the starter kit (Kaggle/Colab/PARAM)
++  code_source: archive           # archive (default): the worker builds envsuite + xfarm wheels from local
++                                 #   clones and ships them with the job, so remote jobs need NO GitHub access
++                                 # git: remote pip-installs from GitHub (private repos: GITHUB_TOKEN secret)
+ 
+ drive:
+   folder_link: <FILL_ME>         # shared Drive folder URL (stored next to results)
+@@ -53,7 +57,9 @@ kaggle:
+   max_session_hours: 11.5
+   accelerator: gpu               # gpu | NvidiaTeslaT4 | NvidiaTeslaP100 | none
+   starter_dataset: <FILL_ME>     # private Kaggle dataset with the starter kit zip, owner/slug
+-  code_source: git               # git (repo public or GITHUB_TOKEN Kaggle secret) | bundle (upload git archive)
++  code_transport: dataset        # dataset: private <account>/xfarm-code-<commits> dataset, made once per
++                                 #   commit and reused | inline: wheels embedded in run.py (no dataset)
++  max_running_kernels: 2         # Kaggle allows 2 running GPU sessions per account; busy accounts are skipped
+ 
+ param:
+   config_file: config/param.yaml
+diff --git a/docs/ADMIN.md b/docs/ADMIN.md
+index 626ffbf..3a774e0 100644
+--- a/docs/ADMIN.md
++++ b/docs/ADMIN.md
+@@ -25,6 +25,8 @@ git add secrets/pool.enc && git commit -m "pool: update" && git push
+ 
+ - One Kaggle account per contributor, phone-verified (GPU + internet need it). Quota: 30 GPU h/week each, reset weekly.
+ - The ledger is an estimate (wall time + 0.1 h). Kaggle's own counter wins: `xfarm pool disable acctNN` when one runs dry.
++- Kaggle allows 2 running GPU sessions per account. Workers check this with the API and skip full accounts (`kaggle.max_running_kernels`). Don't keep interactive GPU notebooks open on pool accounts: the API can't see them.
++- Code datasets `xfarm-code-*` (private, a few hundred KB each) pile up on pool accounts, one per commit pair. Delete old ones on kaggle.com whenever you like; they are recreated on demand.
+ - Rotate the password: decrypt with old, `pool init --force` with new, re-add (or re-import), push.
+ 
+ ## 3. Starter kit + assets (never in git)
+@@ -37,7 +39,7 @@ git add secrets/pool.enc && git commit -m "pool: update" && git push
+ 
+ Set `remote.assets_subdir` to the assets path *inside* the kit, and share `train.task_id` / `train.task_module` with the team (they live only in local configs).
+ 
+-Private repos on Kaggle/Colab: add a fine-grained read-only `GITHUB_TOKEN` as a Kaggle Secret on each pool account / Colab secret. Or set `kaggle.code_source: bundle` (uploads `git archive` as a dataset; envsuite must then be public or the token set).
++Private repos need **no** token on Kaggle/Colab/PARAM. The worker ships envsuite + xfarm as wheels with each job (`remote.code_source: archive`, the default; see README "Code shipping"). Each worker laptop needs an environments clone with the pinned tag at `paths.envsuite_repo` (default `../environments`), or its own GitHub access so it can clone one. A `GITHUB_TOKEN` Kaggle/Colab secret is optional and only used with `remote.code_source: git`. Kaggle attaches secrets only to notebooks ticked in the UI, so it does not work for API-pushed kernels.
+ 
+ ## 4. Drive
+ 
+diff --git a/tests/conftest.py b/tests/conftest.py
+index 946b404..797b29f 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -88,3 +88,43 @@ def fake_envsuite(monkeypatch, tmp_path):
+     monkeypatch.setitem(sys.modules, "envsuite", m)
+     monkeypatch.setitem(sys.modules, "envsuite.contract", c)
+     return m
++
++
++def _git(cwd, *args):
++    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd, check=True,
++                   capture_output=True)
++
++
++@pytest.fixture
++def code_repos(repo, tmp_path):
++    """Make the xfarm root a git repo pinning a tiny local envsuite clone (tag v1.1.0)."""
++    env = tmp_path / "environments"
++    (env / "envsuite").mkdir(parents=True)
++    (env / "envsuite" / "__init__.py").write_text('__version__ = "1.1.0"\n')
++    (env / "pyproject.toml").write_text(
++        '[project]\nname = "dhav-envsuite"\nversion = "1.1.0"\n[project.optional-dependencies]\n'
++        'onnx = []\ntorch = []\n[build-system]\nrequires = ["setuptools>=69"]\n'
++        'build-backend = "setuptools.build_meta"\n[tool.setuptools.packages.find]\ninclude = ["envsuite*"]\n')
++    subprocess.run(["git", "init", "-q", str(env)], check=True)
++    _git(env, "add", "-A")
++    _git(env, "commit", "-qm", "suite")
++    _git(env, "tag", "v1.1.0")
++    esha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=env, text=True, capture_output=True, check=True).stdout.strip()
++    root = repo.root
++    (root / "xfarm").mkdir(exist_ok=True)
++    (root / "xfarm" / "__init__.py").write_text('__version__ = "0.2.1"\n')
++    (root / "pyproject.toml").write_text(
++        '[project]\nname = "xfarm"\nversion = "0.2.1"\ndependencies = ["dhav-envsuite[onnx,torch]"]\n'
++        '[project.optional-dependencies]\ntrain = []\n[build-system]\nrequires = ["setuptools>=69"]\n'
++        'build-backend = "setuptools.build_meta"\n[tool.setuptools.packages.find]\ninclude = ["xfarm*"]\n'
++        '[tool.uv.sources]\ndhav-envsuite = { git = "https://github.com/energy-dust/environments", tag = "v1.1.0" }\n')
++    (root / "uv.lock").write_text(
++        f'[[package]]\nname = "dhav-envsuite"\nversion = "1.1.0"\nsource = {{ git = '
++        f'"https://github.com/energy-dust/environments?tag=v1.1.0#{esha}" }}\n')
++    (root / ".gitignore").write_text("runs/\n")
++    subprocess.run(["git", "init", "-q", str(root)], check=True)
++    _git(root, "add", "-A")
++    _git(root, "commit", "-qm", "xfarm")
++    xsha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, text=True, capture_output=True, check=True).stdout.strip()
++    cfg = load_config(root=root, env={"XFARM_PATHS__ENVSUITE_REPO": str(env)})
++    return types.SimpleNamespace(cfg=cfg, env=env, esha=esha, xsha=xsha)
+diff --git a/tests/test_codepack.py b/tests/test_codepack.py
+new file mode 100644
+index 0000000..dc54787
+--- /dev/null
++++ b/tests/test_codepack.py
+@@ -0,0 +1,205 @@
++"""Code shipping (remote.code_source: archive): no GitHub access on Kaggle / Colab / PARAM."""
++import base64
++import json
++import re
++import subprocess
++import types
++import zipfile
++from pathlib import Path
++
++import pytest
++
++from xfarm import codepack
++from xfarm.doctor import remote_code_checks
++from xfarm.runners.base import AccountBusy, RunnerError
++from xfarm.runners.colab import ColabRunner
++from xfarm.runners.kaggle import KaggleRunner
++from xfarm.runners.param import ParamRunner
++
++BOOT = Path(__file__).resolve().parents[1] / "xfarm" / "templates" / "bootstrap.py"
++
++
++def _settings(src: str) -> dict:
++    return json.loads(base64.b64decode(re.search(r'SETTINGS = json.loads\(base64.b64decode\("([^"]+)"', src)[1]))
++
++
++def _job(code_repos, target="kaggle"):
++    return {"id": "20261103-101010-demo-ab12", "experiment": "demo", "target": target, "profile": "default",
++            "commit": code_repos.xsha, "files": {"config.yaml": "name: demo\n"}, "budget_h": 6,
++            "time_limit_min": 340, "kaggle": {"account": "acc01", "week": "2026-W45"}}
++
++
++def test_pin_and_pack(code_repos):
++    cfg = code_repos.cfg
++    pin = codepack.pinned_envsuite(cfg, code_repos.xsha)
++    assert pin["tag"] == "v1.1.0" and pin["commit"] == code_repos.esha
++    man = codepack.build_pack(cfg, code_repos.xsha)
++    assert man["key"] == f"xfarm-code-{code_repos.xsha[:10]}-{code_repos.esha[:8]}" and not man["cached"]
++    fs = codepack.files(man)
++    assert all(f.is_file() for f in fs)
++    assert man["envsuite"]["file"].endswith(".whl") and man["xfarm"]["file"].endswith(".whl")
++    with zipfile.ZipFile(fs[0]) as z:
++        assert "envsuite/__init__.py" in z.namelist()
++    again = codepack.build_pack(cfg, code_repos.xsha)
++    assert again["cached"] and again["envsuite"]["sha256"] == man["envsuite"]["sha256"]
++    (Path(man["dir"]) / man["xfarm"]["file"]).write_bytes(b"tampered")  # bad sha -> rebuilt
++    assert not codepack.build_pack(cfg, code_repos.xsha)["cached"]
++
++
++def test_lock_mismatch_is_an_error(code_repos, tmp_path):
++    other = tmp_path / "other-env"
++    subprocess.run(["git", "clone", "-q", str(code_repos.env), str(other)], check=True)
++    (other / "README").write_text("x")
++    for a in (["add", "-A"], ["commit", "-qm", "moved"], ["tag", "-f", "v1.1.0"]):
++        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=other, check=True,
++                       capture_output=True)
++    code_repos.cfg["paths"]["envsuite_repo"] = str(other)
++    with pytest.raises(codepack.PackError, match="uv.lock"):
++        codepack.resolve_envsuite(code_repos.cfg, codepack.pinned_envsuite(code_repos.cfg, code_repos.xsha),
++                                  clone=False)
++
++
++def test_kaggle_archive_dataset(code_repos, tmp_path):
++    cfg = code_repos.cfg
++    r = KaggleRunner(cfg, pool=object())
++    pack = r.pack(_job(code_repos))
++    d = r.generate(_job(code_repos), "kuser", tmp_path / "k", pack)
++    meta = json.loads((d / "kernel-metadata.json").read_text())
++    assert f"kuser/{pack['key']}" in meta["dataset_sources"]
++    src = (d / "run.py").read_text()
++    code = _settings(src)["code"]
++    assert code["source"] == "archive" and code["dir"] == "/kaggle/input" and "inline" not in code
++    assert "git+" not in json.dumps(code) and "github.com" not in json.dumps(code)
++    h = r.submit(_job(code_repos), dry_run=True)
++    assert h["code_source"] == "archive" and h["code_transport"] == "dataset" and len(h["code_files"]) == 3
++
++
++def test_kaggle_inline_and_git_fallback(code_repos, tmp_path):
++    cfg = code_repos.cfg
++    cfg["kaggle"]["code_transport"] = "inline"
++    r = KaggleRunner(cfg, pool=object())
++    pack = r.pack(_job(code_repos))
++    d = r.generate(_job(code_repos), "kuser", tmp_path / "k", pack)
++    assert not any("xfarm-code" in s for s in json.loads((d / "kernel-metadata.json").read_text())["dataset_sources"])
++    inl = _settings((d / "run.py").read_text())["code"]["inline"]
++    assert set(inl) == {pack["envsuite"]["file"], pack["xfarm"]["file"]}
++    cfg["remote"]["code_source"] = "git"
++    r = KaggleRunner(cfg, pool=object())
++    assert r.pack(_job(code_repos)) is None
++    code = _settings((r.generate(_job(code_repos), "kuser", tmp_path / "g") / "run.py").read_text())["code"]
++    assert code == {"source": "git", "envsuite_git": "https://github.com/energy-dust/environments",
++                    "envsuite_tag": "v1.1.0", "xfarm_git": code["xfarm_git"]}
++    cfg["remote"]["code_source"] = "zip"
++    with pytest.raises(Exception, match="code_source"):
++        codepack.code_source(cfg)
++
++
++class FakeKaggle:
++    """Stands in for the kaggle CLI: datasets status/create, kernels list/status/push."""
++
++    def __init__(self, running=0, push_out="Kernel version 1 successfully pushed."):
++        self.calls, self.created, self.running, self.push_out = [], False, running, push_out
++
++    def __call__(self, argv, env=None, check=True, input=None, text=True, capture_output=True, **kw):
++        self.calls.append(argv[1:3])
++        out = ""
++        if argv[1:3] == ["datasets", "status"]:
++            out = "ready" if self.created else ""
++            rc = 0 if self.created else 1
++            return types.SimpleNamespace(returncode=rc, stdout=out, stderr="")
++        if argv[1:3] == ["datasets", "create"]:
++            meta = json.loads((Path(argv[-1]) / "dataset-metadata.json").read_text())
++            assert meta["id"].startswith("kuser/xfarm-code-") and "isPrivate" not in meta or meta["isPrivate"]
++            self.created = True
++            return types.SimpleNamespace(returncode=0, stdout="Dataset is being created", stderr="")
++        if argv[1:3] == ["kernels", "list"]:
++            rows = ["ref,title,author,lastRunTime,totalVotes"]
++            rows += [f"kuser/k{i},k{i},kuser,2099-01-01 00:00:00,0" for i in range(3)]
++            return "\n".join(rows)
++        if argv[1:3] == ["kernels", "status"]:
++            i = int(argv[3][-1])
++            st = "RUNNING" if i < self.running else "COMPLETE"
++            return f'{argv[3]} has status "KernelWorkerStatus.{st}"'
++        if argv[1:3] == ["kernels", "push"]:
++            if "error" in self.push_out.lower():
++                raise RunnerError(self.push_out)
++            return self.push_out
++        raise AssertionError(argv)
++
++
++def _kaggle(code_repos, monkeypatch, fake):
++    import xfarm.runners.kaggle as km
++    monkeypatch.setattr(km, "run", fake)
++    monkeypatch.setattr(km, "subprocess", types.SimpleNamespace(run=fake))
++    monkeypatch.setattr(KaggleRunner, "_env", lambda self, a: {})
++    code_repos.cfg["kaggle"]["dataset_wait_s"] = 0
++    pool = types.SimpleNamespace(get=lambda n: {"name": n, "username": "kuser", "key": "x"})
++    return KaggleRunner(code_repos.cfg, pool=pool)
++
++
++def test_kaggle_submit_creates_dataset_once(code_repos, monkeypatch):
++    fake = FakeKaggle(running=1)
++    r = _kaggle(code_repos, monkeypatch, fake)
++    h = r.submit(_job(code_repos))
++    assert h["code_pack"].startswith("xfarm-code-") and ["datasets", "create"] in fake.calls
++    n = fake.calls.count(["datasets", "create"])
++    r.submit(_job(code_repos))  # same commit pair: dataset reused
++    assert fake.calls.count(["datasets", "create"]) == n == 1
++    assert r.running_kernels({"username": "kuser", "key": "x"}) == ["kuser/k0"]
++
++
++def test_kaggle_submit_busy(code_repos, monkeypatch):
++    r = _kaggle(code_repos, monkeypatch, FakeKaggle(running=2))
++    with pytest.raises(AccountBusy, match="2 running/queued"):
++        r.submit(_job(code_repos))
++    assert r.busy_accounts([{"name": "acc01"}, {"name": "acc02", "enabled": False}]) == {"acc01": 2}
++    fake = FakeKaggle(running=0, push_out="error: Maximum number of concurrent GPU sessions reached")
++    r = _kaggle(code_repos, monkeypatch, fake)
++    with pytest.raises(AccountBusy) as e:
++        r.submit(_job(code_repos))
++    assert e.value.account == "acc01"
++    r = _kaggle(code_repos, monkeypatch, FakeKaggle(push_out="error: notebook slug invalid"))
++    with pytest.raises(RunnerError) as e:
++        r.submit(_job(code_repos))
++    assert not isinstance(e.value, AccountBusy)
++
++
++def test_colab_drive_and_inline(code_repos, tmp_path):
++    cfg = code_repos.cfg
++    cfg["drive"]["local_path"] = str(tmp_path / "drive")
++    j = _job(code_repos, "colab")
++    h = ColabRunner(cfg).submit(j)
++    code_dir = tmp_path / "drive" / "jobs" / j["id"] / "code"
++    assert (code_dir / "xfarm-code.json").is_file() and len(list(code_dir.glob("*.whl"))) == 2
++    nb = json.loads(Path(h["notebook"]).read_text())
++    src = "".join(nb["cells"][-1]["source"])
++    code = _settings(src)["code"]
++    assert code["dir"].endswith(f"jobs/{j['id']}/code") and "inline" not in code
++    cfg["drive"]["local_path"] = ""
++    r = ColabRunner(cfg)
++    assert "inline" in r.settings(j, r.pack(j))["code"]
++
++
++def test_param_plan_uses_pack(code_repos, tmp_path):
++    import yaml
++    pc = yaml.safe_load((Path(__file__).resolve().parents[1] / "config" / "param.example.yaml").read_text())
++    pc.update(host="login.example.org", user="u", ssh_key="~/.ssh/k", partition="gpu", account="acc",
++              remote_workdir="/scratch/u/xfarm")
++    r = ParamRunner(code_repos.cfg, pc=pc)
++    j = _job(code_repos, "param")
++    h = r.submit(j, dry_run=True)
++    steps = [" ".join(a) for _, a in r.plan(j, Path(h["stage"]), r.pack(j))]
++    joined = "\n".join(steps)
++    assert "file://" in joined and "/scratch/u/xfarm/code/xfarm-code-" in joined and "git+" not in joined
++
++
++def test_doctor_remote_code(code_repos):
++    rows = remote_code_checks(code_repos.cfg)
++    assert any(r[1] is True and "no GitHub token needed" in r[2] for r in rows), rows
++    code_repos.cfg["remote"]["code_source"] = "git"
++    assert any(r[1] is None and "GITHUB_TOKEN" in r[2] for r in remote_code_checks(code_repos.cfg))
++
++
++def test_bootstrap_has_no_quiet_pip():
++    src = BOOT.read_text()
++    assert '"-q"' not in src and "--progress-bar" in src and "GIT_TERMINAL_PROMPT" in src
+diff --git a/tests/test_runners.py b/tests/test_runners.py
+index f50de8e..8fdc6f4 100644
+--- a/tests/test_runners.py
++++ b/tests/test_runners.py
+@@ -31,6 +31,7 @@ def job():
+ 
+ 
+ def test_kaggle_kernel(cfg, tmp_path):
++    cfg["remote"]["code_source"] = "git"  # legacy path; archive mode is covered in test_codepack.py
+     d = KaggleRunner(cfg, pool=object()).generate(job(), "kuser", tmp_path / "k")
+     meta = json.loads((d / "kernel-metadata.json").read_text())
+     assert meta["id"] == f"kuser/{kernel_slug(job()['id'])}" and len(meta["id"].split("/")[1]) <= 50
+@@ -46,17 +47,8 @@ def test_kaggle_kernel(cfg, tmp_path):
+     assert settings["env"]["XFARM_TRAIN__TASK_MODULE"] == SECRET_MOD
+ 
+ 
+-def test_kaggle_bundle_mode(cfg, tmp_path):
+-    cfg["kaggle"]["code_source"] = "bundle"
+-    d = KaggleRunner(cfg, pool=object()).generate(job(), "kuser", tmp_path / "k")
+-    meta = json.loads((d / "kernel-metadata.json").read_text())
+-    assert "kuser/xfarm-code-0123456789" in meta["dataset_sources"]
+-    src = (d / "run.py").read_text()
+-    st = json.loads(base64.b64decode(re.search(r'SETTINGS = json.loads\(base64.b64decode\("([^"]+)"', src)[1]))
+-    assert st["code_archive"].endswith("/xfarm-code-0123456789/xfarm-src.tar.gz")
+-
+-
+ def test_colab_notebook(cfg, tmp_path):
++    cfg["remote"]["code_source"] = "git"
+     cfg["drive"]["local_path"] = str(tmp_path / "drive")
+     cfg["paths"]["runs_dir"] = str(tmp_path / "runs")
+     r = ColabRunner(cfg)
+@@ -84,6 +76,7 @@ def test_param_dry_run(cfg, tmp_path, capsys):
+               gres="gpu:1", max_cores=16, remote_workdir="/scratch/u/xfarm", module_loads=["module load cuda"])
+     assert missing(pc) == []
+     cfg["paths"]["runs_dir"] = str(tmp_path / "runs")
++    cfg["remote"]["code_source"] = "git"
+     r = ParamRunner(cfg, pc=pc)
+     j = {**job(), "target": "param"}
+     s = r.sbatch(j)
+diff --git a/tests/test_worker.py b/tests/test_worker.py
+index 453aa7d..aa2954e 100644
+--- a/tests/test_worker.py
++++ b/tests/test_worker.py
+@@ -68,5 +68,59 @@ def test_cli_submit_status_cancel(repo, bare_remote, tmp_path, capsys, monkeypat
+     assert cli.main(["status"]) == 0
+     assert jid in capsys.readouterr().out
+     assert cli.main(["cancel", jid[:12]]) == 0
++    monkeypatch.setenv("XFARM_REMOTE__CODE_SOURCE", "git")  # not a git checkout here: no code pack
+     assert cli.main(["submit", "demo", "--target", "param", "--dry-run"]) == 0
+     assert "sbatch" in capsys.readouterr().out
++
++
++def _busy_setup(repo, bare_remote, tmp_path, n_jobs=1):
++    cfg = load_config(root=repo.root, env={"XFARM_PATHS__RUNS_DIR": str(tmp_path / "runs"),
++                                           "XFARM_WORKER__AUTO_PUBLISH": "false"})
++    scaffold(cfg, "demo")
++    store = QueueStore(bare_remote, workdir=tmp_path / "q")
++    jobs = [submit(cfg, "demo", "kaggle", store=store) for _ in range(n_jobs)]
++    accts = [{"name": "acc01", "weekly_gpu_hours": 30}, {"name": "acc02", "weekly_gpu_hours": 30},
++             {"name": "acc03", "weekly_gpu_hours": 30}]
++    return cfg, store, jobs, accts
++
++
++def test_worker_skips_accounts_at_session_limit(repo, bare_remote, tmp_path):
++    cfg, store, _jobs, accts = _busy_setup(repo, bare_remote, tmp_path, n_jobs=2)
++    fake = FakeRunner(tmp_path)
++    fake.busy_accounts = lambda accounts: {"acc01": 0, "acc02": 2, "acc03": 1}  # acc02 is full
++    s = tick(cfg, store, ["kaggle"], "me", accounts=accts, runners={"kaggle": fake})
++    used = [j["kaggle"]["account"] for j in fake.submitted]
++    assert len(s["submitted"]) == 2 and "acc02" not in used
++    assert sorted(used) == ["acc01", "acc03"]  # acc03 had 1 session, now at the limit too
++    assert "notes" not in s
++
++
++def test_worker_all_accounts_busy_leaves_jobs_queued(repo, bare_remote, tmp_path, capsys):
++    cfg, store, jobs, accts = _busy_setup(repo, bare_remote, tmp_path)
++    fake = FakeRunner(tmp_path)
++    s = tick(cfg, store, ["kaggle"], "me", accounts=accts, runners={"kaggle": fake},
++             running={"acc01": 2, "acc02": 2, "acc03": 3})
++    assert s["claimed"] == [] and fake.submitted == []
++    assert store.get(jobs[0]["id"])["state"] == "queued"
++    out = capsys.readouterr().out
++    assert "all 3 kaggle pool accounts are busy" in out and "acc02 (2 running)" in out
++    assert not store.ledger().get("weeks", {}).get(week_key(), {}).get("acc01", {}).get("reserved")
++
++
++def test_worker_push_refused_falls_through(repo, bare_remote, tmp_path):
++    from xfarm.runners.base import AccountBusy
++    cfg, store, jobs, accts = _busy_setup(repo, bare_remote, tmp_path)
++    fake = FakeRunner(tmp_path)
++    orig = fake.submit
++
++    def submit_(job, dry_run=False):
++        if job["kaggle"]["account"] == "acc01":  # UI session the API can't see
++            raise AccountBusy("acc01", "kaggle account acc01 is at its session limit")
++        return orig(job)
++    fake.submit = submit_
++    s = tick(cfg, store, ["kaggle"], "me", accounts=accts, runners={"kaggle": fake},
++             running={"acc01": 0, "acc02": 2, "acc03": 0})
++    j = store.get(jobs[0]["id"])
++    assert s["submitted"] == [jobs[0]["id"]] and j["state"] == "running" and j["kaggle"]["account"] == "acc03"
++    led = store.ledger()["weeks"][week_key()]
++    assert not led.get("acc01", {}).get("reserved") and jobs[0]["id"] in led["acc03"]["reserved"]
+diff --git a/xfarm/codepack.py b/xfarm/codepack.py
+new file mode 100644
+index 0000000..cdfc99c
+--- /dev/null
++++ b/xfarm/codepack.py
+@@ -0,0 +1,278 @@
++"""Code packs: everything a remote job installs, built on the laptop so remote jobs need
++no GitHub access (no tokens, no Kaggle/Colab secrets).
++
++A pack holds two installables, built from *committed* sources only:
++
++* ``dhav-envsuite`` at the tag pinned by the job's xfarm commit (``[tool.uv.sources]`` in
++  that commit's pyproject, cross-checked against its ``uv.lock``), taken from a local
++  environments clone (``paths.envsuite_repo``, default ``../environments``) or, failing
++  that, a cached bare mirror cloned once with the laptop's own git auth;
++* ``xfarm`` at the job's commit.
++
++Each is ``git archive``d, then built into a pure-python wheel (``uv build``; source
++tarball fallback). Packs are cached per (xfarm commit, envsuite commit) under
++``runs/_code/<key>/`` and reused by every job and target (Kaggle dataset, Colab Drive
++folder, PARAM login node).
++
++``remote.code_source: git`` keeps the old path (pip installs both from GitHub; private
++repos then need a ``GITHUB_TOKEN`` secret on the remote).
++"""
++
++from __future__ import annotations
++
++import base64
++import hashlib
++import json
++import os
++import re
++import shutil
++import subprocess
++import sys
++import tarfile
++import tempfile
++from pathlib import Path
++
++from . import gitutil
++from .config import Config
++
++MANIFEST = "xfarm-code.json"
++SOURCES = ("archive", "git")
++
++
++class PackError(RuntimeError):
++    pass
++
++
++def code_source(cfg: Config) -> str:
++    """``remote.code_source`` (archive | git); default archive. Legacy ``kaggle.code_source``
++    (git | bundle) is ignored: ``bundle`` is what archive now does for every target."""
++    v = str((cfg.get("remote") or {}).get("code_source") or "archive").lower()
++    if v not in SOURCES:
++        raise PackError(f"remote.code_source must be one of {SOURCES}, got {v!r}")
++    return v
++
++
++def _sha256(p: Path) -> str:
++    h = hashlib.sha256()
++    with open(p, "rb") as f:
++        for chunk in iter(lambda: f.read(1 << 20), b""):
++            h.update(chunk)
++    return h.hexdigest()
++
++
++# ---- what the job commit pins ---------------------------------------------------------
++def pinned_envsuite(cfg: Config, commit: str) -> dict:
++    """{git, tag, commit|None} pinned by xfarm@commit; falls back to cfg['envsuite']."""
++    es = cfg["envsuite"]
++    out = {"git": es["git"], "tag": es["tag"], "commit": None, "from": "config"}
++    try:
++        pp = gitutil.git("show", f"{commit}:pyproject.toml", cwd=cfg.root)
++    except gitutil.GitError:
++        return out
++    m = re.search(r'^dhav-envsuite\s*=\s*\{[^}]*git\s*=\s*"([^"]+)"[^}]*tag\s*=\s*"([^"]+)"', pp, re.M)
++    if m:
++        out.update(git=m.group(1), tag=m.group(2), **{"from": "pyproject"})
++    try:
++        lock = gitutil.git("show", f"{commit}:uv.lock", cwd=cfg.root)
++        m = re.search(r'name = "dhav-envsuite"\s*\nversion = "[^"]+"\s*\nsource = \{ git = "[^"]*\?tag='
++                      + re.escape(out["tag"]) + r'#([0-9a-f]{40})"', lock)
++        if m:
++            out["commit"] = m.group(1)
++    except gitutil.GitError:
++        pass
++    return out
++
++
++# ---- local sources ------------------------------------------------------------------
++def _has(repo: Path, rev: str) -> str | None:
++    try:
++        return gitutil.git("rev-parse", "--verify", "-q", f"{rev}^{{commit}}", cwd=repo)
++    except gitutil.GitError:
++        return None
++
++
++def _editable_envsuite() -> Path | None:
++    try:
++        from importlib.metadata import distribution
++        du = distribution("dhav-envsuite").read_text("direct_url.json")
++        url = (json.loads(du) if du else {}).get("url", "")
++        if url.startswith("file://"):
++            return Path(url[len("file://"):])
++    except Exception:  # noqa: BLE001
++        return None
++    return None
++
++
++def envsuite_candidates(cfg: Config) -> list[Path]:
++    c = []
++    if os.environ.get("XFARM_ENVSUITE_REPO"):
++        c.append(Path(os.environ["XFARM_ENVSUITE_REPO"]).expanduser())
++    p = cfg.get_path("paths", "envsuite_repo")
++    if p:
++        c.append(p)
++    e = _editable_envsuite()
++    if e:
++        c.append(e)
++    c.append(cfg.runs_dir / "_code" / "envsuite.git")  # cached bare mirror
++    seen, out = set(), []
++    for x in c:
++        x = x.resolve()
++        if x not in seen and ((x / ".git").exists() or (x / "HEAD").is_file()):
++            seen.add(x)
++            out.append(x)
++    return out
++
++
++def resolve_envsuite(cfg: Config, pin: dict, clone: bool = True) -> tuple[Path, str]:
++    """(local repo, commit) for the pinned envsuite tag; fetches the tag / clones a mirror if needed."""
++    tag, want = pin["tag"], pin.get("commit")
++    tried = []
++    for repo in envsuite_candidates(cfg):
++        sha = _has(repo, tag)
++        if not sha:
++            gitutil.ok("fetch", "-q", "origin", "tag", tag, "--no-tags", cwd=repo)
++            sha = _has(repo, tag)
++        tried.append(f"{repo} ({'tag ' + tag + ' -> ' + sha[:10] if sha else 'no tag ' + tag})")
++        if sha and (not want or sha == want):
++            return repo, sha
++    mirror = cfg.runs_dir / "_code" / "envsuite.git"
++    if clone and not mirror.exists():
++        mirror.parent.mkdir(parents=True, exist_ok=True)
++        try:  # laptop-side, with the laptop's own git auth (gh / credential helper / GITHUB_TOKEN env)
++            gitutil.git("clone", "-q", "--bare", pin["git"], str(mirror))
++            sha = _has(mirror, tag)
++            if sha and (not want or sha == want):
++                return mirror, sha
++            tried.append(f"{mirror} (fresh mirror: {'tag ' + tag + ' -> ' + sha[:10] if sha else 'no tag'})")
++        except gitutil.GitError as e:
++            shutil.rmtree(mirror, ignore_errors=True)
++            tried.append(f"clone {pin['git']} failed: {str(e)[-200:]}")
++    raise PackError(f"cannot find dhav-envsuite {tag}" + (f" at {want[:10]} (uv.lock)" if want else "")
++                    + ". Tried: " + "; ".join(tried or ["nothing"])
++                    + ". Set paths.envsuite_repo to your environments clone and `git fetch --tags` there.")
++
++
++def ensure_commit(repo: Path, commit: str) -> str:
++    sha = _has(repo, commit)
++    if not sha:
++        gitutil.ok("fetch", "-q", "origin", commit, cwd=repo)
++        sha = _has(repo, commit)
++    if not sha:
++        raise PackError(f"xfarm commit {commit[:12]} is not in {repo}: `git fetch` (or push it from the "
++                        "submitting laptop) first")
++    return sha
++
++
++# ---- building -----------------------------------------------------------------------
++def _commit_epoch(repo: Path, sha: str) -> str:
++    try:
++        return gitutil.git("show", "-s", "--format=%ct", sha, cwd=repo)
++    except gitutil.GitError:
++        return "315532800"
++
++
++def build_one(repo: Path, sha: str, name: str, out: Path, wheel: bool = True) -> Path:
++    """git archive repo@sha, then build a wheel from it (fallback: ship the source tarball)."""
++    out.mkdir(parents=True, exist_ok=True)
++    with tempfile.TemporaryDirectory(prefix="xfarm-pack-") as td:
++        td = Path(td)
++        src_tgz = td / f"{name}-src-{sha[:10]}.tar.gz"
++        p = subprocess.run(["git", "archive", "--format=tar.gz", f"--prefix={name}/", "-o", str(src_tgz), sha],
++                           cwd=repo, env=gitutil.git_env(), text=True, capture_output=True)
++        if p.returncode != 0:
++            raise PackError(f"git archive {name}@{sha[:10]} failed: {p.stderr.strip()[-300:]}")
++        if wheel:
++            with tarfile.open(src_tgz) as t:
++                t.extractall(td / "x", filter="data") if sys.version_info >= (3, 12) else t.extractall(td / "x")
++            env = {**os.environ, "SOURCE_DATE_EPOCH": _commit_epoch(repo, sha)}
++            wd = td / "whl"
++            cmds = []
++            if shutil.which("uv"):
++                cmds.append(["uv", "build", "--wheel", "--out-dir", str(wd), str(td / "x" / name)])
++            cmds.append([sys.executable, "-m", "pip", "wheel", "--no-deps", "-w", str(wd), str(td / "x" / name)])
++            for cmd in cmds:
++                r = subprocess.run(cmd, env=env, text=True, capture_output=True)
++                whl = sorted(wd.glob("*.whl")) if r.returncode == 0 and wd.is_dir() else []
++                if whl:
++                    dst = out / whl[0].name
++                    shutil.copy2(whl[0], dst)
++                    return dst
++        dst = out / src_tgz.name
++        shutil.copy2(src_tgz, dst)
++        return dst
++
++
++def pack_key(xfarm_sha: str, env_sha: str) -> str:
++    return f"xfarm-code-{xfarm_sha[:10]}-{env_sha[:8]}"  # also the Kaggle dataset slug (<= 50 chars)
++
++
++def load_manifest(d: Path) -> dict | None:
++    m = d / MANIFEST
++    if not m.is_file():
++        return None
++    man = json.loads(m.read_text(encoding="utf-8"))
++    for part in ("envsuite", "xfarm"):
++        f = d / man[part]["file"]
++        if not f.is_file() or _sha256(f) != man[part]["sha256"]:
++            return None
++    man["dir"] = str(d)
++    return man
++
++
++def build_pack(cfg: Config, commit: str, wheel: bool = True) -> dict:
++    """Build (or reuse) the pack for xfarm@commit. Returns its manifest (+ ``dir``, ``cached``)."""
++    if not commit or commit == "HEAD":
++        commit = gitutil.head_commit(cfg.root) or ""
++    if not commit:
++        raise PackError(f"{cfg.root} is not a git checkout: commit first (remote jobs install committed code)")
++    xsha = ensure_commit(cfg.root, commit)
++    pin = pinned_envsuite(cfg, xsha)
++    erepo, esha = resolve_envsuite(cfg, pin)
++    key = pack_key(xsha, esha)
++    d = cfg.runs_dir / "_code" / key
++    man = load_manifest(d)
++    if man:
++        man["cached"] = True
++        return man
++    tmp = d.with_name(key + ".tmp")
++    shutil.rmtree(tmp, ignore_errors=True)
++    ef = build_one(erepo, esha, "envsuite", tmp, wheel)
++    xf = build_one(cfg.root, xsha, "xfarm", tmp, wheel)
++    man = {"key": key, "schema": 1,
++           "envsuite": {"dist": "dhav-envsuite", "extras": "onnx,torch", "tag": pin["tag"], "commit": esha,
++                        "pinned_by": pin["from"], "file": ef.name, "sha256": _sha256(ef)},
++           "xfarm": {"dist": "xfarm", "extras": "train", "commit": xsha, "file": xf.name, "sha256": _sha256(xf)}}
++    (tmp / MANIFEST).write_text(json.dumps(man, indent=2), encoding="utf-8")
++    shutil.rmtree(d, ignore_errors=True)
++    tmp.rename(d)
++    man.update(dir=str(d), cached=False)
++    return man
++
++
++def files(man: dict) -> list[Path]:
++    d = Path(man["dir"])
++    return [d / man["envsuite"]["file"], d / man["xfarm"]["file"], d / MANIFEST]
++
++
++def settings_block(man: dict, remote_dir: str, inline: bool = False) -> dict:
++    """The ``code`` entry for bootstrap SETTINGS: where the files sit on the remote."""
++    s = {"source": "archive", "dir": remote_dir, "key": man["key"],
++         "envsuite": {k: man["envsuite"][k] for k in ("dist", "extras", "file", "sha256", "tag", "commit")},
++         "xfarm": {k: man["xfarm"][k] for k in ("dist", "extras", "file", "sha256", "commit")}}
++    if inline:
++        s["inline"] = {p.name: base64.b64encode(p.read_bytes()).decode() for p in files(man)[:2]}
++    return s
++
++
++def git_block(cfg: Config, commit: str) -> dict:
++    pin = pinned_envsuite(cfg, commit) if commit and commit != "HEAD" else {
++        "git": cfg["envsuite"]["git"], "tag": cfg["envsuite"]["tag"]}
++    g = cfg["github"]
++    return {"source": "git", "envsuite_git": pin["git"], "envsuite_tag": pin["tag"],
++            "xfarm_git": f"https://github.com/{g['org']}/{g['xfarm_repo']}"}
++
++
++def describe(man: dict) -> str:
++    e, x = man["envsuite"], man["xfarm"]
++    return (f"{man['key']}{' (cached)' if man.get('cached') else ''}: {e['file']} "
++            f"[{e['tag']} @ {e['commit'][:10]}] + {x['file']} [@ {x['commit'][:10]}]")
+diff --git a/xfarm/config.py b/xfarm/config.py
+index f36c1df..fe82724 100644
+--- a/xfarm/config.py
++++ b/xfarm/config.py
+@@ -48,6 +48,7 @@ DEFAULTS: dict[str, Any] = {
+         "assets_dir": PLACEHOLDER,
+         "starter_dir": PLACEHOLDER,
+         "benchmarks_clone": "../benchmarks",
++        "envsuite_repo": "../environments",  # local environments clone the code pack is built from
+         "runs_dir": "runs",
+     },
+     "train": {
+@@ -68,10 +69,15 @@ DEFAULTS: dict[str, Any] = {
+         "max_session_hours": 11.5,
+         "accelerator": "gpu",
+         "starter_dataset": PLACEHOLDER,
+-        "code_source": "git",    # git | bundle
++        "code_transport": "dataset",  # dataset (private, per commit, reused) | inline (embedded in run.py)
++        "dataset_wait_s": 300,
++        "max_running_kernels": 2,     # Kaggle's concurrent GPU session limit per account
++        "check_running": True,        # ask the Kaggle API before claiming / pushing
+     },
+     "remote": {
+         "assets_subdir": PLACEHOLDER,  # robot assets folder inside the starter kit
++        "code_source": "archive",      # archive: ship envsuite + xfarm built on the laptop (no GitHub
++                                       # access remotely) | git: pip from GitHub (needs GITHUB_TOKEN secret)
+     },
+     "param": {
+         "config_file": "config/param.yaml",
+diff --git a/xfarm/doctor.py b/xfarm/doctor.py
+index 5d5d34c..437917d 100644
+--- a/xfarm/doctor.py
++++ b/xfarm/doctor.py
+@@ -25,10 +25,12 @@ def checks(cfg: Config) -> list[tuple[str, bool | None, str]]:
+     out.append(("git", *_cmd("git", "--version")))
+     import os
+     if os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"):
+-        out.append(("github auth", True, "GITHUB_TOKEN set"))
++        out.append(("github auth", True, "GITHUB_TOKEN set (this laptop only)"))
+     else:
+         ok, msg = _cmd("gh", "auth", "status")
+-        out.append(("github auth", ok, "gh logged in" if ok else "run `gh auth login && gh auth setup-git` or set GITHUB_TOKEN"))
++        out.append(("github auth", ok, "gh logged in (this laptop only)" if ok else
++                    "this laptop's queue/benchmarks sync: `gh auth login && gh auth setup-git` or set GITHUB_TOKEN"))
++    out.extend(remote_code_checks(cfg))
+     ok, msg = _cmd("kaggle", "--version")
+     out.append(("kaggle cli", ok or None, msg if ok else "optional (workers serving kaggle): uv pip install kaggle"))
+     pool = cfg.get_path("kaggle", "pool_file")
+@@ -74,6 +76,37 @@ def checks(cfg: Config) -> list[tuple[str, bool | None, str]]:
+     return out
+ 
+ 
++def remote_code_checks(cfg: Config) -> list[tuple[str, bool | None, str]]:
++    """How remote jobs get envsuite + xfarm. archive (default) needs no GitHub token on Kaggle/Colab."""
++    from . import codepack, gitutil
++    try:
++        src = codepack.code_source(cfg)
++    except codepack.PackError as e:
++        return [("remote code", False, str(e))]
++    out: list[tuple[str, bool | None, str]] = []
++    if "code_source" in (cfg.get("kaggle") or {}):
++        out.append(("kaggle.code_source", None, "ignored (deprecated): use remote.code_source: archive|git"))
++    if src == "git":
++        out.append(("remote code", None, ("remote.code_source=git: remote pip clones GitHub; private repos need a "
++                    "GITHUB_TOKEN secret attached to each kernel/notebook (API-pushed Kaggle kernels can't). "
++                    "Prefer archive")))
++        return out
++    commit = gitutil.head_commit(cfg.root)
++    if not commit:
++        return out + [("remote code", None, "archive: not a git checkout here, cannot build a code pack")]
++    pin = codepack.pinned_envsuite(cfg, commit)
++    try:
++        repo, sha = codepack.resolve_envsuite(cfg, pin, clone=False)
++        out.append(("remote code", True, (f"archive (no GitHub token needed remotely): envsuite {pin['tag']} "
++                    f"@ {sha[:10]} from {repo}")))
++    except codepack.PackError as e:
++        out.append(("remote code", False, f"archive: {e}"))
++    if pin["tag"] != cfg["envsuite"]["tag"]:
++        out.append(("envsuite pin", None, (f"config envsuite.tag {cfg['envsuite']['tag']} != {pin['tag']} pinned by "
++                    "pyproject at HEAD; remote jobs use the pyproject pin")))
++    return out
++
++
+ def doctor(cfg: Config) -> int:
+     bad = 0
+     for name, ok, msg in checks(cfg):
+diff --git a/xfarm/runners/base.py b/xfarm/runners/base.py
+index fc8b1b2..4e36289 100644
+--- a/xfarm/runners/base.py
++++ b/xfarm/runners/base.py
+@@ -13,6 +13,14 @@ class RunnerError(RuntimeError):
+     pass
+ 
+ 
++class AccountBusy(RunnerError):
++    """The pool account already runs ``kaggle.max_running_kernels`` sessions: try another one."""
++
++    def __init__(self, account: str, msg: str):
++        super().__init__(msg)
++        self.account = account
++
++
+ def run(argv: list[str], env: dict | None = None, check: bool = True, input: str | None = None) -> str:
+     p = subprocess.run(argv, env=env, text=True, capture_output=True, input=input)
+     if check and p.returncode != 0:
+diff --git a/xfarm/runners/colab.py b/xfarm/runners/colab.py
+index ae18a16..a3940ec 100644
+--- a/xfarm/runners/colab.py
++++ b/xfarm/runners/colab.py
+@@ -11,9 +11,10 @@ import json
+ import shutil
+ from pathlib import Path
+ 
++from .. import codepack
+ from ..config import is_placeholder
+-from .base import Runner, find_result_dir, remote_env
+-from .kaggle import bootstrap_source, xfarm_git
++from .base import Runner, RunnerError, find_result_dir, remote_env
++from .kaggle import bootstrap_source
+ 
+ 
+ def _cell(kind: str, src: str) -> dict:
+@@ -31,38 +32,58 @@ class ColabRunner(Runner):
+ 
+     def local_job_dir(self, job: dict) -> Path | None:
+         lp = self.cfg["drive"].get("local_path")
+-        return None if is_placeholder(lp) else Path(lp).expanduser() / "jobs" / job["id"]
++        return None if not lp or is_placeholder(lp) else Path(lp).expanduser() / "jobs" / job["id"]
+ 
+-    def settings(self, job: dict) -> dict:
++    def pack(self, job: dict) -> dict | None:
++        if codepack.code_source(self.cfg) != "archive":
++            return None
++        try:
++            return codepack.build_pack(self.cfg, job.get("commit") or "HEAD")
++        except codepack.PackError as e:
++            raise RunnerError(str(e)) from e
++
++    def settings(self, job: dict, pack: dict | None = None) -> dict:
+         d = self.cfg["drive"]
+-        return {"work_dir": "/content/xfarm", "out_dir": f"{self.job_drive_dir(job)}/out",
+-                "envsuite_git": self.cfg["envsuite"]["git"], "envsuite_tag": self.cfg["envsuite"]["tag"],
+-                "xfarm_git": xfarm_git(self.cfg),
++        if pack is None:
++            code = codepack.git_block(self.cfg, job.get("commit") or "HEAD")
++        else:  # files sit next to run.ipynb in the Drive job folder; no Drive sync -> embed them
++            code = codepack.settings_block(pack, f"{self.job_drive_dir(job)}/code",
++                                           inline=self.local_job_dir(job) is None)
++        return {"work_dir": "/content/xfarm", "out_dir": f"{self.job_drive_dir(job)}/out", "code": code,
+                 "starter_src": f"{d['colab_root'].rstrip('/')}/{d.get('starter_zip', 'starter.zip')}",
+                 "device": "cuda:0", "env": remote_env(self.cfg)}
+ 
+-    def notebook(self, job: dict) -> dict:
++    def notebook(self, job: dict, pack: dict | None = None) -> dict:
++        how = ("Code is shipped in this job folder (no GitHub access needed)." if pack else
++               "remote.code_source=git: private repos need a `GITHUB_TOKEN` Colab secret (key icon).")
+         cells = [
+             _cell("markdown", f"# xfarm job `{job['id']}`\nRuntime -> Change runtime type -> **GPU**, then "
+-                              "**Runtime -> Run all**. Outputs go to your shared Drive folder. Private repos: "
+-                              "add a `GITHUB_TOKEN` Colab secret (key icon)."),
++                              f"**Runtime -> Run all**. Outputs go to your shared Drive folder. {how}"),
+             _cell("code", "from google.colab import drive\ndrive.mount('/content/drive')\n!nvidia-smi -L"),
+-            _cell("code", bootstrap_source(job, self.settings(job))),
++            _cell("code", bootstrap_source(job, self.settings(job, pack))),
+         ]
+         return {"nbformat": 4, "nbformat_minor": 5, "cells": cells,
+                 "metadata": {"accelerator": "GPU", "colab": {"provenance": []},
+                              "kernelspec": {"name": "python3", "display_name": "Python 3"}}}
+ 
+     def submit(self, job: dict, dry_run: bool = False) -> dict:
+-        nb = json.dumps(self.notebook(job), indent=1)
++        pack = self.pack(job)
++        nb = json.dumps(self.notebook(job, pack), indent=1)
+         local = self.cfg.runs_dir / "_colab" / f"{job['id']}.ipynb"
+         local.parent.mkdir(parents=True, exist_ok=True)
+         local.write_text(nb, encoding="utf-8")
+         handle = {"notebook": str(local), "drive_dir": self.job_drive_dir(job), "manual": True,
+                   "drive_dir_rel": f"jobs/{job['id']}/out"}
++        if pack:
++            handle["code_pack"] = pack["key"]
+         ld = self.local_job_dir(job)
+         if ld and not dry_run:
+             ld.mkdir(parents=True, exist_ok=True)
++            if pack:
++                (ld / "code").mkdir(exist_ok=True)
++                for f in codepack.files(pack):
++                    shutil.copy2(f, ld / "code" / f.name)
++                handle["drive_code"] = f"jobs/{job['id']}/code"
+             shutil.copy2(local, ld / "run.ipynb")
+             handle["drive_notebook"] = f"jobs/{job['id']}/run.ipynb"
+         return handle
+diff --git a/xfarm/runners/kaggle.py b/xfarm/runners/kaggle.py
+index db05ca0..6759664 100644
+--- a/xfarm/runners/kaggle.py
++++ b/xfarm/runners/kaggle.py
+@@ -6,7 +6,9 @@ KAGGLE_KEY env vars to the CLI process only (never written to kaggle.json).
+ 
+ from __future__ import annotations
+ 
++import csv
+ import datetime as dt
++import io
+ import json
+ import os
+ import re
+@@ -14,14 +16,28 @@ import shutil
+ import string
+ import subprocess
+ import tempfile
++import time
+ from importlib import resources
+ from pathlib import Path
+ 
++from .. import codepack
+ from ..config import Config, is_placeholder
+ from ..queue import parse_ts
+-from .base import Runner, RunnerError, b64json, find_result_dir, remote_env, run
++from .base import (
++    AccountBusy,
++    Runner,
++    RunnerError,
++    b64json,
++    find_result_dir,
++    remote_env,
++    run,
++)
+ 
+ STATUS_RE = re.compile(r'status "?([A-Za-z_\.]+)"?')
++ACTIVE_STATUSES = ("running", "queued")
++# what `kaggle kernels push` says when the account is already at its concurrent GPU session limit
++BUSY_RE = re.compile(r"(maximum|max|limit|concurrent|already).{0,60}(session|gpu|running)|"
++                     r"(session|gpu).{0,60}(limit|maximum|quota)", re.IGNORECASE)
+ 
+ 
+ def kernel_slug(job_id: str) -> str:
+@@ -35,11 +51,6 @@ def bootstrap_source(job: dict, settings: dict) -> str:
+                                                 job_b64=b64json(job), settings_b64=b64json(settings))
+ 
+ 
+-def xfarm_git(cfg: Config) -> str:
+-    g = cfg["github"]
+-    return f"https://github.com/{g['org']}/{g['xfarm_repo']}"
+-
+-
+ class KaggleRunner(Runner):
+     name = "kaggle"
+ 
+@@ -54,31 +65,33 @@ class KaggleRunner(Runner):
+             self._pool = Pool(self.cfg.get_path("kaggle", "pool_file"))
+         return self._pool
+ 
+-    # ---- generation (pure; unit-tested) -------------------------------
+-    def settings(self, job: dict) -> dict:
++    # ---- generation (pure given a pack; unit-tested) -------------------
++    def transport(self) -> str:
++        t = str(self.cfg["kaggle"].get("code_transport") or "dataset")
++        if t not in ("dataset", "inline"):
++            raise RunnerError(f"kaggle.code_transport must be dataset|inline, got {t!r}")
++        return t
++
++    def settings(self, job: dict, pack: dict | None = None) -> dict:
+         k = self.cfg["kaggle"]
+         ds = k.get("starter_dataset")
+         starter_src = f"/kaggle/input/{ds.split('/')[-1]}" if not is_placeholder(ds) else "/kaggle/input"
+-        s = {"work_dir": "/kaggle/working/xfarm", "out_dir": "/kaggle/working/out",
+-             "envsuite_git": self.cfg["envsuite"]["git"], "envsuite_tag": self.cfg["envsuite"]["tag"],
+-             "xfarm_git": xfarm_git(self.cfg), "starter_src": starter_src, "device": "cuda:0",
+-             "env": remote_env(self.cfg)}
+-        if k.get("code_source") == "bundle":
+-            s["code_archive"] = f"/kaggle/input/{self.code_dataset_slug(job)}/xfarm-src.tar.gz"
+-        return s
+-
+-    def code_dataset_slug(self, job: dict) -> str:
+-        return f"xfarm-code-{(job.get('commit') or 'head')[:10]}"
+-
+-    def generate(self, job: dict, username: str, dest: Path) -> Path:
++        if pack is None:
++            code = codepack.git_block(self.cfg, job.get("commit") or "HEAD")
++        else:  # dataset mounts under /kaggle/input/...; the bootstrap searches it by file name + sha256
++            code = codepack.settings_block(pack, "/kaggle/input", inline=self.transport() == "inline")
++        return {"work_dir": "/kaggle/working/xfarm", "out_dir": "/kaggle/working/out", "code": code,
++                "starter_src": starter_src, "device": "cuda:0", "env": remote_env(self.cfg)}
++
++    def generate(self, job: dict, username: str, dest: Path, pack: dict | None = None) -> Path:
+         dest.mkdir(parents=True, exist_ok=True)
+         k = self.cfg["kaggle"]
+         slug = kernel_slug(job["id"])
+         datasets = []
+         if not is_placeholder(k.get("starter_dataset")):
+             datasets.append(k["starter_dataset"])
+-        if k.get("code_source") == "bundle":
+-            datasets.append(f"{username}/{self.code_dataset_slug(job)}")
++        if pack is not None and self.transport() == "dataset":
++            datasets.append(f"{username}/{pack['key']}")  # private, per commit, reused by later jobs
+         meta = {"id": f"{username}/{slug}", "title": slug, "code_file": "run.py", "language": "python",
+                 "kernel_type": "script", "is_private": True, "enable_gpu": k.get("accelerator", "gpu") != "none",
+                 "enable_internet": True, "dataset_sources": datasets, "competition_sources": [],
+@@ -86,9 +99,17 @@ class KaggleRunner(Runner):
+         if k.get("accelerator") not in (None, "gpu", "none"):
+             meta["machine_shape"] = k["accelerator"]  # e.g. NvidiaTeslaT4
+         (dest / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+-        (dest / "run.py").write_text(bootstrap_source(job, self.settings(job)), encoding="utf-8")
++        (dest / "run.py").write_text(bootstrap_source(job, self.settings(job, pack)), encoding="utf-8")
+         return dest
+ 
++    def pack(self, job: dict) -> dict | None:
++        if codepack.code_source(self.cfg) != "archive":
++            return None
++        try:
++            return codepack.build_pack(self.cfg, job.get("commit") or "HEAD")
++        except codepack.PackError as e:
++            raise RunnerError(str(e)) from e
++
+     # ---- CLI calls ----------------------------------------------------
+     def _env(self, account: dict) -> dict:
+         if not shutil.which("kaggle"):
+@@ -105,36 +126,128 @@ class KaggleRunner(Runner):
+         env["KAGGLE_CONFIG_DIR"] = env["HOME"] = env["USERPROFILE"] = iso
+         return env
+ 
+-    def _push_code_dataset(self, job: dict, account: dict, env: dict) -> None:
+-        slug = self.code_dataset_slug(job)
+-        with tempfile.TemporaryDirectory() as td:
+-            d = Path(td)
+-            subprocess.run(["git", "archive", "--format=tar.gz", "-o", str(d / "xfarm-src.tar.gz"),
+-                            job.get("commit") or "HEAD"], cwd=self.cfg.root, check=True)
+-            (d / "dataset-metadata.json").write_text(json.dumps(
+-                {"title": slug, "id": f"{account['username']}/{slug}", "licenses": [{"name": "other"}]}))
+-            p = subprocess.run(["kaggle", "datasets", "create", "-p", str(d), "-q"], env=env,
+-                               text=True, capture_output=True)
+-            if p.returncode != 0 and "already" not in (p.stdout + p.stderr).lower():
+-                raise RunnerError(f"kaggle datasets create failed: {p.stderr.strip()[-400:]}")
++    def _dataset_status(self, ref: str, env: dict) -> str:
++        p = subprocess.run(["kaggle", "datasets", "status", ref], env=env, text=True, capture_output=True, check=False)
++        return (p.stdout or "").strip().lower() if p.returncode == 0 else ""
++
++    def ensure_code_dataset(self, pack: dict, account: dict, env: dict) -> str:
++        """Private dataset ``<user>/<pack key>``: created once per (account, commit pair), then reused."""
++        ref = f"{account['username']}/{pack['key']}"
++        st = self._dataset_status(ref, env)
++        if "ready" not in st:
++            if not st:
++                with tempfile.TemporaryDirectory(prefix="xfarm-ds-") as td:
++                    d = Path(td)
++                    for f in codepack.files(pack):
++                        shutil.copy2(f, d / f.name)
++                    (d / "dataset-metadata.json").write_text(json.dumps(
++                        {"title": pack["key"], "id": ref, "licenses": [{"name": "other"}]}), encoding="utf-8")
++                    p = subprocess.run(["kaggle", "datasets", "create", "-p", str(d)], env=env,
++                                       text=True, capture_output=True, check=False)
++                    msg = (p.stdout + p.stderr).strip()
++                    if p.returncode != 0 or ("error" in msg.lower() and "already" not in msg.lower()):
++                        raise RunnerError(f"kaggle datasets create {ref} failed: {msg[-400:]}")
++            deadline = time.time() + float(self.cfg["kaggle"].get("dataset_wait_s", 300))
++            while True:
++                st = self._dataset_status(ref, env)
++                if "ready" in st:
++                    break
++                if time.time() > deadline:
++                    raise RunnerError(f"kaggle dataset {ref} not ready after waiting (status {st!r})")
++                time.sleep(10)
++        return ref
+ 
+     def submit(self, job: dict, dry_run: bool = False) -> dict:
+         acct_name = (job.get("kaggle") or {}).get("account")
++        pack = self.pack(job)
+         if dry_run:
+-            d = self.generate(job, "<account>", self.cfg.runs_dir / "_kaggle" / job["id"])
+-            return {"dir": str(d), "dry_run": True}
++            d = self.generate(job, "<account>", self.cfg.runs_dir / "_kaggle" / job["id"], pack)
++            h = {"dir": str(d), "dry_run": True, "code_source": "archive" if pack else "git"}
++            if pack:
++                h.update(code_pack=codepack.describe(pack), code_files=[str(f) for f in codepack.files(pack)],
++                         code_transport=self.transport())
++            return h
+         if not acct_name:
+             raise RunnerError("job has no kaggle account assigned (the worker reserves one at claim time)")
+         account = self.pool.get(acct_name)
+         env = self._env(account)
+-        d = self.generate(job, account["username"], self.cfg.runs_dir / "_kaggle" / job["id"])
+-        if self.cfg["kaggle"].get("code_source") == "bundle":
+-            self._push_code_dataset(job, account, env)
+-        out = run(["kaggle", "kernels", "push", "-p", str(d)], env=env)
++        if self.cfg["kaggle"].get("check_running", True):
++            act = self.running_kernels(account)
++            if len(act) >= self.max_running():
++                raise AccountBusy(acct_name, f"kaggle account {acct_name} already has {len(act)} running/queued "
++                                  f"sessions (limit {self.max_running()}): {', '.join(act)}")
++        d = self.generate(job, account["username"], self.cfg.runs_dir / "_kaggle" / job["id"], pack)
++        if pack is not None and self.transport() == "dataset":
++            self.ensure_code_dataset(pack, account, env)
++        try:
++            out = run(["kaggle", "kernels", "push", "-p", str(d)], env=env)
++        except RunnerError as e:
++            if BUSY_RE.search(str(e)):
++                raise AccountBusy(acct_name, f"kaggle account {acct_name} is at its session limit: {e}") from e
++            raise
+         if "error" in out.lower():
++            if BUSY_RE.search(out):
++                raise AccountBusy(acct_name, f"kaggle account {acct_name} is at its session limit: {out[-300:]}")
+             raise RunnerError(f"kaggle kernels push: {out[-400:]}")
+-        return {"kernel": f"{account['username']}/{kernel_slug(job['id'])}", "account": acct_name,
+-                "submitted_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
++        h = {"kernel": f"{account['username']}/{kernel_slug(job['id'])}", "account": acct_name,
++             "submitted_at": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
++        if pack:
++            h["code_pack"] = pack["key"]
++        return h
++
++    # ---- concurrent-session limit (Kaggle: 2 running GPU sessions per account) --------
++    def max_running(self) -> int:
++        return int(self.cfg["kaggle"].get("max_running_kernels", 2))
++
++    def running_kernels(self, account: dict) -> list[str]:
++        """Refs of this account's kernels that are running or queued right now (Kaggle API).
++
++        ``kernels list --mine --sort-by dateRun`` gives the recent kernels; anything run within
++        the session cap is asked for its status. Interactive notebook sessions opened by hand in
++        the web UI are not visible to the API (a push then fails and is classified as busy)."""
++        env = self._env(account)
++        out = run(["kaggle", "kernels", "list", "--mine", "--sort-by", "dateRun", "--page-size", "20", "--csv"],
++                  env=env)
++        lines = out.splitlines()
++        i = next((n for n, ln in enumerate(lines) if ln.startswith("ref,")), None)
++        if i is None:
++            return []
++        cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(
++            hours=float(self.cfg["kaggle"].get("max_session_hours", 12)) + 1)
++        active, checked = [], 0
++        for row in csv.DictReader(io.StringIO("\n".join(lines[i:]))):
++            ref = (row.get("ref") or "").strip()
++            if not ref:
++                continue
++            ts = (row.get("lastRunTime") or "").strip()
++            try:
++                t = dt.datetime.fromisoformat(ts.replace("Z", "+00:00"))
++                t = t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
++                if t < cutoff:
++                    break  # sorted by last run: everything after this is older
++            except ValueError:
++                pass
++            checked += 1
++            if checked > 10:
++                break
++            st = run(["kaggle", "kernels", "status", ref], env=env, check=False)
++            m = STATUS_RE.search(st)
++            if m and m.group(1).lower().split(".")[-1] in ACTIVE_STATUSES:
++                active.append(ref)
++        return active
++
++    def busy_accounts(self, accounts: list[dict], log=print) -> dict[str, int]:
++        """{account name: running+queued sessions} for enabled accounts; unknown (API error) -> 0."""
++        counts = {}
++        for a in accounts:
++            if not a.get("enabled", True):
++                continue
++            try:
++                counts[a["name"]] = len(self.running_kernels(self.pool.get(a["name"])))
++            except Exception as e:  # noqa: BLE001
++                log(f"[worker] kaggle: cannot list running kernels of {a['name']} ({str(e)[-160:]}); assuming free")
++                counts[a["name"]] = 0
++        return counts
+ 
+     def _account_env(self, job: dict) -> dict:
+         return self._env(self.pool.get(job["remote"]["account"]))
+diff --git a/xfarm/runners/param.py b/xfarm/runners/param.py
+index 5f205ce..b54a90b 100644
+--- a/xfarm/runners/param.py
++++ b/xfarm/runners/param.py
+@@ -1,9 +1,9 @@
+ """PARAM (SLURM) over ssh. Compute nodes are offline, so the login node is the staging area:
+ 
+-1. ``mkdir`` the remote job dir;  2. upload code (git archive at the job commit), job.json,
+-run.sbatch;  3. (once per commit) create a venv on the login node and install the pinned
+-envsuite + xfarm[train] (from PyPI/GitHub if the login node has internet, else from an
+-uploaded wheelhouse);  4. upload the starter kit once;  5. ``sbatch``; poll ``squeue``/``sacct``;
++1. ``mkdir`` the remote job dir;  2. upload the code pack (envsuite + xfarm wheels built on the
++laptop, see ``xfarm.codepack``; once per commit), job.json, run.sbatch;  3. (once per pack)
++create a venv on the login node and install both from the pack (dependencies from PyPI if the
++login node has internet, else from an uploaded wheelhouse; never from GitHub);  4. upload the starter kit once;  5. ``sbatch``; poll ``squeue``/``sacct``;
+ fetch ``out/`` with rsync (scp fallback). ``xfarm submit ... --dry-run`` prints all of it.
+ """
+ 
+@@ -19,6 +19,7 @@ from pathlib import Path
+ 
+ import yaml
+ 
++from .. import codepack
+ from ..config import PLACEHOLDER, Config, is_placeholder
+ from .base import Runner, RunnerError, find_result_dir, remote_env, run
+ 
+@@ -61,8 +62,16 @@ class ParamRunner(Runner):
+     def remote_job_dir(self, job: dict) -> str:
+         return f"{self.wd}/jobs/{job['id']}"
+ 
+-    def venv(self, job: dict) -> str:
+-        return f"{self.wd}/venvs/{(job.get('commit') or 'head')[:12]}"
++    def venv(self, job: dict, pack: dict | None = None) -> str:
++        return f"{self.wd}/venvs/{pack['key'] if pack else (job.get('commit') or 'head')[:12]}"
++
++    def pack(self, job: dict) -> dict | None:
++        if codepack.code_source(self.cfg) != "archive":
++            return None
++        try:
++            return codepack.build_pack(self.cfg, job.get("commit") or "HEAD")
++        except codepack.PackError as e:
++            raise RunnerError(str(e)) from e
+ 
+     def ssh_base(self) -> list[str]:
+         pc = self.pc
+@@ -90,7 +99,7 @@ class ParamRunner(Runner):
+         return ["scp", "-i", key, "-P", str(pc.get("port", 22)), "-r", f"{pc['user']}@{pc['host']}:{remote}", local]
+ 
+     # ---- rendering --------------------------------------------------------
+-    def sbatch(self, job: dict) -> str:
++    def sbatch(self, job: dict, pack: dict | None = None) -> str:
+         pc, jd = self.pc, self.remote_job_dir(job)
+         exp_cpus = 8
+         cpus = min(exp_cpus, int(pc["max_cores"])) if str(pc.get("max_cores", "")).isdigit() else exp_cpus
+@@ -104,35 +113,48 @@ class ParamRunner(Runner):
+             time_limit=pc.get("time_limit", "24:00:00"), job_dir=jd,
+             module_loads="\n".join(pc.get("module_loads") or []), mujoco_gl=pc.get("mujoco_gl", "egl"),
+             starter_dir=f"{self.wd}/starter", assets_dir=f"{self.wd}/starter/{sub}" if sub else f"{self.wd}/assets",
+-            env_exports=exports, venv=self.venv(job))
++            env_exports=exports, venv=self.venv(job, pack))
+ 
+-    def plan(self, job: dict, stage: Path) -> list[tuple[str, list[str]]]:
++    def plan(self, job: dict, stage: Path, pack: dict | None = None) -> list[tuple[str, list[str]]]:
+         """Ordered (description, argv) steps; ``stage`` holds the local files to upload."""
+-        pc, jd, venv = self.pc, self.remote_job_dir(job), self.venv(job)
++        pc, jd, venv = self.pc, self.remote_job_dir(job), self.venv(job, pack)
+         es = self.cfg["envsuite"]
+         mods = "; ".join(pc.get("module_loads") or []) or "true"
+         q = shlex.quote
+-        if pc.get("login_node_internet", True):
+-            install = (f"{mods}; test -x {venv}/bin/python || ({pc.get('python', 'python3')} -m venv {venv} && "
+-                       f"{venv}/bin/pip install -q -U pip && "
+-                       f"{venv}/bin/pip install -q {q('dhav-envsuite[onnx,torch] @ git+' + es['git'] + '@' + es['tag'])} "
+-                       f"{q(jd + '/xfarm-src.tar.gz[train]')})")
+-            wheel_steps = []
+-        else:
+-            install = (f"{mods}; test -x {venv}/bin/python || ({pc.get('python', 'python3')} -m venv {venv} && "
+-                       f"{venv}/bin/pip install -q --no-index --find-links {self.wd}/wheelhouse "
+-                       f"{q('dhav-envsuite[onnx,torch]')} {q(jd + '/xfarm-src.tar.gz[train]')})")
+-            wheel_steps = [("upload linux wheelhouse (build: xfarm param wheelhouse)",
+-                            self.copy_up(str(self.wheelhouse_dir()), f"{self.wd}/wheelhouse", recursive=True))]
++        online = pc.get("login_node_internet", True)
++        pip = f"{venv}/bin/pip install --progress-bar off"
++        if not online:
++            pip += f" --no-index --find-links {self.wd}/wheelhouse"
++        if pack:
++            cd = f"{self.wd}/code/{pack['key']}"
++            e, x = pack["envsuite"], pack["xfarm"]
++            reqs = (f"{q(e['dist'] + '[' + e['extras'] + '] @ file://' + cd + '/' + e['file'])} "
++                    f"{q(x['dist'] + '[' + x['extras'] + '] @ file://' + cd + '/' + x['file'])}")
++            code_steps = [("upload code pack (once per commit; rsync skips it after)",
++                           self.copy_up(pack["dir"], cd, recursive=True))]
++            mk = f"mkdir -p {jd} {self.wd}/venvs {self.wd}/starter {cd}"
++        else:  # remote.code_source: git
++            env_req = ("dhav-envsuite[onnx,torch] @ git+" + es["git"] + "@" + es["tag"]) if online \
++                else "dhav-envsuite[onnx,torch]"
++            reqs = f"{q(env_req)} {q(jd + '/xfarm-src.tar.gz[train]')}"
++            code_steps = [("upload code archive", self.copy_up(str(stage / "xfarm-src.tar.gz"),
++                                                               f"{jd}/xfarm-src.tar.gz"))]
++            mk = f"mkdir -p {jd} {self.wd}/venvs {self.wd}/starter"
++        upgrade = f"{venv}/bin/pip install --progress-bar off -U pip && " if online else ""
++        install = (f"{mods}; test -x {venv}/bin/python || ({pc.get('python', 'python3')} -m venv {venv} && "
++                   f"{upgrade}{pip} {reqs} || (rm -rf {venv}; exit 1))")
++        wheel_steps = [] if online else [
++            ("upload linux wheelhouse (build: xfarm param wheelhouse)",
++             self.copy_up(str(self.wheelhouse_dir()), f"{self.wd}/wheelhouse", recursive=True))]
+         starter = self.cfg.get_path("paths", "starter_dir")
+         steps = [
+-            ("create remote dirs", self.ssh(f"mkdir -p {jd} {self.wd}/venvs {self.wd}/starter")),
+-            ("upload code archive", self.copy_up(str(stage / "xfarm-src.tar.gz"), f"{jd}/xfarm-src.tar.gz")),
++            ("create remote dirs", self.ssh(mk)),
++            *code_steps,
+             ("upload job.json + run.sbatch", self.copy_up(str(stage / "job"), jd, recursive=True)),
+             *wheel_steps,
+             ("upload starter kit (skipped by rsync if unchanged)",
+              self.copy_up(str(starter or "<paths.starter_dir>"), f"{self.wd}/starter", recursive=True)),
+-            ("create venv on login node (once per commit)", self.ssh(install)),
++            ("create venv on login node (once per code pack)", self.ssh(install)),
+             ("submit", self.ssh(f"cd {jd} && sbatch run.sbatch")),
+         ]
+         return steps
+@@ -143,26 +165,29 @@ class ParamRunner(Runner):
+     def build_wheelhouse(self, python_version: str = "3.12") -> list[list[str]]:
+         """Commands that fill a linux wheelhouse for an offline login node (run on any OS)."""
+         es, wh = self.cfg["envsuite"], str(self.wheelhouse_dir())
++        git = codepack.code_source(self.cfg) == "git"  # archive: envsuite ships in the code pack
+         return [
+-            ["python", "-m", "pip", "wheel", "--no-deps", "-w", wh, f"git+{es['git']}@{es['tag']}"],
++            *([["python", "-m", "pip", "wheel", "--no-deps", "-w", wh, f"git+{es['git']}@{es['tag']}"]] if git else []),
+             ["python", "-m", "pip", "download", "-d", wh, "--platform", "manylinux_2_28_x86_64",
+              "--platform", "manylinux2014_x86_64", "--python-version", python_version, "--only-binary=:all:",
+              "mjlab==1.5.3", "torch", "onnx", "onnxruntime", "tensorboard", "pyyaml", "cryptography",
+              "setuptools", "wheel", "pillow", "mujoco", "numpy", "imageio", "imageio-ffmpeg"],
+         ]
+ 
+-    def stage(self, job: dict, dest: Path) -> Path:
++    def stage(self, job: dict, dest: Path, pack: dict | None = None) -> Path:
+         import json
+         (dest / "job").mkdir(parents=True, exist_ok=True)
+         (dest / "job" / "job.json").write_text(json.dumps(job), encoding="utf-8")
+-        (dest / "job" / "run.sbatch").write_text(self.sbatch(job), encoding="utf-8", newline="\n")
++        (dest / "job" / "run.sbatch").write_text(self.sbatch(job, pack), encoding="utf-8", newline="\n")
+         return dest
+ 
+     def submit(self, job: dict, dry_run: bool = False) -> dict:
+-        stage = self.stage(job, self.cfg.runs_dir / "_param" / job["id"])
+-        steps = self.plan(job, stage)
++        pack = self.pack(job)
++        stage = self.stage(job, self.cfg.runs_dir / "_param" / job["id"], pack)
++        steps = self.plan(job, stage, pack)
+         if dry_run:
+             print(f"# PARAM dry run for {job['id']}  (settings: {self.pc.get('_source')})")
++            print(f"# code: {codepack.describe(pack) if pack else 'remote.code_source=git'}")
+             gaps = missing(self.pc)
+             if gaps:
+                 print(f"# NOTE placeholders still to fill: {', '.join(gaps)}")
+@@ -171,12 +196,14 @@ class ParamRunner(Runner):
+             print("# ---- transfer / submit plan ----")
+             for i, (desc, argv) in enumerate(steps, 1):
+                 print(f"{i}. {desc}\n   {shlex.join(argv)}")
+-            return {"dry_run": True, "stage": str(stage)}
++            return {"dry_run": True, "stage": str(stage), **({"code_pack": pack["key"]} if pack else {})}
+         gaps = missing(self.pc)
+         if gaps:
+             raise RunnerError(f"config/param.yaml has placeholders: {', '.join(gaps)}")
+-        subprocess.run(["git", "archive", "--format=tar.gz", "--prefix=xfarm/", "-o",
+-                        str(stage / "xfarm-src.tar.gz"), job.get("commit") or "HEAD"], cwd=self.cfg.root, check=True)
++        if pack is None:
++            subprocess.run(["git", "archive", "--format=tar.gz", "--prefix=xfarm/", "-o",
++                            str(stage / "xfarm-src.tar.gz"), job.get("commit") or "HEAD"], cwd=self.cfg.root,
++                           check=True)
+         out = ""
+         for desc, argv in steps:
+             print(f"[param] {desc}")
+@@ -184,7 +211,8 @@ class ParamRunner(Runner):
+         m = re.search(r"Submitted batch job (\d+)", out)
+         if not m:
+             raise RunnerError(f"sbatch: unexpected output {out!r}")
+-        return {"slurm_job": m.group(1), "remote_dir": self.remote_job_dir(job)}
++        return {"slurm_job": m.group(1), "remote_dir": self.remote_job_dir(job),
++                **({"code_pack": pack["key"]} if pack else {})}
+ 
+     def poll(self, job: dict) -> str:
+         jid = job["remote"]["slurm_job"]
+diff --git a/xfarm/templates/bootstrap.py b/xfarm/templates/bootstrap.py
+index 166e13b..942f5f3 100644
+--- a/xfarm/templates/bootstrap.py
++++ b/xfarm/templates/bootstrap.py
+@@ -1,5 +1,6 @@
+ # xfarm remote bootstrap (generated; do not edit). Job: $job_id
+-# Installs the pinned eval suite + xfarm at commit $commit, gets the starter kit,
++# Installs the pinned eval suite + xfarm at commit $commit (from the shipped code pack,
++# no GitHub access needed), gets the starter kit,
+ # then runs `xfarm run-job`. Works on Kaggle, Colab and plain Linux.
+ import base64, json, os, pathlib, shutil, subprocess, sys, zipfile, tarfile
+ 
+@@ -9,15 +10,20 @@ WORK = pathlib.Path(SETTINGS["work_dir"]); WORK.mkdir(parents=True, exist_ok=Tru
+ OUT = pathlib.Path(SETTINGS["out_dir"]); OUT.mkdir(parents=True, exist_ok=True)
+ 
+ 
+-def sh(*cmd):
++def sh(*cmd, hint=None):
+     print("+", " ".join(cmd), flush=True)
+-    subprocess.check_call(list(cmd))
++    rc = subprocess.call(list(cmd))  # output streams to the log: pip/git errors stay visible
++    if rc != 0:
++        print(f"[xfarm] command failed (exit {rc}): {' '.join(cmd)}", flush=True)
++        if hint:
++            print("[xfarm] hint:", hint, flush=True)
++        raise SystemExit(rc)
+ 
+ 
+ def secret(name):
+     if os.environ.get(name):
+         return os.environ[name]
+-    try:  # Kaggle: Add-ons -> Secrets
++    try:  # Kaggle: Add-ons -> Secrets (only for kernels ticked in the UI)
+         from kaggle_secrets import UserSecretsClient
+         return UserSecretsClient().get_secret(name)
+     except Exception:
+@@ -29,32 +35,71 @@ def secret(name):
+         return None
+ 
+ 
+-_tok = secret("GITHUB_TOKEN")  # only needed while the repos are private
+-if _tok:  # auth header via env (never in argv / URLs / logs)
+-    os.environ.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
+-                       "GIT_CONFIG_VALUE_0": "AUTHORIZATION: basic "
+-                       + base64.b64encode(("x-access-token:" + _tok).encode()).decode()})
++CODE = SETTINGS["code"]
++pip = [sys.executable, "-m", "pip", "install", "--progress-bar", "off", "--disable-pip-version-check"]
+ 
+ 
+-def git_url(url, ref):
+-    return "git+" + url + "@" + ref
++def _sha256(p):
++    import hashlib
++    h = hashlib.sha256()
++    with open(p, "rb") as f:
++        for b in iter(lambda: f.read(1 << 20), b""):
++            h.update(b)
++    return h.hexdigest()
+ 
+ 
+-def code_archive(p):
+-    p = pathlib.Path(p)
+-    if p.exists():
+-        return str(p)
+-    for q in sorted(p.parent.rglob("pyproject.toml")):  # Kaggle may auto-extract uploads
+-        return str(q.parent)
+-    raise SystemExit("code archive not found under " + str(p.parent))
++def find_pkg(part):
++    """Locate one shipped installable; copes with hosts that auto-extract uploads."""
++    want = CODE[part]["file"]
++    root = pathlib.Path(CODE["dir"])
++    hits = [p for p in ([root / want] + sorted(root.rglob(want))) if p.is_file()]
++    if hits:
++        got = _sha256(hits[0])
++        if got != CODE[part]["sha256"]:
++            raise SystemExit(f"[xfarm] {hits[0]} sha256 {got[:12]} != expected {CODE[part]['sha256'][:12]}")
++        return hits[0]
++    stem = want[:-4] if want.endswith(".whl") else want.split(".tar")[0]
++    for d in sorted(p for p in root.rglob("*") if p.is_dir() and p.name.startswith(stem)):
++        if any(d.glob("*.dist-info")):  # extracted wheel: zip it back (RECORD hashes still match)
++            out = WORK / "wheels" / want
++            out.parent.mkdir(parents=True, exist_ok=True)
++            with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
++                for f in sorted(d.rglob("*")):
++                    if f.is_file():
++                        z.write(f, f.relative_to(d).as_posix())
++            return out
++        for q in sorted(d.rglob("pyproject.toml")):  # extracted source archive
++            return q.parent
++    raise SystemExit(f"[xfarm] {want} not found under {root} (files: "
++                     f"{[str(p.relative_to(root)) for p in root.rglob('*')][:20]})")
+ 
+ 
+-pip = [sys.executable, "-m", "pip", "install", "-q"]
+-env_spec = "dhav-envsuite[onnx,torch] @ " + git_url(SETTINGS["envsuite_git"], SETTINGS["envsuite_tag"])
+-if SETTINGS.get("code_archive"):
+-    sh(*pip, env_spec, code_archive(SETTINGS["code_archive"]) + "[train]")
+-else:
+-    sh(*pip, env_spec, "xfarm[train] @ " + git_url(SETTINGS["xfarm_git"], JOB["commit"]))
++if CODE["source"] == "archive":
++    # Everything was built on the laptop from committed code: no GitHub access needed here.
++    if CODE.get("inline"):
++        root = WORK / "code" / CODE["key"]
++        root.mkdir(parents=True, exist_ok=True)
++        for name, data in CODE["inline"].items():
++            (root / name).write_bytes(base64.b64decode(data))
++        CODE["dir"] = str(root)
++    e, x = find_pkg("envsuite"), find_pkg("xfarm")
++    print(f"[xfarm] code pack {CODE['key']}: envsuite {CODE['envsuite']['tag']} "
++          f"@ {CODE['envsuite']['commit'][:10]}, xfarm @ {CODE['xfarm']['commit'][:10]}", flush=True)
++    sh(*pip, f"{CODE['envsuite']['dist']}[{CODE['envsuite']['extras']}] @ {e.resolve().as_uri()}",
++       f"{CODE['xfarm']['dist']}[{CODE['xfarm']['extras']}] @ {x.resolve().as_uri()}",
++       hint="the shipped packages are local files; a failure here is a PyPI dependency or disk problem")
++else:  # remote.code_source: git (fallback). Private repos need a GITHUB_TOKEN secret on this host.
++    os.environ["GIT_TERMINAL_PROMPT"] = "0"
++    _tok = secret("GITHUB_TOKEN")
++    if _tok:  # auth header via env (never in argv / URLs / logs)
++        os.environ.update({"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "http.https://github.com/.extraheader",
++                           "GIT_CONFIG_VALUE_0": "AUTHORIZATION: basic "
++                           + base64.b64encode(("x-access-token:" + _tok).encode()).decode()})
++    print("[xfarm] code_source=git; GITHUB_TOKEN", "found" if _tok else "NOT set", flush=True)
++    sh(*pip, "dhav-envsuite[onnx,torch] @ git+" + CODE["envsuite_git"] + "@" + CODE["envsuite_tag"],
++       "xfarm[train] @ git+" + CODE["xfarm_git"] + "@" + JOB["commit"],
++       hint="git clone exit 128 = repo private/unreachable: use remote.code_source: archive (default), "
++            "or attach a GITHUB_TOKEN secret to this kernel/notebook")
+ 
+ # starter kit (task registration + robot assets; never vendored in git)
+ src = pathlib.Path(SETTINGS["starter_src"])
+diff --git a/xfarm/worker.py b/xfarm/worker.py
+index 8e0ac42..9691dc4 100644
+--- a/xfarm/worker.py
++++ b/xfarm/worker.py
+@@ -14,27 +14,51 @@ from pathlib import Path
+ from .config import Config
+ from .queue import ACTIVE, QueueError, QueueStore, week_key
+ from .runners import get_runner
+-from .runners.base import RunnerError, find_result_dir
++from .runners.base import AccountBusy, RunnerError, find_result_dir
+ from .scheduler import choose_account, release, reserve, settle
+ 
++FULL = 10 ** 6  # "running" count for an account whose push was refused for the session limit
++
++
++def kaggle_prepare(cfg: Config, accounts: list[dict], running: dict | None = None, notes: list | None = None):
++    """Pick + reserve an account at claim time. ``running`` ({name: live sessions}, read from the
++    Kaggle API) excludes accounts already at ``kaggle.max_running_kernels``; each pick bumps it."""
++    limit = int(cfg["kaggle"].get("max_running_kernels", 2))
+ 
+-def kaggle_prepare(cfg: Config, accounts: list[dict]):
+     def prepare(job: dict, d: Path):
+         if job["target"] != "kaggle":
+             return True
+         led = QueueStore.read_ledger(d)
+         week = week_key()
+-        name = choose_account(accounts, led, week, float(job.get("budget_h", 1.0)),
++        free = [a for a in accounts if running is None or running.get(a["name"], 0) < limit]
++        name = choose_account(free, led, week, float(job.get("budget_h", 1.0)),
+                               float(cfg["kaggle"].get("weekly_gpu_hours", 30.0)))
+-        if name is None:
+-            return False  # nobody has quota left this week: leave it queued
++        if name is None:  # leave it queued
++            if notes is not None and not notes:
++                notes.append(_no_account_note(accounts, running or {}, limit, free))
++            return False
+         reserve(led, week, name, job["id"], float(job.get("budget_h", 1.0)))
+         QueueStore.write_ledger(d, led)
+         job["kaggle"] = {"account": name, "week": week}
++        if running is not None:
++            running[name] = running.get(name, 0) + 1
+         return True
+     return prepare
+ 
+ 
++def _no_account_note(accounts: list[dict], running: dict, limit: int, free: list[dict]) -> str:
++    busy = [a["name"] for a in accounts if a.get("enabled", True) and running.get(a["name"], 0) >= limit]
++    if busy and not free:
++        live = ", ".join(f"{n} ({running[n]} running)" if running[n] < FULL else f"{n} (push refused: session limit)"
++                         for n in busy)
++        return (f"all {len(busy)} kaggle pool accounts are busy (Kaggle allows {limit} running GPU sessions "
++                f"per account): {live}. Kaggle jobs stay queued until a session ends.")
++    if busy:
++        return (f"kaggle: {', '.join(busy)} at the {limit}-session limit and the other accounts are out of "
++                f"weekly GPU quota. Kaggle jobs stay queued.")
++    return "kaggle: no pool account has enough weekly GPU quota left for this job. Kaggle jobs stay queued."
++
++
+ def _ledger_settle(job: dict, used: float):
+     k = job.get("kaggle") or {}
+ 
+@@ -84,7 +108,8 @@ def finish(cfg: Config, store: QueueStore, job: dict, me: str, runner, outcome:
+ 
+ 
+ def tick(cfg: Config, store: QueueStore, targets: list[str], me: str, accounts: list[dict] | None = None,
+-         runners: dict | None = None) -> dict:
++         runners: dict | None = None, running: dict | None = None) -> dict:
++    """``running`` ({account: live Kaggle sessions}) is read from the Kaggle API when omitted."""
+     runners = runners or {}
+ 
+     def R(t):
+@@ -99,7 +124,15 @@ def tick(cfg: Config, store: QueueStore, targets: list[str], me: str, accounts:
+             continue
+         r = R(job["target"])
+         try:
+-            if job["state"] == "claimed":
++            if job["state"] == "claimed" and job["target"] == "kaggle":
++                try:
++                    handle = r.submit(job)
++                except AccountBusy as e:
++                    _requeue_busy(store, job, me, e, running)
++                    continue
++                store.update(job["id"], me, state="running", remote=handle)
++                stats["submitted"].append(job["id"])
++            elif job["state"] == "claimed":
+                 handle = r.submit(job)
+                 store.update(job["id"], me, state="running", remote=handle)
+                 stats["submitted"].append(job["id"])
+@@ -115,10 +148,19 @@ def tick(cfg: Config, store: QueueStore, targets: list[str], me: str, accounts:
+             if job["state"] == "claimed":
+                 store.update(job["id"], me, state="failed", note=str(e)[:300], ledger_fn=_ledger_release(job))
+ 
+-    active = sum(1 for j in store.list_jobs(sync=False) if j["state"] in ACTIVE and j.get("claimed_by") == me)
+-    prepare = kaggle_prepare(cfg, accounts) if accounts is not None and "kaggle" in targets else None
++    jobs = store.list_jobs(sync=False)
++    active = sum(1 for j in jobs if j["state"] in ACTIVE and j.get("claimed_by") == me)
++    max_active = int(cfg["worker"].get("max_active", 4))
++    if (running is None and accounts and "kaggle" in targets and active < max_active
++            and cfg["kaggle"].get("check_running", True)
++            and any(j["state"] == "queued" and j["target"] == "kaggle" for j in jobs)):
++        busy_fn = getattr(R("kaggle"), "busy_accounts", None)
++        running = busy_fn(accounts) if busy_fn else None  # one API pass per tick, before claiming
++    notes: list[str] = []
++    prepare = kaggle_prepare(cfg, accounts, running, notes) if accounts is not None and "kaggle" in targets else None
+     usable = [t for t in targets if t != "kaggle" or accounts]
+-    while active < int(cfg["worker"].get("max_active", 4)) and usable:
++    bounces = 0
++    while active < max_active and usable and bounces <= len(accounts or []):
+         job = store.claim(me, usable, prepare=prepare)
+         if not job:
+             break
+@@ -128,12 +170,29 @@ def tick(cfg: Config, store: QueueStore, targets: list[str], me: str, accounts:
+             handle = R(job["target"]).submit(job)
+             store.update(job["id"], me, state="running", remote=handle)
+             stats["submitted"].append(job["id"])
++        except AccountBusy as e:  # live check / push said the account is full: try the next one
++            _requeue_busy(store, job, me, e, running)
++            stats["claimed"].remove(job["id"])
++            active -= 1
++            bounces += 1
+         except Exception as e:  # noqa: BLE001
+             print(f"[worker] submit {job['id']} failed: {e}")
+             store.update(job["id"], me, state="failed", note=str(e)[:300], ledger_fn=_ledger_release(job))
++    for n in notes:
++        print(f"[worker] {n}")
++    if notes:
++        stats["notes"] = notes
+     return stats
+ 
+ 
++def _requeue_busy(store: QueueStore, job: dict, me: str, e: AccountBusy, running: dict | None) -> None:
++    """The account turned out to be at its session limit: release the reservation, re-queue the job."""
++    print(f"[worker] {job['id']}: {e} -> back to the queue for another account")
++    if running is not None:
++        running[e.account] = FULL  # treat as full for the rest of this tick
++    store.update(job["id"], me, state="queued", note=str(e)[:200], ledger_fn=_ledger_release(job), kaggle=None)
++
++
+ def run_worker(cfg: Config, targets: list[str] | None = None, once: bool = False) -> None:
+     targets = targets or list(cfg["worker"].get("targets") or ["kaggle"])
+     me = cfg.worker_name
+-- 
+2.47.3
+

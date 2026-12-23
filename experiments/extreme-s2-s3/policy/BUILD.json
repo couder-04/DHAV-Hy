@@ -1,0 +1,38 @@
+{
+  "sources": {
+    "final.pt:0": "465be2b69e1ddaec58c5425cec2eabff612a11924be9ca823c57d31f0ad31268",
+    "deploy.yaml:1": "ac4aeb5ffde18711a41cfecbe9ca63125ff520345e3d12528e9bf7144fec2040",
+    "s2_esikf_nll.pt:2": "441ac784b9cb389a3cbf10cccfd28e39cdb14f14206d4a54c2fb5cecb2a284a7",
+    "claude-calibration.json:3": "f5b0b4f5972a8b55882ce3a51debe36f37b3ba5d49158f2cd2b612694bb1d84d",
+    "s2_hl400_s0.pt:4": "df2ee7bf9e21142338cd16e61117b40e549fe517556e86c812758254d498c0f8",
+    "s2_hl400_s1.pt:5": "2d85fdd3e5763aa41a0ba10b11827ad26363dbdb7287f4e46f876d106c8899cb",
+    "s2_hl400_s2.pt:6": "c86d1d80620e3fdba7a0fc6ea13d513e6440959a20c4bcef3d94e8795a05ae51"
+  },
+  "exports": {
+    "final.pt": "ed25cfdba5738620746692cbf971d175c0968827f7a5538d2a99e353f863a164",
+    "deploy.yaml": "ac4aeb5ffde18711a41cfecbe9ca63125ff520345e3d12528e9bf7144fec2040"
+  },
+  "status": "simulation_candidate",
+  "command_bounds_applied": [
+    [
+      -0.5,
+      4.5
+    ],
+    [
+      -0.5,
+      0.5
+    ],
+    [
+      -1.0,
+      1.0
+    ]
+  ],
+  "recovery_residual": false,
+  "diagnostics_order": [
+    "vx",
+    "vy",
+    "grip",
+    "payload",
+    "motor_strength"
+  ]
+}

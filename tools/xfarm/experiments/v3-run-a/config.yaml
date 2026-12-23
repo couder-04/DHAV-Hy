@@ -1,0 +1,94 @@
+# Experiment: v3-run-a
+# Run A of the v3 plan: gate pass plus robust speed, from scratch.
+name: v3-run-a
+paper: "Hybrid Internal Model (HIM), ICLR 2024"
+notes: "Run A: HIM + CaT + gate terms + 15 terrains + section-7 realism + training slew limiter, gamma 0.995; mirror and governor at export."
+
+task:
+  task_id: null      # null -> train.task_id from config/xfarm.yaml
+  num_envs: 8192
+
+algo:                # rsl_rl PPO (agent_cfg.algorithm)
+  learning_rate: 1.0e-3
+  schedule: adaptive
+  gamma: 0.995
+  lam: 0.95
+  clip_param: 0.2
+  entropy_coef: 0.01
+  desired_kl: 0.01
+  num_learning_epochs: 5
+  num_mini_batches: 8
+  max_grad_norm: 1.0
+  value_loss_coef: 1.0
+  num_steps_per_env: 24
+  max_iterations: 4000
+  seed: 42
+
+model:
+  actor_hidden_dims: [512, 256, 128]
+  critic_hidden_dims: [512, 256, 128]
+  activation: elu
+  obs_normalization: false
+  asymmetric_critic: true   # critic sees privileged obs; false -> critic uses actor obs
+  init_std: 1.0
+
+curriculum:
+  speed:             # speed_levels curriculum params (m/s); values below = task default
+    x_min: 2.0
+    x_max: 4.0
+  terrain: true      # false disables the terrain level curriculum
+  speed_first:       # hold the terrain curriculum until the speed curriculum reaches terrain_after_vx
+    enabled: false   # this task raises speed from the terrain level: waiting here would deadlock
+    terrain_after_vx: 2.0
+
+terrain:             # evaluation (suite v1.1) has slopes up to 25 deg
+  max_slope_deg: 25  # caps every sloped sub-terrain; null -> task default
+
+domain_rand:                     # null -> task default
+  friction: null                 # wheel/foot friction range, task default [0.04, 1.5]
+  push: true                     # false removes the push event
+  push_interval_s: null          # e.g. [1.0, 3.0]
+  push_velocity: null            # e.g. {x: [-0.6, 0.6], y: [-0.6, 0.6]}
+  com_offset_m: 0.005            # base COM/load shift +/- m (x, y, z or one number); the
+                                 # rules allow a few mm. null -> task default (cm-scale payload)
+  mass_alpha: null               # base mass x exp(2*alpha), e.g. [-0.05, 0.1]; null -> task default
+
+pd_gains: unchanged  # the rules fix the PD gains: keep the robot's stiffness/damping
+
+obs:
+  history_init: current   # suite v1.1 resets the 6-frame history with the current frame
+                          # (zeros only changes deploy.yaml; training always backfills)
+
+terrain_set: v3
+cat: {enabled: true, base: him, ramp_iters: 1200}
+realism: {payload: true}
+train_governor: {a_max: 1.6, w_cap: 38.5}
+
+rewards: {}          # name: weight   or   name: {weight: w, params: {...}}
+
+overrides:           # advanced: dotted paths on the mjlab cfgs, e.g.
+  env: {}            #   commands.twist.resampling_time_range: [7.0, 7.0]
+  agent: {}          #   save_interval: 200
+
+compute:
+  target: local      # kaggle | colab | param | local
+budget:
+  gpu_hours: 3       # reserved on the Kaggle pool; clamped to the session limit
+  time_limit_min: 165    # stop training early (still exports + evaluates)
+
+smoke:               # `xfarm smoke` (CPU, minutes)
+  num_envs: 16
+  iterations: 2
+  num_steps_per_env: 24
+  scenarios: [flat_tracking, push_recovery]
+
+full_run:            # used by `xfarm promote` -> PARAM
+  num_envs: 8192
+  max_iterations: 20000
+  gpu_hours: 24
+
+eval:
+  scenarios: null    # null -> all scenarios of the pinned suite (v1.1, incl. dash_100m)
+  episodes: null   # null -> the suite's seed count (3 for v1.2.x)
+  video: false
+  video_scenarios: dash   # film only the dash scenarios; `all` films every one (scores unaffected)

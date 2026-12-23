@@ -1,0 +1,1 @@
+MLP 512-256-128 ELU actor and critic, 16 actions, inside the CPG feed-forward wrapper (network outputs a residual on the CPG leg trajectory). Same spaces as r8, warm start r8 k1000.

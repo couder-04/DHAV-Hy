@@ -1,0 +1,181 @@
+framework: custom PyTorch PPO on MJX/JAX (xTerra MK7 sprint stack)
+stage: MK7 stage 2, iteration 1875
+training_args:
+  num_envs: 4096
+  max_iterations: 4000
+  run_name: stage1
+  seed: 12
+  device: cuda
+  warm_start: out/mk7_run1/stage0/model_1500.pt
+  resume: null
+  anchor_path: submission/final_weights.pt
+  teacher_path: sprint/h100/g3_low.pt
+  teacher2_path: null
+  level_start: 1.0
+  closed_ramp: 250
+  save_interval: 125
+  screen: 0
+  screen_procs: 2
+  logdir: out/mk7_run1
+gait_feedforward:
+  S: 0.2023910134762134
+  f: 4.8570097821983405
+  D: 0.22487180232256948
+  h: 0.23011944665999245
+  z0: -0.36420017601865073
+  dx_f: -0.03925396557533306
+  dx_r: -0.11026324605129093
+  delta: 0.26162396647092023
+  kap: -0.3844675086644759
+  arc: 0.05929842147079967
+  v_on: 2.7
+  v_full: 3.6
+  wheel_ff: 1.0
+  dyn: -0.13591225157205994
+  lead: 0.380328016950246
+  wheel_margin: 33.12505987422071
+  k_yaw: 8.0
+  speed_cap: 0.0
+  kp_pitch: 1.1798387562920858
+  kd_pitch: 0.07801698433304786
+  kp_roll: 0.2668660249666175
+  kd_roll: 0.0067931886137785205
+reward_weights:
+  track_vx: 2.5
+  speed: 10.0
+  track_vy: 2.0
+  track_wz: 4.0
+  yaw_rate_zero: -4.0
+  heading_drift: -6.0
+  lateral_drift: -2.5
+  wheel_target_diff: -2.0
+  lin_vel_z: -2.0
+  ang_vel_xy: -0.05
+  orientation: -5.0
+  base_height: 0.5
+  stand_still: -1.0
+  stop_motion: -0.5
+  brake_pitch: -10.0
+  driver_track: 8.0
+  joint_limits: -10.0
+  action_rate: -0.01
+  action_smooth: -0.005
+  leg_torques: -2.0e-05
+  energy: -0.0001
+  stance_slip: -0.05
+  touchdown: -0.5
+  stride_gear: 0.5
+  contact_sched: 1.0
+  abad_mirror: -2.0
+  sat_run: -0.1
+  torque_sat: -2.0
+  cross_leg_clearance: -10.0
+  transition_smooth: -0.02
+env_overrides:
+  _why: 'single-network recipe: driver in sprint episodes, copy the low-speed network
+    below 4.02 m/s, stops and turns, friction 0.45 to 1.0'
+  WHEEL_SAT_LIMIT: 0.85
+  LEG_SAT_LEVEL: 0.8
+  PAYLOAD_RANGE:
+  - 0.0
+  - 10.0
+  NOMINAL_ENV_PROB: 0.2
+  PUSH_FORCE_Y:
+  - 100.0
+  - 250.0
+  PUSH_FORCE_X: 100.0
+  RSI_V_LO: 3.0
+  RSI_PROB: 0.25
+  SPRINT_CMD_PROB: 0.85
+  SPRINT_AT_FRONTIER_PROB: 0.8
+  CURRICULUM_STEP: 0.0
+  FRICTION_RANGE:
+  - 0.45
+  - 1.0
+  LAG_PROBS:
+  - 0.6
+  - 0.3
+  - 0.1
+  - 0.0
+  INIT_STD_LEGS: -1.0
+  INIT_STD_WHEELS: -1.0
+  LR_INIT: 1.0e-05
+  LR_MIN: 5.0e-06
+  LR_MAX: 4.0e-05
+  CRR_ZERO_PROB: 0.8
+  SPRINT_YAW: 0.5
+  RELAX_DRIFT: 0.0
+  RELAX_BODY: 0.5
+  RELAX_SMOOTH: 0.8
+  SPRINT_YAW_PROB: 0.35
+  SPRINT_FLAT_PROB: 0.3
+  SPRINT_CURB_PROB: 0.15
+  CURB_LEVEL_MAX: 9
+  SPRINT_TRANSITION_PROB: 0.4
+  SPRINT_RUN_STEPS:
+  - 125
+  - 225
+  SPRINT_RECOVERY_STEPS:
+  - 200
+  - 300
+  SPRINT_ABRUPT_PROB: 0.2
+  SPRINT_COMMAND_ACCEL:
+  - 2.5
+  - 4.0
+  SPRINT_LOW_COMMAND: 2.0
+  SPRINT_TURN_RATE: 0.2
+  SPRINT_LANE_HALF_WIDTH: 0.0
+  ANCHOR_MAX_ACTUAL_SPEED: 2.6
+  ANCHOR_COMMAND_TOL: 0.03
+  SOLREF_RANGE:
+  - 0.01
+  - 0.04
+  MOTOR_STRENGTH_RANGE:
+  - 0.85
+  - 1.05
+  GAIN_SCALE_RANGE:
+  - 0.85
+  - 1.15
+  SUPPLY_VOLTAGE_RANGE:
+  - 0.9
+  - 1.02
+  NOISE_ANG_VEL: 0.12
+  NOISE_GRAVITY: 0.04
+  NOISE_JOINT_POS: 0.01
+  NOISE_JOINT_VEL: 0.3
+  WHEEL_BRAKE_LIMIT: 0.2
+  MIN_KNEE_Z: -1.0
+  MIN_BASE_Z: 0.12
+  MAX_TILT_COS: 0.342
+  EST_LR: 3.0e-05
+  CLOSED_FRAC: 1.0
+  PHASE_LR: 0.0001
+  STOP_ALPHA: 0.0
+  STAIR_COMMAND_MAX: 3.0
+  SPRINT_DRIVER_PROB: 0.75
+  DRIVER_WANDER: 2.0
+  DISTILL_COEF: 0.0
+  DISTILL_V_MAX: 4.02
+  DISTILL2_COEF: 0.2
+  DISTILL_FLOOR_FRAC: 0.4
+  DISTILL_ACTUAL_MAX: 4.5
+  DISTILL_ADV_THRESHOLD: 0.25
+  TRACK_WZ_STD: 0.35
+  YAW_ZERO_PROB: 0.3
+  WZ_RANGE: 1.2
+  SPRINT_FIELD_PROB: 0.2
+  SPRINT_FIELD_LEVEL_MAX: 9
+  SPRINT_STEPS_PROB: 0.2
+  SPRINT_STEPS_LEVEL_MAX: 9
+  SPRINT_BUMPS_PROB: 0.1
+  SPRINT_BUMPS_LEVEL_MAX: 9
+  SPRINT_STAIR_CMD_MAX: 6.2
+  COM_XY_RANGE: 0.07
+  SAT_RUN_FREE: 3.0
+  SAT_RUN_CAP: 6.0
+  VX_MAX_END: 6.8
+  SPRINT_TERRAIN_CMD_MAX: 6.2
+  PAYLOAD_INERTIA: 0.01
+  _plan: mk7
+  DISTILL_ANNEAL_ITERS: 4000
+  CRITIC_WARMUP_ITERS: 10

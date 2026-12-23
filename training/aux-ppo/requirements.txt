@@ -1,0 +1,13 @@
+# Versions this repo was developed and tested against (Python 3.12, Linux, one NVIDIA GPU for training).
+# Install torch from the PyTorch index for your CUDA version first: https://pytorch.org/get-started/locally/
+torch==2.15.0
+jax==0.12.0.1
+jaxlib==0.12.0.1
+jax-cuda12-plugin==0.12.0.1
+jax-cuda12-pjrt==0.12.0.1
+mujoco==3.17.0
+mujoco-mjx==3.17.0
+numpy==2.5.4
+PyYAML==6.0.3
+matplotlib==3.11.2
+# the interactive tester also needs Tk (Debian/Ubuntu: sudo apt install python3-tk)

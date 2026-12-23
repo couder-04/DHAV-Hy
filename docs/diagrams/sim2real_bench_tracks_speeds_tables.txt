@@ -1,0 +1,177 @@
+sim2real_bench tables
+Tab-separated. Copy one block into a spreadsheet, then paste into a Canva table.
+
+TRACKS
+Index	Name	What it is
+0	flat	plane, 100 m
+1	slippery	grass bumps, friction patches down to 0.08
+2	rough	random bumps up to 5 cm
+3	field course	bumpy patches, mixed friction, low obstacles
+4	obstacles	ramps, stairs, rubble, bank, pillars, curbs
+5	temple	7 flights up, ramps and stairs down, about 130 m
+6	drag strip	300 m flat, splits at 100 m and 200 m
+7	hills	rolling hills up to 0.8 m, with a twist
+8	pitch	football pitch: grass, mounds, wet patches
+9	marble hall	polished 0.30, wet spots 0.12, grippy rugs
+10	washboard	corrugations shortening from 1.2 m to 0.35 m
+11	slalom	8 solid cones, weave
+12	gusts	side wind zones 35 to 130 N
+13	ramp 15	long 15 deg ramp up, platform, ramp down
+14	ramp 25	long 25 deg ramp up, platform, ramp down
+15	rand 01	smooth, rough, smooth, rough, smooth
+16	rand 02	rough, smooth, rough, smooth
+17	rand 03	smooth, ramp, smooth, rough, smooth
+18	rand 04	smooth, rough, ramp, smooth
+19	rand 05	rough, smooth, ramp, rough, smooth
+20	rand 06	smooth, rough, smooth, ramp, smooth
+21	rand 07	smooth, rough, rough, smooth
+22	rand 08	rough, ramp, smooth, rough, smooth
+23	rand 09	smooth, rough, smooth, rough, smooth
+24	rand 10	smooth, ramp, rough, smooth
+25	soft turf	soft ground, added when terra tracks are enabled
+26	wet grass	soft ground, added when terra tracks are enabled
+27	dry sand	soft ground, added when terra tracks are enabled
+28	mud	soft ground, added when terra tracks are enabled
+29	mixed soft	soft ground, added when terra tracks are enabled
+
+SPEEDS
+Item	Speed
+Launcher top speed	0.5 to 12.0 m/s, default 7.5 m/s
+Slow mode	at most 2 m/s
+Headless test	default 3.0 m/s
+World default forward limit	7.5 m/s
+Submission forward range	-1.5 to 11.0 m/s
+Submission side range	-0.5 to 0.5 m/s
+Submission yaw range	-0.5 to 0.5 rad/s
+Full stick	declared forward maximum, 11 m/s on the current submission
+Commanded speeds	1, 2, 3, 5, 6, 7, 8, 9 m/s
+Dash and hold	5 m/s and 7 m/s
+Stairs	1.0, 1.5, 2.0, 2.4, 3.0 m/s
+Sweep forward	-2, -1, -0.5, 0, 0.5, 1, 1.5, 2, 2.5, 3 m/s
+Sweep side	-1.5, -1, -0.5, 0.5, 1, 1.5 m/s
+Sweep yaw	-2, -1.5, -1, -0.5, 0.5, 1, 1.5, 2 rad/s
+Peak pass speed	peak vx >= 9.0 m/s
+Brake end speed	<= 0.5 m/s
+
+PROFILES AND SEEDS
+Profile	Role	Command delay	Sensor age
+off	original loop, bit-identical	none	none
+realistic	hardware-class estimate, unverified on the robot	2-10 ms	1-6 ms
+standard	benchmark default, realistic plus moderate timing	4-14 ms	2-8 ms
+nominal	moderate faults, launcher default	0-20 ms	0-10 ms
+combined	delay plus soft contact	2-30 ms	1-12 ms
+delay_x	timing only	20-45 ms	10-25 ms
+hard	wider faults	0-30 ms	0-20 ms
+organiser	standard timing, HIL default	same as standard	same as standard
+neutral	faults at zero	0	0
+
+Use	Profile	Seed
+Launcher Drive	nominal	0
+Gate	nominal, hard	0, 1, 2
+Benchmark	standard	0, 1, 2
+Same seed and profile	same episode	results compare directly
+
+GATE
+Case	Track	Command	Pass
+rough_full	rough	full stick, steered, 22 s	stays upright, level, and in lane
+rough_6	rough	6 m/s, steered, 26 s	stays upright, level, and in lane
+slip_full	slippery	full stick, steered, 22 s	stays upright and in lane
+slip_6	slippery	6 m/s, steered, 26 s	stays upright and in lane
+peak_full	drag strip	full stick from standstill, 26 s	reaches speed and 100 m
+roll_flat_1	flat	1 m/s, steered, 14 s	wheels stay down
+roll_flat_2	flat	2 m/s, steered, 14 s	wheels stay down
+roll_flat_3	flat	3 m/s, steered, 14 s	wheels stay down
+roll_rough_1	rough	1 m/s, steered, 14 s	wheels stay down
+roll_rough_2	rough	2 m/s, steered, 14 s	wheels stay down
+roll_rough_3	rough	3 m/s, steered, 14 s	wheels stay down
+hands_off_5	drag strip	5 m/s, no steer, 33 s	stays straight for 100 m
+hands_off_7	drag strip	7 m/s, no steer, 33 s	stays straight for 100 m
+hands_off_9	drag strip	9 m/s, no steer, 33 s	stays straight for 100 m
+turn_2	flat	2 m/s, yaw rate -0.8 of the limit, 10 s	follows the turn
+turn_5	flat	5 m/s, yaw rate -0.8 of the limit, 10 s	follows the turn
+turn_8	flat	8 m/s, yaw rate -0.8 of the limit, 10 s	follows the turn
+spin	flat	in place, full yaw limit, 9 s	follows the spin and stays in place
+brake_full	drag strip	full stick for 10 s, then 0, 16 s	stops without tipping
+push_2	flat	2 m/s, 250 N side push at 4 s, 9 s	stays upright after the push
+push_5	flat	5 m/s, 250 N side push at 5 s, 9 s	stays upright after the push
+hip_push_5	flat	5 m/s, 250 N front-hip push at 5 s, 9 s	stays upright after the push
+hip_push_6	flat	6 m/s, 200 N front-hip push at 5 s, 9 s	stays upright after the push
+
+GATE SETTINGS
+Setting	Default	Notes
+Cases	23	each case is scored PASS or FAIL
+Profiles	nominal, hard	off is also accepted
+Seeds	0, 1, 2	one episode set per profile and seed
+Runs	138	23 cases x 2 profiles x 3 seeds
+
+BENCHMARKS
+Suite	Cases	Count
+quick	dash100, dash100_steer, hold_5, regear_7	4
+standard	quick plus hold_7, rough_full, pitch_full, slip_full, rough_6, slip_6, roll_flat_2, roll_rough_2, turn_5, spin, push_5, hip_push_5	16
+stairs	obstacles_15, temple_1, temple_2, temple_24, temple_3	5
+evsweep	10 forward speeds, 6 side speeds, 8 yaw rates	24
+diag	hold_5, hold_5_t0, hold_5_nosteer	3
+full	standard + stairs + evsweep	45
+
+BENCHMARK CASES
+Case	Suite	Track	Command	Pass
+dash100	quick, standard, full	drag strip	full stick after 4 s, no steer, stop at 100 m	reaches 100 m and stops
+dash100_steer	quick, standard, full	drag strip	full stick after 4 s, steered, stop at 100 m	reaches 100 m and stops
+hold_5	quick, standard, diag, full	drag strip	5 m/s from 2 s, steered	holds speed
+regear_7	quick, standard, full	drag strip	7 then 2 then 7 m/s, steered	recovers speed
+hold_7	standard, full	drag strip	7 m/s from 2 s, steered	holds speed
+rough_full	standard, full	rough	full stick, steered	stays upright, level, and in lane
+pitch_full	standard, full	pitch	full stick, steered, 22 s	stays upright and in lane
+slip_full	standard, full	slippery	full stick, steered	stays upright and in lane
+rough_6	standard, full	rough	6 m/s, steered	stays upright, level, and in lane
+slip_6	standard, full	slippery	6 m/s, steered	stays upright and in lane
+roll_flat_2	standard, full	flat	2 m/s, steered	wheels stay down
+roll_rough_2	standard, full	rough	2 m/s, steered	wheels stay down
+turn_5	standard, full	flat	5 m/s with yaw	follows the turn
+spin	standard, full	flat	in-place spin	follows the spin and stays in place
+push_5	standard, full	flat	5 m/s, 250 N side push	stays upright after the push
+hip_push_5	standard, full	flat	5 m/s, 250 N hip push	stays upright after the push
+obstacles_15	stairs, full	obstacles	1.5 m/s, steered, 80 s	stays up; progress is reported
+temple_1	stairs, full	temple	1.0 m/s, steered, 170 s	stays up; progress is reported
+temple_2	stairs, full	temple	2.0 m/s, steered, 25 s	stays up; progress is reported
+temple_24	stairs, full	temple	2.4 m/s, steered, 25 s	stays up; progress is reported
+temple_3	stairs, full	temple	3.0 m/s, steered, 25 s	stays up; progress is reported
+hold_5_t0	diag	drag strip	5 m/s from 0 s, steered	holds speed
+hold_5_nosteer	diag	drag strip	5 m/s from 2 s, no steer	holds speed
+ev_vx_-2	evsweep, full	flat	forward -2 m/s, 8 s	stays up
+ev_vx_-1	evsweep, full	flat	forward -1 m/s, 8 s	stays up
+ev_vx_-0.5	evsweep, full	flat	forward -0.5 m/s, 8 s	stays up
+ev_vx_+0	evsweep, full	flat	forward 0 m/s, 8 s	stays up
+ev_vx_+0.5	evsweep, full	flat	forward 0.5 m/s, 8 s	stays up
+ev_vx_+1	evsweep, full	flat	forward 1 m/s, 8 s	stays up
+ev_vx_+1.5	evsweep, full	flat	forward 1.5 m/s, 8 s	stays up
+ev_vx_+2	evsweep, full	flat	forward 2 m/s, 8 s	stays up
+ev_vx_+2.5	evsweep, full	flat	forward 2.5 m/s, 8 s	stays up
+ev_vx_+3	evsweep, full	flat	forward 3 m/s, 8 s	stays up
+ev_vy_-1.5	evsweep, full	flat	side -1.5 m/s, 8 s	stays up
+ev_vy_-1	evsweep, full	flat	side -1 m/s, 8 s	stays up
+ev_vy_-0.5	evsweep, full	flat	side -0.5 m/s, 8 s	stays up
+ev_vy_+0.5	evsweep, full	flat	side 0.5 m/s, 8 s	stays up
+ev_vy_+1	evsweep, full	flat	side 1 m/s, 8 s	stays up
+ev_vy_+1.5	evsweep, full	flat	side 1.5 m/s, 8 s	stays up
+ev_wz_-2	evsweep, full	flat	yaw -2 rad/s, 8 s	stays up
+ev_wz_-1.5	evsweep, full	flat	yaw -1.5 rad/s, 8 s	stays up
+ev_wz_-1	evsweep, full	flat	yaw -1 rad/s, 8 s	stays up
+ev_wz_-0.5	evsweep, full	flat	yaw -0.5 rad/s, 8 s	stays up
+ev_wz_+0.5	evsweep, full	flat	yaw 0.5 rad/s, 8 s	stays up
+ev_wz_+1	evsweep, full	flat	yaw 1 rad/s, 8 s	stays up
+ev_wz_+1.5	evsweep, full	flat	yaw 1.5 rad/s, 8 s	stays up
+ev_wz_+2	evsweep, full	flat	yaw 2 rad/s, 8 s	stays up
+
+Failure	Rule	Result
+Fall	the run records a fall	cut at the fall and fails
+Lane exit	lateral offset from the track centre exceeds 4 m	cut there, counted as a lane exit, and fails
+Self-collision	any contact between two different robot bodies before the cut	fails; contacts after the cut are counted and not scored
+
+Setting	Default
+Version	std-2
+Suite	standard
+Profile	standard
+Seeds	0, 1, 2
+Parallel sims	2, at most 3
+Output	runs/bench, markdown and JSON

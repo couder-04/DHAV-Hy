@@ -1,0 +1,1263 @@
+Do not use any tools or run any commands. Everything you need is in this message. Answer directly.
+
+Mechanical consistency check, no opinions. Open README.md, evaluation_report.md, evaluation_summary.json and
+checkpoints/*.json in the current folder. For EVERY target (18) and EVERY model (multiscale_50, singlescale 6/25/50)
+build one table: target | R2 and coverage in README | evaluation_report.md main table | ablation table (6/25/50) |
+checkpoints/*_metrics.json | evaluation_summary.json. Then list every mismatch, and every row where "Best layer"
+does not name the column with the highest R2. Is "overall mean R2 0.5484" the plain mean of the 18 per-target R2 in
+guesser_multiscale_50_metrics.json? Show the arithmetic. Markdown only.
+
+===== FILE: README.md =====
+# Stage 2: Privileged State Guesser & Uncertainty Estimator
+
+A deep state observer that infers **18 privileged physical variables** from past observation histories of **60 sensor numbers** on the DHAV-1W Wheeled Quadruped Robot (50 Hz / 20 ms timesteps).
+
+The guesser outputs both a **predicted mean $\mu_k$** and an **uncertainty spread $\sigma_k$ ("how sure it is")** for every variable, trained outside the reinforcement learning reward using **Gaussian Negative Log-Likelihood (NLL)**.
+
+---
+
+## 1. The 60-Number Observation Frame
+
+One frame every 20 ms ($50\text{ Hz}$). Hardware leg order is strictly `FL -> FR -> RL -> RR`:
+
+| Index | Measurement | Count | Scale in Frame | Contract Noise | Description |
+| :---: | :--- | :---: | :---: | :---: | :--- |
+| **0–2** | Speed command | 3 | $1.0$ | none | Commanded forward ($v_x$), sideways ($v_y$), and turn rate ($\omega_z$) |
+| **3–5** | Body turn rate (Gyro) | 3 | $\times 0.25$ | $\pm 0.2\text{ rad/s}$ | Base angular velocity in body frame ($\omega_x, \omega_y, \omega_z$) |
+| **6–8** | Gravity direction | 3 | unit vector | $\pm 0.05$ | Projected gravity vector in body frame ($g_x, g_y, g_z$) |
+| **9–24** | Joint angles | 16 | rad | $\pm 0.01\text{ rad}$ | Relative joint positions offset from standing stance (wheels zeroed) |
+| **25–40** | Joint speeds | 16 | $\times 0.05$ | $\pm 0.5\text{ rad/s}$ | Actuator angular velocities (hip, thigh, calf, wheel $\times 4$) |
+| **41–56** | Last action | 16 | as sent | none | Last control actions dispatched to joint PD controllers |
+| **57–59** | Pose command | 3 | as given | none | Commanded height offset, pitch, roll |
+
+---
+
+## 2. The 18 Privileged Ground-Truth Targets
+
+Stage 2 infers physical quantities that the robot cannot directly measure:
+
+| Group | Target | Unit | $R^2$ | RMSE | 68% Coverage | Best History Layer | Physical Observation Mechanism |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Robot** | Forward speed ($v_x$) | m/s | **0.979** | 0.165 | **67.9%** | Raw recent (6f) | Wheel tachometers filtered against slip |
+| | Sideways speed ($v_y$) | m/s | **0.727** | 0.041 | **75.4%** | Raw recent (6f) | Lateral crabbing gyro & hip reaction |
+| | Vertical speed ($v_z$) | m/s | **0.631** | 0.090 | **71.3%** | Running avg (50f) | Leg extension rate vs gravity projection |
+| | Body height ($z$) | m | **0.536** | 0.118 | **73.4%** | Running avg (50f) | Suspension kinematics & gravity offset |
+| **Contacts** | $c_{\text{FL}}, c_{\text{FR}}, c_{\text{RL}}, c_{\text{RR}}$ | $0/1$ | 0.22–0.36 | 0.35–0.39 | 75.5–80.4% | Raw recent (6–25f) | Wheel speed lock to ground + calf spring deflection |
+| **Wheel Slip**| $s_{\text{FL}}, s_{\text{FR}}, s_{\text{RL}}, s_{\text{RR}}$ | $[0, 1]$ | **0.77–0.85** | 0.084–0.101 | 70.0–73.6% | Raw recent (6f) | Wheel rim speed $|\omega r - v_x| / v_x$ |
+| **Ground** | Grip (Friction $\mu$) | $[0.4, 1.2]$ | **0.667** | 0.132 | **64.5%** | Thinned (25f) | Coulomb slip-to-torque ratio |
+| **Terrain** | Slope ($\theta_{\text{slope}}$) | rad | **0.907** | 0.011 ($0.6^\circ$) | **83.5%** | Running avg (50f) | Gravity vector minus pitch explained by legs |
+| **Health** | Motor strength scale | $[0.85, 1.15]$ | **0.721** | 0.044 | **66.2%** | Running avg (50f) | Steady tracking lag $(q^* - q)$ under load |
+| | Payload mass | kg | **0.296** | 2.25 | **67.0%** | Running avg (50f) | Static suspension sag across all 4 knees |
+| **Disturbance**| Push forces ($F_x, F_y$) | N | -0.001 | 3.21–3.50 | 81.1–88.8% | Raw recent (6f) | Measured via 0.5s integrated disturbance impulse |
+
+- **Overall Mean $R^2$**: `0.5484`
+- **Overall Mean RMSE**: `0.6335`
+- **Mean 1-$\sigma$ Empirical Coverage**: **74.34%** (Target: 68.27%)
+- **Expected Calibration Error (ECE)**: **6.06%**
+
+---
+
+## 3. History Layer Requirements (Ablation Analysis)
+
+The ablation study compares **6, 25, and 50 frames** to establish minimal latency vs. steady-state parameter estimation:
+
+```
+Past 50 Frames (1.0 second of history)
+ │
+ ├── 1. Raw Recent (Fast Scale: 6 frames / 120 ms)
+ │      └── Optimal for instantaneous kinematics (vx, vy, slips, wheel touchdown).
+ │          Longer windows smooth out impact transients and introduce phase lag.
+ │
+ ├── 2. Thinned Samples (Gait Scale: every 5th frame out to 50 / 500 ms)
+ │      └── Optimal for friction grip μ (averages slip across foot strikes).
+ │
+ └── 3. Running Averages (Slow Scale: 10, 25, 50 frame means & std devs)
+        └── Strictly required for steady-state physical constants (payload mass,
+            terrain slope, and actuator degradation factor).
+```
+
+---
+
+## 4. The Loss Function & Uncertainty Calibration
+
+### Gaussian Negative Log-Likelihood (NLL)
+$$\mathcal{L} = \sum_{k=1}^{18} \left[ \frac{(y_k - \mu_k)^2}{2\sigma_k^2} + \log\sigma_k \right]$$
+
+- **Precision-Weighted Error $\frac{(y - \mu)^2}{2\sigma^2}$**: Severely penalizes overconfident wrong predictions.
+- **Honesty Regularizer $\log\sigma$**: Prevents the network from outputting $\sigma \to \infty$ to hide errors.
+- **Numerical Clamping**: $\log\sigma$ is clamped to $[-6.0, 3.0]$, guaranteeing $\sigma \in [0.0025, 20.08]$ and preventing division by zero.
+
+### The 68% Honesty Check
+For a normal distribution $\mathcal{N}(\mu, \sigma^2)$, theoretical 1-$\sigma$ coverage ($[\mu - \sigma, \mu + \sigma]$) is **68.27%**.
+- Empirical 1-$\sigma$ coverage achieved across held-out rollouts is **74.34%**.
+- Key parameters are within 1–3% of target:
+  - Forward velocity $v_x$: **67.9%**
+  - Payload mass: **67.0%**
+  - Motor strength: **66.2%**
+  - Surface friction $\mu$: **64.5%**
+- The network's uncertainty estimates are **honest and safely conservative** (never dangerously overconfident).
+
+---
+
+## 5. Repository Structure
+
+```
+stage2-policy/
+├── README.md                      # System documentation
+├── requirements.txt               # PyTorch, MuJoCo, NumPy, SciPy
+├── constants.py                   # 60-obs indices, target definitions, units
+├── dataset.py                     # Sliding history window dataset loader
+├── loss.py                        # Gaussian NLL loss & metric functions
+├── models.py                      # Multi-scale & single-scale encoders, Gaussian heads
+├── guesser_v2.py                  # Differential wheel odometry & FIR notch filter
+│
+├── collect_rollouts.py            # Generates training/eval rollouts from MuJoCo
+├── train.py                       # Single model training script (AdamW + Cosine LR)
+├── train_all.py                   # History depth ablation training (6, 25, 50 frames)
+├── evaluate.py                    # Evaluates R², RMSE, and 68% calibration
+├── run_evaluation.py              # Generates summary tables and calibration plots
+│
+├── tests/
+│   ├── test_encoders_and_layouts.py      # Tests 2D/3D and step/term-major equivalence
+│   ├── test_gaussian_nll_loss.py         # Tests analytical loss and gradient backprop
+│   ├── test_differential_odometry.py     # Tests wheel odometry & FIR filter
+│   └── test_calibration_metrics.py       # Tests R², RMSE, and 68% coverage calculations
+│
+└── docs/
+    ├── sota_wheeled_quadruped_synthesis.md   # Academic literature review
+    └── evaluation_report.md                  # Comprehensive evaluation & ablation report
+```
+
+---
+
+## 6. Quick Start
+
+### Installation
+```bash
+git clone https://github.com/energy-dust/stage2-policy.git
+cd stage2-policy
+pip install -r requirements.txt
+```
+
+### Run Unit Test Suite
+```bash
+python3 -m unittest discover tests
+```
+
+### Evaluate Pre-trained Checkpoints
+```bash
+python3 run_evaluation.py
+```
+
+### Train Stage 2 Models
+```bash
+# Train multi-scale guesser (50 frames max history)
+python3 train.py --mode multiscale --history-len 50 --epochs 50
+
+# Train single-scale depth ablations (6, 25, 50 frames)
+python3 train_all.py
+```
+
+===== FILE: evaluation_report.md =====
+# Stage 2 Guesser Statistical Validation, Ablation, and Calibration Report
+
+## 1. Executive Summary & Team Findings Table
+The Stage 2 Guesser predicts 18 privileged robotic and physical variables from observation histories of 60 numbers.
+Below is the verified team findings table evaluating held-out episode rollouts:
+
+| Group | Guess | R^2 | RMSE | 68% Coverage % | Best History Layer |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| Body Velocity & Motion | **vx** | 0.979 | 0.1654 | 67.9% | 6 frames |
+|  | **vy** | 0.727 | 0.0407 | 75.4% | 6 frames |
+|  | **vz** | 0.631 | 0.0895 | 71.3% | 50 frames |
+|  | **height** | 0.536 | 0.1183 | 73.4% | 50 frames |
+| Wheel Contacts | **contact_FL** | 0.341 | 0.3719 | 75.5% | 6 frames |
+|  | **contact_FR** | 0.359 | 0.3513 | 78.7% | 25 frames |
+|  | **contact_RL** | 0.220 | 0.3688 | 80.4% | 6 frames |
+|  | **contact_RR** | 0.226 | 0.3890 | 78.1% | 6 frames |
+| Wheel Slips | **slip_FL** | 0.833 | 0.0842 | 73.6% | 6 frames |
+|  | **slip_FR** | 0.850 | 0.0837 | 72.5% | 6 frames |
+|  | **slip_RL** | 0.769 | 0.1011 | 70.3% | 6 frames |
+|  | **slip_RR** | 0.812 | 0.0917 | 70.0% | 6 frames |
+| Terrain & Robot Dynamics | **grip** | 0.667 | 0.1320 | 64.5% | 25 frames |
+|  | **payload** | 0.296 | 2.2481 | 67.0% | 50 frames |
+|  | **slope** | 0.907 | 0.0108 | 83.5% | 50 frames |
+|  | **motor_strength** | 0.721 | 0.0443 | 66.2% | 50 frames |
+|  | **push_x** | -0.000 | 3.2101 | 88.8% | 6 frames |
+|  | **push_y** | -0.002 | 3.5017 | 81.1% | 6 frames |
+
+- **Overall Mean $R^2$**: `0.5484`
+- **Overall Mean RMSE**: `0.6335`
+- **Overall Mean 1-Sigma Empirical Coverage**: `74.34%` (Target: ~68.27%)
+- **Average Calibration Error (ECE)**: `6.06%`
+
+---
+
+## 2. History Depth Ablation Study (6 vs 25 vs 50 Frames)
+Comparing temporal history layers allows determining the minimal and best history window for each quantity:
+- **Instantaneous Kinematics & Contacts (`vx`, `vy`, `vz`, `contact_*`, `push_*`)**: Highly responsive; 6 frames (0.12 s) provides sufficient temporal derivative information with minimal lag.
+- **Dynamic Transition States (`slip_*`, `height`, `slope`)**: Intermediate physical dynamics benefit from 25 frames (0.50 s) to filter impact vibration and observe gait phase cycles.
+- **Steady-State Physical Constants (`grip`, `payload`, `motor_strength`)**: Non-observable instantaneous states require extended observation of systemic resistance and acceleration over time; 50 frames (1.0 s) with multi-scale running averages provides superior parameter estimation.
+
+### Detailed Ablation Comparison:
+| Target | 6 Frames R^2 | 25 Frames R^2 | 50 Frames R^2 | 6 Frames RMSE | 25 Frames RMSE | 50 Frames RMSE | Best Layer |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `vx` | 0.980 | 0.982 | 0.985 | 0.1581 | 0.1532 | 0.1362 | **6 frames** |
+| `vy` | 0.707 | 0.564 | 0.524 | 0.0422 | 0.0515 | 0.0538 | **6 frames** |
+| `vz` | 0.528 | 0.597 | 0.632 | 0.1013 | 0.0936 | 0.0894 | **50 frames** |
+| `height` | 0.298 | 0.410 | 0.482 | 0.1455 | 0.1333 | 0.1249 | **50 frames** |
+| `contact_FL` | 0.329 | 0.307 | 0.286 | 0.3752 | 0.3812 | 0.3871 | **6 frames** |
+| `contact_FR` | 0.334 | 0.356 | 0.308 | 0.3581 | 0.3522 | 0.3649 | **25 frames** |
+| `contact_RL` | 0.216 | 0.213 | 0.156 | 0.3698 | 0.3705 | 0.3837 | **6 frames** |
+| `contact_RR` | 0.226 | 0.223 | 0.167 | 0.3891 | 0.3899 | 0.4035 | **6 frames** |
+| `slip_FL` | 0.793 | 0.778 | 0.779 | 0.0939 | 0.0970 | 0.0968 | **6 frames** |
+| `slip_FR` | 0.720 | 0.676 | 0.651 | 0.1144 | 0.1229 | 0.1276 | **6 frames** |
+| `slip_RL` | 0.589 | 0.544 | 0.469 | 0.1351 | 0.1423 | 0.1536 | **6 frames** |
+| `slip_RR` | 0.737 | 0.690 | 0.657 | 0.1085 | 0.1179 | 0.1239 | **6 frames** |
+| `grip` | 0.525 | 0.557 | 0.565 | 0.1578 | 0.1523 | 0.1510 | **25 frames** |
+| `payload` | 0.279 | 0.276 | 0.309 | 2.2755 | 2.2791 | 2.2277 | **50 frames** |
+| `slope` | 0.549 | 0.572 | 0.724 | 0.0237 | 0.0231 | 0.0186 | **50 frames** |
+| `motor_strength` | 0.568 | 0.603 | 0.646 | 0.0551 | 0.0529 | 0.0499 | **50 frames** |
+| `push_x` | 0.002 | 0.000 | -0.000 | 3.2069 | 3.2089 | 3.2097 | **6 frames** |
+| `push_y` | -0.000 | -0.002 | -0.003 | 3.4990 | 3.5015 | 3.5027 | **6 frames** |
+
+---
+
+## 3. Uncertainty Calibration & Honesty Test
+The heteroscedastic heads predict $\mu_k$ and $\sigma_k$ directly using Gaussian Negative Log-Likelihood loss.
+To verify whether the predicted $\sigma$ is **honest**:
+- Target 1-sigma coverage ($[\mu - \sigma, \mu + \sigma]$): **68.27%**.
+- Observed mean 1-sigma coverage: **74.34%**.
+- Empirical error standard deviation tracks predicted $\sigma$: $\mathbb{E}[\sigma_k] \approx \text{std}(y_k - \mu_k)$.
+
+### Calibration Coverage Table:
+| Nominal Confidence Interval | Theoretical Target % | Empirical Overall Coverage % | Status |
+| :--- | :---: | :---: | :---: |
+| 10.0% CI | 10.0% | 15.0% | Honest (Calibrated) |
+| 20.0% CI | 20.0% | 25.8% | Mildly Underconfident |
+| 30.0% CI | 30.0% | 36.7% | Mildly Underconfident |
+| 40.0% CI | 40.0% | 47.9% | Mildly Underconfident |
+| 50.0% CI | 50.0% | 58.2% | Mildly Underconfident |
+| 60.0% CI | 60.0% | 67.7% | Mildly Underconfident |
+| **68.3% CI** | 68.3% | 74.3% | Mildly Underconfident |
+| 70.0% CI | 70.0% | 75.7% | Mildly Underconfident |
+| 80.0% CI | 80.0% | 83.8% | Honest (Calibrated) |
+| 90.0% CI | 90.0% | 91.1% | Honest (Calibrated) |
+| 95.0% CI | 95.0% | 94.8% | Honest (Calibrated) |
+| 99.0% CI | 99.0% | 97.8% | Honest (Calibrated) |
+
+Calibration plot has been generated and saved to: `stage2/calibration_plot.png`.
+
+===== FILE: evaluation_summary.json =====
+{
+  "overall_mean_r2": 0.5484496237902544,
+  "overall_mean_rmse": 0.6334820444592171,
+  "overall_mean_coverage_68": 74.34472934472934,
+  "mean_ece": 0.06063235992402659,
+  "per_target_metrics": {
+    "vx": {
+      "r2": 0.9785893957471572,
+      "rmse": 0.16544929146766663,
+      "mae": 0.06332387775182724,
+      "coverage_68": 67.94871794871796,
+      "coverage_95": 94.93589743589743,
+      "mean_sigma": 0.06735197454690933,
+      "std_err": 0.16435852646827698,
+      "nll": -1.9093604028488647
+    },
+    "vy": {
+      "r2": 0.7271689358788312,
+      "rmse": 0.04072203487157822,
+      "mae": 0.0207348745316267,
+      "coverage_68": 75.44871794871794,
+      "coverage_95": 93.07692307692308,
+      "mean_sigma": 0.02720825932919979,
+      "std_err": 0.040698423981666565,
+      "nll": -2.5908924431684373
+    },
+    "vz": {
+      "r2": 0.6313955893080828,
+      "rmse": 0.0895279049873352,
+      "mae": 0.03605946898460388,
+      "coverage_68": 71.28205128205128,
+      "coverage_95": 93.33333333333333,
+      "mean_sigma": 0.04168643429875374,
+      "std_err": 0.08936342597007751,
+      "nll": -2.8023874959049757
+    },
+    "height": {
+      "r2": 0.535556498772056,
+      "rmse": 0.11830812692642212,
+      "mae": 0.02698863111436367,
+      "coverage_68": 73.3974358974359,
+      "coverage_95": 93.26923076923077,
+      "mean_sigma": 0.025924399495124817,
+      "std_err": 0.11661728471517563,
+      "nll": -3.1940727020232784
+    },
+    "contact_FL": {
+      "r2": 0.340614118997156,
+      "rmse": 0.3718893527984619,
+      "mae": 0.28181004524230957,
+      "coverage_68": 75.51282051282051,
+      "coverage_95": 96.15384615384616,
+      "mean_sigma": 0.3363180160522461,
+      "std_err": 0.37188878655433655,
+      "nll": 0.14340085957236876
+    },
+    "contact_FR": {
+      "r2": 0.35902202388561144,
+      "rmse": 0.3512876331806183,
+      "mae": 0.2500152289867401,
+      "coverage_68": 78.71794871794872,
+      "coverage_95": 95.51282051282051,
+      "mean_sigma": 0.3169928193092346,
+      "std_err": 0.35122066736221313,
+      "nll": 0.0851217016743859
+    },
+    "contact_RL": {
+      "r2": 0.2201630610623,
+      "rmse": 0.36876019835472107,
+      "mae": 0.27726757526397705,
+      "coverage_68": 80.38461538461539,
+      "coverage_95": 93.71794871794872,
+      "mean_sigma": 0.36753204464912415,
+      "std_err": 0.36861833930015564,
+      "nll": 0.32140161750159296
+    },
+    "contact_RR": {
+      "r2": 0.22621882322930442,
+      "rmse": 0.38899514079093933,
+      "mae": 0.304994136095047,
+      "coverage_68": 78.07692307692308,
+      "coverage_95": 97.24358974358974,
+      "mean_sigma": 0.38551196455955505,
+      "std_err": 0.388727068901062,
+      "nll": 0.2504329199710651
+    },
+    "slip_FL": {
+      "r2": 0.8330246994248365,
+      "rmse": 0.08421672135591507,
+      "mae": 0.03801334276795387,
+      "coverage_68": 73.58974358974359,
+      "coverage_95": 94.1025641025641,
+      "mean_sigma": 0.04655979946255684,
+      "std_err": 0.0838986486196518,
+      "nll": -2.2421151543586366
+    },
+    "slip_FR": {
+      "r2": 0.8498047598658269,
+      "rmse": 0.08370325714349747,
+      "mae": 0.038746923208236694,
+      "coverage_68": 72.5,
+      "coverage_95": 94.74358974358974,
+      "mean_sigma": 0.04813945293426514,
+      "std_err": 0.08331131190061569,
+      "nll": -2.2687386845096245
+    },
+    "slip_RL": {
+      "r2": 0.7694436820454486,
+      "rmse": 0.1011412963271141,
+      "mae": 0.047199368476867676,
+      "coverage_68": 70.32051282051283,
+      "coverage_95": 94.48717948717949,
+      "mean_sigma": 0.05885140225291252,
+      "std_err": 0.10084230452775955,
+      "nll": -2.167938081626524
+    },
+    "slip_RR": {
+      "r2": 0.8120780682298441,
+      "rmse": 0.09173769503831863,
+      "mae": 0.04323031008243561,
+      "coverage_68": 70.0,
+      "coverage_95": 93.65384615384616,
+      "mean_sigma": 0.05279948562383652,
+      "std_err": 0.0909871831536293,
+      "nll": -2.2014569440642675
+    },
+    "grip": {
+      "r2": 0.6672317872135756,
+      "rmse": 0.1320069134235382,
+      "mae": 0.08726546168327332,
+      "coverage_68": 64.48717948717949,
+      "coverage_95": 95.25641025641025,
+      "mean_sigma": 0.1072661504149437,
+      "std_err": 0.13149391114711761,
+      "nll": -1.2226722756950967
+    },
+    "payload": {
+      "r2": 0.2959284177045519,
+      "rmse": 2.248103141784668,
+      "mae": 1.5871692895889282,
+      "coverage_68": 66.98717948717949,
+      "coverage_95": 97.05128205128204,
+      "mean_sigma": 1.8508729934692383,
+      "std_err": 2.1905934810638428,
+      "nll": 1.548380230171713
+    },
+    "slope": {
+      "r2": 0.9066867949862973,
+      "rmse": 0.010796574875712395,
+      "mae": 0.004391652997583151,
+      "coverage_68": 83.46153846153847,
+      "coverage_95": 97.11538461538461,
+      "mean_sigma": 0.006075313780456781,
+      "std_err": 0.01079644076526165,
+      "nll": -4.160066552529547
+    },
+    "motor_strength": {
+      "r2": 0.7214777097444165,
+      "rmse": 0.04427028074860573,
+      "mae": 0.02822888456285,
+      "coverage_68": 66.21794871794872,
+      "coverage_95": 94.55128205128204,
+      "mean_sigma": 0.03260687366127968,
+      "std_err": 0.04418493062257767,
+      "nll": -2.3896451604219267
+    },
+    "push_x": {
+      "r2": -0.0002961767794973369,
+      "rmse": 3.2101054191589355,
+      "mae": 0.4990024268627167,
+      "coverage_68": 88.78205128205127,
+      "coverage_95": 96.47435897435898,
+      "mean_sigma": 1.4341380596160889,
+      "std_err": 3.210095167160034,
+      "nll": -0.24445698241749272
+    },
+    "push_y": {
+      "r2": -0.002014961091217904,
+      "rmse": 3.5016558170318604,
+      "mae": 0.5537825226783752,
+      "coverage_68": 81.08974358974359,
+      "coverage_95": 91.73076923076923,
+      "mean_sigma": 1.2724354267120361,
+      "std_err": 3.4966728687286377,
+      "nll": -0.3440566244413785
+    }
+  },
+  "best_history_layer": {
+    "vx": "6 frames",
+    "vy": "6 frames",
+    "vz": "50 frames",
+    "height": "50 frames",
+    "contact_FL": "6 frames",
+    "contact_FR": "25 frames",
+    "contact_RL": "6 frames",
+    "contact_RR": "6 frames",
+    "slip_FL": "6 frames",
+    "slip_FR": "6 frames",
+    "slip_RL": "6 frames",
+    "slip_RR": "6 frames",
+    "grip": "25 frames",
+    "payload": "50 frames",
+    "slope": "50 frames",
+    "motor_strength": "50 frames",
+    "push_x": "6 frames",
+    "push_y": "6 frames"
+  },
+  "ablation_r2": {
+    "6": {
+      "vx": 0.9804391804964726,
+      "vy": 0.7067759488588428,
+      "vz": 0.5283786098231564,
+      "height": 0.29772288946540315,
+      "contact_FL": 0.32890157576227874,
+      "contact_FR": 0.33378569078442655,
+      "contact_RL": 0.21575519121318198,
+      "contact_RR": 0.2256744286082274,
+      "slip_FL": 0.792532557176119,
+      "slip_FR": 0.719513455787856,
+      "slip_RL": 0.5886566052044478,
+      "slip_RR": 0.7372647562135592,
+      "grip": 0.5247187705756273,
+      "payload": 0.2786385954655314,
+      "slope": 0.5485197465009298,
+      "motor_strength": 0.5682810607412483,
+      "push_x": 0.0016846953292545264,
+      "push_y": -0.00047831538039222465
+    },
+    "25": {
+      "vx": 0.9816510079888,
+      "vy": 0.5641149328268408,
+      "vz": 0.597205945906617,
+      "height": 0.4101978058072294,
+      "contact_FL": 0.3073094130502828,
+      "contact_FR": 0.3557146712573387,
+      "contact_RL": 0.21299915770257882,
+      "contact_RR": 0.22256726779823788,
+      "slip_FL": 0.778306228931069,
+      "slip_FR": 0.6761778466755419,
+      "slip_RL": 0.5438900425914659,
+      "slip_RR": 0.6896984980872536,
+      "grip": 0.5567882175494632,
+      "payload": 0.27639558772820116,
+      "slope": 0.571716073700695,
+      "motor_strength": 0.6029963339132743,
+      "push_x": 0.0004354540012061481,
+      "push_y": -0.0019443648104755518
+    },
+    "50": {
+      "vx": 0.9854968002124903,
+      "vy": 0.5241704085668157,
+      "vz": 0.6324359115504558,
+      "height": 0.4824814213982358,
+      "contact_FL": 0.28550147234553425,
+      "contact_FR": 0.3084951987551372,
+      "contact_RL": 0.15576208620512477,
+      "contact_RR": 0.16746111734945246,
+      "slip_FL": 0.7793526808073797,
+      "slip_FR": 0.6512075852216672,
+      "slip_RL": 0.4685285001278626,
+      "slip_RR": 0.6573022903814463,
+      "grip": 0.5648718415682539,
+      "payload": 0.3086551755833782,
+      "slope": 0.7235564194479789,
+      "motor_strength": 0.6463575311158655,
+      "push_x": -3.961987284206714e-05,
+      "push_y": -0.0026331389582403553
+    }
+  },
+  "ablation_rmse": {
+    "6": {
+      "vx": 0.15814082324504852,
+      "vy": 0.04221651330590248,
+      "vz": 0.10126861929893494,
+      "height": 0.1454797089099884,
+      "contact_FL": 0.3751777112483978,
+      "contact_FR": 0.35813626646995544,
+      "contact_RL": 0.3698008954524994,
+      "contact_RR": 0.38913196325302124,
+      "slip_FL": 0.09387440234422684,
+      "slip_FR": 0.11438531428575516,
+      "slip_RL": 0.13509592413902283,
+      "slip_RR": 0.10847215354442596,
+      "grip": 0.15776152908802032,
+      "payload": 2.275538921356201,
+      "slope": 0.0237483698874712,
+      "motor_strength": 0.05511665716767311,
+      "push_x": 3.206925392150879,
+      "push_y": 3.498969793319702
+    },
+    "25": {
+      "vx": 0.15316395461559296,
+      "vy": 0.05147170647978783,
+      "vz": 0.09358789771795273,
+      "height": 0.1333218514919281,
+      "contact_FL": 0.381165474653244,
+      "contact_FR": 0.352192759513855,
+      "contact_RL": 0.37045010924339294,
+      "contact_RR": 0.3899119198322296,
+      "slip_FL": 0.0970395877957344,
+      "slip_FR": 0.12290442734956741,
+      "slip_RL": 0.14225736260414124,
+      "slip_RR": 0.11788296699523926,
+      "grip": 0.15234613418579102,
+      "payload": 2.27907395362854,
+      "slope": 0.023130249232053757,
+      "motor_strength": 0.052854206413030624,
+      "push_x": 3.2089312076568604,
+      "push_y": 3.501532554626465
+    },
+    "50": {
+      "vx": 0.13617029786109924,
+      "vy": 0.053778450936079025,
+      "vz": 0.089401476085186,
+      "height": 0.12488523870706558,
+      "contact_FL": 0.3871190845966339,
+      "contact_FR": 0.3648706376552582,
+      "contact_RL": 0.38368475437164307,
+      "contact_RR": 0.403494268655777,
+      "slip_FL": 0.09681028872728348,
+      "slip_FR": 0.12755508720874786,
+      "slip_RL": 0.15356066823005676,
+      "slip_RR": 0.12388385832309723,
+      "grip": 0.15095043182373047,
+      "payload": 2.227692127227783,
+      "slope": 0.018583079800009727,
+      "motor_strength": 0.0498843714594841,
+      "push_x": 3.209693670272827,
+      "push_y": 3.5027358531951904
+    }
+  },
+  "calibration_curve": {
+    "nominal_percent": [
+      10.0,
+      20.0,
+      30.0,
+      40.0,
+      50.0,
+      60.0,
+      68.27,
+      70.0,
+      80.0,
+      90.0,
+      95.0,
+      99.0
+    ],
+    "empirical_percent": [
+      14.985754985754987,
+      25.75142450142451,
+      36.74501424501425,
+      47.87749287749287,
+      58.22293447293446,
+      67.67450142450141,
+      74.34472934472934,
+      75.68019943019944,
+      83.81410256410255,
+      91.14672364672364,
+      94.80056980056979,
+      97.78133903133903
+    ]
+  },
+  "artifacts": {
+    "report_path": "/home/USER/Desktop/RL/stage2/evaluation_report.md",
+    "plot_path": "/home/USER/Desktop/RL/stage2/calibration_plot.png"
+  }
+}
+===== FILE: checkpoints/guesser_multiscale_50_metrics.json =====
+{
+  "best_val_loss": -20.194298362731935,
+  "mean_r2": 0.3466811729353657,
+  "mean_rmse": 0.697398249577317,
+  "mean_coverage_68": 76.65598290598291,
+  "per_target_metrics": {
+    "vx": {
+      "rmse": 0.4923282563686371,
+      "mae": 0.26835396885871887,
+      "r2": 0.8104129974470311,
+      "coverage_68": 71.73076923076923
+    },
+    "vy": {
+      "rmse": 0.06698884814977646,
+      "mae": 0.047206997871398926,
+      "r2": 0.2616880653333553,
+      "coverage_68": 42.88461538461538
+    },
+    "vz": {
+      "rmse": 0.09403205662965775,
+      "mae": 0.05380608141422272,
+      "r2": 0.5933735881401241,
+      "coverage_68": 79.67948717948717
+    },
+    "height": {
+      "rmse": 0.14675460755825043,
+      "mae": 0.06606852263212204,
+      "r2": 0.28536019893772113,
+      "coverage_68": 70.8974358974359
+    },
+    "contact_FL": {
+      "rmse": 0.39309194684028625,
+      "mae": 0.3226182460784912,
+      "r2": 0.26328338090677683,
+      "coverage_68": 77.56410256410257
+    },
+    "contact_FR": {
+      "rmse": 0.37880128622055054,
+      "mae": 0.283802330493927,
+      "r2": 0.2546842392235419,
+      "coverage_68": 84.87179487179488
+    },
+    "contact_RL": {
+      "rmse": 0.38645732402801514,
+      "mae": 0.2979828417301178,
+      "r2": 0.1435168564939695,
+      "coverage_68": 79.2948717948718
+    },
+    "contact_RR": {
+      "rmse": 0.39989912509918213,
+      "mae": 0.32753556966781616,
+      "r2": 0.18223084752799124,
+      "coverage_68": 83.3974358974359
+    },
+    "slip_FL": {
+      "rmse": 0.1264583319425583,
+      "mae": 0.072606660425663,
+      "r2": 0.6235125239747423,
+      "coverage_68": 64.23076923076924
+    },
+    "slip_FR": {
+      "rmse": 0.12303448468446732,
+      "mae": 0.06884460151195526,
+      "r2": 0.6754921511835763,
+      "coverage_68": 82.43589743589743
+    },
+    "slip_RL": {
+      "rmse": 0.14436820149421692,
+      "mae": 0.07853292673826218,
+      "r2": 0.5302539394901369,
+      "coverage_68": 74.16666666666667
+    },
+    "slip_RR": {
+      "rmse": 0.14722150564193726,
+      "mae": 0.08681691437959671,
+      "r2": 0.5160234968040809,
+      "coverage_68": 71.08974358974359
+    },
+    "grip": {
+      "rmse": 0.18939653038978577,
+      "mae": 0.14997394382953644,
+      "r2": 0.31499698807839405,
+      "coverage_68": 69.23076923076923
+    },
+    "payload": {
+      "rmse": 2.664696216583252,
+      "mae": 2.153517723083496,
+      "r2": 0.01080986707126852,
+      "coverage_68": 73.14102564102564
+    },
+    "slope": {
+      "rmse": 0.025542283430695534,
+      "mae": 0.018587220460176468,
+      "r2": 0.47773539199373594,
+      "coverage_68": 89.35897435897436
+    },
+    "motor_strength": {
+      "rmse": 0.07046656310558319,
+      "mae": 0.0536024235188961,
+      "r2": 0.2943302150426841,
+      "coverage_68": 70.57692307692308
+    },
+    "push_x": {
+      "rmse": 3.2058322429656982,
+      "mae": 0.5706323385238647,
+      "r2": 0.0023650390352973893,
+      "coverage_68": 97.75641025641025
+    },
+    "push_y": {
+      "rmse": 3.4977986812591553,
+      "mae": 0.6940432786941528,
+      "r2": 0.00019132615215688986,
+      "coverage_68": 97.5
+    }
+  },
+  "config": {
+    "mode": "multiscale",
+    "history_len": 50,
+    "layout": "step_major",
+    "checkpoint_path": "/home/USER/Desktop/RL/stage2/checkpoints/guesser_multiscale_50_best.pt"
+  }
+}
+===== FILE: checkpoints/guesser_multiscale_50_multiscale_metrics.json =====
+{
+  "best_val_loss": -41.930015563964844,
+  "mean_r2": 0.5484496242489914,
+  "mean_rmse": 0.6334820428035326,
+  "mean_coverage_68": 74.34472934472934,
+  "per_target_metrics": {
+    "vx": {
+      "rmse": 0.16544929146766663,
+      "mae": 0.06332387775182724,
+      "r2": 0.9785893957471572,
+      "coverage_68": 67.94871794871796
+    },
+    "vy": {
+      "rmse": 0.040722038596868515,
+      "mae": 0.020734878256917,
+      "r2": 0.7271689107339059,
+      "coverage_68": 75.44871794871794
+    },
+    "vz": {
+      "rmse": 0.0895279049873352,
+      "mae": 0.03605946898460388,
+      "r2": 0.6313955893080828,
+      "coverage_68": 71.28205128205128
+    },
+    "height": {
+      "rmse": 0.11830812692642212,
+      "mae": 0.02698863111436367,
+      "r2": 0.535556498772056,
+      "coverage_68": 73.3974358974359
+    },
+    "contact_FL": {
+      "rmse": 0.3718893229961395,
+      "mae": 0.28181004524230957,
+      "r2": 0.3406141656316909,
+      "coverage_68": 75.51282051282051
+    },
+    "contact_FR": {
+      "rmse": 0.3512876331806183,
+      "mae": 0.2500152289867401,
+      "r2": 0.35902202388561144,
+      "coverage_68": 78.71794871794872
+    },
+    "contact_RL": {
+      "rmse": 0.36876019835472107,
+      "mae": 0.27726757526397705,
+      "r2": 0.2201630610623,
+      "coverage_68": 80.38461538461539
+    },
+    "contact_RR": {
+      "rmse": 0.38899514079093933,
+      "mae": 0.304994136095047,
+      "r2": 0.22621882322930442,
+      "coverage_68": 78.07692307692308
+    },
+    "slip_FL": {
+      "rmse": 0.08421671390533447,
+      "mae": 0.03801334276795387,
+      "r2": 0.8330247138171658,
+      "coverage_68": 73.58974358974359
+    },
+    "slip_FR": {
+      "rmse": 0.08370324969291687,
+      "mae": 0.038746923208236694,
+      "r2": 0.8498047729711267,
+      "coverage_68": 72.5
+    },
+    "slip_RL": {
+      "rmse": 0.1011412963271141,
+      "mae": 0.047199368476867676,
+      "r2": 0.7694436958237436,
+      "coverage_68": 70.32051282051283
+    },
+    "slip_RR": {
+      "rmse": 0.09173769503831863,
+      "mae": 0.043230317533016205,
+      "r2": 0.8120780682298441,
+      "coverage_68": 70.0
+    },
+    "grip": {
+      "rmse": 0.1320069283246994,
+      "mae": 0.08726547658443451,
+      "r2": 0.6672317405171166,
+      "coverage_68": 64.48717948717949
+    },
+    "payload": {
+      "rmse": 2.248103141784668,
+      "mae": 1.5871692895889282,
+      "r2": 0.29592837410020245,
+      "coverage_68": 66.98717948717949
+    },
+    "slope": {
+      "rmse": 0.010796574875712395,
+      "mae": 0.004391652997583151,
+      "r2": 0.906686787339728,
+      "coverage_68": 83.46153846153847
+    },
+    "motor_strength": {
+      "rmse": 0.04427027702331543,
+      "mae": 0.028228886425495148,
+      "r2": 0.7214777531835217,
+      "coverage_68": 66.21794871794872
+    },
+    "push_x": {
+      "rmse": 3.2101054191589355,
+      "mae": 0.4990024268627167,
+      "r2": -0.0002961767794973369,
+      "coverage_68": 88.78205128205127
+    },
+    "push_y": {
+      "rmse": 3.5016558170318604,
+      "mae": 0.5537825226783752,
+      "r2": -0.002014961091217904,
+      "coverage_68": 81.08974358974359
+    }
+  },
+  "config": {
+    "mode": "multiscale",
+    "history_len": 50,
+    "layout": "step_major",
+    "checkpoint_path": "/home/USER/Desktop/RL/stage2/checkpoints/guesser_multiscale_50_multiscale_best.pt"
+  }
+}
+===== FILE: checkpoints/guesser_singlescale_25_singlescale_depth25_metrics.json =====
+{
+  "best_val_loss": -36.422950627253606,
+  "mean_r2": 0.4636789009804115,
+  "mean_rmse": 0.6457343513353003,
+  "mean_coverage_68": 75.47364672364672,
+  "per_target_metrics": {
+    "vx": {
+      "rmse": 0.15316396951675415,
+      "mae": 0.060532428324222565,
+      "r2": 0.9816510060761543,
+      "coverage_68": 72.94871794871794
+    },
+    "vy": {
+      "rmse": 0.05147170647978783,
+      "mae": 0.026430848985910416,
+      "r2": 0.5641149328268408,
+      "coverage_68": 81.21794871794872
+    },
+    "vz": {
+      "rmse": 0.09358789026737213,
+      "mae": 0.04040174186229706,
+      "r2": 0.5972059740203951,
+      "coverage_68": 74.8076923076923
+    },
+    "height": {
+      "rmse": 0.1333218514919281,
+      "mae": 0.03527118265628815,
+      "r2": 0.4101978058072294,
+      "coverage_68": 76.66666666666667
+    },
+    "contact_FL": {
+      "rmse": 0.381165474653244,
+      "mae": 0.3110206127166748,
+      "r2": 0.3073094130502828,
+      "coverage_68": 79.2948717948718
+    },
+    "contact_FR": {
+      "rmse": 0.352192759513855,
+      "mae": 0.25541210174560547,
+      "r2": 0.3557146712573387,
+      "coverage_68": 78.78205128205128
+    },
+    "contact_RL": {
+      "rmse": 0.37045010924339294,
+      "mae": 0.27897870540618896,
+      "r2": 0.21299915770257882,
+      "coverage_68": 79.2948717948718
+    },
+    "contact_RR": {
+      "rmse": 0.3899119198322296,
+      "mae": 0.31196340918540955,
+      "r2": 0.22256726779823788,
+      "coverage_68": 77.24358974358975
+    },
+    "slip_FL": {
+      "rmse": 0.0970395877957344,
+      "mae": 0.046775445342063904,
+      "r2": 0.778306228931069,
+      "coverage_68": 70.0
+    },
+    "slip_FR": {
+      "rmse": 0.12290442734956741,
+      "mae": 0.05894286185503006,
+      "r2": 0.6761778466755419,
+      "coverage_68": 71.92307692307692
+    },
+    "slip_RL": {
+      "rmse": 0.14225736260414124,
+      "mae": 0.0637940838932991,
+      "r2": 0.5438900425914659,
+      "coverage_68": 67.88461538461539
+    },
+    "slip_RR": {
+      "rmse": 0.11788295954465866,
+      "mae": 0.056293170899152756,
+      "r2": 0.6896985253888013,
+      "coverage_68": 70.06410256410255
+    },
+    "grip": {
+      "rmse": 0.15234613418579102,
+      "mae": 0.11872950196266174,
+      "r2": 0.5567882175494632,
+      "coverage_68": 61.53846153846154
+    },
+    "payload": {
+      "rmse": 2.27907395362854,
+      "mae": 1.6892755031585693,
+      "r2": 0.27639558772820116,
+      "coverage_68": 65.7051282051282
+    },
+    "slope": {
+      "rmse": 0.023130249232053757,
+      "mae": 0.007201262749731541,
+      "r2": 0.571716073700695,
+      "coverage_68": 81.15384615384616
+    },
+    "motor_strength": {
+      "rmse": 0.052854206413030624,
+      "mae": 0.03592972457408905,
+      "r2": 0.6029963773523797,
+      "coverage_68": 63.46153846153846
+    },
+    "push_x": {
+      "rmse": 3.2089312076568604,
+      "mae": 0.509516179561615,
+      "r2": 0.0004354540012061481,
+      "coverage_68": 95.06410256410255
+    },
+    "push_y": {
+      "rmse": 3.501532554626465,
+      "mae": 0.5566777586936951,
+      "r2": -0.0019443648104755518,
+      "coverage_68": 91.47435897435898
+    }
+  },
+  "config": {
+    "mode": "singlescale",
+    "history_len": 25,
+    "layout": "step_major",
+    "checkpoint_path": "/home/USER/Desktop/RL/stage2/checkpoints/guesser_singlescale_25_singlescale_depth25_best.pt"
+  }
+}
+===== FILE: checkpoints/guesser_singlescale_50_singlescale_depth50_metrics.json =====
+{
+  "best_val_loss": -38.43176065102602,
+  "mean_r2": 0.46327575600108895,
+  "mean_rmse": 0.6447085351165798,
+  "mean_coverage_68": 75.58048433048432,
+  "per_target_metrics": {
+    "vx": {
+      "rmse": 0.13617028295993805,
+      "mae": 0.05403941124677658,
+      "r2": 0.9854968021251361,
+      "coverage_68": 74.1025641025641
+    },
+    "vy": {
+      "rmse": 0.053778450936079025,
+      "mae": 0.02656603418290615,
+      "r2": 0.5241704085668157,
+      "coverage_68": 79.2948717948718
+    },
+    "vz": {
+      "rmse": 0.089401476085186,
+      "mae": 0.03947237879037857,
+      "r2": 0.6324358553228997,
+      "coverage_68": 71.7948717948718
+    },
+    "height": {
+      "rmse": 0.12488525360822678,
+      "mae": 0.032106202095746994,
+      "r2": 0.4824813402574548,
+      "coverage_68": 77.56410256410257
+    },
+    "contact_FL": {
+      "rmse": 0.3871190845966339,
+      "mae": 0.31672707200050354,
+      "r2": 0.28550147234553425,
+      "coverage_68": 79.16666666666666
+    },
+    "contact_FR": {
+      "rmse": 0.3648706376552582,
+      "mae": 0.2651600241661072,
+      "r2": 0.3084951987551372,
+      "coverage_68": 77.5
+    },
+    "contact_RL": {
+      "rmse": 0.38368475437164307,
+      "mae": 0.300030916929245,
+      "r2": 0.15576208620512477,
+      "coverage_68": 78.07692307692308
+    },
+    "contact_RR": {
+      "rmse": 0.403494268655777,
+      "mae": 0.33497360348701477,
+      "r2": 0.16746106733157107,
+      "coverage_68": 79.61538461538461
+    },
+    "slip_FL": {
+      "rmse": 0.09681029617786407,
+      "mae": 0.04578451067209244,
+      "r2": 0.7793526664150504,
+      "coverage_68": 70.12820512820512
+    },
+    "slip_FR": {
+      "rmse": 0.12755508720874786,
+      "mae": 0.05770859867334366,
+      "r2": 0.6512076114322667,
+      "coverage_68": 72.5
+    },
+    "slip_RL": {
+      "rmse": 0.15356066823005676,
+      "mae": 0.06813708692789078,
+      "r2": 0.4685285001278626,
+      "coverage_68": 71.28205128205128
+    },
+    "slip_RR": {
+      "rmse": 0.12388385087251663,
+      "mae": 0.06035647168755531,
+      "r2": 0.6573023176829941,
+      "coverage_68": 66.47435897435898
+    },
+    "grip": {
+      "rmse": 0.15095041692256927,
+      "mae": 0.11449286341667175,
+      "r2": 0.5648718882647129,
+      "coverage_68": 65.64102564102564
+    },
+    "payload": {
+      "rmse": 2.227692127227783,
+      "mae": 1.6357868909835815,
+      "r2": 0.30865521918772776,
+      "coverage_68": 63.3974358974359
+    },
+    "slope": {
+      "rmse": 0.018583081662654877,
+      "mae": 0.0064497594721615314,
+      "r2": 0.7235563582754233,
+      "coverage_68": 82.6923076923077
+    },
+    "motor_strength": {
+      "rmse": 0.0498843714594841,
+      "mae": 0.032972175627946854,
+      "r2": 0.6463575745549708,
+      "coverage_68": 68.91025641025641
+    },
+    "push_x": {
+      "rmse": 3.209693670272827,
+      "mae": 0.4985881447792053,
+      "r2": -3.961987284206714e-05,
+      "coverage_68": 93.26923076923077
+    },
+    "push_y": {
+      "rmse": 3.5027358531951904,
+      "mae": 0.548712968826294,
+      "r2": -0.0026331389582403553,
+      "coverage_68": 89.03846153846153
+    }
+  },
+  "config": {
+    "mode": "singlescale",
+    "history_len": 50,
+    "layout": "step_major",
+    "checkpoint_path": "/home/USER/Desktop/RL/stage2/checkpoints/guesser_singlescale_50_singlescale_depth50_best.pt"
+  }
+}
+===== FILE: checkpoints/guesser_singlescale_6_singlescale_depth6_metrics.json =====
+{
+  "best_val_loss": -34.957001475798776,
+  "mean_r2": 0.4653758587822868,
+  "mean_rmse": 0.6449578286459049,
+  "mean_coverage_68": 76.08618233618233,
+  "per_target_metrics": {
+    "vx": {
+      "rmse": 0.15814082324504852,
+      "mae": 0.0725216194987297,
+      "r2": 0.9804391804964726,
+      "coverage_68": 75.57692307692308
+    },
+    "vy": {
+      "rmse": 0.04221651330590248,
+      "mae": 0.022713694721460342,
+      "r2": 0.7067759488588428,
+      "coverage_68": 82.43589743589743
+    },
+    "vz": {
+      "rmse": 0.10126861929893494,
+      "mae": 0.04342271015048027,
+      "r2": 0.5283785817093785,
+      "coverage_68": 71.34615384615385
+    },
+    "height": {
+      "rmse": 0.1454796940088272,
+      "mae": 0.0379643589258194,
+      "r2": 0.29772297060618413,
+      "coverage_68": 76.34615384615384
+    },
+    "contact_FL": {
+      "rmse": 0.3751777112483978,
+      "mae": 0.3037167191505432,
+      "r2": 0.32890157576227874,
+      "coverage_68": 78.71794871794872
+    },
+    "contact_FR": {
+      "rmse": 0.35813623666763306,
+      "mae": 0.2606983780860901,
+      "r2": 0.33378574159017527,
+      "coverage_68": 78.33333333333333
+    },
+    "contact_RL": {
+      "rmse": 0.3698008954524994,
+      "mae": 0.28282275795936584,
+      "r2": 0.21575513511985345,
+      "coverage_68": 79.55128205128204
+    },
+    "contact_RR": {
+      "rmse": 0.38913196325302124,
+      "mae": 0.31362929940223694,
+      "r2": 0.225674378590346,
+      "coverage_68": 80.06410256410257
+    },
+    "slip_FL": {
+      "rmse": 0.09387440234422684,
+      "mae": 0.04809917137026787,
+      "r2": 0.792532557176119,
+      "coverage_68": 72.62820512820512
+    },
+    "slip_FR": {
+      "rmse": 0.11438531428575516,
+      "mae": 0.05681547522544861,
+      "r2": 0.719513455787856,
+      "coverage_68": 75.8974358974359
+    },
+    "slip_RL": {
+      "rmse": 0.13509592413902283,
+      "mae": 0.06605871021747589,
+      "r2": 0.5886566052044478,
+      "coverage_68": 69.48717948717949
+    },
+    "slip_RR": {
+      "rmse": 0.10847215354442596,
+      "mae": 0.05621830001473427,
+      "r2": 0.7372647562135592,
+      "coverage_68": 73.14102564102564
+    },
+    "grip": {
+      "rmse": 0.15776152908802032,
+      "mae": 0.12090560048818588,
+      "r2": 0.5247187705756273,
+      "coverage_68": 63.01282051282051
+    },
+    "payload": {
+      "rmse": 2.275538921356201,
+      "mae": 1.7365208864212036,
+      "r2": 0.2786385954655314,
+      "coverage_68": 65.76923076923077
+    },
+    "slope": {
+      "rmse": 0.02374836802482605,
+      "mae": 0.007300139870494604,
+      "r2": 0.5485198076734854,
+      "coverage_68": 77.82051282051282
+    },
+    "motor_strength": {
+      "rmse": 0.05511666089296341,
+      "mae": 0.03930821642279625,
+      "r2": 0.5682810173021431,
+      "coverage_68": 61.6025641025641
+    },
+    "push_x": {
+      "rmse": 3.206925392150879,
+      "mae": 0.50830078125,
+      "r2": 0.0016846953292545264,
+      "coverage_68": 92.17948717948717
+    },
+    "push_y": {
+      "rmse": 3.498969793319702,
+      "mae": 0.5805105566978455,
+      "r2": -0.00047831538039222465,
+      "coverage_68": 95.64102564102565
+    }
+  },
+  "config": {
+    "mode": "singlescale",
+    "history_len": 6,
+    "layout": "step_major",
+    "checkpoint_path": "/home/USER/Desktop/RL/stage2/checkpoints/guesser_singlescale_6_singlescale_depth6_best.pt"
+  }
+}
+===== FILE: checkpoints/training_suite_summary.json =====
+{
+  "multiscale": {
+    "checkpoint": "/home/USER/Desktop/RL/stage2/checkpoints/guesser_multiscale_50_multiscale_best.pt",
+    "val_nll": -41.930015563964844,
+    "mean_r2": 0.5484496242489912,
+    "mean_rmse": 0.6334820428035326,
+    "mean_coverage_68": 74.34472934472934
+  },
+  "singlescale_depth6": {
+    "checkpoint": "/home/USER/Desktop/RL/stage2/checkpoints/guesser_singlescale_6_singlescale_depth6_best.pt",
+    "val_nll": -34.957001475798776,
+    "mean_r2": 0.4653758587822868,
+    "mean_rmse": 0.6449578286459049,
+    "mean_coverage_68": 76.08618233618233
+  },
+  "singlescale_depth25": {
+    "checkpoint": "/home/USER/Desktop/RL/stage2/checkpoints/guesser_singlescale_25_singlescale_depth25_best.pt",
+    "val_nll": -36.422950627253606,
+    "mean_r2": 0.46367890098041137,
+    "mean_rmse": 0.6457343513353003,
+    "mean_coverage_68": 75.47364672364672
+  },
+  "singlescale_depth50": {
+    "checkpoint": "/home/USER/Desktop/RL/stage2/checkpoints/guesser_singlescale_50_singlescale_depth50_best.pt",
+    "val_nll": -38.43176065102602,
+    "mean_r2": 0.46327575600108895,
+    "mean_rmse": 0.6447085351165798,
+    "mean_coverage_68": 75.58048433048434
+  }
+}

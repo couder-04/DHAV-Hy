@@ -1,0 +1,12 @@
+goal: "resubmit of xterra_1172 (cancelled by Slurm after 36 min): recurrent wheeled-quadruped policy speedv9: continue speedv7b (xterra_1151 model_4599) for 3000 iterations on up to 24576 robots with the reviewed training code: torque constraint and torque-time penalty on the evaluator's 80%/0.1 s rule over all 16 joints (the old one read actuator-order torques with joint ids), heading hold at zero turn command, stairs capped at 4 m/s, real-trot reward and wheel-hold penalty, speed grid to 6.5 m/s; smoke test first, videos before and after"
+submitter: team
+code: release-src/train-speedv9-20261116-060104
+setup: "bash setup.sh"
+command: bash run_job.sh
+est_hours: 16.5
+bots: 24576
+vram_base_gib: 1.0
+vram_per_bot_mib: 2.6
+gpus: 1
+cpus: 16
+server: rudra

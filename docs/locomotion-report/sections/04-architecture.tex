@@ -1,0 +1,409 @@
+\section{Staged control architecture}\label{sec:method}
+\label{sec:deep-pipeline}
+
+The staged controller tests whether a blind controller can infer enough about the robot and its environment to choose fast and stable actions under changing grip, load and timing. Figure~\ref{fig:staged-control-pipeline} shows its two halves. Offline, a world sampler (S0) draws training worlds, a collector records truth-labelled rollouts from pinned driver policies, and the estimator and actor are trained and exported. Online, a single TorchScript policy runs five stages at 50~Hz: S1 encodes the proprioceptive frames, S2 estimates a belief over unobserved state with its uncertainty, S3 governs the command to a safe operating envelope, S4 produces gait and joint targets, and S5 bounds the 16 outputs. We refer to the baseline training configuration of this pipeline as B0. Every stage has its own test, so a failure can be traced to the belief, the command or the gait \cite{design-report, implementation}.
+
+The research design assigned S0 to simulated worlds, S1 to observation encoding, S2 to belief estimation, S3 to command limiting, S4 to locomotion, and S5 to output bounds. The runtime path used 60 values from the newest frame, a 113-value belief, and a 37-value limiter contract. Data from earlier frames entered through the estimator. The training simulator supplied privileged targets and critic observations \cite{design-report,implementation}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\linewidth]{staged-control-pipeline.png}
+\caption{The staged control pipeline. Offline stages sample worlds, collect labelled data and train the estimator and actor. The online policy runs S1--S5 at 50~Hz inside one TorchScript file. The S3-off variant bypasses the governor and zero-fills its 37 input slots.}
+\label{fig:staged-control-pipeline}
+\end{figure}
+
+Every frame uses the same $20\,\mathrm{ms}$ nominal period and channel order: velocity command (3), gyro (3), projected gravity (3), relative joint positions (16), joint speeds (16), previous commanded action (16), and pose command (3). The encoder multiplies gyro values by 0.25 and joint speeds by 0.05, and zeroes wheel position channels. One candidate history design used 10 raw recent frames, 8 older five-frame averages, and two exponential summaries. With time constant $T$ the latter update as $m_t=\alpha m_{t-1}+(1-\alpha)o_t$ with $\alpha=e^{-\Delta t/T}$. Estimator experiments used different history and feature settings \cite{design-report,implementation}.
+
+The \texttt{step1\_rolling} arm passes the stick through directly and supplies zeros in the S3 block. This preserves the input dimensions while evaluating the effect of removing the limiter. The staged architecture documents the staged control research. The selected checkpoint evaluated as a report reference has its own architecture and deployment descriptor \cite{training-handoff,implementation}.
+
+
+\subsection{S0 and S1. Randomisation, collection and sensing}
+
+S0 draws candidate worlds from a seeded, scrambled Sobol sequence and rejects
+infeasible cases using grip, wheel-torque and knee-support checks. For a static
+incline, the elementary grip check is \(\mu\geq\tan|\theta|\), from
+\(mg\sin|\theta|\leq\mu mg\cos\theta\). The collector executes pinned driver
+policies in MuJoCo and records the commands, observations, actions, episode
+boundaries and simulator labels. Simulator labels supervise the estimator and
+the privileged critic. The deployed actor receives the evaluator's
+proprioceptive channels and values derived from those channels.
+
+
+At 50 Hz, each evaluator frame contains three velocity commands, three body
+rates, three gravity components, 16 joint positions, 16 joint velocities,
+16 previous action values and three pose commands, for 60 channels. S1 supports recent raw
+frames, thinned older frames and bias-corrected exponential averages. For
+a frame \(x_t\), with \(t\) starting at 1 and \(m_0=0\), the fading average
+at time constant \(\tau\) is
+\begin{equation}
+  \label{eq:deep-fading}
+  \alpha=\exp(-0.02/\tau),\qquad
+  m_t=\alpha m_{t-1}+(1-\alpha)x_t,\qquad
+  \bar x_t=m_t/(1-\alpha^t).
+\end{equation}
+Optional masks distinguish real frames from start-up fills. Batch and streaming
+implementations use the same ordering and encoded scales \cite{implementation}.
+
+\subsection{S2. Estimation under a change of driver}
+
+The estimator predicts body motion, wheel contact and slip, terrain and payload,
+actuation and timing, joint effort, and short-horizon events. The B0 interface
+concatenates 32 Gaussian pairs \((\mu,\sigma)\), 12 triples
+\((p_{\text{spike}},\mu,\sigma)\), and 13 event probabilities into 113 values.
+Continuous amounts use a masked Gaussian negative log likelihood (NLL) with
+per-head standardisation and a standard-deviation floor.
+\begin{equation}
+  \label{eq:deep-nll}
+  \ell_{\mathrm{G}}(y;\mu,\sigma)
+  =\frac12\left(\frac{y-\mu}{\sigma}\right)^2
+     +\log\sigma+\frac12\log(2\pi).
+\end{equation}
+For a head with a point mass, binary cross-entropy trains the probability of
+the spike on valid rows and the Gaussian term is fitted on off-spike rows.
+For each head, NLL gain is
+\(\overline{\ell}_{\mathrm{model}}-\overline{\ell}_{\mathrm{prior}}\) in nats per
+tick, so a negative value favours the model. \(R^2\) and empirical one-standard-
+deviation coverage expose error and overconfidence separately. The shuffled-label
+control measures what remains when the input--target pairing is broken. The
+privileged-truth control shows what the architecture can fit with access to
+latent state.
+
+The initial screen compared 10 configurations over three seeds, including
+short-window MLPs, layered history, causal temporal convolution, recurrent
+models and a full-episode attention reference. The Round 2 experiment
+carried recurrent state across stitched 24--60\,s sequences. The design
+report counted 58 of 102 runs with a final NLL over 0.5 nats worse than
+their best checkpoint. This motivated a point-mass probability, variance
+floors and reporting the selected checkpoint. The collection mass audit
+also corrected the effective mass used for resistance labels and removed
+affected push episodes from this experiment's training inputs.
+
+In the TCN with an evidence store, a learned reading \(z_t\) and
+nonnegative weight \(w_t\) update the accumulated precision \(P_t\) and
+weighted sum \(b_t\). The estimate is \(b_t/P_t\).
+\begin{equation}
+  \label{eq:deep-evidence}
+  P_t=\kappa_t P_{t-1}+w_t,\qquad
+  b_t=\kappa_t b_{t-1}+w_t z_t.
+\end{equation}
+N3 reduces the carried precision and sum to one quarter when the new
+reading differs from the prior estimate by more than
+\(3\sqrt{1/w_t+1/P_{t-1}}\), before adding the new evidence.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.94\linewidth]{figures/s2-heldout.png}
+  \caption{Round 3 mean NLL difference relative to N1, across 57 heads and
+  three seeds. A negative difference favours the variant. The held-out
+  policy driver is the stair specialist.}
+  \label{fig:deep-s2-heldout}
+\end{figure}
+
+Round 3 completed 18 runs including controls in job 814208. The episode counts
+were 39,206 for training, 4,903 for fitting validation, 4,905 for seen-driver
+scoring and 10,613 for held-out-driver scoring. In the pairwise report, N2
+(causal TCN with feature dropout) was \(+0.0245\) nats/tick on seen drivers and
+\(+0.0200\) on the held-out driver, relative to N1 (TCN with one evidence
+store per named constant). N3 (N1 with the fixed surprise rule)
+was \(-0.0634\) and \(+0.0038\), respectively. N4 (linear recurrent unit
+with its age input disabled) was \(-0.1799\) and \(+0.5291\). Delay, grip margin,
+grip and sinkage accounted for
+about 0.43 of N4's 0.53 mean held-out penalty. N3 reached approximately 0.98
+observation-delay \(R^2\) on this held-out driver.
+
+The result led to a per-head selection plan with an improvement arm for N4.
+The Round 4 brief adds a second held-out driver, grip changes and more
+non-nominal coverage. The 2 December implementation record verifies
+streaming CPU parity to a maximum absolute error of \(1.67\times10^{-6}\)
+on synthetic checkpoints. Measured Round 4 held-out scores and integration
+of its trained streaming export remain pending evidence in this draft.
+The sealed test split remains reserved for the approved final
+evaluation \cite{training-handoff}. \cite{training-handoff,implementation}
+
+\graphicspath{{./}{figures/}{images/}{s3_figures/}}
+
+\subsection{S3. Operating envelope and command governor}
+\label{sec:s3}
+
+The governor combines physical caps, uncertainty margins for inferred state, short-horizon fall risk, and rate limits on the executed command. Its 37-value output carries the governed command, current and short-horizon caps, torque margins, risk and mode flags.
+
+\subsubsection*{Role in the pipeline}
+\label{sec:s3-role}
+S3 sits between the operator's stick command and the learned mover. From S1 it uses the same observation contract and history frames that the evaluator produces, so that delays are expressed in the units in which the policy sees them. From S2 it takes the inferred state together with its uncertainty: a mean and a spread for quantities such as grip, slope and payload. S3 acts on a conservative bound of each quantity and not on the mean, so that a quantity S2 knows poorly (grip is the weakest) makes the cap tighter and does not silently weaken it. S3 then hands S4 the 37 values listed above. These are appended to the S4 input, which gives 60 + 113 + 37 = 210 numbers per control tick. S4 follows the governed command and does not decide what is safe. The exact field-by-field layout of the 37 values is defined in the implementation record \cite{training-handoff,implementation}; this section describes it only by group.
+
+\subsubsection*{Physical caps}
+\label{sec:s3-caps}
+The hand-written part of S3 is a set of closed-form caps computed from the robot model: mass $m=22.9$\,kg, centre-of-mass height $h=0.354$\,m and track $d=0.395$\,m.
+
+\emph{Rolling ceiling.} The wheel motor torque falls linearly with speed, $\tau=14(1-\omega/45)$\,N\,m, so the torque is zero at $45\,\mathrm{rad\,s^{-1}}$. With the wheel radius $r=0.086$\,m, the free-spin speed that remains after friction is about $40\,\mathrm{rad\,s^{-1}}$, which gives a rolling-only ceiling of $\omega r\approx 3.44\,\mathrm{m\,s^{-1}}$ (3.87\,$\mathrm{m\,s^{-1}}$ at the zero-torque speed). Any speed above this must come from the legged gait.
+
+\emph{Lateral push.} A steady horizontal force at centre-of-mass height tips the robot about the wheel contact line when
+\begin{equation}\label{eq:s3-ftip}
+F_{\mathrm{tip}}=\frac{m\,g\,(d/2)}{h}=\frac{22.9\times 9.81\times 0.1975}{0.354}\approx 125.4\,\mathrm{N},
+\end{equation}
+which is 55.8\,\% of the weight. For a short impulse the relevant scale is the capture impulse and its time constant
+\begin{equation}\label{eq:s3-capture}
+T^{*}=\sqrt{h/g}\approx 0.19\,\mathrm{s},\qquad J=m\,\frac{d}{2}\sqrt{\frac{g}{h}}\approx 23.8\,\mathrm{N\,s}.
+\end{equation}
+Here $g=9.81\,\mathrm{m\,s^{-2}}$ and $d/2=0.1975$\,m is the half track. An earlier estimate of 143\,N and 27\,N\,s was withdrawn because it implied a half track of 0.225\,m; the values above are the recomputed ones. The ratio $(d/2)/h=0.558$ is the friction coefficient below which the robot slides before it tips. Because the push acts at the trunk, which is higher than the whole-robot centre of mass, the real tip force is somewhat lower than $F_{\mathrm{tip}}$.
+
+\emph{Braking and turning.} On flat ground with $\mu=0.8$ the acceleration limit is set almost equally by grip (7.8\,$\mathrm{m\,s^{-2}}$) and front-wheel lift (7.7\,$\mathrm{m\,s^{-2}}$); the roll-over limit $g\,w/(2h)=5.5\,\mathrm{m\,s^{-2}}$ on the product of speed and yaw rate becomes the binding turn limit above $\mu\approx0.56$. At $6\,\mathrm{m\,s^{-1}}$ the turn rate is therefore capped at $5.5/6\approx0.92\,\mathrm{rad\,s^{-1}}$ for $\mu=0.8$ (roll-over bound) and $0.49\,\mathrm{rad\,s^{-1}}$ for $\mu=0.3$ (grip bound).
+
+For a constant braking deceleration \(a_{\mathrm{brk}}>0\), with no deceleration during a response delay \(\tau\), a straight-line check gives
+\begin{equation}\label{eq:deep-stopping}
+d_{\mathrm{stop}}\approx v\tau+\frac{v^2}{2a_{\mathrm{brk}}}.
+\end{equation}
+A 40\,ms delay contributes \(0.32\,\mathrm{m}\) before braking at \(8\,\mathrm{m\,s^{-1}}\). This calculation isolates delay. Grip, slope and the active gait change the attainable deceleration. Figure~\ref{fig:s3-stopping} shows the effect of grip: with the physics-limit braking decelerations of 2.94, 4.91 and 7.19\,$\mathrm{m\,s^{-2}}$ for $\mu=0.3$, $0.5$ and $0.8$, the stopping distance at a given speed differs by more than a factor of two. In the pipeline design the grip used for braking is the conservative bound from S2 reduced by a further blind-ahead margin of one half. For example, an estimate $\hat\mu=0.8$ with spread $0.1$ and a conformal factor $k=2.33$ gives $\mu_{\mathrm{lb}}=0.567$ and $\mu_{\mathrm{worst}}=0.283$, a braking deceleration of $2.78\,\mathrm{m\,s^{-2}}$, and a stop from $8\,\mathrm{m\,s^{-1}}$ of 11.5\,m (before the delay term). At $\mu=0.04$ and $9\,\mathrm{m\,s^{-1}}$ the same calculation with a 60\,ms reaction time gives about 104\,m, longer than the 100\,m dash.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{s3_fig6_stopping_distance}
+\caption{Analytic stopping distance $d=v\tau+v^2/(2a_{\mathrm{brk}})$ with a 40\,ms delay for the physics-limit braking decelerations at three friction levels (physics model, flat ground, default stance). The delay term alone is 0.32\,m at $8\,\mathrm{m\,s^{-1}}$. Illustration only; no simulation is shown.}
+\label{fig:s3-stopping}
+\end{figure}
+
+\subsubsection*{Measuring the envelope with bulk data}
+\label{sec:s3-data}
+Closed-form caps say what physics allows; they do not say what a given trained policy can actually do. The operating-envelope sweeps measure this in simulation, with the policy frozen and the organisers' physics (DC-motor torque law, 2\,kHz integration, the same policy interface as the competition runner), so the sweep measures deployed behaviour and not training logs. Twelve terrains were built as 160\,m height fields at levels 0.15, 0.5 and 0.85 (flat has a single level): flat, grass, two slopes, two bump fields, random rough, wave, fine stairs, stairs up, stairs down and a drop.
+
+\emph{Part 1} varies one factor at a time with the others held at nominal values and a command of $4.0\,\mathrm{m\,s^{-1}}$ (with a $2.0\,\mathrm{m\,s^{-1}}$ repeat). The factors are speed command (0.25--7\,$\mathrm{m\,s^{-1}}$), yaw rate (0--2\,$\mathrm{rad\,s^{-1}}$), friction (0.05--1.5), payload (0--30\,kg), motor effort (0.4--1), position and velocity gains (0.4--1.6 times nominal), steady push (0--160\,N), impulse (0--40\,N\,s), observation lag (0--4 steps) and sensor noise (0--3 times nominal). \emph{Part 2} randomises all factors jointly by Latin hypercube sampling, so that interactions can be seen. Every episode logs the parameters, falls, self-collision checked at each simulator sub-step, tilt, wheel slip, torque headroom and stability margins.
+
+Three checkpoints were swept with the same pipeline (Table~\ref{tab:s3-sweeps}). The push definition differs between them and must be kept in mind when comparing: the first sweep applies a steady lateral or forward force from $t=3$\,s, whereas the later two use 0.2\,s pulses (and the third adds steady pushes at 10, 20, 40, 80 and 160\,N). The nine-policy sweep described below used different, protocol-specific cells and is not part of this table. The three campaigns (Part 1 plus Part 2) took 45.8, 28.3 and 28.4 wall-clock hours respectively.
+
+\begin{table}[htbp]
+\centering
+\caption{Operating-envelope sweeps of three checkpoints (simulation). Valid rows are episodes with no simulator error. The gate is a flat 100\,m run before the sweep.}
+\label{tab:s3-sweeps}
+\small
+\begin{tabularx}{\linewidth}{@{}lYYYY@{}}
+\toprule
+Checkpoint & Valid rows & Gate (job) & Gate time, peak speed & Wall hours \\
+\midrule
+F3v7 sprint gait & 111{,}010 (111{,}045 raw) & xterra\_1194 & 17.92\,s, 6.59\,$\mathrm{m\,s^{-1}}$ & 45.8 \\
+Superspeed composite & 52{,}248 & xterra\_1226 & 13.56\,s, 9.08\,$\mathrm{m\,s^{-1}}$ & 28.3 \\
+Randomised fine-tune (x1281) & 74{,}966 & xterra\_1284 & 23.86\,s, 4.73\,$\mathrm{m\,s^{-1}}$ & 28.4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The design target was 30 episodes per cell; it was not reached everywhere. After pooling levels, a tested value of the first sweep has about 42 episodes (range 7--60), and about 15 at level 0.85 alone. The later sweep has only 3--5 episodes per Part 1 cell, so its ranges are coarse. Figure~\ref{fig:s3-failure} shows measured failure against factor value for the three checkpoints.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{s3_fig1_failure_vs_factor}
+\caption{Failure probability against each sweep factor for the three checkpoints. Points pool neighbouring tested values to at least 30 episodes each; bars are exact 95\,\% Clopper--Pearson intervals (two-sided convention). Grey: tested range. Coloured bars below each panel: recommended range (pooled lower bound at least 0.9, no single value below 0.8). Lateral push is steady for F3v7 and x1281 (third panel) and a 0.2\,s pulse for superspeed and x1281 (fourth panel). Failure is a tilt fall, trunk--ground contact or self-collision; leaving the terrain counts as survived. Superspeed was not swept for observation lag. Simulation only.}
+\label{fig:s3-failure}
+\end{figure}
+
+\subsubsection*{Statistics}
+\label{sec:s3-stats}
+A cell is judged by counting failures in $n$ episodes. The exact (Clopper and Pearson, 1934) bounds for $k$ failures in $n$ trials, written with $\mathrm{Beta}^{-1}(q;a,b)$ for the $q$-quantile of a beta distribution, are
+\begin{equation}\label{eq:s3-cp}
+p_{L}=\mathrm{Beta}^{-1}(\alpha_t;\,k,\,n-k+1),\qquad p_{U}=\mathrm{Beta}^{-1}(1-\alpha_t;\,k+1,\,n-k),
+\end{equation}
+with the tail $\alpha_t=0.05$ for a one-sided 95\,\% bound and $\alpha_t=0.025$ for a two-sided 95\,\% interval. The two conventions coexist: the sweep scripts use the two-sided tail 0.025, while the report and the training code use the one-sided 0.05, so the swept ranges are the more conservative. Headline rates barely change; for example 11{,}313 of 11{,}638 stage-2 envelope draws succeed (97.2\,\%) with a lower bound of 0.969 at either tail.
+
+With independent, identically distributed trials at one setting, zero events in \(n\) trials give a one-sided 95\% binomial upper bound \(1-0.05^{1/n}\); for \(n=30\) it is \(9.5\%\). Figure~\ref{fig:s3-bound} plots both tail conventions. The same bound inverted gives the number of failure-free episodes needed to certify a lower bound $\mathrm{LB}^{*}$ on the success probability:
+\begin{equation}\label{eq:s3-nneeded}
+n\ \ge\ \frac{\ln \alpha_t}{\ln \mathrm{LB}^{*}}\qquad(\text{zero failures}).
+\end{equation}
+Table~\ref{tab:s3-nneeded} lists the resulting counts. With one, two or three failures there is no closed form and the smallest $n$ is found numerically; for $\mathrm{LB}^{*}=0.9$ it is 46, 61 and 76 at tail 0.05. Twenty-nine clean episodes give a lower bound of 0.902, and 12 terrains tested together need about 36 clean episodes each after a Bonferroni correction.
+
+\begin{table}[htbp]
+\centering
+\caption{Failure-free episodes needed to certify a lower bound on success, from Eq.~\eqref{eq:s3-nneeded}.}
+\label{tab:s3-nneeded}
+\small
+\begin{tabularx}{\linewidth}{@{}lYY@{}}
+\toprule
+Target lower bound & $n$, tail 0.05 (one-sided) & $n$, tail 0.025 (two-sided) \\
+\midrule
+0.90 & 29 & 36 \\
+0.95 & 59 & 72 \\
+0.99 & 299 & 368 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{s3_fig4_binomial_bound}
+\caption{Upper confidence bound on the failure rate when no failure is seen in $n$ episodes, $1-0.05^{1/n}$ (one-sided 95\,\%) and $1-0.025^{1/n}$ (two-sided 95\,\%). With $n=29$ the one-sided bound is 9.8\,\% and with $n=30$ it is 9.5\,\%. Valid for independent, identically distributed trials at one setting.}
+\label{fig:s3-bound}
+\end{figure}
+
+\emph{Recommended range.} A tested value is called usable when the pooled lower bound on success, taken over a contiguous run of neighbouring values, is at least 0.9 and no single value falls below 0.8. A looser ``likely'' range requires a pooled point estimate of at least 0.95 and no value below 0.8.
+
+\emph{Bell-curve summary.} To show where success is likely, the success density is $p(x\mid\text{success})\propto P(\text{success}\mid x)\,p_{\mathrm{design}}(x)$, estimated by a weighted Gaussian kernel density with bandwidth $h=\max(0.9\,s\,n^{-0.2},\,0.5\,\text{median spacing})$, where $s$ is the sample standard deviation. A Gaussian with mean $\mu$ and standard deviation $\sigma$,
+\begin{equation}\label{eq:s3-bell}
+f(x)=\frac{1}{\sigma\sqrt{2\pi}}\exp\!\left(-\frac{(x-\mu)^2}{2\sigma^2}\right),
+\end{equation}
+is fitted to it and drawn with $\pm1\sigma$ and $\pm2\sigma$ bands (Figure~\ref{fig:s3-bell}). This is a summary and not the safe set. For one-sided cliffs such as push force, the safe region runs from zero to an edge, and $\mu\pm\sigma$ can extend beyond that edge; a flat density means that no failure was observed, so no edge was identified. The measured failure curve of Figure~\ref{fig:s3-failure} is the one to trust. No per-factor logistic curve was fitted.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{s3_fig2_bell_curves}
+\caption{Bell-curve summary of where success is likely, per checkpoint. Solid: weighted kernel density of $p(x\mid\text{success})$; dashed: fitted Gaussian; shading: $\pm1\sigma$ and $\pm2\sigma$; black bar: recommended range. A flat density means no failure was observed in the tested range, so no edge is identified; the Gaussian is a summary and not the safe set. Lateral push is steady for F3v7 and x1281 and a 0.2\,s pulse for superspeed. Simulation only.}
+\label{fig:s3-bell}
+\end{figure}
+
+\emph{Joint model.} For the Part 2 random draws, a ridge-regularised logistic regression (penalty 3) with squares, level, terrain indicators and optional products predicts
+\begin{equation}\label{eq:s3-logit}
+P(\text{fail}\mid x)=\frac{1}{1+\exp\!\bigl(-(b_0+\mathbf b^{\top}\boldsymbol\phi(x))\bigr)},
+\end{equation}
+where $\boldsymbol\phi(x)$ stacks the factors and their expansions. It is scored by the area under the ROC curve (AUC), the probability that a randomly chosen failure receives a higher predicted risk than a randomly chosen success, with five-fold cross-validation, and a factor's importance is the AUC drop when it is shuffled. The cross-validated AUC is 0.787 for the first sweep (0.823 with interaction terms), 0.947 for superspeed and 0.958 for x1281 (0.964 with interactions). Scored on draws outside their training distribution the AUC falls to 0.849--0.875, 0.886 and 0.586 respectively, so the model is a description of the sweep and not a general predictor. For the first sweep, observation lag, lateral push, terrain and position gain are the most important factors; for x1281 it is push force (AUC drop 0.214).
+
+\subsubsection*{Recommended ranges and failure anatomy}
+\label{sec:s3-ranges}
+Table~\ref{tab:s3-ranges} gives the recommended ranges on flat ground for the three checkpoints, and Figure~\ref{fig:s3-ranges} shows them against the tested range for harder terrains. ``None'' means that no tested value met the bound, not that the policy always fails. Many ranges equal the whole tested interval; they show that a factor is harmless taken alone, not that its limit is known. Taken together, the factors are not independent: with every factor at its own edge the joint success was only 2--8\,\%, so independent ranges do not form a safe box.
+
+\begin{table}[htbp]
+\centering
+\caption{Recommended flat-ground ranges (pooled 95\,\% lower bound $\ge0.9$, no value $<0.8$), simulation. Lateral push is steady for F3v7 and a 0.2\,s pulse for the other two, so those entries are not comparable.}
+\label{tab:s3-ranges}
+\small
+\begin{tabularx}{\linewidth}{@{}lYYY@{}}
+\toprule
+Factor & F3v7 & Superspeed & x1281 \\
+\midrule
+Speed command ($\mathrm{m\,s^{-1}}$) & 0.25--7 & $-0.5$--11 & $-0.5$--8 \\
+Friction & 0.05--1.5 & 0.1--1.5 & 0.1--1.5 \\
+Payload (kg) & 0--30 & 0--20 & 0--20 \\
+Motor effort & 0.4--1 & 0.6--1.15 & 0.6--1.15 \\
+Lateral push (N) & 0--30 (steady) & 0--80 (pulse) & 0--80 (pulse) \\
+Observation lag (steps) & 0--4 & not run & 0--4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{s3_fig3_recommended_ranges}
+\caption{Recommended operating range (coloured) inside the tested range (grey) per factor, terrain and checkpoint: the widest contiguous run with a pooled 95\,\% Clopper--Pearson lower bound of at least 0.9 and no value below 0.8. A cross means no range met the bound. The x1281 drop row rests on small $n$. Lateral push is steady for F3v7 and a 0.2\,s pulse for the other two. Simulation only.}
+\label{fig:s3-ranges}
+\end{figure}
+
+On stairs and on the drop the ranges shrink sharply. For the first sweep the speed ranges are 0.25--3.75\,$\mathrm{m\,s^{-1}}$ on stairs up, 0.25--3.25 on stairs down and 0.25--2.5 on the drop, and 17 of 144 terrain-by-factor cells (11.8\,\%) have no guaranteed range, all on the drop and the stairs.
+
+Failures have a recognisable order. A failure is a tilt fall, trunk--ground contact or self-collision (Figure~\ref{fig:s3-anatomy}). Across all valid episodes the stress-mix failure rate is 24.04\,\% for the first sweep, 3.69\,\% for superspeed and 5.68\,\% for x1281; these are not comparable across policies because the factor sets and episode lengths differ. Self-collision is the main early warning: a tilt follows a self-collision in 66\,\%, 54\,\% and 57\,\% of the episodes respectively, against 14.8\,\%, 0.8\,\% and 2.8\,\% without one. In the first sweep the self-collision came first in 92.8\,\% of the episodes with both, with a median lead of 0.126\,s, about six control steps. The first colliding pair is the calf against the hip of the same leg (70.3\,\%, 60.1\,\% and 52.5\,\%), followed by wheel against wheel. Contact is therefore an early-warning symptom as much as a cause.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{s3_fig5_failure_anatomy}
+\caption{Failure anatomy. (a) Outcome classes per checkpoint over all valid sweep episodes (Parts 1 and 2 pooled; $n=111{,}010$, $52{,}248$, $74{,}966$); rates are stress-mix rates and are not like for like across checkpoints. Off-terrain exits count as survived. (b) First recorded colliding link pair of each self-collision episode ($n=12{,}019$, $1{,}544$, $2{,}241$); calf against its own hip dominates. Simulation only.}
+\label{fig:s3-anatomy}
+\end{figure}
+
+\subsubsection*{Ordered envelope and the revised edge rule}
+\label{sec:s3-edge}
+An envelope edge is the hardest cell of an ordered line (for example, increasing speed or increasing braking demand) that the policy still passes. A cell passes when no failure is seen in the confirmation seeds, which is 30 per cell, so the zero-event bound above (9.5\,\%) applies to every certified cell. An early version of the search screened cells from easy to hard with three seeds, stopped after two consecutive failures and certified the last passing cell next to a failure.
+
+Ordered operating-envelope tests exposed cases where a harder braking cell passed after an easier one failed. The revised edge definition therefore requires the candidate and every easier in-range cell to pass. Formally, with cells indexed from easy to hard,
+\begin{equation}\label{eq:s3-edge}
+e=\max\{\,i:\ \text{cell } i \text{ passes and every in-range cell } j<i \text{ passes}\,\},
+\end{equation}
+and the edge is certified only against an adjacent failure. This replaced the first-fail search by an all-cells rerun. The pipeline decision log records the rule as edge rule T2 (decision D95). The consequence is that a late pass beyond a failure is reported as a surprise to be investigated, and is never taken as the envelope.
+
+\subsubsection*{Governor and the nine-policy sweep}
+\label{sec:s3-governor}
+Each control tick the governor evaluates 8--16 candidate commands in one batched pass and keeps the largest one that is admissible. A command is admissible when it does not exceed the operator's stick, respects the physical, terrain and motor caps built from conservative state bounds, and keeps the short-horizon fall risk below $\epsilon$. The executed command then moves toward the chosen target along a jerk-limited curve, so an uncommanded jump from 0 to $4\,\mathrm{m\,s^{-1}}$ in 20\,ms (200\,$\mathrm{m\,s^{-2}}$, about 20\,g) becomes a ramp of about 1.1\,s at 3.6\,$\mathrm{m\,s^{-2}}$. The learned risk head is an ensemble of at least three seeds and is structurally monotone in speed. The risk rule is that no fall or leg hit occurs within one second with probability at least $1-\epsilon$, and a per-second risk converts to a per-run risk by $\epsilon_{\mathrm{run}}=1-(1-\epsilon_{1\mathrm{s}})^{T}$. Further elements are a heading hold, a stand deadband, nosedive and lean caps, and a safe mode with a reason code.
+
+Before S3 limited any new policy it was used to find the safe edge of nine existing team policies. The Garuda v6 sweep used nine policies. Priorities P1--P5 finished and P6 completed 1,226 of 1,230 lines, with 97 extra-seed episodes outstanding across four lines. Each line is an ordered sweep of speed, grip and delay cells run under the evaluator's sensor noise, with three coarse seeds and 30 confirmation seeds. The priorities order the work. P1 is the flagship policy. P2 holds the braking and grip lines, P3 the remaining nominal-delay lines, P4 the zero-delay lines and P5 the push and tip tests. P6 repeats the queue and only adds seeds to a second neighbour identified by the main sweep. The run used two CPU nodes with 96 cores each for about 10\,h~48\,min. Throughput rose from about 9 to about 60 episodes per minute per node once seeds ran in parallel.
+
+Two findings matter for S3. Every fast team policy in the set was safe only up to about $2\,\mathrm{m\,s^{-1}}$ in the straight-line test, at every grip, because of self-contact (the calf into its own hip), and only one policy was safe at $4\,\mathrm{m\,s^{-1}}$ while also being the most delay-sensitive. Capping the command is the cheapest remedy: in an earlier experiment on one submission, caps of $3.5$--$4.5\,\mathrm{m\,s^{-1}}$ gave no falls, a $5.0\,\mathrm{m\,s^{-1}}$ cap gave 9 falls in 29 runs and a $6.0\,\mathrm{m\,s^{-1}}$ cap gave 121 in 163. S3 applies such a cap per world, from the belief, instead of one global value.
+
+\emph{Reproducibility.} Recurrent state carried between episodes affected one driver's reproducibility. Evaluators load a policy once and never call a reset, so memory left over from a sprint could keep a trot going at standstill for about 0.6\,s, and traces of the same seed differed. The fix is a reset on the first call after loading, together with contractive memory (spectral radius below one, so that the state washes out in about 1.8\,s at decay 0.95). The sweeps above should be read with this in mind. These sweeps measure a protocol-specific envelope.
+
+\subsubsection*{S3-off arms of 5 December}
+\label{sec:s3-off}
+The 5 December S3-off arms bypass the learned governor and zero its actor input block while retaining the input layout \cite{training-handoff,implementation}. Keeping the layout means the S4 network sees the same input size and ordering as in the full pipeline, so the only change is that the 37 governor values carry no information and the executed command is not governed. The arms are intended to separate what S4 gains from S3 from what it gains from its other inputs. Their results are not reported in this section.
+
+\subsubsection*{Hand-off to S4 and limitations}
+\label{sec:s3-limits}
+S4 receives the governed command and the 37 values as inputs and is trained to follow them without breaking a limit. The envelope measured here tells the reader how far S3's caps can be trusted, and the limits below should be carried forward.
+\begin{itemize}
+\item The envelope is protocol-specific: it holds for one checkpoint, one simulator, one command protocol and the factor ranges listed. A new checkpoint must be re-swept.
+\item All results are from simulation. No hardware result is reported.
+\item The lateral push is not comparable across policies: it is steady for F3v7, a 0.2\,s pulse for superspeed, and both for x1281.
+\item Bins are coarse: Part 1 cells hold few episodes (3--5 for x1281), so ranges are range-wide statements and not per-value guarantees.
+\item The success bounds assume independent, identically distributed trials; seeds shared across cells do not make results independent across policies.
+\item The joint safe box and its corners are a model extrapolation, and slopes were only tested to 6--7 degrees.
+\item Part of the nine-policy sweep is unfinished (97 extra-seed episodes), and S3-off results are not part of this analysis.
+\end{itemize}
+\subsection{S4. Actor, critic and training diagnostics}
+\label{sec:deep-actor}
+
+The B0 actor concatenates the newest 60-channel frame, the 113-value belief and
+the 37-value governor block. The \(210\)-dimensional input feeds a
+\(512\)--\(256\)--\(128\) ELU MLP. For each action dimension,
+\(z_j\sim\mathcal{N}(\mu_j,\sigma_j^2)\) and \(a_j=B_j\tanh z_j\). The
+likelihood uses the change-of-variables Jacobian and the deterministic export
+uses \(B_j\tanh\mu_j\). During training, the privileged critic has a PopArt
+value head per reward or cost. A normalised head \(n_k\) represents
+\(V_k=\sigma_k n_k+\mu_k\). Updating the return statistics rescales the
+last-layer weights and bias to preserve the corresponding unnormalised value.
+
+The implementation supports teacher rollouts, DAgger to obtain labels for student-visited
+states, then PPO fine-tuning with an optional anchor to the teacher \cite{ppo,gae}. The
+per-term GAE recursion for reward or cost \(u_{k,t}\) is
+\begin{align}
+  \delta_{k,t} &= u_{k,t}+\gamma_k(1-d_t)V_k(s_{t+1})-V_k(s_t), \\
+  A_{k,t} &= \delta_{k,t}+\gamma_k\lambda(1-d_t)A_{k,t+1},\\
+  \label{eq:deep-advantage}
+  A^{\mathrm{mix}}_t &= \sum_k w_k A^{(r)}_{k,t}
+                         -\sum_j\eta_j A^{(c)}_{j,t}.
+\end{align}
+Here \(d_t\) is the episode-end indicator and time-limit bootstraps are
+incorporated before the recursion. With \(A_t\) the advantage used by the
+policy and \(\rho_t=\pi_\theta(a_t\mid o_t)/\pi_{\rm old}(a_t\mid o_t)\), the
+PPO objective maximises
+\begin{equation}
+  \label{eq:deep-ppo}
+  \mathbb{E}_t\!\left[
+   \min\bigl(\rho_tA_t,\operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)A_t\bigr)
+  \right].
+\end{equation}
+The KL diagnostic measures update size through the analytic old-to-new
+diagonal Gaussian divergence or the sample estimator
+\((\rho_t-1)-\log\rho_t\), as configured. The implementation logs the mean and tail
+percentiles. For a signed term weight \(\widetilde w_k\), its logged
+advantage share is
+\(\operatorname{sd}(\widetilde w_k A_k)/
+\sum_j\operatorname{sd}(\widetilde w_j A_j)\). The cosine with the mixed
+advantage records alignment. A matched intervention is needed to measure
+the effect of a reward change.
+
+R1 uses forward tracking error \(e_x=v_x-c_x\), with an exponential core and
+a linear tail, defaulting to
+\(\exp[-(e_x/0.2)^2]+0.5[1-|e_x|/2]_+\) when forward tracking is active.
+R2 rewards progress up to the command and R3 applies the squared bonus
+\([\min(v_x,c_x,v_{\max})-5.5]_+^2\), where \([x]_+=\max(0,x)\).
+The remaining base rewards track
+reverse, lateral motion, yaw, heading and pose. The cost registry covers
+falls and contact, actuator overload, action smoothness, impacts,
+attitude, posture and wheel behaviour, efficiency, drift
+and policy spread. The base C11 mechanical efficiency term uses
+\(\sum_j|\tau_j\dot q_j|/(mg\max(\|\mathbf c_{xy}\|,v_{\min}))\)
+with an optional speed taper. It uses a command-speed floor and joint-power
+proxy. The replay protocol supplies its own energy and speed measurements.
+
+Training showed a termination incentive: with a negative per-tick reward and
+early contact termination, a shorter episode could earn a higher return.
+Relaxing contact termination exposed crouching and calf-floor contact.
+A later arm fit per-channel input scales to reduce the KL tail when
+belief values in physical units were concatenated with smaller
+proprioceptive inputs. At update 90, the saved training log recorded
+KL p99 of 0.143, a median base height of \(0.302\,\mathrm{m}\) and an
+advantage share of 45.1\% for the leg-hit cost. Table~\ref{tab:deep-s4-replay}
+gives the outcome on replay \cite{implementation,training-handoff}.
+
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{step1-rolling-diagnostics.pdf}
+\caption{Logged PPO divergence and base heights for the input-scaled rolling run. The dashed line marks update~90, the checkpoint evaluated in the archived replay. Source values are in the training log.}
+\label{fig:rolling-diagnostics}
+\end{figure}
+
+\subsection{S5. Output guard}
+S5 maps the bounded actor output to leg position and wheel velocity targets through the deployment descriptor of Section~\ref{sec:problem}, clamping wheel targets to $\pm\Omega_{\rm cmd}$ and applying the descriptor's leg target clamps. The guard is a backstop rather than a control strategy. Its stage test is how often it has to act: frequent activation would indicate a defect in an earlier stage \cite{design-report,implementation}.

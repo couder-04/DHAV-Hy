@@ -1,0 +1,20 @@
+{
+  "bench": "rpi45",
+  "bench_file": "lanes/rpi45/rpi45.yaml",
+  "bench_sha256": "541b90cbfe3157e91e87a8c0e721fee298806dab644b3272f688e38dc31ee8f7",
+  "experiment_id": "rpi45-1f966d380471",
+  "n_jobs": 308,
+  "lanes": {
+    "A": 103,
+    "B": 103,
+    "C": 102
+  },
+  "full_ladder_lanes": {
+    "A": 714,
+    "B": 713,
+    "C": 713
+  },
+  "xterra_sha": "40d72415449bf34c8bf2e219535c8b361802f66b",
+  "xterra_dirty": true,
+  "generated": "2026-12-06T18:07:36+0530"
+}

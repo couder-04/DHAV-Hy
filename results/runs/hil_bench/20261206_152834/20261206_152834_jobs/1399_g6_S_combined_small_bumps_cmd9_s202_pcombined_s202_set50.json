@@ -1,0 +1,140 @@
+{
+  "case": {
+    "id": "g6/S_combined_small_bumps_cmd9_s202",
+    "catalog": "g6",
+    "backend": "drive",
+    "scorer": "gate_s2r",
+    "spec": {
+      "track": 10,
+      "secs": 10.0,
+      "cmd": "0.00:0.000,0;0.25:1.500,0;0.50:3.000,0;0.75:4.500,0;1.00:6.000,0;1.25:7.500,0;1.50:9.000,0",
+      "steer": true,
+      "kind": "run",
+      "v": 9.0,
+      "model_fixed_delay_ms": 16.0
+    },
+    "exact": false,
+    "pin": {
+      "profile": "combined",
+      "seed": 202
+    },
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 202,
+  "profile": "combined",
+  "realism": "eval",
+  "batch": 5,
+  "set_id": 50,
+  "set_name": "batch5_edge_all",
+  "factors": {
+    "obs_delay_ms": 8.0,
+    "act_jitter_ms": 4.0,
+    "motor_strength_global": 0.8,
+    "kp_scale": 0.8,
+    "supply_voltage": 0.9,
+    "payload": [
+      10.0,
+      7.0,
+      7.0,
+      14.0
+    ],
+    "push": [
+      250.0,
+      0.1
+    ],
+    "gyro_noise": 0.1,
+    "gyro_bias": 0.02,
+    "frame_drop": 0.03,
+    "action_filter": 0.4,
+    "backlash": 0.008,
+    "cable_drag": 6.0,
+    "load_sim": "hw",
+    "wheel_max_speed": 33.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "act_jitter_ms": 4.0,
+      "motor_strength_global": 0.8,
+      "supply_voltage": 0.9,
+      "wheel_vnl": 33.0,
+      "act_lag_ms": 0.0
+    },
+    "s2r": {
+      "obs_delay_ms": 8.0,
+      "kp_scale": 0.8,
+      "gyro_noise": 0.1,
+      "gyro_bias": 0.02,
+      "obs_dropout": 0.03
+    },
+    "rz": {
+      "action_lpf": 0.4,
+      "backlash_rad": 0.008,
+      "cable_drag_n": 6.0
+    },
+    "es": {},
+    "event": {
+      "payload": [
+        10.0,
+        7.0,
+        7.0,
+        14.0
+      ],
+      "push": [
+        250.0,
+        0.1
+      ]
+    },
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {
+    "act_lag_ms": "g6/S_combined_small_bumps_cmd9_s202 defines its own action delay (MODEL fixed 16 ms); the case keeps it",
+    "can_write_ms": "g6/S_combined_small_bumps_cmd9_s202 defines its own action delay (MODEL fixed 16 ms); the case keeps it"
+  },
+  "pinned": [
+    "act_jitter_ms",
+    "action_filter",
+    "backlash",
+    "cable_drag",
+    "frame_drop",
+    "gyro_bias",
+    "gyro_noise",
+    "kp_scale",
+    "load_sim",
+    "motor_strength_global",
+    "obs_delay_ms",
+    "payload",
+    "push",
+    "supply_voltage",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "fixed",
+    "fixed_delay_ms": 16.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [
+    "g6/S_combined_small_bumps_cmd9_s202: action delay is the case's MODEL fixed 16 ms + 4 ms controller lag (a command reaches the motor no sooner than 20 ms after it is sent)"
+  ],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

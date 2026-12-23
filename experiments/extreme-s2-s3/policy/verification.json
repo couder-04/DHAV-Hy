@@ -1,0 +1,12 @@
+{
+  "in_range_windows_bit_exact": 256,
+  "clipped_windows_bit_exact": 256,
+  "nonfinite_input_rows_zeroed": 2,
+  "diagnostics_equal_to_prior_bounded_export": true,
+  "shape_obs": 600,
+  "parameter_count": 591650,
+  "single_thread_cpu_action_ms_p50": 1.643986,
+  "single_thread_cpu_action_ms_p99": 8.298228699999997,
+  "deployment_config_byte_identical_to_auxppo": true,
+  "build_export_hashes_verified": true
+}

@@ -1,0 +1,6 @@
+\section{Conclusion}\label{sec:conclusion}
+We presented a staged pipeline for high-speed blind locomotion on a wheeled-legged quadruped. It separates sensing, probabilistic belief estimation, command governing, actuation and output bounding into stages that are trained and tested on their own, and exports them as one 50~Hz policy. The actor is trained with per-term PopArt critics, budgeted cost heads and constraints as terminations.
+
+Our experiments show that the decomposition makes failures attributable. Held-out-driver tests exposed an estimator gain that did not generalise, replay incident counts separated falls, self-contact and leg-floor strikes, and embedded tests linked inference overruns to the structure of the exported network. Among the comparison policies, the selected candidate P1 reached a 9.13~m/s peak with incidents, and the hybrid baseline P2 provides a clean result at 7.28~m/s.
+
+The next steps are to recover the exact P1 export for a matched replay and target-board timing test, to remove leg-floor strikes from the rolling stage before fine-tuning a sprint gait, and to pass the organiser safety evaluation before a physical 100~m run.

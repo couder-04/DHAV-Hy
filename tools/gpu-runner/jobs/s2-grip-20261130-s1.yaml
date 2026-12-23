@@ -1,0 +1,9 @@
+goal: "S2 grip expert, seed 1: grip-only GRU / 3-Gaussian mixture / 4-expert MoE (+wheel evidence, +demonstrated-grip aux) vs the 5-head reference, Pacejka data with per-wheel grip use, 9 held-out drivers, <=100 epochs"
+submitter: sai
+code: release-src/s2-grip-20261130
+command: "cd stage2/runs/s2_recurrent_fix && S2FIX_TYRE=pacejka S2FIX_WORKERS=6 S2FIX_CPUS=15 OMP_NUM_THREADS=1 python job.py --grip --seeds 1 --heldouts A1106 RMA Hybrid CfullS2 NotFall AuxPPO HIM Lateral Dark"
+est_hours: 1.0
+est_vram_gib: 8
+gpus: 1
+cpus: 16
+server: a100

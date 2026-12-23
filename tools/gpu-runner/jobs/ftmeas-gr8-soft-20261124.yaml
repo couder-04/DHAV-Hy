@@ -1,0 +1,11 @@
+goal: Sim2real + SOFT GROUND fine-tune of C_full_s2 - wheel contact timeconst 0.02-0.12 per episode, motor/kp/latency randomisation, no slopes, entropy 0.002, std cap 1.0, 1000 iterations
+submitter: team
+code: release-src/ftmeas-gr8-soft-20261124
+command: ARM=C_full_meas.json WARM=cfull_s2.pt NENVS=2560 SEED=51 DARK_DR_SOFT=0.02,0.12 DARK_DR_MOTOR=1 DARK_DR_KP=1 DARK_DR_LAT=1 ITERS=1000 DARK_ENT=0.002 DARK_STD_MAX=1.0 python train_job.py
+est_hours: 4.0
+bots: 2560
+vram_base_gib: 1.5
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

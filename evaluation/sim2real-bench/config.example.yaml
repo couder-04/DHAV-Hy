@@ -1,0 +1,30 @@
+# Copy to config.yaml (git-ignored) and edit. Every key is optional.
+# DHAV_ASSETS_DIR (env var) and --assets-dir take precedence over this file.
+robot:
+  # Folder containing xmls/dhav1w.xml and meshes/. The robot is NOT shipped
+  # with this suite (its license restricts redistribution). Relative paths
+  # are resolved against the folder holding this file.
+  assets_dir: /path/to/dhav1w
+  xml: xmls/dhav1w.xml
+
+video:
+  width: 640
+  height: 360
+  fps: 25
+
+# Suite v1.1 RC scenarios give commands as fractions 0..1 of these maxima, and
+# the v1.2 / v1.2.1 gate counts sweep points inside them as in range.
+# Used only when the policy's deploy.yaml does not declare vx_max / vy_max /
+# wz_max itself (explicit --vx-max etc. override both). Without this block the
+# suite defaults apply (v1.2.1: 5.0 / 0.5 / 1.0; v1.1 / v1.2: 3.0 / 0.5 / 1.0).
+commands:
+  vx_max: 5.0     # m/s, RC full stick (v1.2.1 default)
+  vy_max: 0.5     # m/s
+  wz_max: 1.0     # rad/s
+
+eval:
+  # Observation history at reset: "standing" (H-1 nominal standing frames,
+  # then the first observation; suite v1.2.1 default), "current" (fill every
+  # frame with the first observation; v1.1 / v1.2 default), "zeros", or
+  # "deploy" (the deploy.yaml's own setting; suite v1 default).
+  # history_init: standing

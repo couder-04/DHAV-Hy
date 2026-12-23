@@ -1,0 +1,768 @@
+Do not use any tools or run any commands. Everything you need is in this message. Answer directly.
+Task: review a pure refactor (flat folder -> package 'deep'). Rule: no logic change, only imports, paths, entry points. 151/151 old checks pass after it, on CPU with synthetic data. Find anything that would break ON THE CLUSTERS (SLURM param, PBS garuda, Kaggle) or that changed behaviour: wrong paths, PYTHONPATH not set before python -m, cd into folders that no longer exist, drivers.json path, rules.json path, code-hash scope change affecting resume keys, module strings. Old layout: design/pipeline/{*.py, s2data/, s2job/, mech/, param/, kaggle_collect/, tests/}. New: deep/{s0,s1,s2,data,training,training/job}, param/, garuda/, kaggle/, tests/{s2,data,training}. Answer: numbered list, severity (blocker/high/low), file, exact fix. Say 'no issue' if clean. Be short.
+
+=== CLUSTER SCRIPT DIFFS (old -> new)
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/param/fetch_drivers.sh	2026-11-23 15:02:41.453586654 +0530
++++ param/fetch_drivers.sh	2026-11-26 00:16:46.577405696 +0530
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ # Only the 8 pinned drivers from GitHub (for a cluster where the code came by copy and pypi is blocked).
+ #   read -s GH_TOKEN; export GH_TOKEN
+-#   SRC=<code folder holding design/pipeline/drivers.json> bash fetch_drivers.sh
++#   SRC=<code folder holding deep/data/drivers.json> bash fetch_drivers.sh
+ # The token goes in a header for each git command only, never into .git/config (same as fetch.sh).
+ set -euo pipefail
+ : "${GH_TOKEN:?export GH_TOKEN first (read -s)}" "${SRC:?}"
+@@ -11,7 +11,7 @@
+ g() { GIT_TERMINAL_PROMPT=0 git -c http.extraHeader="$AUTH" "$@"; }   # fail, never ask for a password
+ 
+ mkdir -p "$DRV"
+-python3 - "$SRC/design/pipeline/drivers.json" <<'PY' > "$DRV/.list"
++python3 - "$SRC/deep/data/drivers.json" <<'PY' > "$DRV/.list"
+ import json, sys
+ for d in json.load(open(sys.argv[1]))["drivers"]:
+     print(d["name"], d["repo"], d["commit"], d["path"])
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/param/fetch.sh	2026-11-23 05:54:47.458543218 +0530
++++ param/fetch.sh	2026-11-26 00:17:18.777620023 +0530
+@@ -1,24 +1,29 @@
+ #!/usr/bin/env bash
+-# Stage 2 on PARAM (login node, once per update): our design branch + the 8 pinned drivers.
++# Stage 2 on PARAM (login node, once per update): the code checkout and the 8 pinned drivers.
++# Set SRC to use an already staged checkout, or set PULSAR_REPO and PULSAR_REF for the code remote.
+ # Needs: GH_TOKEN exported in the shell (never written to a file), cluster/setup.sh run before (stack + uv).
+ # The token goes in a header for each git command only, never into .git/config (same as cluster/setup.sh).
+ set -euo pipefail
+ : "${GH_TOKEN:?export GH_TOKEN first (read -s)}"
+ ROOT="${PULSAR_ROOT:-/scratch/$USER/pulsar_cluster}"
+-SRC="$ROOT/src/pulsar_design"
++STAGED_SRC="${SRC:-}"
++SRC="${STAGED_SRC:-$ROOT/src/pulsar_design}"
+ DRV="$ROOT/drivers"
+ AUTH="Authorization: Basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+ g() { GIT_TERMINAL_PROMPT=0 git -c http.extraHeader="$AUTH" "$@"; }   # fail, never ask for a password
+ 
+-if [[ -d "$SRC/.git" ]]; then
+-    g -C "$SRC" fetch origin design/redesign && git -C "$SRC" checkout -q FETCH_HEAD
+-else
+-    g clone --branch design/redesign "https://github.com/Jayinaksha/pulsar.git" "$SRC"
++if [[ -z "$STAGED_SRC" ]]; then
++    REF="${PULSAR_REF:-design/redesign}"
++    if [[ -d "$SRC/.git" ]]; then
++        g -C "$SRC" fetch "${PULSAR_REPO:-origin}" "$REF" && git -C "$SRC" checkout -q FETCH_HEAD
++    else
++        g clone --branch "$REF" "${PULSAR_REPO:-https://github.com/Jayinaksha/pulsar.git}" "$SRC"
++    fi
+ fi
+-(cd "$SRC" && UV_CACHE_DIR="$ROOT/.uv-cache" UV_PYTHON_INSTALL_DIR="$ROOT/.uv-python" uv sync --frozen)
++(cd "$SRC" && UV_CACHE_DIR="$ROOT/.uv-cache" UV_PYTHON_INSTALL_DIR="$ROOT/.uv-python" uv sync --extra collect)
+ 
+ mkdir -p "$DRV"
+-python3 - "$SRC/design/pipeline/drivers.json" <<'PY' > "$DRV/.list"
++python3 - "$SRC/deep/data/drivers.json" <<'PY' > "$DRV/.list"
+ import json, sys
+ for d in json.load(open(sys.argv[1]))["drivers"]:
+     print(d["name"], d["repo"], d["commit"], d["path"])
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/param/full.sbatch	2026-11-23 23:33:23.478927068 +0530
++++ param/full.sbatch	2026-11-26 00:17:18.598628183 +0530
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ # Stage 2 full collect, as a job array: one node per task, its own seed and output folder.
+ #   cd /scratch/$USER/pulsar_cluster/src/pulsar_design
+-#   sbatch -A iitp --array=0-3 --export=ALL,EPISODES=500 design/pipeline/param/full.sbatch
++#   sbatch -A iitp --array=0-3 --export=ALL,EPISODES=500 param/full.sbatch
+ #   16k plan (23 Nov): --array=0-15%4 --export=ALL,EPISODES=925,SEED_BASE=50000,CMD_MODE=<chosen>  (4 nodes at a time)
+ #   worlds (DECIDED 23 Nov): BUDGET=16 difficulty budget, DELAYS_ALWAYS=1 (defaults; BUDGET=0 DELAYS_ALWAYS=0 = old draw)
+ #SBATCH --job-name=s2_full
+@@ -16,16 +16,17 @@
+ ROOT="${PULSAR_ROOT:-/scratch/$USER/pulsar_cluster}"
+ CONF="${PULSAR_CLUSTER_CONF:-$HOME/.config/pulsar/cluster.env}"
+ source "$CONF"                                     # PULSAR_EVAL_SCRIPT (relative to the stack)
+-SRC="$ROOT/src/pulsar_design"
++SRC="${SRC:-$ROOT/src/pulsar_design}"
+ SCRIPTS="$ROOT/src/stack/$(dirname "$PULSAR_EVAL_SCRIPT")"
+-DRIVERS=$(python3 -c "import json;print(','.join('$ROOT/drivers/'+d['name'] for d in json.load(open('$SRC/design/pipeline/drivers.json'))['drivers']))")
++DRIVERS=$(python3 -c "import json;print(','.join('$ROOT/drivers/'+d['name'] for d in json.load(open('$SRC/deep/data/drivers.json'))['drivers']))")
+ EPISODES="${EPISODES:-500}"; TASK="${SLURM_ARRAY_TASK_ID:-0}"
+ OUT="$ROOT/runs/s2_full_${SLURM_ARRAY_JOB_ID:-$SLURM_JOB_ID}/part${TASK}"
+ mkdir -p "$OUT"
+-cd "$SRC/design/pipeline"
++cd "$SRC"
++export PYTHONPATH="$SRC${PYTHONPATH:+:$PYTHONPATH}"
+ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1
+ export MUJOCO_GL=glfw XFARM_GL=glfw          # PARAM CPU nodes have no EGL/OSMesa (cluster/eval.sbatch)
+-"$SRC/.venv/bin/python" collect.py --scripts "$SCRIPTS" --drivers "$DRIVERS" --out "$OUT" \
++"$SRC/.venv/bin/python" -m deep.data.collect --scripts "$SCRIPTS" --drivers "$DRIVERS" --out "$OUT" \
+     --episodes "$EPISODES" --workers "$(( EPISODES < SLURM_CPUS_PER_TASK ? EPISODES : SLURM_CPUS_PER_TASK ))" \
+     --seed $(( ${SEED_BASE:-1000} + TASK )) --duration 12 --cmd-mode "${CMD_MODE:-driver}" \
+     --budget "${BUDGET:-16}" $([ "${DELAYS_ALWAYS:-1}" = 1 ] && echo --delays-always) \
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/param/s2_node.sbatch	2026-11-25 19:33:49.487866233 +0530
++++ param/s2_node.sbatch	2026-11-26 00:17:18.728622257 +0530
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ # S2 job 1 on ONE param_iuac GPU node (contract E, graph v2): both A100s, all CPU cores, everything in one job.
+-# The dependency scheduler (s2job) runs every task of graph v2; the GPU work shares one queue over both cards.
+-#   cd $SRC/design/pipeline
++# The dependency scheduler runs every task of graph v2; the GPU work shares one queue over both cards.
++#   cd "$SRC"
+ #   sbatch [-A <account>] --export=ALL,SRC=<code root>,DATA=<pack dir or dir1,dir2,...>,SPLIT=<split.json>,OUT=<job dir> param/s2_node.sbatch
+ # DATA holds commas, so export it in the shell first (sbatch --export splits on commas): export DATA=dir1,dir2,...
+ # Account: param_iuac (CLUSTER_USER) uses its default account nsmext (-A iitp is invalid there); own PARAM uses -A iitp.
+@@ -24,10 +24,11 @@
+ set -uo pipefail
+ : "${SRC:?}" "${DATA:?}" "${OUT:?}"
+ PY="${PY:-$SRC/.venv/bin/python}"
+-RULES="${RULES:-$SRC/design/pipeline/s2job/rules.json}"
++RULES="${RULES:-$SRC/deep/training/job/rules.json}"
+ PROCS_PER_GPU="${PROCS_PER_GPU:-1}"
+ mkdir -p "$OUT" || exit 1
+-cd "$SRC/design/pipeline" || exit 1
++cd "$SRC" || exit 1
++export PYTHONPATH="$SRC${PYTHONPATH:+:$PYTHONPATH}"
+ export PYTHONUNBUFFERED=1 OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}" MKL_NUM_THREADS="${MKL_NUM_THREADS:-4}"
+ echo "$(date +%T) node $(hostname), cores $(nproc), job $SLURM_JOB_ID, out $OUT"
+ nvidia-smi --query-gpu=index,name,memory.total --format=csv,noheader || echo "no nvidia-smi"
+@@ -46,7 +47,7 @@
+ 
+ ARGS=(--rules "$RULES" --data "$DATA" --out "$OUT" --gpus 0,1 --procs-per-gpu "$PROCS_PER_GPU")
+ [[ -n "${SPLIT:-}" ]] && ARGS+=(--split "$SPLIT")
+-"$PY" -m s2job.run "${ARGS[@]}" &
++"$PY" -m deep.training.job.run "${ARGS[@]}" &
+ pid=$!
+ # the walltime trap: forward TERM (and USR1) to the scheduler; it stops starting tasks and writes the partial report
+ trap 'echo "$(date +%T) signal: forwarding TERM to the scheduler"; kill -TERM "$pid" 2>/dev/null' TERM USR1
+@@ -55,5 +56,5 @@
+     wait "$pid"; rc=$?                    # wait returns early when a trapped signal arrives: loop until it ends
+ done
+ [[ -n "${trap_mps:-}" ]] && eval "$trap_mps"
+-echo "$(date +%T) s2job.run exit $rc (0 done, 1 done with an ALL stop, 2 stopped by the signal); report: $OUT/report/report.html"
++echo "$(date +%T) deep.training.job.run exit $rc (0 done, 1 done with an ALL stop, 2 stopped by the signal); report: $OUT/report/report.html"
+ exit "$rc"
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/param/smoke.sbatch	2026-11-23 06:09:13.281443533 +0530
++++ param/smoke.sbatch	2026-11-26 00:17:18.633626587 +0530
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ # Stage 2 qualification smoke run: all 8 drivers, a few episodes each, on CPU (MuJoCo needs no GPU).
+ #   cd /scratch/$USER/pulsar_cluster/src/pulsar_design
+-#   sbatch -A iitp --export=ALL,EPISODES=24 design/pipeline/param/smoke.sbatch
++#   sbatch -A iitp --export=ALL,EPISODES=24 param/smoke.sbatch
+ #SBATCH --job-name=s2_smoke
+ #SBATCH --nodes=1
+ #SBATCH --ntasks=1
+@@ -14,16 +14,17 @@
+ ROOT="${PULSAR_ROOT:-/scratch/$USER/pulsar_cluster}"
+ CONF="${PULSAR_CLUSTER_CONF:-$HOME/.config/pulsar/cluster.env}"
+ source "$CONF"                                     # PULSAR_EVAL_SCRIPT (relative to the stack)
+-SRC="$ROOT/src/pulsar_design"
++SRC="${SRC:-$ROOT/src/pulsar_design}"
+ SCRIPTS="$ROOT/src/stack/$(dirname "$PULSAR_EVAL_SCRIPT")"
+-DRIVERS=$(python3 -c "import json;print(','.join('$ROOT/drivers/'+d['name'] for d in json.load(open('$SRC/design/pipeline/drivers.json'))['drivers']))")
++DRIVERS=$(python3 -c "import json;print(','.join('$ROOT/drivers/'+d['name'] for d in json.load(open('$SRC/deep/data/drivers.json'))['drivers']))")
+ EPISODES="${EPISODES:-24}"
+ OUT="$ROOT/runs/s2_smoke_${SLURM_JOB_ID}"
+ mkdir -p "$OUT"
+-cd "$SRC/design/pipeline"
++cd "$SRC"
++export PYTHONPATH="$SRC${PYTHONPATH:+:$PYTHONPATH}"
+ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1
+ export MUJOCO_GL=glfw XFARM_GL=glfw          # PARAM CPU nodes have no EGL/OSMesa (cluster/eval.sbatch)
+-"$SRC/.venv/bin/python" collect.py --scripts "$SCRIPTS" --drivers "$DRIVERS" --out "$OUT" \
++"$SRC/.venv/bin/python" -m deep.data.collect --scripts "$SCRIPTS" --drivers "$DRIVERS" --out "$OUT" \
+     --episodes "$EPISODES" --workers "$(( EPISODES < SLURM_CPUS_PER_TASK ? EPISODES : SLURM_CPUS_PER_TASK ))" \
+     --seed 0 --duration 12 2>&1 | tee "$OUT/collect.log"
+ echo "figures: $OUT/figures"
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/param/train.sbatch	2026-11-23 15:12:56.735062556 +0530
++++ param/train.sbatch	2026-11-26 00:17:18.682624353 +0530
+@@ -2,7 +2,7 @@
+ # Stage 2 on ONE full GPU node: collect new worlds on the CPU cores while the GPUs train plan runs on the data so far.
+ # A small net uses < 1 GB of an 80 GB A100, so many runs share a GPU; MuJoCo runs on the CPU, so the cores collect.
+ # DATA holds commas, so export it in the shell (sbatch --export splits on commas):
+-#   export DATA=dir1,dir2,...; cd $SRC/design/pipeline
++#   export DATA=dir1,dir2,...; cd "$SRC"
+ #   sbatch -A <account> -J <name> --export=ALL,SRC=...,PLAN=...,FIRST=0,LAST=26[,COLLECT_EPISODES=1200] param/train.sbatch
+ # COLLECT_EPISODES=0 (default): train only. LAST=-1: collect only. New data lands in
+ #   $ROOT/runs/<DATA_PREFIX>s2_node_<job>/part0 and joins DATA from the next job on.
+@@ -24,7 +24,8 @@
+ TRAIN_CPUS=$(( SLURM_CPUS_PER_TASK - COLLECT_CPUS ))
+ THREADS=$(( N > 0 ? TRAIN_CPUS / N : 1 )); (( THREADS < 1 )) && THREADS=1
+ PY="$SRC/.venv/bin/python"
+-cd "$SRC/design/pipeline"
++cd "$SRC"
++export PYTHONPATH="$SRC${PYTHONPATH:+:$PYTHONPATH}"
+ mkdir -p "$PLAN/runs"
+ export PYTHONUNBUFFERED=1
+ export S2_FEATURE_CACHE="${S2_FEATURE_CACHE:-$PLAN/feature_cache}"   # seeds of one config build features once
+@@ -38,12 +39,12 @@
+     [[ -f "$CONF" ]] || CONF="$HOME/.config/pulsar/cluster.env"
+     source "$CONF"                                   # PULSAR_EVAL_SCRIPT (relative to the stack)
+     SCRIPTS="$ROOT/src/stack/$(dirname "$PULSAR_EVAL_SCRIPT")"
+-    DRIVERS=$(python3 -c "import json;print(','.join('$ROOT/drivers/'+d['name'] for d in json.load(open('drivers.json'))['drivers']))")
++    DRIVERS=$(python3 -c "import json;print(','.join('$ROOT/drivers/'+d['name'] for d in json.load(open('$SRC/deep/data/drivers.json'))['drivers']))")
+     COUT="$ROOT/runs/${DATA_PREFIX:-}s2_node_${SLURM_JOB_ID}/part0"
+     mkdir -p "$COUT"
+     echo "collect -> $COUT (seed ${COLLECT_SEED:-$SLURM_JOB_ID}, GL ${GL:-egl})"
+     OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 MUJOCO_GL="${GL:-egl}" XFARM_GL="${GL:-egl}" CUDA_VISIBLE_DEVICES= \
+-        "$PY" collect.py --scripts "$SCRIPTS" --drivers "$DRIVERS" --out "$COUT" --episodes "$COLLECT_EPISODES" \
++        "$PY" -m deep.data.collect --scripts "$SCRIPTS" --drivers "$DRIVERS" --out "$COUT" --episodes "$COLLECT_EPISODES" \
+         --workers "$COLLECT_CPUS" --seed "${COLLECT_SEED:-$SLURM_JOB_ID}" --duration 12 > "$COUT/collect.log" 2>&1 &
+     cpid=$!
+ fi
+@@ -78,7 +79,7 @@
+     name=$(basename "$(ls "$PLAN"/*.json | sort | sed -n "$(( i + 1 ))p")" .json)
+     echo "gpu $gpu -> run $i ($name)"
+     OMP_NUM_THREADS=$THREADS MKL_NUM_THREADS=$THREADS CUDA_VISIBLE_DEVICES=$gpu \
+-        "$PY" experiments.py run --data "$DATA" --plan "$PLAN" --index "$i" --device cuda \
++        "$PY" -m deep.training.experiments run --data "$DATA" --plan "$PLAN" --index "$i" --device cuda \
+         > "$PLAN/runs/$name.stdout" 2>&1 &
+     pids+=($!)
+ done
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/mech/envtest.pbs	2026-11-23 22:35:15.791948738 +0530
++++ garuda/envtest.pbs	2026-11-26 00:17:18.825617835 +0530
+@@ -1,9 +1,9 @@
+ #!/bin/bash
+ # mech_cpu (PBS) environment test: build the uv env inside a job (never on the login node), check torch and MuJoCo
+ # on this old glibc (2.17), then one short episode per driver with the decided worlds (budget 16, delays always).
+-#   cd ${PULSAR_HOME} && qsub pulsar_design/design/pipeline/mech/envtest.pbs
+-# Expects in ${PULSAR_HOME}: pulsar_design/ (this repo, design/redesign), stack/ (the user's own stack copy),
+-# drivers/ (fetch_drivers.sh with PULSAR_ROOT=${PULSAR_HOME}). Writes runs/s2_envtest_<job>/ and its log.
++#   cd ${PULSAR_HOME} && qsub pulsar_design/garuda/envtest.pbs
++# Expects in ${PULSAR_HOME}: pulsar_design/ (this repo), stack/ (the user's own stack copy),
++# drivers/ (fetch_drivers_tar.sh with PULSAR_ROOT=${PULSAR_HOME}). Writes runs/s2_envtest_<job>/ and its log.
+ #PBS -N s2_envtest
+ #PBS -q workq
+ #PBS -l select=1:ncpus=16:mem=32gb
+@@ -17,17 +17,17 @@
+ echo "host $(hostname)  cores $(nproc)  glibc $(ldd --version | head -1 | awk '{print $NF}')"
+ command -v uv >/dev/null || curl -LsSf https://astral.sh/uv/install.sh | sh
+ cd "$SRC" || exit 1
+-echo "== uv sync"; uv sync --frozen 2>&1 | tail -5
++echo "== uv sync"; uv sync --no-install-project --extra collect 2>&1 | tail -5
+ PY="$SRC/.venv/bin/python"
+ echo "== imports"; "$PY" -c "import torch, mujoco, sklearn; print('torch', torch.__version__, 'mujoco', mujoco.__version__, 'sklearn', sklearn.__version__)"
+ [ $? -eq 0 ] || { echo "IMPORT FAILED: torch/mujoco wheels do not run on this glibc"; exit 2; }
+-DRIVERS=$(python3 -c "import json;print(','.join('$ROOT/drivers/'+d['name'] for d in json.load(open('$SRC/design/pipeline/drivers.json'))['drivers']))")
++DRIVERS=$(python3 -c "import json;print(','.join('$ROOT/drivers/'+d['name'] for d in json.load(open('$SRC/deep/data/drivers.json'))['drivers']))")
+ OUT="$ROOT/runs/s2_envtest_${PBS_JOBID%%.*}"
+ mkdir -p "$OUT"
+-cd "$SRC/design/pipeline"
++export PYTHONPATH="$SRC${PYTHONPATH:+:$PYTHONPATH}"
+ for GL in glfw egl osmesa; do
+     echo "== smoke with MUJOCO_GL=$GL"
+-    MUJOCO_GL=$GL XFARM_GL=$GL "$PY" collect.py --scripts "$ROOT/stack/scripts" --drivers "$DRIVERS" --out "$OUT/$GL" \
++    MUJOCO_GL=$GL XFARM_GL=$GL "$PY" -m deep.data.collect --scripts "$ROOT/stack/scripts" --drivers "$DRIVERS" --out "$OUT/$GL" \
+         --episodes 9 --workers 9 --seed 90000 --duration 4 --budget 16 --delays-always > "$OUT/$GL.log" 2>&1
+     rc=$?
+     tail -4 "$OUT/$GL.log"
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/mech/udocker_collect.pbs	2026-11-24 02:07:05.318344472 +0530
++++ garuda/udocker_collect.pbs	2026-11-26 00:17:18.862616148 +0530
+@@ -1,9 +1,9 @@
+ #!/bin/bash
+ # mech_cpu collect inside the udocker container (compute node, offline), with the decided settings: 12 s episodes,
+ # driver-range commands (B), difficulty budget 16, delays always, measured leg curve. Prints speed and falls at the end.
+-#   smoke (24 Nov):  cd ${PULSAR_HOME} && qsub -v SEED=60000 pulsar_design/design/pipeline/mech/udocker_collect.pbs
+-#   fall-cause test: for a in p0 p1 p2 p3 p4; do qsub -N s2_$a -v ARM=$a,EPISODES=112,SEED=7000 pulsar_design/design/pipeline/mech/udocker_collect.pbs; done
+-#   bigger:          qsub -l select=1:ncpus=28:mem=100gb -v EPISODES=4000,SEED=61000 pulsar_design/design/pipeline/mech/udocker_collect.pbs
++#   smoke (24 Nov):  cd ${PULSAR_HOME} && qsub -v SEED=60000 pulsar_design/garuda/udocker_collect.pbs
++#   fall-cause test: for a in p0 p1 p2 p3 p4; do qsub -N s2_$a -v ARM=$a,EPISODES=112,SEED=7000 pulsar_design/garuda/udocker_collect.pbs; done
++#   bigger:          qsub -l select=1:ncpus=28:mem=100gb -v EPISODES=4000,SEED=61000 pulsar_design/garuda/udocker_collect.pbs
+ # Workers = the cores booked (NCPUS). Needs the venv from udocker_smoke.pbs, stack/ and drivers/ in ${PULSAR_HOME}.
+ #PBS -N s2_collect
+ #PBS -q workq
+@@ -29,10 +29,11 @@
+ PY=/work/venv312/bin/python
+ # not [ -x ]: bin/python is a symlink into the image; the import error is shown (node4 failed silently, 24 Nov)
+ $PY -c "import torch, mujoco, numpy, scipy" || { echo "venv import FAILED on $(hostname) (venv $PY)"; exit 2; }
+-DRIVERS=$($PY -c "import json;print(','.join('/work/drivers/'+d['name'] for d in json.load(open('/work/pulsar_design/design/pipeline/drivers.json'))['drivers']))")
++DRIVERS=$($PY -c "import json;print(','.join('/work/drivers/'+d['name'] for d in json.load(open('/work/pulsar_design/deep/data/drivers.json'))['drivers']))")
+ OUT=/work/runs/s2_collect_${JOB}_$ARM
+ mkdir -p $OUT
+-cd /work/pulsar_design/design/pipeline
++cd /work/pulsar_design
++export PYTHONPATH="/work/pulsar_design${PYTHONPATH:+:$PYTHONPATH}"
+ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1 MUJOCO_GL=glfw XFARM_GL=glfw
+ # ARM (fall-cause test, 24 Nov): "full" = the decided settings; p0..p4 = plain nominal world (no soil, errors, deck),
+ # command mode B, adding one change at a time: p0 fixed command + sim legs + no delays (the Kaggle fall test),
+@@ -50,14 +51,14 @@
+ W=$(( EPISODES < WORKERS ? EPISODES : WORKERS ))
+ echo "== collect arm $ARM: $SET; $EPISODES episodes, seed $SEED, $W workers, out $OUT  $(date +%T)"
+ t0=$(date +%s)
+-$PY collect.py --scripts /work/stack/scripts --drivers "$DRIVERS" --out $OUT --episodes $EPISODES --workers $W \
++$PY -m deep.data.collect --scripts /work/stack/scripts --drivers "$DRIVERS" --out $OUT --episodes $EPISODES --workers $W \
+     --seed $SEED --duration 12 --cmd-mode driver $SET > $OUT/collect.log 2>&1
+ rc=$?
+ secs=$(( $(date +%s) - t0 ))
+ tail -3 $OUT/collect.log
+ echo "collect rc $rc, $secs s, $(grep -c dropped $OUT/collect.log) dropped lines, $(du -sh $OUT | cut -f1)"
+ [ $rc -eq 0 ] || [ $rc -eq 3 ] || exit $rc            # 3 = some workers failed: their saved parts are still summarised
+-$PY mech/falls_summary.py $OUT $secs $W
++$PY -m deep.data.falls_summary $OUT $secs $W
+ exit $rc
+ IN
+ rc=$?
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/mech/udocker_smoke.pbs	2026-11-23 23:33:23.494370666 +0530
++++ garuda/udocker_smoke.pbs	2026-11-26 00:17:18.910613960 +0530
+@@ -1,7 +1,7 @@
+ #!/bin/bash
+ # mech_cpu smoke inside the udocker container (all work on a compute node, offline): build the venv from the
+ # downloaded wheels once, check the versions, then one short episode per driver with the decided worlds; times it.
+-#   cd ${PULSAR_HOME} && qsub pulsar_design/design/pipeline/mech/udocker_smoke.pbs
++#   cd ${PULSAR_HOME} && qsub pulsar_design/garuda/udocker_smoke.pbs
+ # Needs udocker_setup.sh done (udocker, image, wheels), stack/ and drivers/ in ${PULSAR_HOME}.
+ #PBS -N s2_udsmoke
+ #PBS -q workq
+@@ -22,20 +22,21 @@
+ if [ ! -x /work/venv312/bin/python ]; then
+     python -m venv /work/venv312
+     /work/venv312/bin/pip install --quiet --no-index --find-links /work/wheels \
+-        -r pulsar_design/design/pipeline/mech/requirements_collect.txt \
+-        -c pulsar_design/design/pipeline/mech/constraints_collect.txt || { echo "VENV FAILED"; exit 2; }
++        -r pulsar_design/garuda/requirements_collect.txt \
++        -c pulsar_design/garuda/constraints_collect.txt || { echo "VENV FAILED"; exit 2; }
+ fi
+ PY=/work/venv312/bin/python
+ $PY -c "import torch, mujoco, numpy, scipy; print('torch', torch.__version__, 'mujoco', mujoco.__version__, 'numpy', numpy.__version__, 'scipy', scipy.__version__)" || { echo "IMPORT FAILED"; exit 3; }
+-DRIVERS=$($PY -c "import json;print(','.join('/work/drivers/'+d['name'] for d in json.load(open('pulsar_design/design/pipeline/drivers.json'))['drivers']))")
++DRIVERS=$($PY -c "import json;print(','.join('/work/drivers/'+d['name'] for d in json.load(open('pulsar_design/deep/data/drivers.json'))['drivers']))")
+ OUT=/work/runs/s2_udsmoke_$JOB
+ mkdir -p $OUT
+-cd pulsar_design/design/pipeline
++cd /work/pulsar_design
++export PYTHONPATH="/work/pulsar_design${PYTHONPATH:+:$PYTHONPATH}"
+ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONUNBUFFERED=1
+ for GL in glfw egl osmesa; do
+     echo "== smoke MUJOCO_GL=$GL  $(date +%T)"
+     t0=$(date +%s)
+-    MUJOCO_GL=$GL XFARM_GL=$GL $PY collect.py --scripts /work/stack/scripts --drivers "$DRIVERS" --out $OUT/$GL \
++    MUJOCO_GL=$GL XFARM_GL=$GL $PY -m deep.data.collect --scripts /work/stack/scripts --drivers "$DRIVERS" --out $OUT/$GL \
+         --episodes 9 --workers 9 --seed 90000 --duration 4 --budget 16 --delays-always --actuator measured --cmd-mode driver > $OUT/$GL.log 2>&1
+     rc=$?
+     tail -3 $OUT/$GL.log
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/mech/fetch_drivers_tar.sh	2026-11-23 22:55:34.013346401 +0530
++++ garuda/fetch_drivers_tar.sh	2026-11-26 00:16:46.578512645 +0530
+@@ -3,7 +3,7 @@
+ # at the pinned commit through curl, the token passed on stdin (-K -) so it never shows in the process list.
+ # Only downloads and unpacks: run it on the login node yourself; nothing is deleted (tarballs are kept in downloads/).
+ #   read -s GH_TOKEN; export GH_TOKEN
+-#   PULSAR_ROOT=${PULSAR_HOME} bash ${PULSAR_HOME}/pulsar_design/design/pipeline/mech/fetch_drivers_tar.sh
++#   PULSAR_ROOT=${PULSAR_HOME} bash ${PULSAR_HOME}/pulsar_design/garuda/fetch_drivers_tar.sh
+ set -euo pipefail
+ : "${GH_TOKEN:?export GH_TOKEN first (read -s)}"
+ ROOT="${PULSAR_ROOT:-$HOME/pulsar_interIIT}"
+@@ -15,7 +15,7 @@
+     printf 'header = "Authorization: token %s"\n' "$GH_TOKEN" |
+         curl -sSfL -K - "https://api.github.com/repos/$1/tarball/$2" -o "$3"
+ }
+-python3 - "$SRC/design/pipeline/drivers.json" <<'PY' > "$DRV/.list"
++python3 - "$SRC/deep/data/drivers.json" <<'PY' > "$DRV/.list"
+ import json, sys
+ for d in json.load(open(sys.argv[1]))["drivers"]:
+     print(d["name"], d["repo"], d["commit"], d["path"])
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/mech/launch_16k.sh	2026-11-24 02:05:19.066756395 +0530
++++ garuda/launch_16k.sh	2026-11-26 00:18:11.378340283 +0530
+@@ -1,14 +1,16 @@
+ #!/bin/bash
+ # 16k Stage 2 collect on garuda (24 Nov plan). Only qsub here: run it on the login node yourself; work runs on the nodes.
+-#   bash pulsar_design/design/pipeline/mech/launch_16k.sh canary   # 4 x 400 episodes, one job per node (~20 min)
+-#   bash pulsar_design/design/pipeline/mech/launch_16k.sh main     # 8 x 1800 episodes, 4 run at a time (~2 x 90 min)
++#   bash pulsar_design/garuda/launch_16k.sh canary   # 4 x 400 episodes, one job per node (~20 min)
++#   bash pulsar_design/garuda/launch_16k.sh main     # 8 x 1800 episodes, 4 run at a time (~2 x 90 min)
+ # Speed basis: 21 episodes/min per 28-core node with the full settings (smoke 5378). 1800 episodes ~ 86 min, inside
+ # the 4 h walltime with 2.8x margin; parts are saved every 8 episodes, so a killed job keeps what it finished.
+ # Seeds: one distinct SEED per job (canary 81000-81003, main 82000-82007); validate.py rejects duplicate worlds.
+-# After each wave (inside the container):  python mech/validate.py /work/runs/s2_collect_<job>_full ...
++# After each wave (inside the container):
++#   export PYTHONPATH=/work/pulsar_design
++#   /work/venv312/bin/python -m deep.data.validate /work/runs/s2_collect_<job>_full ...
+ set -euo pipefail
+ cd "${PULSAR_ROOT:-$HOME/pulsar_interIIT}"
+-PBS=pulsar_design/design/pipeline/mech/udocker_collect.pbs
++PBS=pulsar_design/garuda/udocker_collect.pbs
+ case "${1:-}" in
+     canary) for i in 0 1 2 3; do
+                 qsub -N s2_can$i -r n -l select=1:ncpus=28:mem=100gb:host=node$((i + 1)) -l walltime=01:00:00 \
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/mech/udocker_setup.sh	2026-11-23 23:02:16.702959298 +0530
++++ garuda/udocker_setup.sh	2026-11-26 00:16:46.578294171 +0530
+@@ -3,10 +3,9 @@
+ # DOWNLOADS ONLY, typed by the user on the login node: udocker itself, a Python 3.12 image (glibc 2.36), and the exact
+ # wheels collection needs (uv.lock versions; torch = the CPU build of the same version). Builds and runs happen in
+ # PBS jobs (udocker_smoke.pbs). Nothing is deleted; everything lives in ${PULSAR_HOME}.
+-#   bash ${PULSAR_HOME}/pulsar_design/design/pipeline/mech/udocker_setup.sh
++#   bash ${PULSAR_HOME}/pulsar_design/garuda/udocker_setup.sh
+ set -euo pipefail
+ ROOT="${PULSAR_ROOT:-$HOME/pulsar_interIIT}"
+-MECH="$ROOT/pulsar_design/design/pipeline/mech"
+ export UDOCKER_DIR="$ROOT/.udocker"
+ VER=1.3.17
+ IMAGE=python:3.12-slim-bookworm
+@@ -24,7 +23,7 @@
+ "$U" run --nobanner -v "$ROOT:/work" s2py \
+     pip download --quiet --dest /work/wheels \
+         --extra-index-url https://download.pytorch.org/whl/cpu \
+-        -r /work/pulsar_design/design/pipeline/mech/requirements_collect.txt \
+-        -c /work/pulsar_design/design/pipeline/mech/constraints_collect.txt
++        -r /work/pulsar_design/garuda/requirements_collect.txt \
++        -c /work/pulsar_design/garuda/constraints_collect.txt
+ echo "udocker $("$U" --version 2>&1 | head -1), image $IMAGE, $(ls "$ROOT/wheels" | wc -l) wheels, $(du -sh "$ROOT/wheels" | cut -f1)"
+ ls "$ROOT/wheels" | grep -E "^(torch|mujoco|numpy|scipy)-"
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/kaggle_collect/make_sessions.py	2026-11-23 21:37:42.724740580 +0530
++++ kaggle/make_sessions.py	2026-11-26 00:16:32.141912054 +0530
+@@ -1,6 +1,6 @@
+ """Make N private kernel folders for parallel Kaggle CPU sessions, one per session number.
+ 
+-    python make_sessions.py --sessions 4 --episodes 300 --cmd-mode driver --out <dir>
++    python -m kaggle.make_sessions --sessions 4 --episodes 300 --cmd-mode driver --out <dir>
+     then, per folder (each needs the user's OK, then Secrets attached in the editor):
+     kaggle kernels push -p <dir>/s0
+ 
+--- ${PULSAR_LOCAL}/pulsar-design-wt/design/pipeline/kaggle_collect/run.py	2026-11-23 23:33:23.489541295 +0530
++++ kaggle/run.py	2026-11-26 00:25:40.917452444 +0530
+@@ -7,7 +7,7 @@
+     GH_TOKEN            read access to PULSAR_REPO (and the stack, unless STACK_TOKEN is set)
+     STACK_TOKEN         optional: token for the stack repo when it has another owner
+     DRIVER_TOKEN        optional: token for the driver repos (drivers.json) when they have another owner
+-    PULSAR_REPO         owner/name of this repo
++    PULSAR_REPO         owner/name of the repository containing this code at its root
+     STACK_REPO          owner/name of the private stack copy (the user's own copy)
+     PULSAR_EVAL_SCRIPT  the stack's evaluation wrapper, relative to the stack; its folder holds the rollout code
+ 
+@@ -96,7 +96,7 @@
+     """The 8 pinned drivers from drivers.json; the 'branch' one comes from this repo's own checkout."""
+     out, names = SRC / "drivers", []
+     out.mkdir(parents=True, exist_ok=True)
+-    for d in json.load(open(pulsar / "design/pipeline/drivers.json"))["drivers"]:
++    for d in json.load(open(pulsar / "deep/data/drivers.json"))["drivers"]:
+         dest = out / d["name"]
+         if d["commit"] == "branch":
+             shutil.copytree(pulsar / d["path"], dest)
+@@ -117,14 +117,15 @@
+ 
+ 
+ def collect(py, pulsar, scripts, drivers, out, episodes, seed, workers, extra=()):
++    pythonpath = os.pathsep.join(filter(None, (str(pulsar), os.environ.get("PYTHONPATH"))))
+     env = {**os.environ, "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "PYTHONUNBUFFERED": "1",
+-           "MUJOCO_GL": JOB["gl"], "XFARM_GL": JOB["gl"]}
++           "MUJOCO_GL": JOB["gl"], "XFARM_GL": JOB["gl"], "PYTHONPATH": pythonpath}
+     t0 = time.time()
+     with open(f"{out}.log", "w") as log:
+-        rc = subprocess.run([str(py), "collect.py", "--scripts", scripts, "--drivers", ",".join(drivers),
++        rc = subprocess.run([str(py), "-m", "deep.data.collect", "--scripts", scripts, "--drivers", ",".join(drivers),
+                              "--out", str(out), "--episodes", str(episodes), "--workers", str(min(workers, episodes)),
+                              "--seed", str(seed), "--duration", str(JOB["duration_s"]), *extra],
+-                            cwd=pulsar / "design/pipeline", env=env, stdout=log, stderr=subprocess.STDOUT).returncode
++                            cwd=pulsar, env=env, stdout=log, stderr=subprocess.STDOUT).returncode
+     minutes = (time.time() - t0) / 60
+     print(f"[job] {out.name}: {episodes} episodes in {minutes:.1f} min ({episodes / max(minutes, 1e-9):.1f}/min), rc {rc}",
+           flush=True)
+@@ -179,7 +180,7 @@
+     scripts = str(stack / os.path.dirname(secret("PULSAR_EVAL_SCRIPT")))
+     drivers = fetch_drivers(pulsar, secret("DRIVER_TOKEN", False) or token)
+     uv = install_uv()
+-    sh([uv, "sync", "--frozen"], cwd=pulsar)
++    sh([uv, "sync", "--frozen", "--extra", "collect"], cwd=pulsar)
+     py = pulsar / ".venv/bin/python"
+     cores = os.cpu_count() or 4
+     print(f"[job] cores {cores}, pulsar {commit[:10]}, mode {JOB['mode']}", flush=True)
+=== PYTHON NON-IMPORT DIFFS
+--- deep/training/job/run.py
+1c1
+< """S2 job 1 entry point (contract E): python -m s2job.run --rules rules.json --data <pack or raw dirs> --out <job dir>
+---
+> """S2 job 1 entry point (contract E): python -m deep.training.job.run --rules deep/training/job/rules.json --data <pack or raw dirs> --out <job dir>
+4c4
+< --dry    graph v2 with fake leaves on CPU (s2job/dry.py): the B0 dry run; --plant KEY=mode[,KEY=mode]
+---
+> --dry    graph v2 with fake leaves on CPU (deep/training/job/dry.py): the B0 dry run; --plant KEY=mode[,KEY=mode]
+10,11d9
+< if __package__ in (None, ""):
+<     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+--- deep/training/job/tasks.py
+19,21c19
+< PIPE = HERE.parent
+< if str(PIPE) not in sys.path:
+<     sys.path.insert(0, str(PIPE))
+---
+> PIPE = HERE.parents[2]                                # the repo root: code hash, test commands
+25a24,34
+> SUITE_MODULE = {
+>     "test_compare": "tests.s2.test_compare",
+>     "test_dataset_p1": "tests.data.test_dataset_p1",
+>     "test_features": "tests.s2.test_features",
+>     "test_guesser_p1": "tests.s2.test_guesser_p1",
+>     "test_nets": "tests.s2.test_nets",
+>     "test_s2data": "tests.data.test_s2data",
+>     "test_s2job": "tests.training.test_s2job",
+>     "test_train_p1": "tests.training.test_train_p1",
+>     "test_trainer": "tests.training.test_trainer",
+> }
+545c554,556
+<     for p in sorted(PIPE.rglob("*.py")):
+---
+>     paths = (p for folder in ("deep", "tests", "param", "garuda", "kaggle")
+>              for p in (PIPE / folder).rglob("*.py"))
+>     for p in sorted(paths):
+604,605c615,617
+<     cmds = [[py, str(PIPE / "tests" / "run_tests.py"), str(out / "rt")]]
+<     cmds += [[py, str(PIPE / "tests" / f"{s}.py"), str(out / s)] for s in call.ctx.rules.get("c1s_suites", [])]
+---
+>     cmds = [[py, "-m", "tests.run_tests", str(out / "rt")]]
+>     cmds += [[py, "-m", SUITE_MODULE.get(s, f"tests.{s}"), str(out / s)]
+>              for s in call.ctx.rules.get("c1s_suites", [])]
+609,610c621,623
+<         (out / (Path(c[1]).stem + ".log")).write_text(p.stdout + p.stderr)
+<         res.append({"suite": Path(c[1]).stem, "exit": p.returncode})
+---
+>         suite = c[2].rsplit(".", 1)[-1]
+>         (out / (suite + ".log")).write_text(p.stdout + p.stderr)
+>         res.append({"suite": suite, "exit": p.returncode})
+--- deep/training/trainer.py
+24c24
+< Data comes from a Source: PackedSource (s2data pack + split.json + clean.filters: the job) or train.py's legacy
+---
+> Data comes from a Source: PackedSource (data pack + split.json + clean.filters: the job) or train.py's legacy
+30c30
+< usage (through train.py): python train.py --pack <pack dir> --split <split.json> --config <run.json> --out <run dir>
+---
+> usage (through train.py): python -m deep.training.train --pack <pack dir> --split <split.json> --config <run.json> --out <run dir>
+38,39c38,39
+< CODE = ["trainer.py", "nets.py", "guesser.py", "features.py", "dataset.py", "targets.py", "sense.py", "worlds.py",
+<         "s2data/pack.py", "s2data/split.py", "s2data/clean.py"]
+---
+> CODE = ["training/trainer.py", "s2/nets.py", "s2/guesser.py", "s2/features.py", "data/dataset.py", "s2/targets.py",
+>         "s1/sense.py", "s0/worlds.py", "data/pack.py", "data/split.py", "data/clean.py"]
+59c59
+<         p = HERE / f
+---
+>         p = HERE.parent / f
+98c98
+<     """Episodes of an s2data pack. Sets: split.SETS (train, val_fit, val_score, val_heldout); test is never opened.
+---
+>     """Episodes of a data pack. Sets: split.SETS (train, val_fit, val_score, val_heldout); test is never opened.
+841c841
+<     """Contract C entry for s2job: data_view is a trainer source (PackedSource / LegacySource) or a Prepared.
+---
+>     """Contract C entry for the scheduled job: data_view is a trainer source (PackedSource / LegacySource) or a Prepared.
+846c846
+<         src = PackedSource(src.dir)                      # s2job hands an s2data PackedView: wrap it as a trainer source
+---
+>         src = PackedSource(src.dir)                      # the job passes a PackedView: wrap it as a trainer source
+--- deep/training/experiments.py
+15,20c15,20
+< usage: python experiments.py write --out <dir> [--switches factorial|oneoff] [--base-fades 1.0,3.0]
+<        python experiments.py write --out <dir> --only nets|fades [--seeds 3] [--updates N | --passes 10]
+<        python experiments.py run --data <collect dir> --plan <dir> --index i [--device cpu]
+<        python experiments.py run --pack <pack dir> --split <split.json> --plan <dir> --index i [--device cuda]
+<        python experiments.py compare --runs <run dir A> <run dir B> [--split val|test]   (JSON + a chart)
+<        python experiments.py study --plan <dir>                          (one chart per study)
+---
+> usage: python -m deep.training.experiments write --out <dir> [--switches factorial|oneoff] [--base-fades 1.0,3.0]
+>        python -m deep.training.experiments write --out <dir> --only nets|fades [--seeds 3] [--updates N | --passes 10]
+>        python -m deep.training.experiments run --data <collect dir> --plan <dir> --index i [--device cpu]
+>        python -m deep.training.experiments run --pack <pack dir> --split <split.json> --plan <dir> --index i [--device cuda]
+>        python -m deep.training.experiments compare --runs <run dir A> <run dir B> [--split val|test]   (JSON + a chart)
+>        python -m deep.training.experiments study --plan <dir>                          (one chart per study)
+22d21
+< HERE = Path(__file__).resolve().parent
+142c141
+<     subprocess.run([sys.executable, str(HERE / "train.py"), *src, "--config", str(cfg),
+---
+>     subprocess.run([sys.executable, "-m", "deep.training.train", *src, "--config", str(cfg),
+--- deep/training/train.py
+3,5c3,5
+< usage: python train.py --data <collect dir>[,<dir>...] --config <run.json> --out <run dir> [--device cpu] [--final]
+<        python train.py --pack <pack dir> --split <split.json> --config <run.json> --out <run dir> [--device cuda]
+< --pack (job 1, build contract C): the run goes to trainer.run on the s2data pack (same sampler, fixed updates,
+---
+> usage: python -m deep.training.train --data <collect dir>[,<dir>...] --config <run.json> --out <run dir> [--device cpu] [--final]
+>        python -m deep.training.train --pack <pack dir> --split <split.json> --config <run.json> --out <run dir> [--device cuda]
+> --pack (job 1, build contract C): the run goes to trainer.run on the data pack (same sampler, fixed updates,
+322c322
+<     src.add_argument("--pack", help="s2data pack folder (job 1): the run goes to trainer.run")
+---
+>     src.add_argument("--pack", help="data pack folder (job 1): the run goes to trainer.run")
+--- deep/training/job/gpu_worker.py
+10,11c10,11
+< TRAINER = os.environ.get("S2_TRAINER", "trainer:train_run")
+< LOADER = os.environ.get("S2_LOADER", "s2job.gpu_worker:default_loader")
+---
+> TRAINER = os.environ.get("S2_TRAINER", "deep.training.trainer:train_run")
+> LOADER = os.environ.get("S2_LOADER", "deep.training.job.gpu_worker:default_loader")
+--- deep/training/job/screen.py
+2c2
+< usage: python -m s2job.screen --pack DIR --split split.json --out DIR [--arms a,b] [--seeds 3] [--updates N]
+---
+> usage: python -m deep.training.job.screen --pack DIR --split split.json --out DIR [--arms a,b] [--seeds 3] [--updates N]
+5d4
+< sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+--- deep/data/collect.py
+11c11
+< usage: python collect.py --scripts <organisers' scripts copy> --drivers <dir>[,<dir>...] --out <dir>
+---
+> usage: python -m deep.data.collect --scripts <organisers' scripts copy> --drivers <dir>[,<dir>...] --out <dir>
+15,16d14
+< HERE = Path(__file__).resolve().parent
+< sys.path.insert(0, str(HERE))
+--- tests/test_mutations.py
+2c2
+< usage: python tests/test_mutations.py [scratch dir]      or: import test_mutations; test_mutations.run(dir)
+---
+> usage: python -m tests.test_mutations [scratch dir]      or: from tests import test_mutations; test_mutations.run(dir)
+12,15c12
+< HERE = Path(__file__).resolve().parent
+< sys.path.insert(0, str(HERE.parent))
+< sys.path.insert(0, str(HERE))
+< PIPE = HERE.parent
+---
+> MODULE = {"sense": "deep.s1.sense", "dataset": "deep.data.dataset", "train": "deep.training.train"}
+18c15
+<     path = PIPE / f"{mod}.py"
+---
+>     path = Path(importlib.util.find_spec(MODULE[mod]).origin)
+--- tests/run_tests.py
+2c2
+< usage: python tests/run_tests.py <scratch dir>      (torch checks are skipped where torch is missing)
+---
+> usage: python -m tests.run_tests <scratch dir>      (torch checks are skipped where torch is missing)
+8,9d7
+< sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+< sys.path.insert(0, str(Path(__file__).resolve().parent))   # the p1 suites, also when run() is called from an import
+12a11,12
+> SUITE_PKG = {"test_compare": "tests.s2", "test_dataset_p1": "tests.data", "test_guesser_p1": "tests.s2",
+>              "test_train_p1": "tests.training", "test_mutations": "tests", "test_fix_p1": "tests"}
+40c40
+<             m = __import__(mod)
+---
+>             m = importlib.import_module(SUITE_PKG[mod] + "." + mod)
+294d293
+<     sys.path.insert(0, str(Path(__file__).resolve().parent))
+=== tests/run_all.py
+"""Run all checks with one scratch directory.
+
+Usage: python -m tests.run_all <scratch dir>
+"""
+import argparse
+import importlib
+import traceback
+from pathlib import Path
+
+SUITES = (
+    ("tests.run_tests", "rt"),
+    ("tests.s2.test_features", "test_features"),
+    ("tests.s2.test_nets", None),
+    ("tests.data.test_s2data", "test_s2data"),
+    ("tests.training.test_trainer", "test_trainer"),
+    ("tests.training.test_s2job", "test_s2job"),
+)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("out", type=Path, help="scratch directory for test outputs")
+    out = parser.parse_args().out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+
+    passed = failed = 0
+    for module, subdir in SUITES:
+        name = module.rsplit(".", 1)[-1]
+        try:
+            suite = importlib.import_module(module)
+            results = suite.run() if subdir is None else suite.run(out / subdir)
+        except Exception:
+            results = [("run()", "FAIL", traceback.format_exc())]
+
+        suite_passed = sum(status == "pass" for _, status, _ in results)
+        suite_failed = len(results) - suite_passed
+        status = "FAIL" if suite_failed else "pass"
+        print(f"[{status}] suite: {name} ({suite_passed} pass, {suite_failed} FAIL)", flush=True)
+        for check, result, note in results:
+            if result != "pass":
+                print(f"  {check}\n{note}", flush=True)
+        passed += suite_passed
+        failed += suite_failed
+
+    print(f"{passed} pass, {failed} FAIL")
+    return int(failed > 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+=== README.md
+# Deep
+
+Designs and documentation live in `pulsar-design-wt/design`.
+
+- `deep/s0` defines and samples worlds.
+- `deep/s1` builds sensor histories and fading memory.
+- `deep/s2` defines prediction targets, features, models, baselines, and evaluation.
+- `deep/data` collects, validates, cleans, splits, and packs episode data.
+- `deep/training` trains models and runs experiment plans.
+- `deep/training/job` schedules training and screening, manages GPU workers, and writes reports.
+- `param` contains Slurm jobs and staging scripts for PARAM.
+- `garuda` contains PBS jobs and container scripts for Garuda.
+- `kaggle` contains the collection kernel and a parallel-session generator.
+- `tests` contains synthetic checks and the end-to-end dry run.
+
+## Install and test
+
+Run these commands from the repo root.
+
+```sh
+uv venv --python 3.12 .venv && uv pip install -e ".[collect]"
+.venv/bin/python -m tests.run_all /tmp/deep-tests
+.venv/bin/python -m tests.e2e_dry /tmp/deep-e2e
+```
+
+The aggregate runner runs 151 checks. Use fresh scratch directories for each run.
+
+## Submit a PARAM screen
+
+Stage this repository on the cluster and run from its root with the Python environment ready.
+Set the path to the packed data, its split, and the output directory.
+
+```sh
+export PACK=/absolute/path/to/pack
+export SPLIT=/absolute/path/to/split.json
+export OUT=/absolute/path/to/screen-output
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+sbatch --job-name=pulsar_s2_screen --partition=gpu --gres=gpu:2 --exclusive --mem=0 \
+  --time=06:00:00 --wrap='.venv/bin/python -m deep.training.job.screen --pack "$PACK" --split "$SPLIT" --out "$OUT"'
+```
+
+Use the default account on `param_iuac` and add `-A iitp` on the project's own PARAM allocation.
+Submit again with the same `OUT` to resume. For the full scheduler, use `param/s2_node.sbatch`
+with its documented inputs and an editable install for the isolated Python check.
+=== pyproject.toml
+[project]
+name = "deep"
+version = "0.1.0"
+description = "Pulsar pipeline: s0 worlds, s1 sense, s2 feel the world, data, training"
+requires-python = "==3.12.*"
+dependencies = [
+    "numpy==2.4.6",
+    "scipy==1.18.0",
+    "scikit-learn==1.8.0",
+    "matplotlib==3.11.0",
+    "torch==2.13.0",
+]
+
+[project.optional-dependencies]
+# data collection in MuJoCo (deep.data.collect); not needed for training or tests
+collect = ["mujoco==3.10.0"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["deep*", "tests*"]
+
+[tool.setuptools.package-data]
+"deep.data" = ["drivers.json"]
+"deep.training.job" = ["rules.json"]
+
+# CUDA 12.6 builds of the pinned torch (same as pulsar).
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true

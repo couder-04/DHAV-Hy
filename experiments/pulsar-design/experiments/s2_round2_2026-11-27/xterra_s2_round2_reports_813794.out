@@ -1,0 +1,19 @@
+==========================================
+SLURM_CLUSTER_NAME = paramprabha
+SLURM_JOB_ACCOUNT = nsmext
+SLURM_JOB_ID = 813794
+SLURM_JOB_NAME = pulsar_s2_round2_reports
+SLURM_JOB_NODELIST = rpcn354
+SLURM_JOB_USER = CLUSTER_USER
+SLURM_JOB_UID = 52652
+SLURM_JOB_PARTITION = cpu
+SLURM_TASK_PID = 2166727
+SLURM_SUBMIT_DIR = ${PULSAR_SCRATCH}/pulsar_runs/s2_round2_20261127
+SLURM_CPUS_ON_NODE = 48
+SLURM_NTASKS = 1
+SLURM_TASK_PID = 2166727
+==========================================
+19:31:16 node rpcn354, cores 48, job 813794, code 4b2aa6e+round2-batched-uncommitted diff:ea4295132ac7 + mps/probe 0600 + reports job 1930, out ${PULSAR_SCRATCH}/pulsar_runs/s2_round2_20261127
+{"queued": {"runs": 83, "fill_runs": 6}}
+{"failed": [], "long_run_rows": {"long_run_state_norm.csv": 7446, "long_run_gain_blocks.csv": 37842}, "elapsed_s": 2761.3}
+20:17:21 reports exit 0; summary: ${PULSAR_SCRATCH}/pulsar_runs/s2_round2_20261127/report/report_job_summary.json

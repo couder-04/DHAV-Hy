@@ -1,0 +1,4000 @@
+[1m                            Learning iteration 0/500                            [0m
+mean reward: 0.14
+mean episode length: 12.97
+base_pose/error_height: 0.0267
+base_pose/error_orientation: 0.0646
+twist/error_vel_xy: 0.0400
+twist/error_vel_yaw: 0.0134
+Iteration time: 4.82s
+[1m                            Learning iteration 1/500                            [0m
+mean reward: 0.56
+mean episode length: 29.65
+base_pose/error_height: 0.0276
+base_pose/error_orientation: 0.0864
+twist/error_vel_xy: 0.0901
+twist/error_vel_yaw: 0.0442
+Iteration time: 2.62s
+[1m                            Learning iteration 2/500                            [0m
+mean reward: 1.18
+mean episode length: 52.27
+base_pose/error_height: 0.0275
+base_pose/error_orientation: 0.0737
+twist/error_vel_xy: 0.1645
+twist/error_vel_yaw: 0.0730
+Iteration time: 2.67s
+[1m                            Learning iteration 3/500                            [0m
+mean reward: 1.80
+mean episode length: 78.00
+base_pose/error_height: 0.0282
+base_pose/error_orientation: 0.0949
+twist/error_vel_xy: 0.1228
+twist/error_vel_yaw: 0.1001
+Iteration time: 2.66s
+[1m                            Learning iteration 4/500                            [0m
+mean reward: 2.49
+mean episode length: 100.65
+base_pose/error_height: 0.0320
+base_pose/error_orientation: 0.0869
+twist/error_vel_xy: 0.1844
+twist/error_vel_yaw: 0.1298
+Iteration time: 2.81s
+[1m                            Learning iteration 5/500                            [0m
+mean reward: 2.89
+mean episode length: 123.54
+base_pose/error_height: 0.0262
+base_pose/error_orientation: 0.0866
+twist/error_vel_xy: 0.1548
+twist/error_vel_yaw: 0.1605
+Iteration time: 5.47s
+[1m                            Learning iteration 6/500                            [0m
+mean reward: 3.36
+mean episode length: 148.74
+base_pose/error_height: 0.0218
+base_pose/error_orientation: 0.0942
+twist/error_vel_xy: 0.2066
+twist/error_vel_yaw: 0.1845
+Iteration time: 6.04s
+[1m                            Learning iteration 7/500                            [0m
+mean reward: 3.82
+mean episode length: 174.69
+base_pose/error_height: 0.0262
+base_pose/error_orientation: 0.0929
+twist/error_vel_xy: 0.2691
+twist/error_vel_yaw: 0.2251
+Iteration time: 6.14s
+[1m                            Learning iteration 8/500                            [0m
+mean reward: 4.01
+mean episode length: 196.50
+base_pose/error_height: 0.0331
+base_pose/error_orientation: 0.1120
+twist/error_vel_xy: 0.2682
+twist/error_vel_yaw: 0.2574
+Iteration time: 5.83s
+[1m                            Learning iteration 9/500                            [0m
+mean reward: 5.25
+mean episode length: 222.12
+base_pose/error_height: 0.0328
+base_pose/error_orientation: 0.0851
+twist/error_vel_xy: 0.2893
+twist/error_vel_yaw: 0.2769
+Iteration time: 6.14s
+[1m                           Learning iteration 10/500                            [0m
+mean reward: 5.93
+mean episode length: 245.17
+base_pose/error_height: 0.0247
+base_pose/error_orientation: 0.0884
+twist/error_vel_xy: 0.2747
+twist/error_vel_yaw: 0.3055
+Iteration time: 6.45s
+[1m                           Learning iteration 11/500                            [0m
+mean reward: 4.88
+mean episode length: 269.75
+base_pose/error_height: 0.0239
+base_pose/error_orientation: 0.1422
+twist/error_vel_xy: 0.3810
+twist/error_vel_yaw: 0.3322
+Iteration time: 6.01s
+[1m                           Learning iteration 12/500                            [0m
+mean reward: 6.10
+mean episode length: 293.37
+base_pose/error_height: 0.0302
+base_pose/error_orientation: 0.0986
+twist/error_vel_xy: 0.4871
+twist/error_vel_yaw: 0.3650
+Iteration time: 6.15s
+[1m                           Learning iteration 13/500                            [0m
+mean reward: 7.38
+mean episode length: 318.57
+base_pose/error_height: 0.0280
+base_pose/error_orientation: 0.0980
+twist/error_vel_xy: 0.5143
+twist/error_vel_yaw: 0.4039
+Iteration time: 6.14s
+[1m                           Learning iteration 14/500                            [0m
+mean reward: 8.25
+mean episode length: 344.70
+base_pose/error_height: 0.0173
+base_pose/error_orientation: 0.0767
+twist/error_vel_xy: 0.4470
+twist/error_vel_yaw: 0.4258
+Iteration time: 6.06s
+[1m                           Learning iteration 15/500                            [0m
+mean reward: 8.02
+mean episode length: 368.77
+base_pose/error_height: 0.0320
+base_pose/error_orientation: 0.1428
+twist/error_vel_xy: 0.7121
+twist/error_vel_yaw: 0.4665
+Iteration time: 5.73s
+[1m                           Learning iteration 16/500                            [0m
+mean reward: 8.70
+mean episode length: 389.81
+base_pose/error_height: 0.0320
+base_pose/error_orientation: 0.1277
+twist/error_vel_xy: 0.7402
+twist/error_vel_yaw: 0.4918
+Iteration time: 6.23s
+[1m                           Learning iteration 17/500                            [0m
+mean reward: 8.34
+mean episode length: 413.82
+base_pose/error_height: 0.0360
+base_pose/error_orientation: 0.1611
+twist/error_vel_xy: 0.9255
+twist/error_vel_yaw: 0.5100
+Iteration time: 6.03s
+[1m                           Learning iteration 18/500                            [0m
+mean reward: 9.51
+mean episode length: 440.96
+base_pose/error_height: 0.0318
+base_pose/error_orientation: 0.1216
+twist/error_vel_xy: 1.0527
+twist/error_vel_yaw: 0.5406
+Iteration time: 6.29s
+[1m                           Learning iteration 19/500                            [0m
+mean reward: 10.86
+mean episode length: 461.73
+base_pose/error_height: 0.0331
+base_pose/error_orientation: 0.0975
+twist/error_vel_xy: 0.9819
+twist/error_vel_yaw: 0.5731
+Iteration time: 5.98s
+[1m                           Learning iteration 20/500                            [0m
+mean reward: 12.21
+mean episode length: 484.08
+base_pose/error_height: 0.0366
+base_pose/error_orientation: 0.1359
+twist/error_vel_xy: 1.1682
+twist/error_vel_yaw: 0.5959
+Iteration time: 6.34s
+[1m                           Learning iteration 21/500                            [0m
+mean reward: 11.68
+mean episode length: 504.87
+base_pose/error_height: 0.0257
+base_pose/error_orientation: 0.1114
+twist/error_vel_xy: 0.9919
+twist/error_vel_yaw: 0.6241
+Iteration time: 5.93s
+[1m                           Learning iteration 22/500                            [0m
+mean reward: 13.64
+mean episode length: 525.30
+base_pose/error_height: 0.0391
+base_pose/error_orientation: 0.1279
+twist/error_vel_xy: 1.4121
+twist/error_vel_yaw: 0.6520
+Iteration time: 6.06s
+[1m                           Learning iteration 23/500                            [0m
+mean reward: 16.29
+mean episode length: 550.60
+base_pose/error_height: 0.0339
+base_pose/error_orientation: 0.1196
+twist/error_vel_xy: 1.4142
+twist/error_vel_yaw: 0.6954
+Iteration time: 6.04s
+[1m                           Learning iteration 24/500                            [0m
+mean reward: 16.39
+mean episode length: 579.26
+base_pose/error_height: 0.0435
+base_pose/error_orientation: 0.1351
+twist/error_vel_xy: 1.4734
+twist/error_vel_yaw: 0.7080
+Iteration time: 6.13s
+[1m                           Learning iteration 25/500                            [0m
+mean reward: 17.53
+mean episode length: 605.28
+base_pose/error_height: 0.0353
+base_pose/error_orientation: 0.1336
+twist/error_vel_xy: 1.4509
+twist/error_vel_yaw: 0.7207
+Iteration time: 6.49s
+[1m                           Learning iteration 26/500                            [0m
+mean reward: 17.80
+mean episode length: 631.24
+base_pose/error_height: 0.0338
+base_pose/error_orientation: 0.1019
+twist/error_vel_xy: 1.7036
+twist/error_vel_yaw: 0.7762
+Iteration time: 6.30s
+[1m                           Learning iteration 27/500                            [0m
+mean reward: 18.00
+mean episode length: 651.31
+base_pose/error_height: 0.0451
+base_pose/error_orientation: 0.1441
+twist/error_vel_xy: 2.0660
+twist/error_vel_yaw: 0.8067
+Iteration time: 6.50s
+[1m                           Learning iteration 28/500                            [0m
+mean reward: 20.30
+mean episode length: 678.58
+base_pose/error_height: 0.0895
+base_pose/error_orientation: 0.1378
+twist/error_vel_xy: 1.6603
+twist/error_vel_yaw: 0.8216
+Iteration time: 6.68s
+[1m                           Learning iteration 29/500                            [0m
+mean reward: 18.84
+mean episode length: 705.11
+base_pose/error_height: 0.1275
+base_pose/error_orientation: 0.2039
+twist/error_vel_xy: 1.9716
+twist/error_vel_yaw: 0.8599
+Iteration time: 6.49s
+[1m                           Learning iteration 30/500                            [0m
+mean reward: 17.72
+mean episode length: 718.09
+base_pose/error_height: 0.0646
+base_pose/error_orientation: 0.1782
+twist/error_vel_xy: 1.9900
+twist/error_vel_yaw: 0.8922
+Iteration time: 6.63s
+[1m                           Learning iteration 31/500                            [0m
+mean reward: 16.26
+mean episode length: 727.76
+base_pose/error_height: 0.0733
+base_pose/error_orientation: 0.2740
+twist/error_vel_xy: 2.7519
+twist/error_vel_yaw: 0.9376
+Iteration time: 6.50s
+[1m                           Learning iteration 32/500                            [0m
+mean reward: 5.92
+mean episode length: 655.87
+base_pose/error_height: 0.0850
+base_pose/error_orientation: 0.5205
+twist/error_vel_xy: 2.5086
+twist/error_vel_yaw: 0.8971
+Iteration time: 6.79s
+[1m                           Learning iteration 33/500                            [0m
+mean reward: 7.98
+mean episode length: 698.90
+base_pose/error_height: 0.0946
+base_pose/error_orientation: 0.6059
+twist/error_vel_xy: 2.4361
+twist/error_vel_yaw: 0.9123
+Iteration time: 6.74s
+[1m                           Learning iteration 34/500                            [0m
+mean reward: 9.30
+mean episode length: 726.09
+base_pose/error_height: 0.0749
+base_pose/error_orientation: 0.5723
+twist/error_vel_xy: 2.6417
+twist/error_vel_yaw: 0.9538
+Iteration time: 6.47s
+[1m                           Learning iteration 35/500                            [0m
+mean reward: 7.00
+mean episode length: 720.53
+base_pose/error_height: 0.0677
+base_pose/error_orientation: 0.5231
+twist/error_vel_xy: 3.2182
+twist/error_vel_yaw: 0.9975
+Iteration time: 6.44s
+[1m                           Learning iteration 36/500                            [0m
+mean reward: 7.01
+mean episode length: 740.38
+base_pose/error_height: 0.0697
+base_pose/error_orientation: 0.4958
+twist/error_vel_xy: 3.0620
+twist/error_vel_yaw: 1.0302
+Iteration time: 6.39s
+[1m                           Learning iteration 37/500                            [0m
+mean reward: 8.44
+mean episode length: 769.23
+base_pose/error_height: 0.0736
+base_pose/error_orientation: 0.4061
+twist/error_vel_xy: 3.1268
+twist/error_vel_yaw: 1.0498
+Iteration time: 6.62s
+[1m                           Learning iteration 38/500                            [0m
+mean reward: 9.91
+mean episode length: 791.99
+base_pose/error_height: 0.0522
+base_pose/error_orientation: 0.4041
+twist/error_vel_xy: 3.2103
+twist/error_vel_yaw: 1.0980
+Iteration time: 6.77s
+[1m                           Learning iteration 39/500                            [0m
+mean reward: 11.00
+mean episode length: 832.00
+base_pose/error_height: 0.0529
+base_pose/error_orientation: 0.4117
+twist/error_vel_xy: 2.9996
+twist/error_vel_yaw: 1.1187
+Iteration time: 7.14s
+[1m                           Learning iteration 40/500                            [0m
+mean reward: 9.87
+mean episode length: 879.29
+base_pose/error_height: 0.0450
+base_pose/error_orientation: 0.2790
+twist/error_vel_xy: 3.3191
+twist/error_vel_yaw: 1.2292
+Iteration time: 6.99s
+[1m                           Learning iteration 41/500                            [0m
+mean reward: 8.91
+mean episode length: 893.18
+base_pose/error_height: 0.0530
+base_pose/error_orientation: 0.2948
+twist/error_vel_xy: 2.9032
+twist/error_vel_yaw: 1.1631
+Iteration time: 7.49s
+[1m                           Learning iteration 42/500                            [0m
+mean reward: 1.17
+mean episode length: 857.65
+base_pose/error_height: 0.0581
+base_pose/error_orientation: 0.4070
+twist/error_vel_xy: 3.0389
+twist/error_vel_yaw: 1.1351
+Iteration time: 7.55s
+[1m                           Learning iteration 43/500                            [0m
+mean reward: 5.92
+mean episode length: 892.49
+base_pose/error_height: 0.0518
+base_pose/error_orientation: 0.3102
+twist/error_vel_xy: 3.3181
+twist/error_vel_yaw: 1.3173
+Iteration time: 7.68s
+[1m                           Learning iteration 44/500                            [0m
+mean reward: 10.71
+mean episode length: 966.63
+base_pose/error_height: 0.0598
+base_pose/error_orientation: 0.3042
+twist/error_vel_xy: 3.2230
+twist/error_vel_yaw: 1.3195
+Iteration time: 7.43s
+[1m                           Learning iteration 45/500                            [0m
+mean reward: 10.77
+mean episode length: 1026.11
+base_pose/error_height: 0.0489
+base_pose/error_orientation: 0.2328
+twist/error_vel_xy: 3.6932
+twist/error_vel_yaw: 1.4085
+Iteration time: 7.13s
+[1m                           Learning iteration 46/500                            [0m
+mean reward: 5.78
+mean episode length: 972.56
+base_pose/error_height: 0.0521
+base_pose/error_orientation: 0.4162
+twist/error_vel_xy: 3.4579
+twist/error_vel_yaw: 1.2364
+Iteration time: 7.65s
+[1m                           Learning iteration 47/500                            [0m
+mean reward: 3.87
+mean episode length: 1033.47
+base_pose/error_height: 0.0785
+base_pose/error_orientation: 0.3247
+twist/error_vel_xy: 4.0502
+twist/error_vel_yaw: 1.4897
+Iteration time: 7.75s
+[1m                           Learning iteration 48/500                            [0m
+mean reward: 4.88
+mean episode length: 1080.49
+base_pose/error_height: 0.0525
+base_pose/error_orientation: 0.2007
+twist/error_vel_xy: 4.7361
+twist/error_vel_yaw: 1.5564
+Iteration time: 7.86s
+[1m                           Learning iteration 49/500                            [0m
+mean reward: 7.65
+mean episode length: 1130.42
+base_pose/error_height: 0.0743
+base_pose/error_orientation: 0.2227
+twist/error_vel_xy: 4.5796
+twist/error_vel_yaw: 1.5742
+Iteration time: 7.50s
+[1m                           Learning iteration 50/500                            [0m
+mean reward: 10.44
+mean episode length: 1117.16
+base_pose/error_height: 0.0382
+base_pose/error_orientation: 0.2236
+twist/error_vel_xy: 4.3212
+twist/error_vel_yaw: 1.5392
+Iteration time: 7.62s
+[1m                           Learning iteration 51/500                            [0m
+mean reward: 4.91
+mean episode length: 1119.05
+base_pose/error_height: 0.0604
+base_pose/error_orientation: 0.2494
+twist/error_vel_xy: 4.3234
+twist/error_vel_yaw: 1.5794
+Iteration time: 7.67s
+[1m                           Learning iteration 52/500                            [0m
+mean reward: 4.61
+mean episode length: 1154.65
+base_pose/error_height: 0.0846
+base_pose/error_orientation: 0.2632
+twist/error_vel_xy: 5.3152
+twist/error_vel_yaw: 1.6157
+Iteration time: 7.19s
+[1m                           Learning iteration 53/500                            [0m
+mean reward: 6.67
+mean episode length: 1177.77
+base_pose/error_height: 0.0533
+base_pose/error_orientation: 0.2717
+twist/error_vel_xy: 4.5431
+twist/error_vel_yaw: 1.5755
+Iteration time: 7.67s
+[1m                           Learning iteration 54/500                            [0m
+mean reward: 3.51
+mean episode length: 1207.37
+base_pose/error_height: 0.0590
+base_pose/error_orientation: 0.2397
+twist/error_vel_xy: 5.3463
+twist/error_vel_yaw: 1.7592
+Iteration time: 7.15s
+[1m                           Learning iteration 55/500                            [0m
+mean reward: 6.85
+mean episode length: 1268.99
+base_pose/error_height: 0.0625
+base_pose/error_orientation: 0.1940
+twist/error_vel_xy: 5.0523
+twist/error_vel_yaw: 1.7764
+Iteration time: 6.83s
+[1m                           Learning iteration 56/500                            [0m
+mean reward: 8.97
+mean episode length: 1327.96
+base_pose/error_height: 0.0388
+base_pose/error_orientation: 0.2111
+twist/error_vel_xy: 4.7303
+twist/error_vel_yaw: 1.8961
+Iteration time: 6.61s
+[1m                           Learning iteration 57/500                            [0m
+mean reward: -1.09
+mean episode length: 1311.29
+base_pose/error_height: 0.1272
+base_pose/error_orientation: 0.2189
+twist/error_vel_xy: 5.0944
+twist/error_vel_yaw: 1.6937
+Iteration time: 6.61s
+[1m                           Learning iteration 58/500                            [0m
+mean reward: -0.95
+mean episode length: 1274.20
+base_pose/error_height: 0.0982
+base_pose/error_orientation: 0.2816
+twist/error_vel_xy: 5.9526
+twist/error_vel_yaw: 1.8513
+Iteration time: 7.38s
+[1m                           Learning iteration 59/500                            [0m
+mean reward: 1.89
+mean episode length: 1294.72
+base_pose/error_height: 0.0575
+base_pose/error_orientation: 0.2319
+twist/error_vel_xy: 6.1084
+twist/error_vel_yaw: 1.8354
+Iteration time: 7.12s
+[1m                           Learning iteration 60/500                            [0m
+mean reward: 8.90
+mean episode length: 1371.09
+base_pose/error_height: 0.0343
+base_pose/error_orientation: 0.1855
+twist/error_vel_xy: 5.9237
+twist/error_vel_yaw: 1.9153
+Iteration time: 7.18s
+[1m                           Learning iteration 61/500                            [0m
+mean reward: 10.71
+mean episode length: 1378.90
+base_pose/error_height: 0.0455
+base_pose/error_orientation: 0.2198
+twist/error_vel_xy: 5.2659
+twist/error_vel_yaw: 1.9115
+Iteration time: 7.25s
+[1m                           Learning iteration 62/500                            [0m
+mean reward: 7.54
+mean episode length: 1358.63
+base_pose/error_height: 0.0519
+base_pose/error_orientation: 0.2512
+twist/error_vel_xy: 5.4682
+twist/error_vel_yaw: 1.8678
+Iteration time: 7.22s
+[1m                           Learning iteration 63/500                            [0m
+mean reward: 0.81
+mean episode length: 1374.03
+base_pose/error_height: 0.0423
+base_pose/error_orientation: 0.2005
+twist/error_vel_xy: 6.3342
+twist/error_vel_yaw: 1.9108
+Iteration time: 6.47s
+[1m                           Learning iteration 64/500                            [0m
+mean reward: -32.54
+mean episode length: 1408.21
+base_pose/error_height: 0.0772
+base_pose/error_orientation: 0.1763
+twist/error_vel_xy: 6.5267
+twist/error_vel_yaw: 1.9203
+Iteration time: 7.25s
+[1m                           Learning iteration 65/500                            [0m
+mean reward: -32.74
+mean episode length: 1427.62
+base_pose/error_height: 0.0813
+base_pose/error_orientation: 0.2417
+twist/error_vel_xy: 6.8898
+twist/error_vel_yaw: 1.9480
+Iteration time: 7.27s
+[1m                           Learning iteration 66/500                            [0m
+mean reward: -41.01
+mean episode length: 1420.20
+base_pose/error_height: 0.0743
+base_pose/error_orientation: 0.1809
+twist/error_vel_xy: 6.2331
+twist/error_vel_yaw: 2.0552
+Iteration time: 6.60s
+[1m                           Learning iteration 67/500                            [0m
+mean reward: -26.08
+mean episode length: 1441.31
+base_pose/error_height: 0.0663
+base_pose/error_orientation: 0.1715
+twist/error_vel_xy: 6.4975
+twist/error_vel_yaw: 2.0083
+Iteration time: 6.80s
+[1m                           Learning iteration 68/500                            [0m
+mean reward: -3.84
+mean episode length: 1454.01
+base_pose/error_height: 0.0489
+base_pose/error_orientation: 0.2020
+twist/error_vel_xy: 6.1447
+twist/error_vel_yaw: 2.0048
+Iteration time: 7.17s
+[1m                           Learning iteration 69/500                            [0m
+mean reward: -2.07
+mean episode length: 1420.84
+base_pose/error_height: 0.0464
+base_pose/error_orientation: 0.1864
+twist/error_vel_xy: 6.0809
+twist/error_vel_yaw: 2.0016
+Iteration time: 7.09s
+[1m                           Learning iteration 70/500                            [0m
+mean reward: -7.48
+mean episode length: 1410.48
+base_pose/error_height: 0.0484
+base_pose/error_orientation: 0.2385
+twist/error_vel_xy: 5.9248
+twist/error_vel_yaw: 1.9784
+Iteration time: 6.96s
+[1m                           Learning iteration 71/500                            [0m
+mean reward: -26.54
+mean episode length: 1451.98
+base_pose/error_height: 0.0520
+base_pose/error_orientation: 0.1784
+twist/error_vel_xy: 6.5940
+twist/error_vel_yaw: 2.0216
+Iteration time: 7.20s
+[1m                           Learning iteration 72/500                            [0m
+mean reward: -9.06
+mean episode length: 1384.42
+base_pose/error_height: 0.0544
+base_pose/error_orientation: 0.2848
+twist/error_vel_xy: 6.1893
+twist/error_vel_yaw: 1.8671
+Iteration time: 7.20s
+[1m                           Learning iteration 73/500                            [0m
+mean reward: 5.55
+mean episode length: 1383.49
+base_pose/error_height: 0.0444
+base_pose/error_orientation: 0.2385
+twist/error_vel_xy: 4.8878
+twist/error_vel_yaw: 1.9000
+Iteration time: 7.24s
+[1m                           Learning iteration 74/500                            [0m
+mean reward: -1.01
+mean episode length: 1409.06
+base_pose/error_height: 0.0487
+base_pose/error_orientation: 0.1863
+twist/error_vel_xy: 6.3254
+twist/error_vel_yaw: 2.0156
+Iteration time: 6.83s
+[1m                           Learning iteration 75/500                            [0m
+mean reward: -6.67
+mean episode length: 1482.18
+base_pose/error_height: 0.0582
+base_pose/error_orientation: 0.1313
+twist/error_vel_xy: 6.3970
+twist/error_vel_yaw: 1.9800
+Iteration time: 6.72s
+[1m                           Learning iteration 76/500                            [0m
+mean reward: -9.46
+mean episode length: 1441.16
+base_pose/error_height: 0.0401
+base_pose/error_orientation: 0.1758
+twist/error_vel_xy: 6.2208
+twist/error_vel_yaw: 1.9358
+Iteration time: 7.26s
+[1m                           Learning iteration 77/500                            [0m
+mean reward: -3.56
+mean episode length: 1445.99
+base_pose/error_height: 0.0427
+base_pose/error_orientation: 0.1909
+twist/error_vel_xy: 6.3334
+twist/error_vel_yaw: 1.9705
+Iteration time: 7.32s
+[1m                           Learning iteration 78/500                            [0m
+mean reward: -13.50
+mean episode length: 1418.32
+base_pose/error_height: 0.0458
+base_pose/error_orientation: 0.1479
+twist/error_vel_xy: 6.7615
+twist/error_vel_yaw: 1.9454
+Iteration time: 7.41s
+[1m                           Learning iteration 79/500                            [0m
+mean reward: -58.23
+mean episode length: 1425.44
+base_pose/error_height: 0.0769
+base_pose/error_orientation: 0.1959
+twist/error_vel_xy: 6.6259
+twist/error_vel_yaw: 1.8713
+Iteration time: 7.08s
+[1m                           Learning iteration 80/500                            [0m
+mean reward: -89.34
+mean episode length: 1430.25
+base_pose/error_height: 0.0843
+base_pose/error_orientation: 0.2144
+twist/error_vel_xy: 7.3530
+twist/error_vel_yaw: 1.8757
+Iteration time: 6.96s
+[1m                           Learning iteration 81/500                            [0m
+mean reward: -64.36
+mean episode length: 1427.83
+base_pose/error_height: 0.0681
+base_pose/error_orientation: 0.2113
+twist/error_vel_xy: 6.8001
+twist/error_vel_yaw: 1.9881
+Iteration time: 7.23s
+[1m                           Learning iteration 82/500                            [0m
+mean reward: -79.16
+mean episode length: 1406.20
+base_pose/error_height: 0.0636
+base_pose/error_orientation: 0.1616
+twist/error_vel_xy: 6.4818
+twist/error_vel_yaw: 1.9462
+Iteration time: 7.11s
+[1m                           Learning iteration 83/500                            [0m
+mean reward: -51.30
+mean episode length: 1462.75
+base_pose/error_height: 0.0614
+base_pose/error_orientation: 0.1537
+twist/error_vel_xy: 6.5408
+twist/error_vel_yaw: 2.0589
+Iteration time: 7.21s
+[1m                           Learning iteration 84/500                            [0m
+mean reward: -53.56
+mean episode length: 1467.34
+base_pose/error_height: 0.0638
+base_pose/error_orientation: 0.1263
+twist/error_vel_xy: 7.1684
+twist/error_vel_yaw: 2.0762
+Iteration time: 7.13s
+[1m                           Learning iteration 85/500                            [0m
+mean reward: -65.36
+mean episode length: 1454.20
+base_pose/error_height: 0.0614
+base_pose/error_orientation: 0.1823
+twist/error_vel_xy: 7.1848
+twist/error_vel_yaw: 2.0708
+Iteration time: 6.72s
+[1m                           Learning iteration 86/500                            [0m
+mean reward: -66.32
+mean episode length: 1428.23
+base_pose/error_height: 0.0648
+base_pose/error_orientation: 0.1348
+twist/error_vel_xy: 6.5975
+twist/error_vel_yaw: 1.9887
+Iteration time: 7.19s
+[1m                           Learning iteration 87/500                            [0m
+mean reward: -71.19
+mean episode length: 1455.27
+base_pose/error_height: 0.0650
+base_pose/error_orientation: 0.1020
+twist/error_vel_xy: 7.4658
+twist/error_vel_yaw: 2.0124
+Iteration time: 6.93s
+[1m                           Learning iteration 88/500                            [0m
+mean reward: -59.93
+mean episode length: 1482.36
+base_pose/error_height: 0.0433
+base_pose/error_orientation: 0.1403
+twist/error_vel_xy: 6.5425
+twist/error_vel_yaw: 2.1544
+Iteration time: 7.52s
+[1m                           Learning iteration 89/500                            [0m
+mean reward: -30.00
+mean episode length: 1454.42
+base_pose/error_height: 0.0418
+base_pose/error_orientation: 0.1692
+twist/error_vel_xy: 7.1416
+twist/error_vel_yaw: 2.1170
+Iteration time: 7.57s
+[1m                           Learning iteration 90/500                            [0m
+mean reward: -40.53
+mean episode length: 1455.52
+base_pose/error_height: 0.0472
+base_pose/error_orientation: 0.1636
+twist/error_vel_xy: 6.9707
+twist/error_vel_yaw: 2.1124
+Iteration time: 7.71s
+[1m                           Learning iteration 91/500                            [0m
+mean reward: -28.89
+mean episode length: 1449.25
+base_pose/error_height: 0.0520
+base_pose/error_orientation: 0.1966
+twist/error_vel_xy: 7.5082
+twist/error_vel_yaw: 2.1384
+Iteration time: 7.43s
+[1m                           Learning iteration 92/500                            [0m
+mean reward: -20.63
+mean episode length: 1473.04
+base_pose/error_height: 0.0494
+base_pose/error_orientation: 0.1689
+twist/error_vel_xy: 6.9731
+twist/error_vel_yaw: 2.2054
+Iteration time: 7.49s
+[1m                           Learning iteration 93/500                            [0m
+mean reward: -37.98
+mean episode length: 1455.10
+base_pose/error_height: 0.0645
+base_pose/error_orientation: 0.2209
+twist/error_vel_xy: 7.5267
+twist/error_vel_yaw: 2.2269
+Iteration time: 6.89s
+[1m                           Learning iteration 94/500                            [0m
+mean reward: -32.30
+mean episode length: 1469.80
+base_pose/error_height: 0.0519
+base_pose/error_orientation: 0.1716
+twist/error_vel_xy: 6.9436
+twist/error_vel_yaw: 2.1785
+Iteration time: 6.93s
+[1m                           Learning iteration 95/500                            [0m
+mean reward: -29.30
+mean episode length: 1489.88
+base_pose/error_height: 0.0479
+base_pose/error_orientation: 0.1304
+twist/error_vel_xy: 6.6906
+twist/error_vel_yaw: 2.1873
+Iteration time: 7.21s
+[1m                           Learning iteration 96/500                            [0m
+mean reward: -20.32
+mean episode length: 1493.46
+base_pose/error_height: 0.0490
+base_pose/error_orientation: 0.1228
+twist/error_vel_xy: 6.8333
+twist/error_vel_yaw: 2.1849
+Iteration time: 7.57s
+[1m                           Learning iteration 97/500                            [0m
+mean reward: -23.57
+mean episode length: 1471.56
+base_pose/error_height: 0.0368
+base_pose/error_orientation: 0.1238
+twist/error_vel_xy: 6.6797
+twist/error_vel_yaw: 2.1547
+Iteration time: 7.42s
+[1m                           Learning iteration 98/500                            [0m
+mean reward: -18.44
+mean episode length: 1477.12
+base_pose/error_height: 0.0465
+base_pose/error_orientation: 0.1437
+twist/error_vel_xy: 6.7508
+twist/error_vel_yaw: 2.1779
+Iteration time: 7.54s
+[1m                           Learning iteration 99/500                            [0m
+mean reward: -27.27
+mean episode length: 1467.70
+base_pose/error_height: 0.0780
+base_pose/error_orientation: 0.1541
+twist/error_vel_xy: 6.9129
+twist/error_vel_yaw: 2.1373
+Iteration time: 7.40s
+[1m                           Learning iteration 100/500                           [0m
+mean reward: -19.26
+mean episode length: 1470.84
+base_pose/error_height: 0.0528
+base_pose/error_orientation: 0.1679
+twist/error_vel_xy: 5.8594
+twist/error_vel_yaw: 2.0918
+Iteration time: 7.58s
+[1m                           Learning iteration 101/500                           [0m
+mean reward: -20.92
+mean episode length: 1481.63
+base_pose/error_height: 0.0396
+base_pose/error_orientation: 0.1239
+twist/error_vel_xy: 6.8051
+twist/error_vel_yaw: 2.1335
+Iteration time: 7.59s
+[1m                           Learning iteration 102/500                           [0m
+mean reward: -26.01
+mean episode length: 1455.11
+base_pose/error_height: 0.1559
+base_pose/error_orientation: 0.2157
+twist/error_vel_xy: 6.9038
+twist/error_vel_yaw: 2.0646
+Iteration time: 7.66s
+[1m                           Learning iteration 103/500                           [0m
+mean reward: -24.69
+mean episode length: 1426.54
+base_pose/error_height: 0.0867
+base_pose/error_orientation: 0.1355
+twist/error_vel_xy: 6.4978
+twist/error_vel_yaw: 2.0079
+Iteration time: 8.02s
+[1m                           Learning iteration 104/500                           [0m
+mean reward: -15.23
+mean episode length: 1467.93
+base_pose/error_height: 0.0326
+base_pose/error_orientation: 0.1255
+twist/error_vel_xy: 6.3082
+twist/error_vel_yaw: 2.0625
+Iteration time: 7.66s
+[1m                           Learning iteration 105/500                           [0m
+mean reward: -5.63
+mean episode length: 1440.66
+base_pose/error_height: 0.0595
+base_pose/error_orientation: 0.1566
+twist/error_vel_xy: 6.0102
+twist/error_vel_yaw: 2.0642
+Iteration time: 7.58s
+[1m                           Learning iteration 106/500                           [0m
+mean reward: -9.87
+mean episode length: 1460.57
+base_pose/error_height: 0.0430
+base_pose/error_orientation: 0.1614
+twist/error_vel_xy: 5.7668
+twist/error_vel_yaw: 1.9848
+Iteration time: 7.28s
+[1m                           Learning iteration 107/500                           [0m
+mean reward: -14.06
+mean episode length: 1447.53
+base_pose/error_height: 0.0681
+base_pose/error_orientation: 0.1755
+twist/error_vel_xy: 6.8654
+twist/error_vel_yaw: 2.0252
+Iteration time: 6.66s
+[1m                           Learning iteration 108/500                           [0m
+mean reward: -23.79
+mean episode length: 1463.27
+base_pose/error_height: 0.0453
+base_pose/error_orientation: 0.1193
+twist/error_vel_xy: 6.3866
+twist/error_vel_yaw: 2.0484
+Iteration time: 7.21s
+[1m                           Learning iteration 109/500                           [0m
+mean reward: -33.75
+mean episode length: 1473.36
+base_pose/error_height: 0.0557
+base_pose/error_orientation: 0.1359
+twist/error_vel_xy: 6.4964
+twist/error_vel_yaw: 2.0096
+Iteration time: 7.53s
+[1m                           Learning iteration 110/500                           [0m
+mean reward: -10.74
+mean episode length: 1454.89
+base_pose/error_height: 0.0447
+base_pose/error_orientation: 0.1387
+twist/error_vel_xy: 6.1404
+twist/error_vel_yaw: 2.0341
+Iteration time: 6.86s
+[1m                           Learning iteration 111/500                           [0m
+mean reward: -22.25
+mean episode length: 1450.84
+base_pose/error_height: 0.0639
+base_pose/error_orientation: 0.1468
+twist/error_vel_xy: 5.7480
+twist/error_vel_yaw: 1.9761
+Iteration time: 6.99s
+[1m                           Learning iteration 112/500                           [0m
+mean reward: -12.62
+mean episode length: 1439.59
+base_pose/error_height: 0.0567
+base_pose/error_orientation: 0.1843
+twist/error_vel_xy: 6.0135
+twist/error_vel_yaw: 1.9957
+Iteration time: 7.24s
+[1m                           Learning iteration 113/500                           [0m
+mean reward: -7.34
+mean episode length: 1436.06
+base_pose/error_height: 0.0360
+base_pose/error_orientation: 0.1687
+twist/error_vel_xy: 6.0205
+twist/error_vel_yaw: 1.9983
+Iteration time: 7.61s
+[1m                           Learning iteration 114/500                           [0m
+mean reward: -28.07
+mean episode length: 1436.38
+base_pose/error_height: 0.0564
+base_pose/error_orientation: 0.1387
+twist/error_vel_xy: 6.0001
+twist/error_vel_yaw: 1.9297
+Iteration time: 6.99s
+[1m                           Learning iteration 115/500                           [0m
+mean reward: -34.58
+mean episode length: 1459.04
+base_pose/error_height: 0.1155
+base_pose/error_orientation: 0.1251
+twist/error_vel_xy: 6.4485
+twist/error_vel_yaw: 1.9737
+Iteration time: 7.00s
+[1m                           Learning iteration 116/500                           [0m
+mean reward: -14.08
+mean episode length: 1478.47
+base_pose/error_height: 0.0744
+base_pose/error_orientation: 0.1977
+twist/error_vel_xy: 7.2821
+twist/error_vel_yaw: 2.0148
+Iteration time: 6.93s
+[1m                           Learning iteration 117/500                           [0m
+mean reward: 1.16
+mean episode length: 1483.11
+base_pose/error_height: 0.0426
+base_pose/error_orientation: 0.1183
+twist/error_vel_xy: 6.0043
+twist/error_vel_yaw: 1.9813
+Iteration time: 6.96s
+[1m                           Learning iteration 118/500                           [0m
+mean reward: 2.94
+mean episode length: 1448.65
+base_pose/error_height: 0.1902
+base_pose/error_orientation: 0.2366
+twist/error_vel_xy: 5.5679
+twist/error_vel_yaw: 1.8874
+Iteration time: 6.58s
+[1m                           Learning iteration 119/500                           [0m
+mean reward: -1.65
+mean episode length: 1431.88
+base_pose/error_height: 0.1083
+base_pose/error_orientation: 0.1925
+twist/error_vel_xy: 5.5647
+twist/error_vel_yaw: 1.8559
+Iteration time: 6.26s
+[1m                           Learning iteration 120/500                           [0m
+mean reward: -1.19
+mean episode length: 1447.08
+base_pose/error_height: 0.0539
+base_pose/error_orientation: 0.2114
+twist/error_vel_xy: 5.4433
+twist/error_vel_yaw: 1.8297
+Iteration time: 6.97s
+[1m                           Learning iteration 121/500                           [0m
+mean reward: 2.70
+mean episode length: 1460.38
+base_pose/error_height: 0.0530
+base_pose/error_orientation: 0.1541
+twist/error_vel_xy: 5.7523
+twist/error_vel_yaw: 1.9588
+Iteration time: 6.86s
+[1m                           Learning iteration 122/500                           [0m
+mean reward: 9.53
+mean episode length: 1472.96
+base_pose/error_height: 0.0536
+base_pose/error_orientation: 0.1666
+twist/error_vel_xy: 5.8248
+twist/error_vel_yaw: 1.9140
+Iteration time: 6.89s
+[1m                           Learning iteration 123/500                           [0m
+mean reward: -11.72
+mean episode length: 1445.34
+base_pose/error_height: 0.1003
+base_pose/error_orientation: 0.1924
+twist/error_vel_xy: 6.1167
+twist/error_vel_yaw: 1.8878
+Iteration time: 6.92s
+[1m                           Learning iteration 124/500                           [0m
+mean reward: -23.67
+mean episode length: 1450.93
+base_pose/error_height: 0.1006
+base_pose/error_orientation: 0.1469
+twist/error_vel_xy: 5.6149
+twist/error_vel_yaw: 1.9412
+Iteration time: 6.47s
+[1m                           Learning iteration 125/500                           [0m
+mean reward: -0.69
+mean episode length: 1466.85
+base_pose/error_height: 0.0678
+base_pose/error_orientation: 0.1629
+twist/error_vel_xy: 5.9444
+twist/error_vel_yaw: 1.8467
+Iteration time: 7.17s
+[1m                           Learning iteration 126/500                           [0m
+mean reward: 6.01
+mean episode length: 1445.05
+base_pose/error_height: 0.1440
+base_pose/error_orientation: 0.2057
+twist/error_vel_xy: 5.4626
+twist/error_vel_yaw: 1.8262
+Iteration time: 6.71s
+[1m                           Learning iteration 127/500                           [0m
+mean reward: 10.02
+mean episode length: 1427.49
+base_pose/error_height: 0.0700
+base_pose/error_orientation: 0.1614
+twist/error_vel_xy: 6.3617
+twist/error_vel_yaw: 1.9111
+Iteration time: 6.76s
+[1m                           Learning iteration 128/500                           [0m
+mean reward: 7.29
+mean episode length: 1461.34
+base_pose/error_height: 0.0628
+base_pose/error_orientation: 0.1348
+twist/error_vel_xy: 5.9081
+twist/error_vel_yaw: 1.9480
+Iteration time: 6.55s
+[1m                           Learning iteration 129/500                           [0m
+mean reward: 4.07
+mean episode length: 1472.17
+base_pose/error_height: 0.0722
+base_pose/error_orientation: 0.1507
+twist/error_vel_xy: 6.5017
+twist/error_vel_yaw: 1.8886
+Iteration time: 6.59s
+[1m                           Learning iteration 130/500                           [0m
+mean reward: 8.29
+mean episode length: 1456.71
+base_pose/error_height: 0.0683
+base_pose/error_orientation: 0.1904
+twist/error_vel_xy: 5.4447
+twist/error_vel_yaw: 1.8892
+Iteration time: 6.69s
+[1m                           Learning iteration 131/500                           [0m
+mean reward: 17.25
+mean episode length: 1463.20
+base_pose/error_height: 0.1148
+base_pose/error_orientation: 0.1804
+twist/error_vel_xy: 6.2225
+twist/error_vel_yaw: 1.9347
+Iteration time: 7.03s
+[1m                           Learning iteration 132/500                           [0m
+mean reward: 18.61
+mean episode length: 1456.24
+base_pose/error_height: 0.0981
+base_pose/error_orientation: 0.1679
+twist/error_vel_xy: 5.8306
+twist/error_vel_yaw: 1.8985
+Iteration time: 6.92s
+[1m                           Learning iteration 133/500                           [0m
+mean reward: 13.46
+mean episode length: 1437.75
+base_pose/error_height: 0.0565
+base_pose/error_orientation: 0.1652
+twist/error_vel_xy: 5.6132
+twist/error_vel_yaw: 1.8343
+Iteration time: 6.80s
+[1m                           Learning iteration 134/500                           [0m
+mean reward: 4.28
+mean episode length: 1432.76
+base_pose/error_height: 0.1074
+base_pose/error_orientation: 0.1899
+twist/error_vel_xy: 5.3638
+twist/error_vel_yaw: 1.8381
+Iteration time: 7.06s
+[1m                           Learning iteration 135/500                           [0m
+mean reward: 13.19
+mean episode length: 1454.91
+base_pose/error_height: 0.1636
+base_pose/error_orientation: 0.1752
+twist/error_vel_xy: 5.5465
+twist/error_vel_yaw: 1.8429
+Iteration time: 7.00s
+[1m                           Learning iteration 136/500                           [0m
+mean reward: 16.89
+mean episode length: 1458.66
+base_pose/error_height: 0.0585
+base_pose/error_orientation: 0.1470
+twist/error_vel_xy: 5.8943
+twist/error_vel_yaw: 1.8928
+Iteration time: 7.18s
+[1m                           Learning iteration 137/500                           [0m
+mean reward: 20.95
+mean episode length: 1480.87
+base_pose/error_height: 0.0345
+base_pose/error_orientation: 0.1125
+twist/error_vel_xy: 5.8629
+twist/error_vel_yaw: 1.8869
+Iteration time: 6.33s
+[1m                           Learning iteration 138/500                           [0m
+mean reward: 15.09
+mean episode length: 1494.73
+base_pose/error_height: 0.0342
+base_pose/error_orientation: 0.1009
+twist/error_vel_xy: 6.0022
+twist/error_vel_yaw: 1.9095
+Iteration time: 6.88s
+[1m                           Learning iteration 139/500                           [0m
+mean reward: 21.45
+mean episode length: 1418.93
+base_pose/error_height: 0.1223
+base_pose/error_orientation: 0.2411
+twist/error_vel_xy: 5.0592
+twist/error_vel_yaw: 1.7284
+Iteration time: 7.29s
+[1m                           Learning iteration 140/500                           [0m
+mean reward: 22.22
+mean episode length: 1392.42
+base_pose/error_height: 0.0916
+base_pose/error_orientation: 0.1510
+twist/error_vel_xy: 5.1826
+twist/error_vel_yaw: 1.8483
+Iteration time: 7.20s
+[1m                           Learning iteration 141/500                           [0m
+mean reward: 18.27
+mean episode length: 1468.67
+base_pose/error_height: 0.0482
+base_pose/error_orientation: 0.1326
+twist/error_vel_xy: 5.3555
+twist/error_vel_yaw: 1.9167
+Iteration time: 7.60s
+[1m                           Learning iteration 142/500                           [0m
+mean reward: 21.00
+mean episode length: 1479.95
+base_pose/error_height: 0.0594
+base_pose/error_orientation: 0.1380
+twist/error_vel_xy: 5.8496
+twist/error_vel_yaw: 1.8940
+Iteration time: 6.79s
+[1m                           Learning iteration 143/500                           [0m
+mean reward: 25.13
+mean episode length: 1480.80
+base_pose/error_height: 0.0703
+base_pose/error_orientation: 0.1285
+twist/error_vel_xy: 6.0307
+twist/error_vel_yaw: 1.8721
+Iteration time: 7.26s
+[1m                           Learning iteration 144/500                           [0m
+mean reward: 31.46
+mean episode length: 1477.26
+base_pose/error_height: 0.2009
+base_pose/error_orientation: 0.1615
+twist/error_vel_xy: 5.4128
+twist/error_vel_yaw: 1.8475
+Iteration time: 6.95s
+[1m                           Learning iteration 145/500                           [0m
+mean reward: 31.11
+mean episode length: 1455.84
+base_pose/error_height: 0.1111
+base_pose/error_orientation: 0.1384
+twist/error_vel_xy: 4.8220
+twist/error_vel_yaw: 1.8595
+Iteration time: 7.54s
+[1m                           Learning iteration 146/500                           [0m
+mean reward: 18.62
+mean episode length: 1469.16
+base_pose/error_height: 0.0922
+base_pose/error_orientation: 0.1501
+twist/error_vel_xy: 5.4982
+twist/error_vel_yaw: 1.8328
+Iteration time: 7.29s
+[1m                           Learning iteration 147/500                           [0m
+mean reward: 19.32
+mean episode length: 1463.27
+base_pose/error_height: 0.0929
+base_pose/error_orientation: 0.2086
+twist/error_vel_xy: 5.3917
+twist/error_vel_yaw: 1.8872
+Iteration time: 7.41s
+[1m                           Learning iteration 148/500                           [0m
+mean reward: 31.30
+mean episode length: 1458.12
+base_pose/error_height: 0.3121
+base_pose/error_orientation: 0.2249
+twist/error_vel_xy: 5.4087
+twist/error_vel_yaw: 1.8317
+Iteration time: 7.21s
+[1m                           Learning iteration 149/500                           [0m
+mean reward: 32.94
+mean episode length: 1452.23
+base_pose/error_height: 0.1268
+base_pose/error_orientation: 0.1568
+twist/error_vel_xy: 5.7754
+twist/error_vel_yaw: 1.8299
+Iteration time: 6.81s
+[1m                           Learning iteration 150/500                           [0m
+mean reward: 36.22
+mean episode length: 1462.18
+base_pose/error_height: 0.0825
+base_pose/error_orientation: 0.1495
+twist/error_vel_xy: 5.6117
+twist/error_vel_yaw: 1.8323
+Iteration time: 7.33s
+[1m                           Learning iteration 151/500                           [0m
+mean reward: 36.69
+mean episode length: 1472.73
+base_pose/error_height: 0.0375
+base_pose/error_orientation: 0.1235
+twist/error_vel_xy: 5.8862
+twist/error_vel_yaw: 1.8553
+Iteration time: 7.15s
+[1m                           Learning iteration 152/500                           [0m
+mean reward: 35.77
+mean episode length: 1460.17
+base_pose/error_height: 0.1432
+base_pose/error_orientation: 0.1865
+twist/error_vel_xy: 5.4620
+twist/error_vel_yaw: 1.8246
+Iteration time: 7.49s
+[1m                           Learning iteration 153/500                           [0m
+mean reward: 34.92
+mean episode length: 1469.30
+base_pose/error_height: 0.0986
+base_pose/error_orientation: 0.1772
+twist/error_vel_xy: 5.8817
+twist/error_vel_yaw: 1.8698
+Iteration time: 7.65s
+[1m                           Learning iteration 154/500                           [0m
+mean reward: 33.44
+mean episode length: 1460.83
+base_pose/error_height: 0.0540
+base_pose/error_orientation: 0.1492
+twist/error_vel_xy: 5.7708
+twist/error_vel_yaw: 1.8770
+Iteration time: 7.10s
+[1m                           Learning iteration 155/500                           [0m
+mean reward: 29.63
+mean episode length: 1458.46
+base_pose/error_height: 0.0634
+base_pose/error_orientation: 0.1547
+twist/error_vel_xy: 5.0170
+twist/error_vel_yaw: 1.8469
+Iteration time: 7.68s
+[1m                           Learning iteration 156/500                           [0m
+mean reward: 4.50
+mean episode length: 1457.81
+base_pose/error_height: 0.0795
+base_pose/error_orientation: 0.1894
+twist/error_vel_xy: 5.5957
+twist/error_vel_yaw: 1.8490
+Iteration time: 7.90s
+[1m                           Learning iteration 157/500                           [0m
+mean reward: 35.00
+mean episode length: 1500.00
+base_pose/error_height: 0.0398
+base_pose/error_orientation: 0.1130
+twist/error_vel_xy: 5.5632
+twist/error_vel_yaw: 1.8785
+Iteration time: 8.28s
+[1m                           Learning iteration 158/500                           [0m
+mean reward: 31.99
+mean episode length: 1490.94
+base_pose/error_height: 0.1048
+base_pose/error_orientation: 0.1495
+twist/error_vel_xy: 5.3746
+twist/error_vel_yaw: 1.8592
+Iteration time: 8.04s
+[1m                           Learning iteration 159/500                           [0m
+mean reward: 37.59
+mean episode length: 1487.21
+base_pose/error_height: 0.0638
+base_pose/error_orientation: 0.1402
+twist/error_vel_xy: 5.6673
+twist/error_vel_yaw: 1.8637
+Iteration time: 7.94s
+[1m                           Learning iteration 160/500                           [0m
+mean reward: 25.97
+mean episode length: 1455.48
+base_pose/error_height: 0.0439
+base_pose/error_orientation: 0.1725
+twist/error_vel_xy: 5.5598
+twist/error_vel_yaw: 1.8037
+Iteration time: 7.68s
+[1m                           Learning iteration 161/500                           [0m
+mean reward: 23.70
+mean episode length: 1452.47
+base_pose/error_height: 0.0647
+base_pose/error_orientation: 0.1537
+twist/error_vel_xy: 5.5381
+twist/error_vel_yaw: 1.7885
+Iteration time: 7.60s
+[1m                           Learning iteration 162/500                           [0m
+mean reward: 33.39
+mean episode length: 1465.08
+base_pose/error_height: 0.0590
+base_pose/error_orientation: 0.1519
+twist/error_vel_xy: 5.4902
+twist/error_vel_yaw: 1.8152
+Iteration time: 7.45s
+[1m                           Learning iteration 163/500                           [0m
+mean reward: 38.25
+mean episode length: 1476.93
+base_pose/error_height: 0.0473
+base_pose/error_orientation: 0.1234
+twist/error_vel_xy: 5.2356
+twist/error_vel_yaw: 1.8414
+Iteration time: 7.50s
+[1m                           Learning iteration 164/500                           [0m
+mean reward: 39.63
+mean episode length: 1460.91
+base_pose/error_height: 0.0317
+base_pose/error_orientation: 0.1186
+twist/error_vel_xy: 5.0929
+twist/error_vel_yaw: 1.8049
+Iteration time: 7.51s
+[1m                           Learning iteration 165/500                           [0m
+mean reward: 39.55
+mean episode length: 1475.13
+base_pose/error_height: 0.0351
+base_pose/error_orientation: 0.1265
+twist/error_vel_xy: 5.6626
+twist/error_vel_yaw: 1.8067
+Iteration time: 7.76s
+[1m                           Learning iteration 166/500                           [0m
+mean reward: 36.51
+mean episode length: 1479.87
+base_pose/error_height: 0.0555
+base_pose/error_orientation: 0.1202
+twist/error_vel_xy: 6.3542
+twist/error_vel_yaw: 1.8409
+Iteration time: 6.99s
+[1m                           Learning iteration 167/500                           [0m
+mean reward: 34.47
+mean episode length: 1459.87
+base_pose/error_height: 0.0611
+base_pose/error_orientation: 0.1925
+twist/error_vel_xy: 5.5840
+twist/error_vel_yaw: 1.8117
+Iteration time: 7.08s
+[1m                           Learning iteration 168/500                           [0m
+mean reward: 39.85
+mean episode length: 1489.33
+base_pose/error_height: 0.0674
+base_pose/error_orientation: 0.1225
+twist/error_vel_xy: 5.9408
+twist/error_vel_yaw: 1.8592
+Iteration time: 7.41s
+[1m                           Learning iteration 169/500                           [0m
+mean reward: 40.26
+mean episode length: 1477.15
+base_pose/error_height: 0.0497
+base_pose/error_orientation: 0.1452
+twist/error_vel_xy: 5.2615
+twist/error_vel_yaw: 1.7763
+Iteration time: 7.10s
+[1m                           Learning iteration 170/500                           [0m
+mean reward: 41.81
+mean episode length: 1472.06
+base_pose/error_height: 0.1733
+base_pose/error_orientation: 0.1689
+twist/error_vel_xy: 5.5956
+twist/error_vel_yaw: 1.8052
+Iteration time: 7.44s
+[1m                           Learning iteration 171/500                           [0m
+mean reward: 35.19
+mean episode length: 1458.90
+base_pose/error_height: 0.0782
+base_pose/error_orientation: 0.1849
+twist/error_vel_xy: 5.6593
+twist/error_vel_yaw: 1.7811
+Iteration time: 7.81s
+[1m                           Learning iteration 172/500                           [0m
+mean reward: 32.39
+mean episode length: 1441.15
+base_pose/error_height: 0.0537
+base_pose/error_orientation: 0.1585
+twist/error_vel_xy: 5.7698
+twist/error_vel_yaw: 1.8264
+Iteration time: 7.24s
+[1m                           Learning iteration 173/500                           [0m
+mean reward: 36.75
+mean episode length: 1457.80
+base_pose/error_height: 0.0419
+base_pose/error_orientation: 0.1666
+twist/error_vel_xy: 5.9373
+twist/error_vel_yaw: 1.7334
+Iteration time: 7.41s
+[1m                           Learning iteration 174/500                           [0m
+mean reward: 36.08
+mean episode length: 1463.77
+base_pose/error_height: 0.0561
+base_pose/error_orientation: 0.1461
+twist/error_vel_xy: 5.4722
+twist/error_vel_yaw: 1.8179
+Iteration time: 7.51s
+[1m                           Learning iteration 175/500                           [0m
+mean reward: 37.33
+mean episode length: 1468.84
+base_pose/error_height: 0.0588
+base_pose/error_orientation: 0.1324
+twist/error_vel_xy: 6.0463
+twist/error_vel_yaw: 1.8154
+Iteration time: 7.24s
+[1m                           Learning iteration 176/500                           [0m
+mean reward: 39.12
+mean episode length: 1448.72
+base_pose/error_height: 0.0520
+base_pose/error_orientation: 0.1515
+twist/error_vel_xy: 5.9028
+twist/error_vel_yaw: 1.8433
+Iteration time: 7.63s
+[1m                           Learning iteration 177/500                           [0m
+mean reward: 38.60
+mean episode length: 1433.08
+base_pose/error_height: 0.0482
+base_pose/error_orientation: 0.1685
+twist/error_vel_xy: 5.2794
+twist/error_vel_yaw: 1.7174
+Iteration time: 7.05s
+[1m                           Learning iteration 178/500                           [0m
+mean reward: 34.70
+mean episode length: 1443.56
+base_pose/error_height: 0.0428
+base_pose/error_orientation: 0.1187
+twist/error_vel_xy: 5.0843
+twist/error_vel_yaw: 1.8116
+Iteration time: 7.79s
+[1m                           Learning iteration 179/500                           [0m
+mean reward: 37.61
+mean episode length: 1475.87
+base_pose/error_height: 0.0641
+base_pose/error_orientation: 0.1683
+twist/error_vel_xy: 4.9044
+twist/error_vel_yaw: 1.7831
+Iteration time: 7.29s
+[1m                           Learning iteration 180/500                           [0m
+mean reward: 31.97
+mean episode length: 1489.90
+base_pose/error_height: 0.0459
+base_pose/error_orientation: 0.1011
+twist/error_vel_xy: 6.5791
+twist/error_vel_yaw: 1.7846
+Iteration time: 6.84s
+[1m                           Learning iteration 181/500                           [0m
+mean reward: 32.52
+mean episode length: 1469.48
+base_pose/error_height: 0.0692
+base_pose/error_orientation: 0.1767
+twist/error_vel_xy: 5.5211
+twist/error_vel_yaw: 1.7422
+Iteration time: 7.02s
+[1m                           Learning iteration 182/500                           [0m
+mean reward: 40.31
+mean episode length: 1467.30
+base_pose/error_height: 0.0370
+base_pose/error_orientation: 0.1222
+twist/error_vel_xy: 5.9594
+twist/error_vel_yaw: 1.8087
+Iteration time: 7.51s
+[1m                           Learning iteration 183/500                           [0m
+mean reward: 32.81
+mean episode length: 1441.34
+base_pose/error_height: 0.0825
+base_pose/error_orientation: 0.1863
+twist/error_vel_xy: 5.6156
+twist/error_vel_yaw: 1.7857
+Iteration time: 7.82s
+[1m                           Learning iteration 184/500                           [0m
+mean reward: 29.22
+mean episode length: 1404.82
+base_pose/error_height: 0.0451
+base_pose/error_orientation: 0.2024
+twist/error_vel_xy: 5.3227
+twist/error_vel_yaw: 1.6979
+Iteration time: 7.41s
+[1m                           Learning iteration 185/500                           [0m
+mean reward: 27.73
+mean episode length: 1431.54
+base_pose/error_height: 0.0630
+base_pose/error_orientation: 0.1242
+twist/error_vel_xy: 5.7492
+twist/error_vel_yaw: 1.8027
+Iteration time: 7.45s
+[1m                           Learning iteration 186/500                           [0m
+mean reward: 29.11
+mean episode length: 1477.61
+base_pose/error_height: 0.0417
+base_pose/error_orientation: 0.1058
+twist/error_vel_xy: 5.7106
+twist/error_vel_yaw: 1.8096
+Iteration time: 7.69s
+[1m                           Learning iteration 187/500                           [0m
+mean reward: 33.02
+mean episode length: 1463.52
+base_pose/error_height: 0.0416
+base_pose/error_orientation: 0.1733
+twist/error_vel_xy: 5.1571
+twist/error_vel_yaw: 1.7719
+Iteration time: 6.81s
+[1m                           Learning iteration 188/500                           [0m
+mean reward: 38.24
+mean episode length: 1451.08
+base_pose/error_height: 0.0778
+base_pose/error_orientation: 0.1805
+twist/error_vel_xy: 5.9160
+twist/error_vel_yaw: 1.7752
+Iteration time: 6.86s
+[1m                           Learning iteration 189/500                           [0m
+mean reward: 37.15
+mean episode length: 1446.60
+base_pose/error_height: 0.0660
+base_pose/error_orientation: 0.1711
+twist/error_vel_xy: 6.5009
+twist/error_vel_yaw: 1.7843
+Iteration time: 6.69s
+[1m                           Learning iteration 190/500                           [0m
+mean reward: 28.84
+mean episode length: 1440.14
+base_pose/error_height: 0.0638
+base_pose/error_orientation: 0.1930
+twist/error_vel_xy: 5.8279
+twist/error_vel_yaw: 1.8125
+Iteration time: 6.93s
+[1m                           Learning iteration 191/500                           [0m
+mean reward: 33.48
+mean episode length: 1445.06
+base_pose/error_height: 0.0395
+base_pose/error_orientation: 0.1679
+twist/error_vel_xy: 5.6799
+twist/error_vel_yaw: 1.7533
+Iteration time: 6.89s
+[1m                           Learning iteration 192/500                           [0m
+mean reward: 38.39
+mean episode length: 1448.21
+base_pose/error_height: 0.0995
+base_pose/error_orientation: 0.1484
+twist/error_vel_xy: 5.4787
+twist/error_vel_yaw: 1.7296
+Iteration time: 7.55s
+[1m                           Learning iteration 193/500                           [0m
+mean reward: 38.90
+mean episode length: 1465.33
+base_pose/error_height: 0.0453
+base_pose/error_orientation: 0.1550
+twist/error_vel_xy: 6.2202
+twist/error_vel_yaw: 1.8039
+Iteration time: 7.51s
+[1m                           Learning iteration 194/500                           [0m
+mean reward: 40.02
+mean episode length: 1489.36
+base_pose/error_height: 0.0327
+base_pose/error_orientation: 0.1487
+twist/error_vel_xy: 5.4826
+twist/error_vel_yaw: 1.7569
+Iteration time: 6.94s
+[1m                           Learning iteration 195/500                           [0m
+mean reward: 31.95
+mean episode length: 1495.89
+base_pose/error_height: 0.0432
+base_pose/error_orientation: 0.1072
+twist/error_vel_xy: 5.7268
+twist/error_vel_yaw: 1.8231
+Iteration time: 7.10s
+[1m                           Learning iteration 196/500                           [0m
+mean reward: 41.51
+mean episode length: 1474.75
+base_pose/error_height: 0.0616
+base_pose/error_orientation: 0.1475
+twist/error_vel_xy: 5.8802
+twist/error_vel_yaw: 1.7915
+Iteration time: 6.98s
+[1m                           Learning iteration 197/500                           [0m
+mean reward: 42.01
+mean episode length: 1450.04
+base_pose/error_height: 0.0675
+base_pose/error_orientation: 0.1545
+twist/error_vel_xy: 5.2025
+twist/error_vel_yaw: 1.7826
+Iteration time: 6.97s
+[1m                           Learning iteration 198/500                           [0m
+mean reward: 40.35
+mean episode length: 1453.34
+base_pose/error_height: 0.0608
+base_pose/error_orientation: 0.1408
+twist/error_vel_xy: 4.9996
+twist/error_vel_yaw: 1.7543
+Iteration time: 7.03s
+[1m                           Learning iteration 199/500                           [0m
+mean reward: 39.06
+mean episode length: 1454.42
+base_pose/error_height: 0.1667
+base_pose/error_orientation: 0.2460
+twist/error_vel_xy: 4.9983
+twist/error_vel_yaw: 1.6900
+Iteration time: 7.37s
+[1m                           Learning iteration 200/500                           [0m
+mean reward: 39.26
+mean episode length: 1456.11
+base_pose/error_height: 0.0472
+base_pose/error_orientation: 0.1425
+twist/error_vel_xy: 5.9038
+twist/error_vel_yaw: 1.8099
+Iteration time: 7.08s
+[1m                           Learning iteration 201/500                           [0m
+mean reward: 34.98
+mean episode length: 1450.75
+base_pose/error_height: 0.0478
+base_pose/error_orientation: 0.1571
+twist/error_vel_xy: 5.5262
+twist/error_vel_yaw: 1.7502
+Iteration time: 7.24s
+[1m                           Learning iteration 202/500                           [0m
+mean reward: 38.13
+mean episode length: 1454.18
+base_pose/error_height: 0.0523
+base_pose/error_orientation: 0.1648
+twist/error_vel_xy: 5.7537
+twist/error_vel_yaw: 1.7589
+Iteration time: 7.22s
+[1m                           Learning iteration 203/500                           [0m
+mean reward: 36.56
+mean episode length: 1460.61
+base_pose/error_height: 0.0683
+base_pose/error_orientation: 0.1576
+twist/error_vel_xy: 5.6918
+twist/error_vel_yaw: 1.7765
+Iteration time: 6.94s
+[1m                           Learning iteration 204/500                           [0m
+mean reward: 33.91
+mean episode length: 1447.31
+base_pose/error_height: 0.0277
+base_pose/error_orientation: 0.1454
+twist/error_vel_xy: 5.2948
+twist/error_vel_yaw: 1.7507
+Iteration time: 7.22s
+[1m                           Learning iteration 205/500                           [0m
+mean reward: 36.10
+mean episode length: 1439.61
+base_pose/error_height: 0.0606
+base_pose/error_orientation: 0.2000
+twist/error_vel_xy: 5.8849
+twist/error_vel_yaw: 1.6919
+Iteration time: 7.57s
+[1m                           Learning iteration 206/500                           [0m
+mean reward: 37.17
+mean episode length: 1464.78
+base_pose/error_height: 0.1690
+base_pose/error_orientation: 0.1405
+twist/error_vel_xy: 6.1045
+twist/error_vel_yaw: 1.7804
+Iteration time: 7.97s
+[1m                           Learning iteration 207/500                           [0m
+mean reward: 32.42
+mean episode length: 1457.12
+base_pose/error_height: 0.0639
+base_pose/error_orientation: 0.1625
+twist/error_vel_xy: 6.0790
+twist/error_vel_yaw: 1.7609
+Iteration time: 7.17s
+[1m                           Learning iteration 208/500                           [0m
+mean reward: 38.11
+mean episode length: 1453.10
+base_pose/error_height: 0.0664
+base_pose/error_orientation: 0.1598
+twist/error_vel_xy: 5.3092
+twist/error_vel_yaw: 1.7606
+Iteration time: 7.48s
+[1m                           Learning iteration 209/500                           [0m
+mean reward: 40.42
+mean episode length: 1449.09
+base_pose/error_height: 0.0695
+base_pose/error_orientation: 0.2046
+twist/error_vel_xy: 5.3054
+twist/error_vel_yaw: 1.6886
+Iteration time: 7.15s
+[1m                           Learning iteration 210/500                           [0m
+mean reward: 36.77
+mean episode length: 1440.78
+base_pose/error_height: 0.0561
+base_pose/error_orientation: 0.1717
+twist/error_vel_xy: 5.1641
+twist/error_vel_yaw: 1.7596
+Iteration time: 7.04s
+[1m                           Learning iteration 211/500                           [0m
+mean reward: 35.28
+mean episode length: 1474.54
+base_pose/error_height: 0.0480
+base_pose/error_orientation: 0.1214
+twist/error_vel_xy: 6.4816
+twist/error_vel_yaw: 1.7990
+Iteration time: 7.14s
+[1m                           Learning iteration 212/500                           [0m
+mean reward: 28.48
+mean episode length: 1439.99
+base_pose/error_height: 0.0644
+base_pose/error_orientation: 0.1450
+twist/error_vel_xy: 5.8438
+twist/error_vel_yaw: 1.7075
+Iteration time: 6.74s
+[1m                           Learning iteration 213/500                           [0m
+mean reward: 29.10
+mean episode length: 1454.95
+base_pose/error_height: 0.0378
+base_pose/error_orientation: 0.1094
+twist/error_vel_xy: 5.7866
+twist/error_vel_yaw: 1.7998
+Iteration time: 7.15s
+[1m                           Learning iteration 214/500                           [0m
+mean reward: 36.37
+mean episode length: 1432.28
+base_pose/error_height: 0.0467
+base_pose/error_orientation: 0.1899
+twist/error_vel_xy: 5.1349
+twist/error_vel_yaw: 1.6389
+Iteration time: 7.29s
+[1m                           Learning iteration 215/500                           [0m
+mean reward: 35.96
+mean episode length: 1444.61
+base_pose/error_height: 0.0324
+base_pose/error_orientation: 0.1256
+twist/error_vel_xy: 5.9081
+twist/error_vel_yaw: 1.7899
+Iteration time: 7.46s
+[1m                           Learning iteration 216/500                           [0m
+mean reward: 38.36
+mean episode length: 1484.24
+base_pose/error_height: 0.0347
+base_pose/error_orientation: 0.1262
+twist/error_vel_xy: 6.0010
+twist/error_vel_yaw: 1.7900
+Iteration time: 6.92s
+[1m                           Learning iteration 217/500                           [0m
+mean reward: 42.66
+mean episode length: 1482.06
+base_pose/error_height: 0.0400
+base_pose/error_orientation: 0.1137
+twist/error_vel_xy: 6.4075
+twist/error_vel_yaw: 1.8122
+Iteration time: 7.24s
+[1m                           Learning iteration 218/500                           [0m
+mean reward: 39.49
+mean episode length: 1456.87
+base_pose/error_height: 0.0440
+base_pose/error_orientation: 0.1384
+twist/error_vel_xy: 5.5812
+twist/error_vel_yaw: 1.7765
+Iteration time: 7.28s
+[1m                           Learning iteration 219/500                           [0m
+mean reward: 39.40
+mean episode length: 1474.26
+base_pose/error_height: 0.0659
+base_pose/error_orientation: 0.1287
+twist/error_vel_xy: 5.5925
+twist/error_vel_yaw: 1.8008
+Iteration time: 7.18s
+[1m                           Learning iteration 220/500                           [0m
+mean reward: 37.78
+mean episode length: 1489.88
+base_pose/error_height: 0.0377
+base_pose/error_orientation: 0.1252
+twist/error_vel_xy: 5.9244
+twist/error_vel_yaw: 1.7864
+Iteration time: 7.39s
+[1m                           Learning iteration 221/500                           [0m
+mean reward: 42.92
+mean episode length: 1471.38
+base_pose/error_height: 0.0557
+base_pose/error_orientation: 0.1371
+twist/error_vel_xy: 5.5546
+twist/error_vel_yaw: 1.7619
+Iteration time: 7.82s
+[1m                           Learning iteration 222/500                           [0m
+mean reward: 36.83
+mean episode length: 1465.09
+base_pose/error_height: 0.0702
+base_pose/error_orientation: 0.1480
+twist/error_vel_xy: 5.5398
+twist/error_vel_yaw: 1.7686
+Iteration time: 7.44s
+[1m                           Learning iteration 223/500                           [0m
+mean reward: 30.36
+mean episode length: 1450.87
+base_pose/error_height: 0.0786
+base_pose/error_orientation: 0.1758
+twist/error_vel_xy: 5.6827
+twist/error_vel_yaw: 1.7296
+Iteration time: 7.36s
+[1m                           Learning iteration 224/500                           [0m
+mean reward: 28.17
+mean episode length: 1484.50
+base_pose/error_height: 0.0493
+base_pose/error_orientation: 0.1164
+twist/error_vel_xy: 5.8296
+twist/error_vel_yaw: 1.7831
+Iteration time: 7.73s
+[1m                           Learning iteration 225/500                           [0m
+mean reward: 31.50
+mean episode length: 1452.93
+base_pose/error_height: 0.0524
+base_pose/error_orientation: 0.1888
+twist/error_vel_xy: 5.4351
+twist/error_vel_yaw: 1.6850
+Iteration time: 7.77s
+[1m                           Learning iteration 226/500                           [0m
+mean reward: 42.78
+mean episode length: 1481.75
+base_pose/error_height: 0.0786
+base_pose/error_orientation: 0.1475
+twist/error_vel_xy: 5.3412
+twist/error_vel_yaw: 1.7463
+Iteration time: 7.68s
+[1m                           Learning iteration 227/500                           [0m
+mean reward: 31.54
+mean episode length: 1482.64
+base_pose/error_height: 0.0473
+base_pose/error_orientation: 0.1217
+twist/error_vel_xy: 6.3385
+twist/error_vel_yaw: 1.7771
+Iteration time: 7.48s
+[1m                           Learning iteration 228/500                           [0m
+mean reward: 33.40
+mean episode length: 1486.30
+base_pose/error_height: 0.0614
+base_pose/error_orientation: 0.1162
+twist/error_vel_xy: 5.8235
+twist/error_vel_yaw: 1.7914
+Iteration time: 7.68s
+[1m                           Learning iteration 229/500                           [0m
+mean reward: 43.42
+mean episode length: 1474.01
+base_pose/error_height: 0.0544
+base_pose/error_orientation: 0.1403
+twist/error_vel_xy: 5.7020
+twist/error_vel_yaw: 1.7428
+Iteration time: 7.32s
+[1m                           Learning iteration 230/500                           [0m
+mean reward: 40.07
+mean episode length: 1478.73
+base_pose/error_height: 0.0368
+base_pose/error_orientation: 0.1008
+twist/error_vel_xy: 5.4861
+twist/error_vel_yaw: 1.8117
+Iteration time: 7.09s
+[1m                           Learning iteration 231/500                           [0m
+mean reward: 40.52
+mean episode length: 1499.26
+base_pose/error_height: 0.0385
+base_pose/error_orientation: 0.1007
+twist/error_vel_xy: 5.5519
+twist/error_vel_yaw: 1.7877
+Iteration time: 7.50s
+[1m                           Learning iteration 232/500                           [0m
+mean reward: 33.67
+mean episode length: 1486.20
+base_pose/error_height: 0.0567
+base_pose/error_orientation: 0.1377
+twist/error_vel_xy: 5.0678
+twist/error_vel_yaw: 1.8062
+Iteration time: 6.97s
+[1m                           Learning iteration 233/500                           [0m
+mean reward: 21.78
+mean episode length: 1470.79
+base_pose/error_height: 0.0437
+base_pose/error_orientation: 0.1234
+twist/error_vel_xy: 6.5292
+twist/error_vel_yaw: 1.7931
+Iteration time: 7.72s
+[1m                           Learning iteration 234/500                           [0m
+mean reward: 21.80
+mean episode length: 1438.44
+base_pose/error_height: 0.0876
+base_pose/error_orientation: 0.1856
+twist/error_vel_xy: 5.7382
+twist/error_vel_yaw: 1.6971
+Iteration time: 7.97s
+[1m                           Learning iteration 235/500                           [0m
+mean reward: 37.47
+mean episode length: 1423.12
+base_pose/error_height: 0.0560
+base_pose/error_orientation: 0.1691
+twist/error_vel_xy: 5.7043
+twist/error_vel_yaw: 1.7388
+Iteration time: 6.93s
+[1m                           Learning iteration 236/500                           [0m
+mean reward: 34.65
+mean episode length: 1449.34
+base_pose/error_height: 0.0404
+base_pose/error_orientation: 0.1448
+twist/error_vel_xy: 5.2125
+twist/error_vel_yaw: 1.7583
+Iteration time: 7.12s
+[1m                           Learning iteration 237/500                           [0m
+mean reward: 32.24
+mean episode length: 1459.79
+base_pose/error_height: 0.0391
+base_pose/error_orientation: 0.1372
+twist/error_vel_xy: 5.6241
+twist/error_vel_yaw: 1.7470
+Iteration time: 6.97s
+[1m                           Learning iteration 238/500                           [0m
+mean reward: 36.91
+mean episode length: 1457.89
+base_pose/error_height: 0.0387
+base_pose/error_orientation: 0.1521
+twist/error_vel_xy: 6.2872
+twist/error_vel_yaw: 1.7627
+Iteration time: 6.98s
+[1m                           Learning iteration 239/500                           [0m
+mean reward: 38.30
+mean episode length: 1441.28
+base_pose/error_height: 0.0532
+base_pose/error_orientation: 0.2090
+twist/error_vel_xy: 5.9802
+twist/error_vel_yaw: 1.6929
+Iteration time: 6.69s
+[1m                           Learning iteration 240/500                           [0m
+mean reward: 31.33
+mean episode length: 1433.51
+base_pose/error_height: 0.0878
+base_pose/error_orientation: 0.1799
+twist/error_vel_xy: 6.3727
+twist/error_vel_yaw: 1.7104
+Iteration time: 6.74s
+[1m                           Learning iteration 241/500                           [0m
+mean reward: 32.64
+mean episode length: 1449.50
+base_pose/error_height: 0.0679
+base_pose/error_orientation: 0.1416
+twist/error_vel_xy: 6.2109
+twist/error_vel_yaw: 1.7899
+Iteration time: 6.93s
+[1m                           Learning iteration 242/500                           [0m
+mean reward: 38.08
+mean episode length: 1477.62
+base_pose/error_height: 0.0467
+base_pose/error_orientation: 0.1320
+twist/error_vel_xy: 5.9133
+twist/error_vel_yaw: 1.7209
+Iteration time: 6.83s
+[1m                           Learning iteration 243/500                           [0m
+mean reward: 38.66
+mean episode length: 1463.60
+base_pose/error_height: 0.0485
+base_pose/error_orientation: 0.2057
+twist/error_vel_xy: 4.9503
+twist/error_vel_yaw: 1.6725
+Iteration time: 6.98s
+[1m                           Learning iteration 244/500                           [0m
+mean reward: 35.16
+mean episode length: 1441.05
+base_pose/error_height: 0.0857
+base_pose/error_orientation: 0.2194
+twist/error_vel_xy: 4.9412
+twist/error_vel_yaw: 1.6826
+Iteration time: 7.83s
+[1m                           Learning iteration 245/500                           [0m
+mean reward: 33.64
+mean episode length: 1462.81
+base_pose/error_height: 0.0885
+base_pose/error_orientation: 0.1493
+twist/error_vel_xy: 6.2350
+twist/error_vel_yaw: 1.7887
+Iteration time: 7.46s
+[1m                           Learning iteration 246/500                           [0m
+mean reward: 36.97
+mean episode length: 1473.36
+base_pose/error_height: 0.0386
+base_pose/error_orientation: 0.1820
+twist/error_vel_xy: 5.7563
+twist/error_vel_yaw: 1.7360
+Iteration time: 7.07s
+[1m                           Learning iteration 247/500                           [0m
+mean reward: 38.44
+mean episode length: 1453.05
+base_pose/error_height: 0.0441
+base_pose/error_orientation: 0.1347
+twist/error_vel_xy: 6.3264
+twist/error_vel_yaw: 1.7318
+Iteration time: 6.83s
+[1m                           Learning iteration 248/500                           [0m
+mean reward: 35.82
+mean episode length: 1476.03
+base_pose/error_height: 0.0354
+base_pose/error_orientation: 0.1342
+twist/error_vel_xy: 6.5228
+twist/error_vel_yaw: 1.8042
+Iteration time: 7.34s
+[1m                           Learning iteration 249/500                           [0m
+mean reward: 34.39
+mean episode length: 1473.06
+base_pose/error_height: 0.0478
+base_pose/error_orientation: 0.1649
+twist/error_vel_xy: 5.1838
+twist/error_vel_yaw: 1.7470
+Iteration time: 6.59s
+[1m                           Learning iteration 250/500                           [0m
+mean reward: 38.83
+mean episode length: 1465.93
+base_pose/error_height: 0.0454
+base_pose/error_orientation: 0.1587
+twist/error_vel_xy: 5.7741
+twist/error_vel_yaw: 1.7186
+Iteration time: 7.03s
+[1m                           Learning iteration 251/500                           [0m
+mean reward: 36.75
+mean episode length: 1466.94
+base_pose/error_height: 0.0597
+base_pose/error_orientation: 0.1650
+twist/error_vel_xy: 5.0572
+twist/error_vel_yaw: 1.7134
+Iteration time: 6.07s
+[1m                           Learning iteration 252/500                           [0m
+mean reward: 39.97
+mean episode length: 1458.33
+base_pose/error_height: 0.0476
+base_pose/error_orientation: 0.1775
+twist/error_vel_xy: 5.9730
+twist/error_vel_yaw: 1.7429
+Iteration time: 6.57s
+[1m                           Learning iteration 253/500                           [0m
+mean reward: 37.31
+mean episode length: 1443.38
+base_pose/error_height: 0.0930
+base_pose/error_orientation: 0.1458
+twist/error_vel_xy: 5.1804
+twist/error_vel_yaw: 1.7723
+Iteration time: 7.24s
+[1m                           Learning iteration 254/500                           [0m
+mean reward: 37.18
+mean episode length: 1472.37
+base_pose/error_height: 0.0436
+base_pose/error_orientation: 0.1478
+twist/error_vel_xy: 5.8250
+twist/error_vel_yaw: 1.7305
+Iteration time: 7.29s
+[1m                           Learning iteration 255/500                           [0m
+mean reward: 36.43
+mean episode length: 1448.14
+base_pose/error_height: 0.0690
+base_pose/error_orientation: 0.2225
+twist/error_vel_xy: 5.2736
+twist/error_vel_yaw: 1.6467
+Iteration time: 7.08s
+[1m                           Learning iteration 256/500                           [0m
+mean reward: 35.32
+mean episode length: 1427.50
+base_pose/error_height: 0.0313
+base_pose/error_orientation: 0.1468
+twist/error_vel_xy: 5.6647
+twist/error_vel_yaw: 1.7103
+Iteration time: 7.08s
+[1m                           Learning iteration 257/500                           [0m
+mean reward: 27.38
+mean episode length: 1462.77
+base_pose/error_height: 0.0750
+base_pose/error_orientation: 0.1717
+twist/error_vel_xy: 5.7708
+twist/error_vel_yaw: 1.7375
+Iteration time: 7.14s
+[1m                           Learning iteration 258/500                           [0m
+mean reward: 26.42
+mean episode length: 1478.16
+base_pose/error_height: 0.0410
+base_pose/error_orientation: 0.1190
+twist/error_vel_xy: 5.7549
+twist/error_vel_yaw: 1.8052
+Iteration time: 6.59s
+[1m                           Learning iteration 259/500                           [0m
+mean reward: 34.13
+mean episode length: 1486.65
+base_pose/error_height: 0.0711
+base_pose/error_orientation: 0.1318
+twist/error_vel_xy: 5.5048
+twist/error_vel_yaw: 1.7769
+Iteration time: 7.20s
+[1m                           Learning iteration 260/500                           [0m
+mean reward: 40.16
+mean episode length: 1438.02
+base_pose/error_height: 0.0579
+base_pose/error_orientation: 0.2129
+twist/error_vel_xy: 5.3202
+twist/error_vel_yaw: 1.6864
+Iteration time: 7.45s
+[1m                           Learning iteration 261/500                           [0m
+mean reward: 41.03
+mean episode length: 1429.15
+base_pose/error_height: 0.0728
+base_pose/error_orientation: 0.1744
+twist/error_vel_xy: 5.5120
+twist/error_vel_yaw: 1.6869
+Iteration time: 7.54s
+[1m                           Learning iteration 262/500                           [0m
+mean reward: 37.33
+mean episode length: 1444.25
+base_pose/error_height: 0.0311
+base_pose/error_orientation: 0.1289
+twist/error_vel_xy: 6.1032
+twist/error_vel_yaw: 1.7414
+Iteration time: 6.89s
+[1m                           Learning iteration 263/500                           [0m
+mean reward: 35.59
+mean episode length: 1448.93
+base_pose/error_height: 0.0457
+base_pose/error_orientation: 0.1592
+twist/error_vel_xy: 5.4654
+twist/error_vel_yaw: 1.7257
+Iteration time: 7.13s
+[1m                           Learning iteration 264/500                           [0m
+mean reward: 34.34
+mean episode length: 1453.87
+base_pose/error_height: 0.0601
+base_pose/error_orientation: 0.1478
+twist/error_vel_xy: 5.2423
+twist/error_vel_yaw: 1.7276
+Iteration time: 7.36s
+[1m                           Learning iteration 265/500                           [0m
+mean reward: 34.93
+mean episode length: 1481.25
+base_pose/error_height: 0.0307
+base_pose/error_orientation: 0.0981
+twist/error_vel_xy: 5.9246
+twist/error_vel_yaw: 1.7597
+Iteration time: 6.67s
+[1m                           Learning iteration 266/500                           [0m
+mean reward: 34.29
+mean episode length: 1484.32
+base_pose/error_height: 0.0412
+base_pose/error_orientation: 0.1413
+twist/error_vel_xy: 5.8276
+twist/error_vel_yaw: 1.7990
+Iteration time: 7.21s
+[1m                           Learning iteration 267/500                           [0m
+mean reward: 32.76
+mean episode length: 1435.58
+base_pose/error_height: 0.0825
+base_pose/error_orientation: 0.1806
+twist/error_vel_xy: 5.3981
+twist/error_vel_yaw: 1.7099
+Iteration time: 7.02s
+[1m                           Learning iteration 268/500                           [0m
+mean reward: 36.06
+mean episode length: 1446.18
+base_pose/error_height: 0.0419
+base_pose/error_orientation: 0.1575
+twist/error_vel_xy: 5.8719
+twist/error_vel_yaw: 1.6559
+Iteration time: 7.30s
+[1m                           Learning iteration 269/500                           [0m
+mean reward: 35.15
+mean episode length: 1455.74
+base_pose/error_height: 0.0447
+base_pose/error_orientation: 0.1338
+twist/error_vel_xy: 5.8928
+twist/error_vel_yaw: 1.7598
+Iteration time: 6.86s
+[1m                           Learning iteration 270/500                           [0m
+mean reward: 37.80
+mean episode length: 1474.24
+base_pose/error_height: 0.0530
+base_pose/error_orientation: 0.1234
+twist/error_vel_xy: 5.1017
+twist/error_vel_yaw: 1.7961
+Iteration time: 7.15s
+[1m                           Learning iteration 271/500                           [0m
+mean reward: 41.41
+mean episode length: 1481.93
+base_pose/error_height: 0.0395
+base_pose/error_orientation: 0.1360
+twist/error_vel_xy: 6.4681
+twist/error_vel_yaw: 1.7345
+Iteration time: 7.05s
+[1m                           Learning iteration 272/500                           [0m
+mean reward: 29.96
+mean episode length: 1472.08
+base_pose/error_height: 0.1213
+base_pose/error_orientation: 0.1894
+twist/error_vel_xy: 6.1079
+twist/error_vel_yaw: 1.7411
+Iteration time: 6.82s
+[1m                           Learning iteration 273/500                           [0m
+mean reward: 29.12
+mean episode length: 1484.71
+base_pose/error_height: 0.0580
+base_pose/error_orientation: 0.1460
+twist/error_vel_xy: 5.5344
+twist/error_vel_yaw: 1.7466
+Iteration time: 7.38s
+[1m                           Learning iteration 274/500                           [0m
+mean reward: 40.46
+mean episode length: 1460.10
+base_pose/error_height: 0.0533
+base_pose/error_orientation: 0.1611
+twist/error_vel_xy: 6.0068
+twist/error_vel_yaw: 1.6882
+Iteration time: 7.20s
+[1m                           Learning iteration 275/500                           [0m
+mean reward: 41.25
+mean episode length: 1469.09
+base_pose/error_height: 0.0758
+base_pose/error_orientation: 0.1486
+twist/error_vel_xy: 5.1053
+twist/error_vel_yaw: 1.7415
+Iteration time: 7.18s
+[1m                           Learning iteration 276/500                           [0m
+mean reward: 36.37
+mean episode length: 1462.90
+base_pose/error_height: 0.1117
+base_pose/error_orientation: 0.2088
+twist/error_vel_xy: 5.8929
+twist/error_vel_yaw: 1.6806
+Iteration time: 6.93s
+[1m                           Learning iteration 277/500                           [0m
+mean reward: 35.88
+mean episode length: 1452.24
+base_pose/error_height: 0.0599
+base_pose/error_orientation: 0.1571
+twist/error_vel_xy: 6.2364
+twist/error_vel_yaw: 1.7097
+Iteration time: 7.13s
+[1m                           Learning iteration 278/500                           [0m
+mean reward: 35.26
+mean episode length: 1462.35
+base_pose/error_height: 0.0510
+base_pose/error_orientation: 0.1261
+twist/error_vel_xy: 6.1670
+twist/error_vel_yaw: 1.7399
+Iteration time: 6.55s
+[1m                           Learning iteration 279/500                           [0m
+mean reward: 35.40
+mean episode length: 1464.48
+base_pose/error_height: 0.0847
+base_pose/error_orientation: 0.1629
+twist/error_vel_xy: 6.1144
+twist/error_vel_yaw: 1.7252
+Iteration time: 6.49s
+[1m                           Learning iteration 280/500                           [0m
+mean reward: 41.09
+mean episode length: 1463.84
+base_pose/error_height: 0.0520
+base_pose/error_orientation: 0.1344
+twist/error_vel_xy: 5.2850
+twist/error_vel_yaw: 1.7158
+Iteration time: 6.88s
+[1m                           Learning iteration 281/500                           [0m
+mean reward: 35.10
+mean episode length: 1474.30
+base_pose/error_height: 0.1400
+base_pose/error_orientation: 0.1769
+twist/error_vel_xy: 5.5068
+twist/error_vel_yaw: 1.7410
+Iteration time: 6.84s
+[1m                           Learning iteration 282/500                           [0m
+mean reward: 40.76
+mean episode length: 1493.81
+base_pose/error_height: 0.0929
+base_pose/error_orientation: 0.1314
+twist/error_vel_xy: 5.5597
+twist/error_vel_yaw: 1.7764
+Iteration time: 7.20s
+[1m                           Learning iteration 283/500                           [0m
+mean reward: 43.64
+mean episode length: 1499.17
+base_pose/error_height: 0.0465
+base_pose/error_orientation: 0.1071
+twist/error_vel_xy: 5.5032
+twist/error_vel_yaw: 1.7622
+Iteration time: 7.27s
+[1m                           Learning iteration 284/500                           [0m
+mean reward: 40.87
+mean episode length: 1484.86
+base_pose/error_height: 0.0388
+base_pose/error_orientation: 0.0991
+twist/error_vel_xy: 5.7004
+twist/error_vel_yaw: 1.7330
+Iteration time: 7.29s
+[1m                           Learning iteration 285/500                           [0m
+mean reward: 33.91
+mean episode length: 1473.89
+base_pose/error_height: 0.0664
+base_pose/error_orientation: 0.1230
+twist/error_vel_xy: 6.2219
+twist/error_vel_yaw: 1.7300
+Iteration time: 7.16s
+[1m                           Learning iteration 286/500                           [0m
+mean reward: 39.69
+mean episode length: 1436.69
+base_pose/error_height: 0.0856
+base_pose/error_orientation: 0.1903
+twist/error_vel_xy: 5.7245
+twist/error_vel_yaw: 1.6790
+Iteration time: 7.02s
+[1m                           Learning iteration 287/500                           [0m
+mean reward: 40.86
+mean episode length: 1471.93
+base_pose/error_height: 0.0308
+base_pose/error_orientation: 0.1072
+twist/error_vel_xy: 5.4083
+twist/error_vel_yaw: 1.7268
+Iteration time: 6.92s
+[1m                           Learning iteration 288/500                           [0m
+mean reward: 38.17
+mean episode length: 1451.52
+base_pose/error_height: 0.0314
+base_pose/error_orientation: 0.1165
+twist/error_vel_xy: 6.3938
+twist/error_vel_yaw: 1.7625
+Iteration time: 6.92s
+[1m                           Learning iteration 289/500                           [0m
+mean reward: 42.07
+mean episode length: 1477.98
+base_pose/error_height: 0.0314
+base_pose/error_orientation: 0.1121
+twist/error_vel_xy: 5.9269
+twist/error_vel_yaw: 1.7119
+Iteration time: 6.91s
+[1m                           Learning iteration 290/500                           [0m
+mean reward: 41.22
+mean episode length: 1488.64
+base_pose/error_height: 0.0394
+base_pose/error_orientation: 0.1272
+twist/error_vel_xy: 6.0214
+twist/error_vel_yaw: 1.7719
+Iteration time: 6.65s
+[1m                           Learning iteration 291/500                           [0m
+mean reward: 38.17
+mean episode length: 1474.26
+base_pose/error_height: 0.0518
+base_pose/error_orientation: 0.1405
+twist/error_vel_xy: 5.3387
+twist/error_vel_yaw: 1.6727
+Iteration time: 6.72s
+[1m                           Learning iteration 292/500                           [0m
+mean reward: 35.00
+mean episode length: 1429.15
+base_pose/error_height: 0.0599
+base_pose/error_orientation: 0.2074
+twist/error_vel_xy: 6.0254
+twist/error_vel_yaw: 1.7096
+Iteration time: 6.56s
+[1m                           Learning iteration 293/500                           [0m
+mean reward: 36.16
+mean episode length: 1441.20
+base_pose/error_height: 0.0470
+base_pose/error_orientation: 0.1409
+twist/error_vel_xy: 5.1608
+twist/error_vel_yaw: 1.7210
+Iteration time: 6.61s
+[1m                           Learning iteration 294/500                           [0m
+mean reward: 36.60
+mean episode length: 1434.68
+base_pose/error_height: 0.0859
+base_pose/error_orientation: 0.1971
+twist/error_vel_xy: 5.4016
+twist/error_vel_yaw: 1.6450
+Iteration time: 6.85s
+[1m                           Learning iteration 295/500                           [0m
+mean reward: 33.22
+mean episode length: 1442.36
+base_pose/error_height: 0.0542
+base_pose/error_orientation: 0.1532
+twist/error_vel_xy: 5.4472
+twist/error_vel_yaw: 1.7519
+Iteration time: 6.59s
+[1m                           Learning iteration 296/500                           [0m
+mean reward: 35.81
+mean episode length: 1465.18
+base_pose/error_height: 0.0418
+base_pose/error_orientation: 0.1336
+twist/error_vel_xy: 5.6857
+twist/error_vel_yaw: 1.7148
+Iteration time: 6.57s
+[1m                           Learning iteration 297/500                           [0m
+mean reward: 35.28
+mean episode length: 1439.06
+base_pose/error_height: 0.0475
+base_pose/error_orientation: 0.1505
+twist/error_vel_xy: 5.0439
+twist/error_vel_yaw: 1.6827
+Iteration time: 6.66s
+[1m                           Learning iteration 298/500                           [0m
+mean reward: 37.31
+mean episode length: 1426.03
+base_pose/error_height: 0.0596
+base_pose/error_orientation: 0.1748
+twist/error_vel_xy: 5.6308
+twist/error_vel_yaw: 1.6851
+Iteration time: 6.66s
+[1m                           Learning iteration 299/500                           [0m
+mean reward: 37.91
+mean episode length: 1458.46
+base_pose/error_height: 0.0353
+base_pose/error_orientation: 0.1187
+twist/error_vel_xy: 5.3719
+twist/error_vel_yaw: 1.7271
+Iteration time: 6.47s
+[1m                           Learning iteration 300/500                           [0m
+mean reward: 36.54
+mean episode length: 1424.83
+base_pose/error_height: 0.0525
+base_pose/error_orientation: 0.2081
+twist/error_vel_xy: 5.5558
+twist/error_vel_yaw: 1.6901
+Iteration time: 6.87s
+[1m                           Learning iteration 301/500                           [0m
+mean reward: 34.05
+mean episode length: 1396.90
+base_pose/error_height: 0.0824
+base_pose/error_orientation: 0.2542
+twist/error_vel_xy: 5.3667
+twist/error_vel_yaw: 1.5978
+Iteration time: 6.85s
+[1m                           Learning iteration 302/500                           [0m
+mean reward: 33.87
+mean episode length: 1407.09
+base_pose/error_height: 0.0595
+base_pose/error_orientation: 0.1548
+twist/error_vel_xy: 5.2278
+twist/error_vel_yaw: 1.6966
+Iteration time: 6.09s
+[1m                           Learning iteration 303/500                           [0m
+mean reward: 33.77
+mean episode length: 1443.43
+base_pose/error_height: 0.0405
+base_pose/error_orientation: 0.1475
+twist/error_vel_xy: 5.6653
+twist/error_vel_yaw: 1.7734
+Iteration time: 6.55s
+[1m                           Learning iteration 304/500                           [0m
+mean reward: 35.42
+mean episode length: 1469.08
+base_pose/error_height: 0.0496
+base_pose/error_orientation: 0.1449
+twist/error_vel_xy: 5.1271
+twist/error_vel_yaw: 1.7346
+Iteration time: 6.30s
+[1m                           Learning iteration 305/500                           [0m
+mean reward: 38.26
+mean episode length: 1460.07
+base_pose/error_height: 0.0442
+base_pose/error_orientation: 0.1919
+twist/error_vel_xy: 5.9522
+twist/error_vel_yaw: 1.6886
+Iteration time: 5.98s
+[1m                           Learning iteration 306/500                           [0m
+mean reward: 35.37
+mean episode length: 1437.52
+base_pose/error_height: 0.0337
+base_pose/error_orientation: 0.1536
+twist/error_vel_xy: 5.6968
+twist/error_vel_yaw: 1.6514
+Iteration time: 6.44s
+[1m                           Learning iteration 307/500                           [0m
+mean reward: 35.27
+mean episode length: 1442.93
+base_pose/error_height: 0.0488
+base_pose/error_orientation: 0.1234
+twist/error_vel_xy: 6.3740
+twist/error_vel_yaw: 1.7613
+Iteration time: 6.20s
+[1m                           Learning iteration 308/500                           [0m
+mean reward: 38.38
+mean episode length: 1476.51
+base_pose/error_height: 0.0663
+base_pose/error_orientation: 0.1440
+twist/error_vel_xy: 5.7141
+twist/error_vel_yaw: 1.7595
+Iteration time: 6.87s
+[1m                           Learning iteration 309/500                           [0m
+mean reward: 33.68
+mean episode length: 1439.20
+base_pose/error_height: 0.0642
+base_pose/error_orientation: 0.2308
+twist/error_vel_xy: 5.8502
+twist/error_vel_yaw: 1.6482
+Iteration time: 6.44s
+[1m                           Learning iteration 310/500                           [0m
+mean reward: 31.74
+mean episode length: 1409.36
+base_pose/error_height: 0.0489
+base_pose/error_orientation: 0.2488
+twist/error_vel_xy: 5.8373
+twist/error_vel_yaw: 1.6530
+Iteration time: 6.65s
+[1m                           Learning iteration 311/500                           [0m
+mean reward: 34.69
+mean episode length: 1456.68
+base_pose/error_height: 0.0580
+base_pose/error_orientation: 0.1727
+twist/error_vel_xy: 5.2425
+twist/error_vel_yaw: 1.7158
+Iteration time: 6.54s
+[1m                           Learning iteration 312/500                           [0m
+mean reward: 38.58
+mean episode length: 1441.97
+base_pose/error_height: 0.0567
+base_pose/error_orientation: 0.1605
+twist/error_vel_xy: 5.9357
+twist/error_vel_yaw: 1.7082
+Iteration time: 6.28s
+[1m                           Learning iteration 313/500                           [0m
+mean reward: 32.13
+mean episode length: 1438.07
+base_pose/error_height: 0.1148
+base_pose/error_orientation: 0.1922
+twist/error_vel_xy: 6.4852
+twist/error_vel_yaw: 1.6490
+Iteration time: 6.42s
+[1m                           Learning iteration 314/500                           [0m
+mean reward: 36.29
+mean episode length: 1429.42
+base_pose/error_height: 0.0279
+base_pose/error_orientation: 0.1582
+twist/error_vel_xy: 5.9424
+twist/error_vel_yaw: 1.7068
+Iteration time: 6.24s
+[1m                           Learning iteration 315/500                           [0m
+mean reward: 33.42
+mean episode length: 1445.63
+base_pose/error_height: 0.0559
+base_pose/error_orientation: 0.2078
+twist/error_vel_xy: 5.8026
+twist/error_vel_yaw: 1.6690
+Iteration time: 6.74s
+[1m                           Learning iteration 316/500                           [0m
+mean reward: 37.87
+mean episode length: 1448.01
+base_pose/error_height: 0.0476
+base_pose/error_orientation: 0.1863
+twist/error_vel_xy: 6.2992
+twist/error_vel_yaw: 1.7140
+Iteration time: 6.33s
+[1m                           Learning iteration 317/500                           [0m
+mean reward: 41.31
+mean episode length: 1454.03
+base_pose/error_height: 0.0398
+base_pose/error_orientation: 0.1509
+twist/error_vel_xy: 4.8540
+twist/error_vel_yaw: 1.7145
+Iteration time: 6.44s
+[1m                           Learning iteration 318/500                           [0m
+mean reward: 42.49
+mean episode length: 1446.55
+base_pose/error_height: 0.0347
+base_pose/error_orientation: 0.1494
+twist/error_vel_xy: 6.1749
+twist/error_vel_yaw: 1.7214
+Iteration time: 6.67s
+[1m                           Learning iteration 319/500                           [0m
+mean reward: 38.59
+mean episode length: 1434.57
+base_pose/error_height: 0.0563
+base_pose/error_orientation: 0.1715
+twist/error_vel_xy: 5.6391
+twist/error_vel_yaw: 1.6938
+Iteration time: 6.52s
+[1m                           Learning iteration 320/500                           [0m
+mean reward: 39.22
+mean episode length: 1455.98
+base_pose/error_height: 0.0506
+base_pose/error_orientation: 0.1477
+twist/error_vel_xy: 5.9291
+twist/error_vel_yaw: 1.7600
+Iteration time: 6.87s
+[1m                           Learning iteration 321/500                           [0m
+mean reward: 39.12
+mean episode length: 1456.30
+base_pose/error_height: 0.0403
+base_pose/error_orientation: 0.1451
+twist/error_vel_xy: 6.3494
+twist/error_vel_yaw: 1.7504
+Iteration time: 6.57s
+[1m                           Learning iteration 322/500                           [0m
+mean reward: 34.59
+mean episode length: 1442.29
+base_pose/error_height: 0.0611
+base_pose/error_orientation: 0.2150
+twist/error_vel_xy: 5.3885
+twist/error_vel_yaw: 1.6303
+Iteration time: 6.55s
+[1m                           Learning iteration 323/500                           [0m
+mean reward: 36.56
+mean episode length: 1452.69
+base_pose/error_height: 0.0369
+base_pose/error_orientation: 0.1170
+twist/error_vel_xy: 5.7816
+twist/error_vel_yaw: 1.7683
+Iteration time: 6.73s
+[1m                           Learning iteration 324/500                           [0m
+mean reward: 37.49
+mean episode length: 1461.80
+base_pose/error_height: 0.1967
+base_pose/error_orientation: 0.1735
+twist/error_vel_xy: 5.6080
+twist/error_vel_yaw: 1.7138
+Iteration time: 6.49s
+[1m                           Learning iteration 325/500                           [0m
+mean reward: 38.57
+mean episode length: 1433.72
+base_pose/error_height: 0.1058
+base_pose/error_orientation: 0.1750
+twist/error_vel_xy: 5.1980
+twist/error_vel_yaw: 1.7020
+Iteration time: 6.35s
+[1m                           Learning iteration 326/500                           [0m
+mean reward: 37.16
+mean episode length: 1439.34
+base_pose/error_height: 0.0346
+base_pose/error_orientation: 0.1370
+twist/error_vel_xy: 5.1308
+twist/error_vel_yaw: 1.7258
+Iteration time: 6.52s
+[1m                           Learning iteration 327/500                           [0m
+mean reward: 31.23
+mean episode length: 1473.44
+base_pose/error_height: 0.0435
+base_pose/error_orientation: 0.1211
+twist/error_vel_xy: 5.9215
+twist/error_vel_yaw: 1.7650
+Iteration time: 6.68s
+[1m                           Learning iteration 328/500                           [0m
+mean reward: 29.70
+mean episode length: 1480.16
+base_pose/error_height: 0.0947
+base_pose/error_orientation: 0.1335
+twist/error_vel_xy: 5.4549
+twist/error_vel_yaw: 1.7532
+Iteration time: 6.50s
+[1m                           Learning iteration 329/500                           [0m
+mean reward: 31.87
+mean episode length: 1485.27
+base_pose/error_height: 0.0396
+base_pose/error_orientation: 0.1173
+twist/error_vel_xy: 6.3057
+twist/error_vel_yaw: 1.8163
+Iteration time: 7.36s
+[1m                           Learning iteration 330/500                           [0m
+mean reward: 36.24
+mean episode length: 1485.32
+base_pose/error_height: 0.0344
+base_pose/error_orientation: 0.1336
+twist/error_vel_xy: 6.4475
+twist/error_vel_yaw: 1.7456
+Iteration time: 6.99s
+[1m                           Learning iteration 331/500                           [0m
+mean reward: 37.78
+mean episode length: 1465.39
+base_pose/error_height: 0.0536
+base_pose/error_orientation: 0.1376
+twist/error_vel_xy: 5.9671
+twist/error_vel_yaw: 1.7074
+Iteration time: 7.03s
+[1m                           Learning iteration 332/500                           [0m
+mean reward: 34.02
+mean episode length: 1435.73
+base_pose/error_height: 0.0449
+base_pose/error_orientation: 0.1978
+twist/error_vel_xy: 5.5314
+twist/error_vel_yaw: 1.6922
+Iteration time: 7.25s
+[1m                           Learning iteration 333/500                           [0m
+mean reward: 40.94
+mean episode length: 1440.94
+base_pose/error_height: 0.0416
+base_pose/error_orientation: 0.1175
+twist/error_vel_xy: 6.2734
+twist/error_vel_yaw: 1.7215
+Iteration time: 7.24s
+[1m                           Learning iteration 334/500                           [0m
+mean reward: 42.25
+mean episode length: 1466.71
+base_pose/error_height: 0.0345
+base_pose/error_orientation: 0.1287
+twist/error_vel_xy: 6.4498
+twist/error_vel_yaw: 1.7352
+Iteration time: 7.09s
+[1m                           Learning iteration 335/500                           [0m
+mean reward: 40.41
+mean episode length: 1476.97
+base_pose/error_height: 0.0336
+base_pose/error_orientation: 0.0995
+twist/error_vel_xy: 6.2206
+twist/error_vel_yaw: 1.7392
+Iteration time: 6.74s
+[1m                           Learning iteration 336/500                           [0m
+mean reward: 33.94
+mean episode length: 1476.19
+base_pose/error_height: 0.0726
+base_pose/error_orientation: 0.1396
+twist/error_vel_xy: 5.8803
+twist/error_vel_yaw: 1.7313
+Iteration time: 6.79s
+[1m                           Learning iteration 337/500                           [0m
+mean reward: 35.01
+mean episode length: 1460.54
+base_pose/error_height: 0.0587
+base_pose/error_orientation: 0.1634
+twist/error_vel_xy: 5.3735
+twist/error_vel_yaw: 1.6978
+Iteration time: 6.73s
+[1m                           Learning iteration 338/500                           [0m
+mean reward: 44.76
+mean episode length: 1481.61
+base_pose/error_height: 0.0362
+base_pose/error_orientation: 0.1421
+twist/error_vel_xy: 5.0273
+twist/error_vel_yaw: 1.7889
+Iteration time: 6.99s
+[1m                           Learning iteration 339/500                           [0m
+mean reward: 44.77
+mean episode length: 1479.33
+base_pose/error_height: 0.0564
+base_pose/error_orientation: 0.1320
+twist/error_vel_xy: 5.5783
+twist/error_vel_yaw: 1.7344
+Iteration time: 6.68s
+[1m                           Learning iteration 340/500                           [0m
+mean reward: 41.97
+mean episode length: 1481.98
+base_pose/error_height: 0.0385
+base_pose/error_orientation: 0.1074
+twist/error_vel_xy: 5.8607
+twist/error_vel_yaw: 1.7194
+Iteration time: 6.74s
+[1m                           Learning iteration 341/500                           [0m
+mean reward: 32.97
+mean episode length: 1478.37
+base_pose/error_height: 0.0397
+base_pose/error_orientation: 0.1382
+twist/error_vel_xy: 6.1257
+twist/error_vel_yaw: 1.7453
+Iteration time: 6.64s
+[1m                           Learning iteration 342/500                           [0m
+mean reward: 32.95
+mean episode length: 1471.27
+base_pose/error_height: 0.0576
+base_pose/error_orientation: 0.1452
+twist/error_vel_xy: 5.6140
+twist/error_vel_yaw: 1.7205
+Iteration time: 6.60s
+[1m                           Learning iteration 343/500                           [0m
+mean reward: 41.18
+mean episode length: 1477.43
+base_pose/error_height: 0.0342
+base_pose/error_orientation: 0.1214
+twist/error_vel_xy: 5.7427
+twist/error_vel_yaw: 1.6930
+Iteration time: 6.74s
+[1m                           Learning iteration 344/500                           [0m
+mean reward: 29.78
+mean episode length: 1494.12
+base_pose/error_height: 0.0452
+base_pose/error_orientation: 0.1480
+twist/error_vel_xy: 5.8831
+twist/error_vel_yaw: 1.7602
+Iteration time: 6.59s
+[1m                           Learning iteration 345/500                           [0m
+mean reward: 37.66
+mean episode length: 1500.00
+base_pose/error_height: 0.0312
+base_pose/error_orientation: 0.1066
+twist/error_vel_xy: 5.5975
+twist/error_vel_yaw: 1.7592
+Iteration time: 6.97s
+[1m                           Learning iteration 346/500                           [0m
+mean reward: 36.94
+mean episode length: 1474.25
+base_pose/error_height: 0.0479
+base_pose/error_orientation: 0.1331
+twist/error_vel_xy: 6.0273
+twist/error_vel_yaw: 1.7432
+Iteration time: 6.93s
+[1m                           Learning iteration 347/500                           [0m
+mean reward: 35.42
+mean episode length: 1478.67
+base_pose/error_height: 0.1088
+base_pose/error_orientation: 0.1449
+twist/error_vel_xy: 5.7510
+twist/error_vel_yaw: 1.7139
+Iteration time: 6.97s
+[1m                           Learning iteration 348/500                           [0m
+mean reward: 36.81
+mean episode length: 1476.56
+base_pose/error_height: 0.0440
+base_pose/error_orientation: 0.1372
+twist/error_vel_xy: 5.4947
+twist/error_vel_yaw: 1.7315
+Iteration time: 7.11s
+[1m                           Learning iteration 349/500                           [0m
+mean reward: 37.09
+mean episode length: 1487.05
+base_pose/error_height: 0.0473
+base_pose/error_orientation: 0.1464
+twist/error_vel_xy: 5.5137
+twist/error_vel_yaw: 1.7417
+Iteration time: 6.99s
+[1m                           Learning iteration 350/500                           [0m
+mean reward: 38.73
+mean episode length: 1490.16
+base_pose/error_height: 0.0396
+base_pose/error_orientation: 0.1120
+twist/error_vel_xy: 5.8171
+twist/error_vel_yaw: 1.7386
+Iteration time: 7.04s
+[1m                           Learning iteration 351/500                           [0m
+mean reward: 35.95
+mean episode length: 1467.32
+base_pose/error_height: 0.0794
+base_pose/error_orientation: 0.1429
+twist/error_vel_xy: 6.2362
+twist/error_vel_yaw: 1.7652
+Iteration time: 6.77s
+[1m                           Learning iteration 352/500                           [0m
+mean reward: 43.99
+mean episode length: 1474.38
+base_pose/error_height: 0.0621
+base_pose/error_orientation: 0.1385
+twist/error_vel_xy: 5.5137
+twist/error_vel_yaw: 1.7211
+Iteration time: 6.44s
+[1m                           Learning iteration 353/500                           [0m
+mean reward: 41.46
+mean episode length: 1490.23
+base_pose/error_height: 0.0347
+base_pose/error_orientation: 0.0978
+twist/error_vel_xy: 6.3207
+twist/error_vel_yaw: 1.7396
+Iteration time: 6.43s
+[1m                           Learning iteration 354/500                           [0m
+mean reward: 42.58
+mean episode length: 1473.80
+base_pose/error_height: 0.0795
+base_pose/error_orientation: 0.1769
+twist/error_vel_xy: 5.9979
+twist/error_vel_yaw: 1.6666
+Iteration time: 6.32s
+[1m                           Learning iteration 355/500                           [0m
+mean reward: 42.37
+mean episode length: 1451.93
+base_pose/error_height: 0.0564
+base_pose/error_orientation: 0.1766
+twist/error_vel_xy: 5.0529
+twist/error_vel_yaw: 1.6753
+Iteration time: 6.48s
+[1m                           Learning iteration 356/500                           [0m
+mean reward: 36.95
+mean episode length: 1455.35
+base_pose/error_height: 0.0854
+base_pose/error_orientation: 0.1570
+twist/error_vel_xy: 6.2092
+twist/error_vel_yaw: 1.7175
+Iteration time: 6.51s
+[1m                           Learning iteration 357/500                           [0m
+mean reward: 38.77
+mean episode length: 1440.62
+base_pose/error_height: 0.0438
+base_pose/error_orientation: 0.1697
+twist/error_vel_xy: 5.3829
+twist/error_vel_yaw: 1.6878
+Iteration time: 6.56s
+[1m                           Learning iteration 358/500                           [0m
+mean reward: 34.96
+mean episode length: 1450.86
+base_pose/error_height: 0.0543
+base_pose/error_orientation: 0.1519
+twist/error_vel_xy: 6.3650
+twist/error_vel_yaw: 1.7882
+Iteration time: 6.14s
+[1m                           Learning iteration 359/500                           [0m
+mean reward: 37.14
+mean episode length: 1488.25
+base_pose/error_height: 0.0325
+base_pose/error_orientation: 0.1219
+twist/error_vel_xy: 5.4363
+twist/error_vel_yaw: 1.7141
+Iteration time: 6.67s
+[1m                           Learning iteration 360/500                           [0m
+mean reward: 37.98
+mean episode length: 1473.39
+base_pose/error_height: 0.0743
+base_pose/error_orientation: 0.1522
+twist/error_vel_xy: 5.3456
+twist/error_vel_yaw: 1.7363
+Iteration time: 6.22s
+[1m                           Learning iteration 361/500                           [0m
+mean reward: 41.06
+mean episode length: 1477.70
+base_pose/error_height: 0.0743
+base_pose/error_orientation: 0.1713
+twist/error_vel_xy: 6.4900
+twist/error_vel_yaw: 1.7428
+Iteration time: 6.38s
+[1m                           Learning iteration 362/500                           [0m
+mean reward: 37.79
+mean episode length: 1457.38
+base_pose/error_height: 0.0773
+base_pose/error_orientation: 0.1565
+twist/error_vel_xy: 5.0544
+twist/error_vel_yaw: 1.7016
+Iteration time: 6.54s
+[1m                           Learning iteration 363/500                           [0m
+mean reward: 37.59
+mean episode length: 1451.14
+base_pose/error_height: 0.0498
+base_pose/error_orientation: 0.1333
+twist/error_vel_xy: 5.1894
+twist/error_vel_yaw: 1.7432
+Iteration time: 6.47s
+[1m                           Learning iteration 364/500                           [0m
+mean reward: 38.29
+mean episode length: 1469.48
+base_pose/error_height: 0.1001
+base_pose/error_orientation: 0.1705
+twist/error_vel_xy: 5.9829
+twist/error_vel_yaw: 1.7022
+Iteration time: 6.27s
+[1m                           Learning iteration 365/500                           [0m
+mean reward: 36.29
+mean episode length: 1459.32
+base_pose/error_height: 0.0397
+base_pose/error_orientation: 0.1837
+twist/error_vel_xy: 5.3616
+twist/error_vel_yaw: 1.6988
+Iteration time: 6.14s
+[1m                           Learning iteration 366/500                           [0m
+mean reward: 37.16
+mean episode length: 1447.57
+base_pose/error_height: 0.1133
+base_pose/error_orientation: 0.2004
+twist/error_vel_xy: 5.3654
+twist/error_vel_yaw: 1.7178
+Iteration time: 6.53s
+[1m                           Learning iteration 367/500                           [0m
+mean reward: 34.74
+mean episode length: 1456.40
+base_pose/error_height: 0.0910
+base_pose/error_orientation: 0.2272
+twist/error_vel_xy: 5.5040
+twist/error_vel_yaw: 1.6882
+Iteration time: 5.96s
+[1m                           Learning iteration 368/500                           [0m
+mean reward: 34.74
+mean episode length: 1451.57
+base_pose/error_height: 0.3666
+base_pose/error_orientation: 0.2256
+twist/error_vel_xy: 6.3139
+twist/error_vel_yaw: 1.7184
+Iteration time: 6.30s
+[1m                           Learning iteration 369/500                           [0m
+mean reward: 32.79
+mean episode length: 1450.66
+base_pose/error_height: 0.0673
+base_pose/error_orientation: 0.1937
+twist/error_vel_xy: 5.9522
+twist/error_vel_yaw: 1.7002
+Iteration time: 6.52s
+[1m                           Learning iteration 370/500                           [0m
+mean reward: 37.46
+mean episode length: 1470.45
+base_pose/error_height: 0.0734
+base_pose/error_orientation: 0.1230
+twist/error_vel_xy: 5.9735
+twist/error_vel_yaw: 1.7486
+Iteration time: 6.47s
+[1m                           Learning iteration 371/500                           [0m
+mean reward: 38.64
+mean episode length: 1477.80
+base_pose/error_height: 0.0468
+base_pose/error_orientation: 0.1395
+twist/error_vel_xy: 5.8568
+twist/error_vel_yaw: 1.7475
+Iteration time: 6.41s
+[1m                           Learning iteration 372/500                           [0m
+mean reward: 39.54
+mean episode length: 1488.33
+base_pose/error_height: 0.0807
+base_pose/error_orientation: 0.1399
+twist/error_vel_xy: 5.8340
+twist/error_vel_yaw: 1.7571
+Iteration time: 6.00s
+[1m                           Learning iteration 373/500                           [0m
+mean reward: 38.84
+mean episode length: 1452.48
+base_pose/error_height: 0.0631
+base_pose/error_orientation: 0.1719
+twist/error_vel_xy: 5.2422
+twist/error_vel_yaw: 1.6817
+Iteration time: 6.36s
+[1m                           Learning iteration 374/500                           [0m
+mean reward: 37.04
+mean episode length: 1439.80
+base_pose/error_height: 0.0543
+base_pose/error_orientation: 0.1462
+twist/error_vel_xy: 5.1022
+twist/error_vel_yaw: 1.6882
+Iteration time: 6.05s
+[1m                           Learning iteration 375/500                           [0m
+mean reward: 36.30
+mean episode length: 1458.30
+base_pose/error_height: 0.0631
+base_pose/error_orientation: 0.1388
+twist/error_vel_xy: 5.8070
+twist/error_vel_yaw: 1.7284
+Iteration time: 6.50s
+[1m                           Learning iteration 376/500                           [0m
+mean reward: 38.83
+mean episode length: 1484.95
+base_pose/error_height: 0.0305
+base_pose/error_orientation: 0.1066
+twist/error_vel_xy: 6.6557
+twist/error_vel_yaw: 1.7739
+Iteration time: 6.22s
+[1m                           Learning iteration 377/500                           [0m
+mean reward: 37.02
+mean episode length: 1460.75
+base_pose/error_height: 0.0771
+base_pose/error_orientation: 0.1857
+twist/error_vel_xy: 6.0030
+twist/error_vel_yaw: 1.6895
+Iteration time: 6.53s
+[1m                           Learning iteration 378/500                           [0m
+mean reward: 36.77
+mean episode length: 1460.92
+base_pose/error_height: 0.0384
+base_pose/error_orientation: 0.1325
+twist/error_vel_xy: 5.4211
+twist/error_vel_yaw: 1.6920
+Iteration time: 6.48s
+[1m                           Learning iteration 379/500                           [0m
+mean reward: 36.55
+mean episode length: 1431.43
+base_pose/error_height: 0.0379
+base_pose/error_orientation: 0.1841
+twist/error_vel_xy: 5.1353
+twist/error_vel_yaw: 1.6526
+Iteration time: 6.45s
+[1m                           Learning iteration 380/500                           [0m
+mean reward: 31.94
+mean episode length: 1453.22
+base_pose/error_height: 0.0614
+base_pose/error_orientation: 0.1292
+twist/error_vel_xy: 6.6813
+twist/error_vel_yaw: 1.7510
+Iteration time: 6.70s
+[1m                           Learning iteration 381/500                           [0m
+mean reward: 25.32
+mean episode length: 1458.90
+base_pose/error_height: 0.1042
+base_pose/error_orientation: 0.2128
+twist/error_vel_xy: 6.6652
+twist/error_vel_yaw: 1.6595
+Iteration time: 6.59s
+[1m                           Learning iteration 382/500                           [0m
+mean reward: 36.23
+mean episode length: 1466.66
+base_pose/error_height: 0.0309
+base_pose/error_orientation: 0.1184
+twist/error_vel_xy: 5.8859
+twist/error_vel_yaw: 1.7277
+Iteration time: 6.85s
+[1m                           Learning iteration 383/500                           [0m
+mean reward: 38.60
+mean episode length: 1471.60
+base_pose/error_height: 0.0647
+base_pose/error_orientation: 0.1508
+twist/error_vel_xy: 6.1641
+twist/error_vel_yaw: 1.7252
+Iteration time: 6.80s
+[1m                           Learning iteration 384/500                           [0m
+mean reward: 38.75
+mean episode length: 1458.28
+base_pose/error_height: 0.0604
+base_pose/error_orientation: 0.2087
+twist/error_vel_xy: 5.5285
+twist/error_vel_yaw: 1.6956
+Iteration time: 7.17s
+[1m                           Learning iteration 385/500                           [0m
+mean reward: 35.84
+mean episode length: 1471.03
+base_pose/error_height: 0.1722
+base_pose/error_orientation: 0.1386
+twist/error_vel_xy: 5.6810
+twist/error_vel_yaw: 1.7492
+Iteration time: 7.04s
+[1m                           Learning iteration 386/500                           [0m
+mean reward: 36.11
+mean episode length: 1476.22
+base_pose/error_height: 0.0366
+base_pose/error_orientation: 0.1480
+twist/error_vel_xy: 5.7706
+twist/error_vel_yaw: 1.7078
+Iteration time: 7.05s
+[1m                           Learning iteration 387/500                           [0m
+mean reward: 39.17
+mean episode length: 1450.04
+base_pose/error_height: 0.0598
+base_pose/error_orientation: 0.1781
+twist/error_vel_xy: 5.0099
+twist/error_vel_yaw: 1.6250
+Iteration time: 6.50s
+[1m                           Learning iteration 388/500                           [0m
+mean reward: 41.34
+mean episode length: 1432.83
+base_pose/error_height: 0.0602
+base_pose/error_orientation: 0.1638
+twist/error_vel_xy: 5.7678
+twist/error_vel_yaw: 1.7314
+Iteration time: 6.91s
+[1m                           Learning iteration 389/500                           [0m
+mean reward: 34.57
+mean episode length: 1450.39
+base_pose/error_height: 0.0650
+base_pose/error_orientation: 0.1803
+twist/error_vel_xy: 5.5886
+twist/error_vel_yaw: 1.6319
+Iteration time: 6.79s
+[1m                           Learning iteration 390/500                           [0m
+mean reward: 35.11
+mean episode length: 1485.18
+base_pose/error_height: 0.0399
+base_pose/error_orientation: 0.1291
+twist/error_vel_xy: 5.6748
+twist/error_vel_yaw: 1.7750
+Iteration time: 6.52s
+[1m                           Learning iteration 391/500                           [0m
+mean reward: 38.45
+mean episode length: 1440.88
+base_pose/error_height: 0.0350
+base_pose/error_orientation: 0.1543
+twist/error_vel_xy: 5.5439
+twist/error_vel_yaw: 1.7302
+Iteration time: 6.89s
+[1m                           Learning iteration 392/500                           [0m
+mean reward: 37.09
+mean episode length: 1453.07
+base_pose/error_height: 0.0628
+base_pose/error_orientation: 0.1516
+twist/error_vel_xy: 5.6855
+twist/error_vel_yaw: 1.7433
+Iteration time: 6.32s
+[1m                           Learning iteration 393/500                           [0m
+mean reward: 37.15
+mean episode length: 1445.79
+base_pose/error_height: 0.0969
+base_pose/error_orientation: 0.1780
+twist/error_vel_xy: 5.7614
+twist/error_vel_yaw: 1.7238
+Iteration time: 7.03s
+[1m                           Learning iteration 394/500                           [0m
+mean reward: 35.22
+mean episode length: 1465.20
+base_pose/error_height: 0.0601
+base_pose/error_orientation: 0.1313
+twist/error_vel_xy: 6.0074
+twist/error_vel_yaw: 1.7471
+Iteration time: 7.06s
+[1m                           Learning iteration 395/500                           [0m
+mean reward: 39.14
+mean episode length: 1468.95
+base_pose/error_height: 0.1111
+base_pose/error_orientation: 0.1596
+twist/error_vel_xy: 4.8753
+twist/error_vel_yaw: 1.7498
+Iteration time: 7.21s
+[1m                           Learning iteration 396/500                           [0m
+mean reward: 41.49
+mean episode length: 1450.65
+base_pose/error_height: 0.0524
+base_pose/error_orientation: 0.1383
+twist/error_vel_xy: 6.2534
+twist/error_vel_yaw: 1.7078
+Iteration time: 7.00s
+[1m                           Learning iteration 397/500                           [0m
+mean reward: 44.37
+mean episode length: 1460.45
+base_pose/error_height: 0.0391
+base_pose/error_orientation: 0.1273
+twist/error_vel_xy: 5.5952
+twist/error_vel_yaw: 1.7426
+Iteration time: 6.32s
+[1m                           Learning iteration 398/500                           [0m
+mean reward: 45.17
+mean episode length: 1468.33
+base_pose/error_height: 0.0573
+base_pose/error_orientation: 0.1583
+twist/error_vel_xy: 5.3077
+twist/error_vel_yaw: 1.7398
+Iteration time: 7.10s
+[1m                           Learning iteration 399/500                           [0m
+mean reward: 40.94
+mean episode length: 1456.57
+base_pose/error_height: 0.0682
+base_pose/error_orientation: 0.1589
+twist/error_vel_xy: 5.7253
+twist/error_vel_yaw: 1.7139
+Iteration time: 6.84s
+[1m                           Learning iteration 400/500                           [0m
+mean reward: 38.12
+mean episode length: 1448.45
+base_pose/error_height: 0.0464
+base_pose/error_orientation: 0.1466
+twist/error_vel_xy: 6.0705
+twist/error_vel_yaw: 1.6979
+Iteration time: 6.94s
+[1m                           Learning iteration 401/500                           [0m
+mean reward: 40.01
+mean episode length: 1452.73
+base_pose/error_height: 0.0423
+base_pose/error_orientation: 0.1140
+twist/error_vel_xy: 5.7355
+twist/error_vel_yaw: 1.7588
+Iteration time: 7.10s
+[1m                           Learning iteration 402/500                           [0m
+mean reward: 37.93
+mean episode length: 1455.69
+base_pose/error_height: 0.0397
+base_pose/error_orientation: 0.1267
+twist/error_vel_xy: 6.1855
+twist/error_vel_yaw: 1.7285
+Iteration time: 7.13s
+[1m                           Learning iteration 403/500                           [0m
+mean reward: 39.13
+mean episode length: 1482.36
+base_pose/error_height: 0.0477
+base_pose/error_orientation: 0.1272
+twist/error_vel_xy: 6.0936
+twist/error_vel_yaw: 1.7578
+Iteration time: 7.03s
+[1m                           Learning iteration 404/500                           [0m
+mean reward: 39.22
+mean episode length: 1480.47
+base_pose/error_height: 0.0506
+base_pose/error_orientation: 0.1378
+twist/error_vel_xy: 5.9234
+twist/error_vel_yaw: 1.7628
+Iteration time: 6.87s
+[1m                           Learning iteration 405/500                           [0m
+mean reward: 39.37
+mean episode length: 1488.80
+base_pose/error_height: 0.0316
+base_pose/error_orientation: 0.0894
+twist/error_vel_xy: 5.7746
+twist/error_vel_yaw: 1.7433
+Iteration time: 6.98s
+[1m                           Learning iteration 406/500                           [0m
+mean reward: 36.08
+mean episode length: 1474.48
+base_pose/error_height: 0.0343
+base_pose/error_orientation: 0.1390
+twist/error_vel_xy: 6.0736
+twist/error_vel_yaw: 1.7344
+Iteration time: 7.08s
+[1m                           Learning iteration 407/500                           [0m
+mean reward: 43.07
+mean episode length: 1490.24
+base_pose/error_height: 0.2792
+base_pose/error_orientation: 0.1433
+twist/error_vel_xy: 5.4705
+twist/error_vel_yaw: 1.7273
+Iteration time: 7.25s
+[1m                           Learning iteration 408/500                           [0m
+mean reward: 42.51
+mean episode length: 1494.93
+base_pose/error_height: 0.0641
+base_pose/error_orientation: 0.1309
+twist/error_vel_xy: 5.7850
+twist/error_vel_yaw: 1.7558
+Iteration time: 7.15s
+[1m                           Learning iteration 409/500                           [0m
+mean reward: 40.33
+mean episode length: 1478.23
+base_pose/error_height: 0.0361
+base_pose/error_orientation: 0.1131
+twist/error_vel_xy: 5.8516
+twist/error_vel_yaw: 1.7391
+Iteration time: 7.32s
+[1m                           Learning iteration 410/500                           [0m
+mean reward: 39.40
+mean episode length: 1476.51
+base_pose/error_height: 0.0380
+base_pose/error_orientation: 0.1340
+twist/error_vel_xy: 5.7483
+twist/error_vel_yaw: 1.7466
+Iteration time: 6.87s
+[1m                           Learning iteration 411/500                           [0m
+mean reward: 41.33
+mean episode length: 1468.79
+base_pose/error_height: 0.0498
+base_pose/error_orientation: 0.1705
+twist/error_vel_xy: 5.8632
+twist/error_vel_yaw: 1.7278
+Iteration time: 6.61s
+[1m                           Learning iteration 412/500                           [0m
+mean reward: 41.15
+mean episode length: 1483.24
+base_pose/error_height: 0.0541
+base_pose/error_orientation: 0.1347
+twist/error_vel_xy: 5.5655
+twist/error_vel_yaw: 1.7034
+Iteration time: 6.37s
+[1m                           Learning iteration 413/500                           [0m
+mean reward: 43.40
+mean episode length: 1464.20
+base_pose/error_height: 0.0415
+base_pose/error_orientation: 0.1200
+twist/error_vel_xy: 5.8832
+twist/error_vel_yaw: 1.7479
+Iteration time: 6.84s
+[1m                           Learning iteration 414/500                           [0m
+mean reward: 37.21
+mean episode length: 1459.10
+base_pose/error_height: 0.1496
+base_pose/error_orientation: 0.1968
+twist/error_vel_xy: 5.2958
+twist/error_vel_yaw: 1.6953
+Iteration time: 7.50s
+[1m                           Learning iteration 415/500                           [0m
+mean reward: 36.80
+mean episode length: 1475.72
+base_pose/error_height: 0.1082
+base_pose/error_orientation: 0.1034
+twist/error_vel_xy: 5.9609
+twist/error_vel_yaw: 1.7636
+Iteration time: 7.07s
+[1m                           Learning iteration 416/500                           [0m
+mean reward: 35.50
+mean episode length: 1468.74
+base_pose/error_height: 0.0636
+base_pose/error_orientation: 0.1587
+twist/error_vel_xy: 5.7743
+twist/error_vel_yaw: 1.7191
+Iteration time: 7.38s
+[1m                           Learning iteration 417/500                           [0m
+mean reward: 35.08
+mean episode length: 1435.97
+base_pose/error_height: 0.0339
+base_pose/error_orientation: 0.1408
+twist/error_vel_xy: 5.4936
+twist/error_vel_yaw: 1.7295
+Iteration time: 6.95s
+[1m                           Learning iteration 418/500                           [0m
+mean reward: 37.22
+mean episode length: 1460.26
+base_pose/error_height: 0.1277
+base_pose/error_orientation: 0.1326
+twist/error_vel_xy: 5.5433
+twist/error_vel_yaw: 1.7583
+Iteration time: 6.52s
+[1m                           Learning iteration 419/500                           [0m
+mean reward: 39.30
+mean episode length: 1425.64
+base_pose/error_height: 0.0370
+base_pose/error_orientation: 0.1402
+twist/error_vel_xy: 5.8369
+twist/error_vel_yaw: 1.7293
+Iteration time: 6.76s
+[1m                           Learning iteration 420/500                           [0m
+mean reward: 42.66
+mean episode length: 1478.63
+base_pose/error_height: 0.2074
+base_pose/error_orientation: 0.1648
+twist/error_vel_xy: 5.5659
+twist/error_vel_yaw: 1.7313
+Iteration time: 6.72s
+[1m                           Learning iteration 421/500                           [0m
+mean reward: 42.62
+mean episode length: 1496.80
+base_pose/error_height: 0.0491
+base_pose/error_orientation: 0.1273
+twist/error_vel_xy: 6.2468
+twist/error_vel_yaw: 1.7597
+Iteration time: 6.36s
+[1m                           Learning iteration 422/500                           [0m
+mean reward: 39.68
+mean episode length: 1477.92
+base_pose/error_height: 0.0688
+base_pose/error_orientation: 0.1669
+twist/error_vel_xy: 5.5131
+twist/error_vel_yaw: 1.7168
+Iteration time: 6.52s
+[1m                           Learning iteration 423/500                           [0m
+mean reward: 40.34
+mean episode length: 1476.19
+base_pose/error_height: 0.0802
+base_pose/error_orientation: 0.1572
+twist/error_vel_xy: 5.9105
+twist/error_vel_yaw: 1.7748
+Iteration time: 6.92s
+[1m                           Learning iteration 424/500                           [0m
+mean reward: 40.66
+mean episode length: 1479.77
+base_pose/error_height: 0.0711
+base_pose/error_orientation: 0.1670
+twist/error_vel_xy: 5.8097
+twist/error_vel_yaw: 1.7476
+Iteration time: 7.15s
+[1m                           Learning iteration 425/500                           [0m
+mean reward: 40.10
+mean episode length: 1474.31
+base_pose/error_height: 0.0339
+base_pose/error_orientation: 0.0997
+twist/error_vel_xy: 6.1756
+twist/error_vel_yaw: 1.7759
+Iteration time: 6.55s
+[1m                           Learning iteration 426/500                           [0m
+mean reward: 35.15
+mean episode length: 1461.54
+base_pose/error_height: 0.0633
+base_pose/error_orientation: 0.1717
+twist/error_vel_xy: 4.4964
+twist/error_vel_yaw: 1.6688
+Iteration time: 6.58s
+[1m                           Learning iteration 427/500                           [0m
+mean reward: 31.52
+mean episode length: 1465.67
+base_pose/error_height: 0.0319
+base_pose/error_orientation: 0.1423
+twist/error_vel_xy: 5.2346
+twist/error_vel_yaw: 1.6745
+Iteration time: 6.19s
+[1m                           Learning iteration 428/500                           [0m
+mean reward: 34.23
+mean episode length: 1459.61
+base_pose/error_height: 0.0835
+base_pose/error_orientation: 0.1593
+twist/error_vel_xy: 6.0011
+twist/error_vel_yaw: 1.7017
+Iteration time: 6.70s
+[1m                           Learning iteration 429/500                           [0m
+mean reward: 36.79
+mean episode length: 1460.74
+base_pose/error_height: 0.0505
+base_pose/error_orientation: 0.1449
+twist/error_vel_xy: 5.4000
+twist/error_vel_yaw: 1.7311
+Iteration time: 6.30s
+[1m                           Learning iteration 430/500                           [0m
+mean reward: 36.61
+mean episode length: 1477.03
+base_pose/error_height: 0.0987
+base_pose/error_orientation: 0.1566
+twist/error_vel_xy: 5.4325
+twist/error_vel_yaw: 1.7176
+Iteration time: 6.19s
+[1m                           Learning iteration 431/500                           [0m
+mean reward: 33.65
+mean episode length: 1468.44
+base_pose/error_height: 0.0410
+base_pose/error_orientation: 0.1606
+twist/error_vel_xy: 5.6454
+twist/error_vel_yaw: 1.6952
+Iteration time: 6.58s
+[1m                           Learning iteration 432/500                           [0m
+mean reward: 28.11
+mean episode length: 1481.76
+base_pose/error_height: 0.0411
+base_pose/error_orientation: 0.1086
+twist/error_vel_xy: 5.7133
+twist/error_vel_yaw: 1.7551
+Iteration time: 6.27s
+[1m                           Learning iteration 433/500                           [0m
+mean reward: 32.24
+mean episode length: 1459.92
+base_pose/error_height: 0.0344
+base_pose/error_orientation: 0.1924
+twist/error_vel_xy: 4.9511
+twist/error_vel_yaw: 1.6781
+Iteration time: 6.32s
+[1m                           Learning iteration 434/500                           [0m
+mean reward: 37.09
+mean episode length: 1432.36
+base_pose/error_height: 0.0702
+base_pose/error_orientation: 0.1850
+twist/error_vel_xy: 5.7901
+twist/error_vel_yaw: 1.7049
+Iteration time: 6.51s
+[1m                           Learning iteration 435/500                           [0m
+mean reward: 34.30
+mean episode length: 1433.07
+base_pose/error_height: 0.1619
+base_pose/error_orientation: 0.1996
+twist/error_vel_xy: 5.2262
+twist/error_vel_yaw: 1.7024
+Iteration time: 6.38s
+[1m                           Learning iteration 436/500                           [0m
+mean reward: 34.97
+mean episode length: 1432.46
+base_pose/error_height: 0.0361
+base_pose/error_orientation: 0.1427
+twist/error_vel_xy: 5.4250
+twist/error_vel_yaw: 1.7127
+Iteration time: 6.29s
+[1m                           Learning iteration 437/500                           [0m
+mean reward: 37.40
+mean episode length: 1456.67
+base_pose/error_height: 0.0463
+base_pose/error_orientation: 0.1736
+twist/error_vel_xy: 5.3570
+twist/error_vel_yaw: 1.7055
+Iteration time: 6.18s
+[1m                           Learning iteration 438/500                           [0m
+mean reward: 32.65
+mean episode length: 1461.18
+base_pose/error_height: 0.0552
+base_pose/error_orientation: 0.1574
+twist/error_vel_xy: 5.8477
+twist/error_vel_yaw: 1.7165
+Iteration time: 6.09s
+[1m                           Learning iteration 439/500                           [0m
+mean reward: 36.15
+mean episode length: 1463.66
+base_pose/error_height: 0.0526
+base_pose/error_orientation: 0.1572
+twist/error_vel_xy: 6.2014
+twist/error_vel_yaw: 1.7446
+Iteration time: 6.02s
+[1m                           Learning iteration 440/500                           [0m
+mean reward: 36.99
+mean episode length: 1443.94
+base_pose/error_height: 0.0608
+base_pose/error_orientation: 0.1741
+twist/error_vel_xy: 5.8957
+twist/error_vel_yaw: 1.6939
+Iteration time: 6.45s
+[1m                           Learning iteration 441/500                           [0m
+mean reward: 37.39
+mean episode length: 1454.70
+base_pose/error_height: 0.0297
+base_pose/error_orientation: 0.1690
+twist/error_vel_xy: 4.7355
+twist/error_vel_yaw: 1.6739
+Iteration time: 6.39s
+[1m                           Learning iteration 442/500                           [0m
+mean reward: 39.26
+mean episode length: 1474.73
+base_pose/error_height: 0.0318
+base_pose/error_orientation: 0.1200
+twist/error_vel_xy: 5.7261
+twist/error_vel_yaw: 1.7099
+Iteration time: 6.18s
+[1m                           Learning iteration 443/500                           [0m
+mean reward: 40.62
+mean episode length: 1472.57
+base_pose/error_height: 0.0837
+base_pose/error_orientation: 0.1600
+twist/error_vel_xy: 5.7877
+twist/error_vel_yaw: 1.7301
+Iteration time: 6.60s
+[1m                           Learning iteration 444/500                           [0m
+mean reward: 38.84
+mean episode length: 1447.39
+base_pose/error_height: 0.0659
+base_pose/error_orientation: 0.2411
+twist/error_vel_xy: 5.9751
+twist/error_vel_yaw: 1.6508
+Iteration time: 6.34s
+[1m                           Learning iteration 445/500                           [0m
+mean reward: 38.52
+mean episode length: 1477.53
+base_pose/error_height: 0.1007
+base_pose/error_orientation: 0.1752
+twist/error_vel_xy: 5.3342
+twist/error_vel_yaw: 1.7258
+Iteration time: 6.35s
+[1m                           Learning iteration 446/500                           [0m
+mean reward: 36.79
+mean episode length: 1459.50
+base_pose/error_height: 0.0765
+base_pose/error_orientation: 0.1747
+twist/error_vel_xy: 5.7476
+twist/error_vel_yaw: 1.7212
+Iteration time: 6.78s
+[1m                           Learning iteration 447/500                           [0m
+mean reward: 33.97
+mean episode length: 1423.35
+base_pose/error_height: 0.0981
+base_pose/error_orientation: 0.2058
+twist/error_vel_xy: 5.5672
+twist/error_vel_yaw: 1.6717
+Iteration time: 6.53s
+[1m                           Learning iteration 448/500                           [0m
+mean reward: 33.07
+mean episode length: 1458.58
+base_pose/error_height: 0.0770
+base_pose/error_orientation: 0.1492
+twist/error_vel_xy: 6.0613
+twist/error_vel_yaw: 1.7547
+Iteration time: 6.52s
+[1m                           Learning iteration 449/500                           [0m
+mean reward: 42.25
+mean episode length: 1469.36
+base_pose/error_height: 0.0531
+base_pose/error_orientation: 0.1505
+twist/error_vel_xy: 4.9023
+twist/error_vel_yaw: 1.7183
+Iteration time: 6.34s
+[1m                           Learning iteration 450/500                           [0m
+mean reward: 41.36
+mean episode length: 1462.24
+base_pose/error_height: 0.0537
+base_pose/error_orientation: 0.1596
+twist/error_vel_xy: 5.8256
+twist/error_vel_yaw: 1.7333
+Iteration time: 6.50s
+[1m                           Learning iteration 451/500                           [0m
+mean reward: 41.07
+mean episode length: 1479.44
+base_pose/error_height: 0.0695
+base_pose/error_orientation: 0.1175
+twist/error_vel_xy: 5.9307
+twist/error_vel_yaw: 1.7557
+Iteration time: 6.57s
+[1m                           Learning iteration 452/500                           [0m
+mean reward: 40.73
+mean episode length: 1493.23
+base_pose/error_height: 0.0754
+base_pose/error_orientation: 0.1115
+twist/error_vel_xy: 6.0008
+twist/error_vel_yaw: 1.7333
+Iteration time: 6.52s
+[1m                           Learning iteration 453/500                           [0m
+mean reward: 35.33
+mean episode length: 1469.70
+base_pose/error_height: 0.1251
+base_pose/error_orientation: 0.1959
+twist/error_vel_xy: 6.3546
+twist/error_vel_yaw: 1.7005
+Iteration time: 6.10s
+[1m                           Learning iteration 454/500                           [0m
+mean reward: 34.76
+mean episode length: 1463.14
+base_pose/error_height: 0.0529
+base_pose/error_orientation: 0.1631
+twist/error_vel_xy: 5.4700
+twist/error_vel_yaw: 1.8055
+Iteration time: 6.24s
+[1m                           Learning iteration 455/500                           [0m
+mean reward: 36.54
+mean episode length: 1463.50
+base_pose/error_height: 0.0629
+base_pose/error_orientation: 0.1253
+twist/error_vel_xy: 5.4779
+twist/error_vel_yaw: 1.6687
+Iteration time: 6.34s
+[1m                           Learning iteration 456/500                           [0m
+mean reward: 36.41
+mean episode length: 1464.76
+base_pose/error_height: 0.0744
+base_pose/error_orientation: 0.1656
+twist/error_vel_xy: 6.3862
+twist/error_vel_yaw: 1.7160
+Iteration time: 6.32s
+[1m                           Learning iteration 457/500                           [0m
+mean reward: 37.52
+mean episode length: 1466.92
+base_pose/error_height: 0.0495
+base_pose/error_orientation: 0.1586
+twist/error_vel_xy: 5.7806
+twist/error_vel_yaw: 1.7282
+Iteration time: 6.59s
+[1m                           Learning iteration 458/500                           [0m
+mean reward: 36.84
+mean episode length: 1460.31
+base_pose/error_height: 0.0540
+base_pose/error_orientation: 0.1194
+twist/error_vel_xy: 5.5493
+twist/error_vel_yaw: 1.7430
+Iteration time: 6.41s
+[1m                           Learning iteration 459/500                           [0m
+mean reward: 34.55
+mean episode length: 1464.69
+base_pose/error_height: 0.0859
+base_pose/error_orientation: 0.1748
+twist/error_vel_xy: 4.6778
+twist/error_vel_yaw: 1.7011
+Iteration time: 6.07s
+[1m                           Learning iteration 460/500                           [0m
+mean reward: 37.81
+mean episode length: 1431.59
+base_pose/error_height: 0.0712
+base_pose/error_orientation: 0.1793
+twist/error_vel_xy: 5.2748
+twist/error_vel_yaw: 1.6819
+Iteration time: 6.44s
+[1m                           Learning iteration 461/500                           [0m
+mean reward: 43.35
+mean episode length: 1472.27
+base_pose/error_height: 0.0393
+base_pose/error_orientation: 0.1034
+twist/error_vel_xy: 6.1019
+twist/error_vel_yaw: 1.7428
+Iteration time: 6.26s
+[1m                           Learning iteration 462/500                           [0m
+mean reward: 44.30
+mean episode length: 1494.09
+base_pose/error_height: 0.0346
+base_pose/error_orientation: 0.1199
+twist/error_vel_xy: 5.7957
+twist/error_vel_yaw: 1.7029
+Iteration time: 6.06s
+[1m                           Learning iteration 463/500                           [0m
+mean reward: 42.25
+mean episode length: 1488.05
+base_pose/error_height: 0.0458
+base_pose/error_orientation: 0.1282
+twist/error_vel_xy: 5.6934
+twist/error_vel_yaw: 1.7422
+Iteration time: 6.25s
+[1m                           Learning iteration 464/500                           [0m
+mean reward: 40.03
+mean episode length: 1476.17
+base_pose/error_height: 0.0400
+base_pose/error_orientation: 0.1265
+twist/error_vel_xy: 5.1780
+twist/error_vel_yaw: 1.6962
+Iteration time: 6.34s
+[1m                           Learning iteration 465/500                           [0m
+mean reward: 37.19
+mean episode length: 1474.25
+base_pose/error_height: 0.1197
+base_pose/error_orientation: 0.1875
+twist/error_vel_xy: 5.9334
+twist/error_vel_yaw: 1.7524
+Iteration time: 6.34s
+[1m                           Learning iteration 466/500                           [0m
+mean reward: 41.71
+mean episode length: 1467.17
+base_pose/error_height: 0.0388
+base_pose/error_orientation: 0.1332
+twist/error_vel_xy: 6.0840
+twist/error_vel_yaw: 1.7434
+Iteration time: 6.12s
+[1m                           Learning iteration 467/500                           [0m
+mean reward: 38.78
+mean episode length: 1468.24
+base_pose/error_height: 0.0506
+base_pose/error_orientation: 0.1565
+twist/error_vel_xy: 5.4130
+twist/error_vel_yaw: 1.6993
+Iteration time: 6.32s
+[1m                           Learning iteration 468/500                           [0m
+mean reward: 36.42
+mean episode length: 1472.07
+base_pose/error_height: 0.0610
+base_pose/error_orientation: 0.1374
+twist/error_vel_xy: 5.7080
+twist/error_vel_yaw: 1.7401
+Iteration time: 6.36s
+[1m                           Learning iteration 469/500                           [0m
+mean reward: 40.10
+mean episode length: 1481.86
+base_pose/error_height: 0.0467
+base_pose/error_orientation: 0.1348
+twist/error_vel_xy: 6.3174
+twist/error_vel_yaw: 1.7792
+Iteration time: 6.30s
+[1m                           Learning iteration 470/500                           [0m
+mean reward: 40.47
+mean episode length: 1493.75
+base_pose/error_height: 0.0767
+base_pose/error_orientation: 0.1402
+twist/error_vel_xy: 5.3766
+twist/error_vel_yaw: 1.7362
+Iteration time: 6.46s
+[1m                           Learning iteration 471/500                           [0m
+mean reward: 38.73
+mean episode length: 1487.32
+base_pose/error_height: 0.0373
+base_pose/error_orientation: 0.1197
+twist/error_vel_xy: 5.2829
+twist/error_vel_yaw: 1.7402
+Iteration time: 6.45s
+[1m                           Learning iteration 472/500                           [0m
+mean reward: 35.28
+mean episode length: 1462.37
+base_pose/error_height: 0.0422
+base_pose/error_orientation: 0.1291
+twist/error_vel_xy: 5.1901
+twist/error_vel_yaw: 1.6953
+Iteration time: 6.19s
+[1m                           Learning iteration 473/500                           [0m
+mean reward: 38.46
+mean episode length: 1472.52
+base_pose/error_height: 0.0347
+base_pose/error_orientation: 0.1463
+twist/error_vel_xy: 5.8720
+twist/error_vel_yaw: 1.7307
+Iteration time: 6.56s
+[1m                           Learning iteration 474/500                           [0m
+mean reward: 39.23
+mean episode length: 1448.33
+base_pose/error_height: 0.0651
+base_pose/error_orientation: 0.1910
+twist/error_vel_xy: 5.2157
+twist/error_vel_yaw: 1.6472
+Iteration time: 7.00s
+[1m                           Learning iteration 475/500                           [0m
+mean reward: 42.24
+mean episode length: 1448.65
+base_pose/error_height: 0.0378
+base_pose/error_orientation: 0.1415
+twist/error_vel_xy: 5.5054
+twist/error_vel_yaw: 1.6783
+Iteration time: 7.00s
+[1m                           Learning iteration 476/500                           [0m
+mean reward: 40.46
+mean episode length: 1474.75
+base_pose/error_height: 0.0425
+base_pose/error_orientation: 0.1588
+twist/error_vel_xy: 5.7591
+twist/error_vel_yaw: 1.7504
+Iteration time: 6.97s
+[1m                           Learning iteration 477/500                           [0m
+mean reward: 41.80
+mean episode length: 1466.61
+base_pose/error_height: 0.0426
+base_pose/error_orientation: 0.1525
+twist/error_vel_xy: 5.3506
+twist/error_vel_yaw: 1.7133
+Iteration time: 6.75s
+[1m                           Learning iteration 478/500                           [0m
+mean reward: 38.57
+mean episode length: 1455.97
+base_pose/error_height: 0.0540
+base_pose/error_orientation: 0.2013
+twist/error_vel_xy: 5.5162
+twist/error_vel_yaw: 1.6758
+Iteration time: 6.77s
+[1m                           Learning iteration 479/500                           [0m
+mean reward: 34.14
+mean episode length: 1456.55
+base_pose/error_height: 0.0463
+base_pose/error_orientation: 0.1252
+twist/error_vel_xy: 5.5772
+twist/error_vel_yaw: 1.7220
+Iteration time: 6.51s
+[1m                           Learning iteration 480/500                           [0m
+mean reward: 32.76
+mean episode length: 1476.52
+base_pose/error_height: 0.0563
+base_pose/error_orientation: 0.1439
+twist/error_vel_xy: 5.2186
+twist/error_vel_yaw: 1.7571
+Iteration time: 6.51s
+[1m                           Learning iteration 481/500                           [0m
+mean reward: 36.59
+mean episode length: 1453.08
+base_pose/error_height: 0.0574
+base_pose/error_orientation: 0.1625
+twist/error_vel_xy: 5.5772
+twist/error_vel_yaw: 1.7044
+Iteration time: 6.48s
+[1m                           Learning iteration 482/500                           [0m
+mean reward: 36.14
+mean episode length: 1440.00
+base_pose/error_height: 0.0467
+base_pose/error_orientation: 0.1458
+twist/error_vel_xy: 5.7229
+twist/error_vel_yaw: 1.7695
+Iteration time: 6.53s
+[1m                           Learning iteration 483/500                           [0m
+mean reward: 36.08
+mean episode length: 1455.77
+base_pose/error_height: 0.0719
+base_pose/error_orientation: 0.2127
+twist/error_vel_xy: 5.6875
+twist/error_vel_yaw: 1.7330
+Iteration time: 6.42s
+[1m                           Learning iteration 484/500                           [0m
+mean reward: 40.12
+mean episode length: 1464.01
+base_pose/error_height: 0.0487
+base_pose/error_orientation: 0.1320
+twist/error_vel_xy: 5.2824
+twist/error_vel_yaw: 1.7188
+Iteration time: 6.96s
+[1m                           Learning iteration 485/500                           [0m
+mean reward: 32.85
+mean episode length: 1462.50
+base_pose/error_height: 0.0967
+base_pose/error_orientation: 0.1962
+twist/error_vel_xy: 5.6712
+twist/error_vel_yaw: 1.7005
+Iteration time: 6.67s
+[1m                           Learning iteration 486/500                           [0m
+mean reward: 30.86
+mean episode length: 1467.33
+base_pose/error_height: 0.0375
+base_pose/error_orientation: 0.1303
+twist/error_vel_xy: 4.9209
+twist/error_vel_yaw: 1.7539
+Iteration time: 7.55s
+[1m                           Learning iteration 487/500                           [0m
+mean reward: 40.41
+mean episode length: 1459.94
+base_pose/error_height: 0.0487
+base_pose/error_orientation: 0.1942
+twist/error_vel_xy: 5.8083
+twist/error_vel_yaw: 1.6836
+Iteration time: 7.42s
+[1m                           Learning iteration 488/500                           [0m
+mean reward: 38.27
+mean episode length: 1458.95
+base_pose/error_height: 0.0421
+base_pose/error_orientation: 0.1410
+twist/error_vel_xy: 5.5867
+twist/error_vel_yaw: 1.7210
+Iteration time: 7.84s
+[1m                           Learning iteration 489/500                           [0m
+mean reward: 38.62
+mean episode length: 1465.19
+base_pose/error_height: 0.0500
+base_pose/error_orientation: 0.1455
+twist/error_vel_xy: 5.6692
+twist/error_vel_yaw: 1.7107
+Iteration time: 6.95s
+[1m                           Learning iteration 490/500                           [0m
+mean reward: 36.92
+mean episode length: 1450.78
+base_pose/error_height: 0.0448
+base_pose/error_orientation: 0.1864
+twist/error_vel_xy: 5.4765
+twist/error_vel_yaw: 1.6631
+Iteration time: 7.43s
+[1m                           Learning iteration 491/500                           [0m
+mean reward: 35.86
+mean episode length: 1437.49
+base_pose/error_height: 0.0648
+base_pose/error_orientation: 0.1797
+twist/error_vel_xy: 5.4368
+twist/error_vel_yaw: 1.7135
+Iteration time: 7.54s
+[1m                           Learning iteration 492/500                           [0m
+mean reward: 38.76
+mean episode length: 1455.12
+base_pose/error_height: 0.0628
+base_pose/error_orientation: 0.1473
+twist/error_vel_xy: 5.8163
+twist/error_vel_yaw: 1.6531
+Iteration time: 7.29s
+[1m                           Learning iteration 493/500                           [0m
+mean reward: 26.47
+mean episode length: 1418.52
+base_pose/error_height: 0.0556
+base_pose/error_orientation: 0.1909
+twist/error_vel_xy: 5.1000
+twist/error_vel_yaw: 1.5792
+Iteration time: 6.68s
+[1m                           Learning iteration 494/500                           [0m
+mean reward: 28.85
+mean episode length: 1421.95
+base_pose/error_height: 0.0682
+base_pose/error_orientation: 0.1501
+twist/error_vel_xy: 5.9380
+twist/error_vel_yaw: 1.7149
+Iteration time: 6.63s
+[1m                           Learning iteration 495/500                           [0m
+mean reward: 39.79
+mean episode length: 1471.49
+base_pose/error_height: 0.0526
+base_pose/error_orientation: 0.1640
+twist/error_vel_xy: 6.3630
+twist/error_vel_yaw: 1.7298
+Iteration time: 6.41s
+[1m                           Learning iteration 496/500                           [0m
+mean reward: 42.62
+mean episode length: 1472.27
+base_pose/error_height: 0.0360
+base_pose/error_orientation: 0.1309
+twist/error_vel_xy: 5.9771
+twist/error_vel_yaw: 1.7361
+Iteration time: 6.53s
+[1m                           Learning iteration 497/500                           [0m
+mean reward: 36.34
+mean episode length: 1421.82
+base_pose/error_height: 0.0929
+base_pose/error_orientation: 0.2111
+twist/error_vel_xy: 6.0260
+twist/error_vel_yaw: 1.6535
+Iteration time: 6.40s
+[1m                           Learning iteration 498/500                           [0m
+mean reward: 31.03
+mean episode length: 1448.59
+base_pose/error_height: 0.0412
+base_pose/error_orientation: 0.1025
+twist/error_vel_xy: 6.6663
+twist/error_vel_yaw: 1.7521
+Iteration time: 6.69s
+[1m                           Learning iteration 499/500                           [0m
+mean reward: 30.89
+mean episode length: 1473.70
+base_pose/error_height: 0.0596
+base_pose/error_orientation: 0.1597
+twist/error_vel_xy: 6.1655
+twist/error_vel_yaw: 1.7497
+Iteration time: 6.18s

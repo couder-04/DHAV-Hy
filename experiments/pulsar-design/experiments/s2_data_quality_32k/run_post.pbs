@@ -1,0 +1,17 @@
+#!/bin/bash
+# Corrections pass (post.py) on the per-episode table written by run_analysis.pbs. Reads only.
+#   cd ${PULSAR_HOME} && qsub pulsar_design/design/experiments/s2_data_quality_32k/run_post.pbs
+#PBS -N s2_qpost
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=8gb:host=node1
+#PBS -l walltime=00:30:00
+#PBS -j oe
+ROOT="${PULSAR_ROOT:-$HOME/pulsar_interIIT}"
+export UDOCKER_DIR="$ROOT/.udocker"
+U="$ROOT/udocker-1.3.17/udocker/udocker"
+"$U" run --nobanner s2py test -f /etc/debian_version || export PROOT_NO_SECCOMP=1
+"$U" run --nobanner -v "$ROOT:/work" s2py bash -c "cd /work/pulsar_design/design/experiments/s2_data_quality_32k && /work/venv312/bin/python post.py /work/runs/s2_quality/quality.episodes.npz /work/runs/s2_quality/post.json"
+rc=$?
+gzip -9 -c "$ROOT/runs/s2_quality/post.json" | base64 -w 50 > "$ROOT/runs/s2_quality/post.json.gz.b64"
+wc -l "$ROOT/runs/s2_quality/post.json.gz.b64"
+exit $rc

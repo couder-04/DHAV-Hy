@@ -1,0 +1,20 @@
+[project]
+name = "gpu-runner"
+version = "1.0.0"
+description = "Turn train and test code into named GPU jobs on the team servers"
+requires-python = ">=3.10"
+dependencies = ["pyyaml>=6"]
+
+[project.scripts]
+gpu-runner = "gpu_runner.cli:main"
+farm-param = "paramfarm.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["gpu_runner", "paramfarm", "paramfarm.kit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

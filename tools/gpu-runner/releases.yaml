@@ -1,0 +1,6 @@
+check-2:
+  source: release-src/gpu-check
+  commit: 283487c1fc297f624a0b4de09fbf143dfbd93d13
+  content_hash: f2a01e90ccaf8a3f
+  entrypoint: run.py
+  about: tiny check job for CPU or GPU

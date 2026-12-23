@@ -1,0 +1,72 @@
+[
+ {
+  "check": "sense: streaming == batch, every step (two stand-in fills, count on)",
+  "status": "pass",
+  "note": "max size 148"
+ },
+ {
+  "check": "sense: masking, random fill and episode-start detection",
+  "status": "pass",
+  "note": "size with count + mask: 139 (6 channels)"
+ },
+ {
+  "check": "sense: option C average of a constant equals the constant from frame 1",
+  "status": "pass",
+  "note": ""
+ },
+ {
+  "check": "sense: sizes (default 1,200; no command 1,080; + physics 1,360)",
+  "status": "pass",
+  "note": ""
+ },
+ {
+  "check": "sense: raw_fill contract enforced",
+  "status": "pass",
+  "note": "raw_fill() still open (TODO(human)): stand-in fills used above"
+ },
+ {
+  "check": "worlds: 2,000 draws stay inside every range and pass every check",
+  "status": "pass",
+  "note": "rejection 19.8%, failed by check {'grip_holds_slope': 493, 'wheels_can_climb': 0, 'knees_hold_load': 0}"
+ },
+ {
+  "check": "worlds: Bekker on dry sand gives sinkage ~2.4 cm, c_r ~0.28, mu ~0.60 (w-soil)",
+  "status": "pass",
+  "note": "sand z 0.024 m; clay z 0.0032 m, mu 0.32, stickiness bound 5.3 N"
+ },
+ {
+  "check": "worlds: cap geometry and battery sag (smooth ground, waves, sag)",
+  "status": "pass",
+  "note": "cap radius 16.7 m for 3 cm over 2 m; sag at 2.5 kW, 0.05 ohm, 48 V: x0.939"
+ },
+ {
+  "check": "worlds: independent commands carry no world information; coverage 58/70/78 %",
+  "status": "pass",
+  "note": "corr(vx, mu) = -0.016; coverage {8.0: np.float64(0.581195), 5.0: np.float64(0.700375), 3.0: np.float64(0.779785)}"
+ },
+ {
+  "check": "metrics: known answers (R2, honest coverage, AUC, AP, Mahalanobis, partial corr)",
+  "status": "pass",
+  "note": ""
+ },
+ {
+  "check": "dataset: load, split by episode (disjoint), features, M2 labels",
+  "status": "pass",
+  "note": "700 train samples x 1200 features"
+ },
+ {
+  "check": "evaluate + plots: report and every run graph from made-up predictions (no training)",
+  "status": "pass",
+  "note": "15 figures in /tmp/claude-1000/-home-noblehalogen-InterIIT26-pulsar-design-wt/17fb7747-5cfc-4165-8b4f-d185b8538edc/scratchpad/s2_tests"
+ },
+ {
+  "check": "experiments: run plan has unique names; factorial 52 runs, one-off 41",
+  "status": "pass",
+  "note": "factorial 52, one-off 41"
+ },
+ {
+  "check": "guesser: shapes, sigma > 0, p in (0,1), loss finite, gradients flow; H1 core = 344,996 weights",
+  "status": "pass",
+  "note": "weights: H1 (H2+H5) 413,338, MDN 346,415, attention 14,274, learned fill 347,844, gru 423,194, ema 413,458"
+ }
+]

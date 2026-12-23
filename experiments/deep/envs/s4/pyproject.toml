@@ -1,0 +1,19 @@
+# S4 environment: mjlab on MuJoCo Warp (GPU) with rsl-rl. A separate uv project, never the main
+# .venv: mjlab's mjviser dependency installs mujoco-core 4.0.1 over MuJoCo 3.10, which breaks the
+# S0-S3 code. After `uv sync` here, check `python -c "import mujoco; print(mujoco.mj_versionString())"`
+# and compare it with the version the S4 runs are reported against. The deep code is put on
+# PYTHONPATH (PYTHONPATH=<repo> .venv/bin/python -m deep.s4.train ...). No lock file yet.
+[project]
+name = "deep-s4-env"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch==2.13.0",
+    "numpy==2.4.6",
+    "scipy==1.18.0",
+    "mjlab==1.5.3",
+    "rsl-rl-lib==5.4.0",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,60 @@
+# Model card: ${name}
+
+| Field | Value |
+|---|---|
+| Policy file | `final.pt` (TorchScript, CPU); `policy.pt` is an identical alias |
+| SHA-256 | `${sha256}` |
+| Exported | ${date} by xfarm ${xfarm_version} |
+| Experiment | `${experiment}` (commit `${commit}`) |
+| Team / contact | ${contact} |
+
+## Interface
+
+| Field | Value |
+|---|---|
+| Networks | ${networks} |
+| Architecture | ${architecture} |
+| Activation / obs normalisation | ${activation} / ${normalizer} |
+| Parameters | ${params} |
+| Observation | ${obs_dim} = ${one_step_obs} per step x ${history_size} steps (`${history_layout}`) |
+| History on reset | ${history_init} |
+| Action | ${act_dim}: 12 leg joint position offsets + 4 wheel velocity targets, joint order in `deploy.yaml` |
+| Policy rate | ${policy_hz} Hz (`policy_dt` ${policy_dt} s) |
+| Command limits (RC stick 1.0) | vx ${vx_max} m/s, vy ${vy_max} m/s, yaw ${wz_max} rad/s (${cmd_source}) |
+| PD gains | unchanged from the robot defaults in `deploy.yaml` |
+
+## Robot and judging constraints
+
+- Policy runs at 50 Hz, outputs 16 targets (12 leg joint positions, 4 wheel velocities), blind
+  (proprioception only), on Raspberry-Pi-class CPU compute; no self-collision; no fall recovery
+  (a fall, tilt >= 70 deg, ends the run); the dash starts from standing.
+- Judging weights: performance 25 %, robustness 60 %, dash 5 %, hardware load 10 %.
+  The envsuite / `xfarm leaderboard` ranking is lexicographic (section 5 order) and is NOT
+  weighted by these numbers, and is not dash-weighted; the weights are recorded here for reference.
+
+## Checks (`xfarm check`)
+
+${checks}
+
+## Training
+
+| Field | Value |
+|---|---|
+| Iterations | ${iterations} |
+| Parallel envs | ${num_envs} |
+| Device / wall time | ${device} / ${train_seconds} s |
+| Max slope trained | ${max_slope} |
+| COM randomisation | ${com_offset} |
+| Curriculum | ${curriculum} |
+
+## Evaluation (envsuite ${envsuite_version}, suite ${suite_version})
+
+${eval}
+
+## Files
+
+${files}
+
+## Notes
+
+${notes}

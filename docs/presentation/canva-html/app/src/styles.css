@@ -1,0 +1,45 @@
+@font-face { font-family: "YAGyDvJ_4Ts"; src: url("/fonts/YAGyDvJ_4Ts-400.woff2") format("woff2"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "YAGyDvJ_4Ts"; src: url("/fonts/YAGyDvJ_4Ts-700.woff2") format("woff2"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "YAGyDvJ_4Ts"; src: url("/fonts/YAGyDvJ_4Ts-400i.woff2") format("woff2"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "YAGyDvJ_4Ts"; src: url("/fonts/YAGyDvJ_4Ts-700i.woff2") format("woff2"); font-weight: 700; font-style: italic; }
+@font-face { font-family: "YACgEZ1cb1Q"; src: url("/fonts/Arimo-400.woff2") format("woff2"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "YACgEZ1cb1Q"; src: url("/fonts/Arimo-700.woff2") format("woff2"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "YACgEZ1cb1Q"; src: url("/fonts/Arimo-400i.woff2") format("woff2"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "YACgEZ1cb1Q"; src: url("/fonts/Arimo-700i.woff2") format("woff2"); font-weight: 700; font-style: italic; }
+@font-face { font-family: "YAFdJjTk5UU"; src: url("/fonts/CanvaSans-400.woff2") format("woff2"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "YAFdJjTk5UU"; src: url("/fonts/CanvaSans-500.woff2") format("woff2"); font-weight: 500; font-style: normal; }
+@font-face { font-family: "YAFdJjTk5UU"; src: url("/fonts/CanvaSans-700.woff2") format("woff2"); font-weight: 600; font-style: normal; }
+@font-face { font-family: "YAFdJjTk5UU"; src: url("/fonts/CanvaSans-700.woff2") format("woff2"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "YAFLd8sKbwc"; src: url("/fonts/CanvaSans-400.woff2") format("woff2"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "YAFLd8sKbwc"; src: url("/fonts/CanvaSans-700.woff2") format("woff2"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "YAFdJvSyp_k"; src: url("/fonts/TableFont-400.otf") format("opentype"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "YAFdJvSyp_k"; src: url("/fonts/TableFont-b.otf") format("opentype"); font-weight: 700; font-style: normal; }
+
+html, body, #root { margin: 0; height: 100%; background: #111; color: #eee; font-family: sans-serif; }
+.stage { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.frame { position: relative; overflow: hidden; background: #000; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+.slide { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; background: #ffffff; }
+.controls { display: flex; gap: 12px; align-items: center; font-size: 14px; }
+.controls button { background: #2a2a2a; color: white; border: 1px solid #555; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+.qa .controls, .qa .thumbs { display: none; }
+.qa .stage { background: #000; }
+.thumbs { display: flex; gap: 6px; max-width: 96vw; overflow-x: auto; padding-bottom: 6px; }
+.thumbs button { min-width: 34px; }
+.el { position: absolute; box-sizing: border-box; }
+.txt { width: 100%; height: 100%; display: flex; flex-direction: column; overflow: visible; box-sizing: border-box; padding-right: 4px; }
+.txt.mid { justify-content: center; }
+.txt p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.txt { max-width: 100%; }
+.media { position: absolute; max-width: none; }
+.shape-label { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 2px 8px; box-sizing: border-box; overflow: visible; }
+table.grid, table.canva-table { width: 100%; height: 100%; border-collapse: collapse; table-layout: fixed; }
+table.grid td, table.canva-table td { border: 1px solid #d0d0d0; padding: 4px 6px; vertical-align: middle; overflow: visible; }
+table.canva-table td .txt, table.canva-table td p { max-width: 100%; width: 100%; }
+table.canva-table td { overflow: hidden; }
+table.canva-table td p { overflow-wrap: break-word; word-break: normal; }
+table.canva-table td .txt { padding-right: 0; }
+table.grid { background: #fff; color: #1d1d1d; font-family: "YAFdJjTk5UU", sans-serif; font-size: 15px; }
+table.grid tr:first-child td { font-weight: 600; background: #f4f4f4; }
+.chart { width: 100%; height: 100%; }
+.video { width: 100%; height: 100%; object-fit: fill; background: #000; }
+.bullet { display: inline-block; width: 1.1em; }

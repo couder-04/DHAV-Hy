@@ -1,0 +1,28 @@
+# Checked with: xterra train card stride-single-v4-6h
+policy_name: stride-single-v4
+summary: >-
+  6-hour continuation of the stride single network (d2m_model_1500) on one Rudra A100 80 GB with 32,768 bots:
+  a lane-keeping driver in sprint episodes, distillation of the low-speed network below 4.02 m/s, stops and turns at
+  sprint speed, and a wheel-braking bound. Iterations are sized from the measured smoke speed; the bundle's own
+  judging writes report.txt.
+papers: none
+
+architecture: architecture.md
+rewards: rewards.md
+losses: losses.md
+hyperparameters: hyperparameters.md
+
+simulator: mujoco
+entry: xfarm_entry.py
+
+bots: 32768
+iterations: 464
+
+bot_distribution: {}
+
+target_speed_mps: 5.4
+gpu: rudra
+
+checkpoints:
+  every_iterations: 50
+  on_saturation: false

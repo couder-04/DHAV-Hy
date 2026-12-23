@@ -1,0 +1,17 @@
+Questions for Organizers — RPi 4B Setup (to replicate on our test Pi)
+
+1. RAM size (1/2/4/8GB) and whether it's Pi 4B or CM4
+2. OS + version (Raspberry Pi OS 32/64-bit, Ubuntu, etc.), kernel version, and whether it's PREEMPT_RT (real-time) patched
+3. CPU clock speed (stock/overclocked) and governor (performance/ondemand)
+4. Inference framework (PyTorch/TorchScript/ONNX/TFLite) + precision (fp32/fp16/int8) + exact library versions (pip freeze / requirements.txt / Dockerfile if available)
+5. BLAS backend used (OpenBLAS / generic) for CPU inference
+6. Does the 20ms budget = pure inference only, or includes pre/post-processing & I/O? If it includes preprocessing: IMU sampling rate and where filtering happens (on Pi vs separate MCU)
+7. Threading config for inference (num threads / core pinning / core isolation)
+8. Storage medium for OS + model (SD card class vs SSD/eMMC) — relevant if logging to disk during the run
+9. What else runs on the Pi concurrently (logging, state estimator, ROS nodes, WiFi on/off)
+10. Pi <-> actuator comms: CAN/UART/EtherCAT/USB, and bus speed
+11. Is the 200Hz loop on this same Pi or a separate MCU?
+12. Power: is Pi on isolated 5V rail or shared with motor power (brownout risk)
+13. Cooling setup (heatsink/fan/none) and any observed thermal throttling
+14. How is the 20ms constraint measured (avg / worst-case / p99)? Can they share a sample timing log?
+15. Can they reconfirm this config closer to eval day, in case anything changes before then?

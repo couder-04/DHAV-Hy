@@ -1,0 +1,8 @@
+# Dummy agent card so `xterra ship check --policy` can see the four required files.
+# Ship will still refuse to generate a submission: final.pt is not TorchScript.
+algorithm: dummy
+architecture:
+  actor_hidden:
+  - 64
+  - 64
+  activation: elu

@@ -1,0 +1,21 @@
+# What the HIL rig needs, pinned to the versions this Mac's .mujoco-venv actually has.
+#
+# Read from the live venv, not from the repo's root requirements.txt: the two disagree (that file says
+# mujoco==3.17.0, the venv runs 3.10.0) and the venv is what every measurement in runs/ was taken with.
+# Python 3.12.13.
+#
+# Install on an x86-64 Linux laptop with ops_kit/peer/setup_peer_linux.sh, which adds the CPU torch index.
+# torch from PyPI on x86-64 Linux is the CUDA build: multi-gigabyte, and it reports a different
+# torch.__version__ ("+cu…"), which preflight compares across lanes and would refuse.
+
+mujoco==3.10.0
+numpy==2.4.6
+PyYAML==6.0.3
+scipy==1.18.1
+pillow==13.0.0
+
+# the acceptance check (ops_kit/hil/tests)
+pytest==9.2.0
+
+# torch is installed separately, from https://download.pytorch.org/whl/cpu, to get 2.15.0+cpu and not +cuXXX
+torch==2.15.0

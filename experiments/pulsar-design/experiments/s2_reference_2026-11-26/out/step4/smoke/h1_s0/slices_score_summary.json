@@ -1,0 +1,11 @@
+{
+  "arm": "h1",
+  "seed": 0,
+  "run": "h1_s0",
+  "bootstrap_draws": 1000,
+  "slice_rows": 2030,
+  "scored_episodes": {
+    "val_score": 139,
+    "val_heldout": 250
+  }
+}

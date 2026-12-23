@@ -1,0 +1,100 @@
+\section{Submitted policy: a supervised four-expert composite}\label{sec:submitted}
+The submitted \texttt{final.pt} (SHA-256 \texttt{60ea8121\ldots0eab}) is one TorchScript module that reads the organisers' six-frame history (360 values) and returns the 16 joint targets at 50~Hz. Inside it, a hand-written \emph{supervisor} chooses among, and blends, four trained \emph{expert} networks, each specialised for one regime of the run (Figure~\ref{fig:composite}, Table~\ref{tab:experts}). One policy file serves the whole run, as the rules require; the switching happens inside it, from proprioception only.
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+  box/.style={draw,rounded corners=2pt,align=center,minimum height=0.9cm,inner sep=3pt},
+  arr/.style={->,thick}]
+\node[box,minimum width=2.6cm] (obs) at (0,0) {six frames $\times$ 60\\(360 inputs)};
+\node[box,minimum width=2.6cm,fill=blue!8] (vest) at (3.6,1.3) {speed estimator\\(body speed $\hat v$)};
+\node[box,minimum width=3.0cm,fill=orange!12] (sup) at (3.6,-1.3) {supervisor\\command, $\hat v$, slope, tilt};
+\node[box,minimum width=2.4cm] (roll) at (7.9,2.1) {ROLL\\0--2.4 m/s};
+\node[box,minimum width=2.4cm] (mid) at (7.9,0.7) {MID gallop\\2.2--7.5 m/s};
+\node[box,minimum width=2.4cm] (high) at (7.9,-0.7) {HIGH sprint\\5.5--11 m/s};
+\node[box,minimum width=2.4cm] (climb) at (7.9,-2.1) {CLIMB\\steps, slopes};
+\node[box,minimum width=2.2cm,fill=gray!12] (mix) at (11.0,0) {cross-fade\\0.2--0.8 s};
+\node[box,minimum width=2.4cm,fill=red!8] (cbf) at (13.9,0) {self-collision\\barrier};
+\node[box,minimum width=1.5cm] (out) at (16.4,0) {16 joint\\targets};
+\draw[arr] (obs) -- (vest); \draw[arr] (obs) -- (sup); \draw[arr] (vest) -- (sup);
+\draw[thick] (obs.north) |- (6.2,2.9) -- (6.2,-2.1);
+\foreach \y in {2.1,0.7,-0.7} {\fill (6.2,\y) circle (1.5pt);}
+\foreach \e in {roll,mid,high,climb} {\draw[arr] (\e.west -| 6.2,0) -- (\e.west); \draw[arr] (\e.east) -- (mix);}
+\draw[arr,dashed] (sup.south) |- node[pos=0.75,below,font=\footnotesize]{which experts, weights} (11.0,-3.0) -- (mix.south);
+\draw[arr] (mix) -- (cbf); \draw[arr] (cbf) -- (out);
+\end{tikzpicture}
+\caption{The submitted policy. All four experts read the same 360-value history. The supervisor picks the active expert from the command and the estimated body speed (with slope and tilt checks), fades between experts over 10 control steps (0.2~s) into MID or CLIMB and 40 steps (0.8~s) into HIGH, holds the heading on straight commands, and passes the blended action through a self-collision barrier. Everything runs inside one TorchScript file.}
+\label{fig:composite}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{The four experts in \texttt{final.pt}. Speed bands are from the submission record; sizes are counted from the shipped file.}
+\label{tab:experts}
+\begin{tabularx}{\linewidth}{@{}lL{0.27\linewidth}Y@{}}
+\toprule
+Expert & Role & Network and origin \\
+\midrule
+ROLL & Wheeled rolling, 0--2.4~m/s & 282,585 parameters; from the earlier V5 composite \\
+CLIMB & Steps and steep slopes & 360--512--256--128--16, 351,120 parameters; from V5 \\
+MID & Gallop, 2.2--7.5~m/s & 360--512--256--128--16, 351,120 parameters; trained by PPO (Section~\ref{sec:training-experts}) \\
+HIGH & Sprint gallop; entered at a 7.5~m/s command, runs at 5.5--11~m/s & Folded network, 413,236 weights; trained by PPO (Section~\ref{sec:training-experts}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+  st/.style={draw,thick,rounded corners=6pt,align=center,minimum width=2.6cm,minimum height=1.2cm},
+  tr/.style={->,thick},
+  lab/.style={font=\footnotesize,align=center}]
+\node[st,fill=gray!10] (climb) at (0,0) {CLIMB\\steps, steep\\slopes};
+\node[st,fill=green!8] (roll) at (6.4,0) {ROLL\\wheels only\\$\le$2.4 m/s};
+\node[st,fill=orange!12] (mid) at (12.8,0) {MID\\gallop\\cap 7.5 m/s};
+\node[st,fill=red!10] (high) at (19.2,0) {HIGH\\sprint\\5.5--11 m/s};
+\draw[tr] (5.1,0.3) -- node[lab,above=3pt]{wheels $<$1 m/s and a step\\($>$7 cm), a block or\\a slope $>12^\circ$} (1.3,0.3);
+\draw[tr] (1.3,-0.3) -- node[lab,below=3pt]{flat ground for 2 s\\(after at least 1.5 s)} (5.1,-0.3);
+\draw[tr] (7.7,0.3) -- node[lab,above=3pt]{command $\ge$2.8 m/s,\\wheels $\ge$1.8 m/s,\\slope allows} (11.5,0.3);
+\draw[tr] (11.5,-0.3) -- node[lab,below=3pt]{command $<$2.3 m/s,\\or the gallop stalls} (7.7,-0.3);
+\draw[tr] (14.1,0.3) -- node[lab,above=3pt]{command $\ge$7.5 m/s,\\$\hat v\ge$4.6 m/s, small tilt,\\smooth gait} (17.9,0.3);
+\draw[tr] (17.9,-0.3) -- node[lab,below=3pt]{command $<$6.5 m/s,\\$\hat v<$4.0 m/s or the\\body wobbles too much} (14.1,-0.3);
+\node[font=\footnotesize,align=center] at (9.6,-2.5) {entering MID or HIGH needs at least 25 steps (0.5 s) in the current expert; every switch is a smooth (cubic) cross-fade:\\ROLL--CLIMB and ROLL--MID over 10 steps (0.2 s), MID--HIGH over 40 steps (0.8 s)};
+\end{tikzpicture}}
+\caption{Switching rules of the supervisor, read from the code in the submitted file. Each arrow lists the conditions for that hand-over; a condition must hold for several consecutive 20~ms steps before it counts. $\hat v$ is the learned body-speed estimate; at low speed the supervisor uses wheel odometry instead. The robot can only reach HIGH through MID and CLIMB only from ROLL, so the sprint expert never starts from a standstill and the climbing expert never runs at speed.}
+\label{fig:supervisor-switching}
+\end{figure*}
+
+\paragraph{Choosing the expert.} The supervisor (Figure~\ref{fig:supervisor-switching}) uses the commanded forward speed and a body-speed estimate $\hat v$ from a separate small network (156,929 parameters), with hysteresis so that it does not chatter between experts. ROLL hands over to MID once the command has stayed at 2.8~m/s or more and the wheels are already moving at 1.8~m/s, and the robot drops back to ROLL below 2.3~m/s. HIGH is entered only when the command reaches 7.5~m/s, the estimated speed is at least 4.6~m/s and the body tilt is small, and it is left when the command drops below 6.5~m/s or $\hat v$ below 4.0~m/s. MID commands are capped at 7.5~m/s and HIGH commands at 11~m/s. When the robot is slow and the gravity direction shows a slope above about $12^\circ$, CLIMB takes over. Each hand-over is a smooth (cubic) cross-fade of the two experts' actions, not a jump.
+
+\paragraph{Holding a straight line.} The robot has no compass, so a small heading error integrates into a lane exit over 100~m. While the robot stands still, the supervisor estimates the gyroscope bias; on straight commands it then integrates the corrected yaw rate into a heading and steers back with a proportional--integral law (gains 5 and 2). The hold pauses for a short recovery window after a push, so that it does not fight the recovery.
+
+\paragraph{Self-collision barrier.} At gallop the front and rear legs on one side can bring their wheels together. Before the action is sent, the supervisor predicts each thigh and knee one control step ahead from its position and velocity (a one-step closing-velocity look-ahead) and, if a front--rear pair is about to enter an unsafe configuration, pushes the thigh targets apart; it also floors the knee targets at a fixed bend. This barrier was added after an Isaac Sim dash of the previous candidate showed a two-step wheel--wheel overlap of 5.8--38~mm (Section~\ref{sec:results-submitted}).
+
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+  box/.style={draw,rounded corners=2pt,align=center,minimum height=0.9cm,inner sep=3pt},
+  arr/.style={->,thick}]
+\node[font=\small\bfseries] at (1.0,2.3) {Training (GPU, PPO)};
+\node[box,minimum width=3.4cm,fill=orange!12] (midchain) at (1.0,1.3) {MID chain\\3 PPO stages};
+\node[box,minimum width=3.4cm,fill=red!10] (highchain) at (1.0,-0.1) {HIGH chain, 6 PPO stages\\after an earlier sprint network};
+\node[box,minimum width=3.4cm,fill=gray!10] (v5) at (1.0,-1.5) {earlier V5 composite\\ROLL, CLIMB, speed estimator};
+\node[font=\small\bfseries] at (6.6,2.3) {Assembly (CPU)};
+\node[box,minimum width=3.0cm,fill=blue!8] (export) at (6.6,-0.1) {export script\\experts + supervisor\\+ stored settings};
+\node[box,minimum width=2.6cm,fill=yellow!15] (final) at (10.2,-0.1) {\texttt{final.pt}\\one TorchScript\\file, 8.2~MB};
+\node[font=\small\bfseries] at (14.2,2.3) {Checks before release};
+\node[box,minimum width=3.6cm] (rebuild) at (14.2,1.3) {rebuild from checkpoints:\\identical actions};
+\node[box,minimum width=3.6cm] (bench) at (14.2,-0.1) {organisers' engine:\\bench, dash, payload};
+\node[box,minimum width=3.6cm] (time) at (14.2,-1.5) {timing, one CPU thread:\\median 1.23 ms};
+\foreach \c in {midchain,highchain,v5} {\draw[arr] (\c.east) -- (export.west);}
+\draw[arr] (export) -- (final);
+\foreach \c in {rebuild,bench,time} {\draw[arr] (final.east) -- (\c.west);}
+\end{tikzpicture}}
+\caption{From training to the submitted file. The MID and HIGH experts are trained by PPO, each stage warm-started from the previous one (Table~\ref{tab:expert-chain}); ROLL, CLIMB and the speed estimator come from an earlier composite. An export script places the four experts and the supervisor, with its stored settings, into one TorchScript file. Every released file is rebuilt from its checkpoints, evaluated on the organisers' engine and timed before it is committed.}
+\label{fig:release-pipeline}
+\end{figure*}
+
+\paragraph{Compute and reproducibility.} The file holds 1.14~M trained parameters plus the 413,236 folded weights of HIGH. On one x86 CPU thread a call takes 1.23~ms at the median and 1.99~ms at the 99th percentile (our measurement, 2,000 calls). Rebuilding \texttt{final.pt} from the packaged expert checkpoints with the stored supervisor settings gives identical actions (maximum difference 0.0 over $2\times2{,}000$ steps with the command ramped to 11~m/s; Figure~\ref{fig:release-pipeline}).

@@ -1,0 +1,53 @@
+[project]
+name = "dhav-envsuite"
+version = "1.2.3"
+description = "DHAV-Hy sim-to-real benchmark: the frozen, seeded evaluation suite plus 30 real-world factors, stress sweeps, worst-case search and a readiness report. Plain MuJoCo on CPU."
+readme = "README.md"
+requires-python = ">=3.10,<3.14"
+license = { text = "MIT" }
+authors = [{ name = "energy-dust contributors" }]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+]
+dependencies = [
+    # MuJoCo is pinned to the release mjlab 1.5.3 ships with, so the reference
+    # evaluator and the mjlab adapter run the same physics engine.
+    "mujoco==3.10.0",
+    "numpy>=1.26,<3",
+    "pyyaml>=6.0",
+    "imageio>=2.34",
+    "imageio-ffmpeg>=0.5",
+    "pillow>=10.4,<14",
+]
+
+[project.optional-dependencies]
+# rsl_rl .pt checkpoints and TorchScript policies.
+torch = ["torch>=2.4,<2.16"]
+# ONNX policies.
+onnx = ["onnxruntime>=1.18,<1.32"]
+# GPU / batched training-side adapter (Linux + CUDA recommended).
+mjlab = ["mjlab==1.5.3", "torch>=2.4,<2.16"]
+# v1.2 standard plots.
+plots = ["matplotlib>=3.7"]
+dev = ["pytest>=8"]
+
+[project.urls]
+Upstream = "https://github.com/energy-dust/environments"
+
+[project.scripts]
+envsuite = "envsuite.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["envsuite*"]
+
+[tool.setuptools.package-data]
+envsuite = ["*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

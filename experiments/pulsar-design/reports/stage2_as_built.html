@@ -1,0 +1,427 @@
+<title>Stage 2 As Built</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--fg:#1d2023;--muted:#5b6066;--line:#dcd8cf;--accent:#1f5f8b;--hl:#fff1bf;--hlfg:#3a2f00;--code:#efede6;--ok:#2d6a3e;--warn:#9a5b00;--bad:#a1322b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171a;--card:#1c2024;--fg:#e6e4df;--muted:#a2a6ab;--line:#32373c;--accent:#7fb6dd;--hl:#3a3218;--hlfg:#f3e2a6;--code:#23282d;--ok:#7cc48f;--warn:#e0a84a;--bad:#ef8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171a;--card:#1c2024;--fg:#e6e4df;--muted:#a2a6ab;--line:#32373c;--accent:#7fb6dd;--hl:#3a3218;--hlfg:#f3e2a6;--code:#23282d;--ok:#7cc48f;--warn:#e0a84a;--bad:#ef8a80;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+main{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;margin:0;line-height:1.25;text-wrap:balance}
+h1{font-size:1.7rem}h2{font-size:1.35rem}h3{font-size:1.02rem;color:var(--accent)}
+p,ul,ol{margin:0}ul,ol{padding-left:1.25em;display:flex;flex-direction:column;gap:3px}
+.tab{display:flex;flex-direction:column;gap:16px}
+[hidden]{display:none!important}
+.step{display:flex;flex-direction:column;gap:6px}
+pre{font:13.5px/1.55 "IBM Plex Mono",monospace;background:var(--code);border-radius:8px;padding:10px 14px;overflow-x:auto;margin:0}
+code{font-family:"IBM Plex Mono",monospace;font-size:.88em;background:var(--code);border-radius:4px;padding:0 4px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.remember{background:var(--hl);color:var(--hlfg);border-radius:8px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.remember b{letter-spacing:.06em;font-size:.8rem;text-transform:uppercase}
+.q{border-left:3px solid var(--accent);padding-left:12px;color:var(--muted)}
+.src{font-size:.82rem;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:500 .85rem "IBM Plex Mono",monospace}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+.flow i{color:var(--muted);font-style:normal}
+.list{display:flex;flex-direction:column;gap:8px}
+.go{font:500 .92rem "IBM Plex Sans",sans-serif;text-align:left;background:var(--card);color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.back{align-self:flex-start;font:500 .85rem "IBM Plex Sans",sans-serif;background:transparent;color:var(--accent);border:0;padding:0;cursor:pointer}
+.pn{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.crumb{font-size:.8rem;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.issue{border-left:3px solid var(--bad);padding-left:12px;display:flex;flex-direction:column;gap:4px}
+.open{font-size:.85rem;color:var(--warn);border:1px solid var(--warn);border-radius:6px;padding:4px 10px;align-self:flex-start}
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:6px">
+<h1>Stage 2 as built: from a world to a trained guesser</h1>
+<p class="src">Pages 1–8: the pipeline as it was on 23 Nov (commit 7345b7c), kept as the record. Pages 9–12 (24 Nov): the collection pipeline as it runs now (commit 627598a), every bug found and fixed, and the tests. Full records: <code>design/DISCUSSION_LOG.md</code>, <code>design/reports/audit_2026-11-24/</code>.</p>
+</header>
+
+<section class="tab" id="home">
+<p class="q">The question: how does one training sample come to exist, and what does the network learn from it?</p>
+<div class="flow"><span>draw world w</span><i>→</i><span>draw commands c(t)</span><i>→</i><span>spawn scene</span><i>→</i><span>driver drives 12 s</span><i>→</i><span>record every 20 ms</span><i>→</i><span>cut + thin</span><i>→</i><span>features X, labels Y</span><i>→</i><span>train guesser</span><i>→</i><span>score</span></div>
+<div class="tw"><table>
+<thead><tr><th>Step</th><th>Count today</th></tr></thead>
+<tbody>
+<tr><td>Worlds drawn and run</td><td>2,046 (one world = one episode)</td></tr>
+<tr><td>Recorded steps</td><td>1,242,593 (≈ 607 per episode = 12 s ÷ 20 ms)</td></tr>
+<tr><td>Split by episode</td><td>train 1,309 · val 327 · test 410</td></tr>
+<tr><td>Training samples (run 000)</td><td>107,894 (of ≈ 196,000 possible)</td></tr>
+<tr><td>Inputs per sample · guesses</td><td>1,218 numbers · 51 guesses (40 amounts with an uncertainty, 11 probabilities 0–1)</td></tr>
+</tbody></table></div>
+<div class="list">
+<button class="go" data-go="p1">1 · Drawing a world</button>
+<button class="go" data-go="p2">2 · Drawing the commands</button>
+<button class="go" data-go="p3">3 · Spawning the world</button>
+<button class="go" data-go="p4">4 · One tick of the episode</button>
+<button class="go" data-go="p5">5 · From recording to samples</button>
+<button class="go" data-go="p6">6 · Training one run</button>
+<button class="go" data-go="p7">7 · What round 1 measured</button>
+<button class="go" data-go="p8">8 · The issues, in one list</button>
+<button class="go" data-go="p9">9 · The collection pipeline now (24 Nov)</button>
+<button class="go" data-go="p10">10 · Bugs found and fixed</button>
+<button class="go" data-go="p11">11 · Tests and measurements</button>
+<button class="go" data-go="p12">12 · Why the guesser stalled, and the networks to try</button>
+</div>
+<div class="remember"><b>Remember</b><span>One world lives for exactly one 12 s episode, driven by one of 8 existing policies.</span><span>Everything the guesser learns comes from 1,309 training worlds.</span><span>The pages show the pipeline as it is; we decide changes after.</span></div>
+</section>
+
+<section class="tab" id="p1" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 1 of 12</div>
+<h2>Drawing a world</h2>
+<p class="q">Where does a world come from, and how even is the coverage?</p>
+<div class="step"><h3>1. A world is a vector of 68 numbers</h3>
+<p>Four lists: ground (17), terrain shapes (17), robot and motors (17), timing and sensing (14), plus start, driver and probe. Each has a range and a law (<code>worlds.py:38</code>).</p>
+<pre>bounds        → uniform       e.g. slope ~ U[−25°, 25°]
+ratio         → log-uniform   e.g. μ ~ logU[0.04, 1.6]
+count         → integer / Poisson(2), e.g. pushes ≤ 6
+yes/no        → Bernoulli(½)  soil_on, errors_on, drop_on</pre></div>
+<div class="step"><h3>2. Sobol for even coverage, 20 % nominal</h3>
+<p>One Sobol point u ∈ [0,1)<sup>63</sup> per world (the 4 yes/no switches and the driver are drawn apart), mapped through each law's inverse CDF. Then, <b>per parameter</b>, with probability 0.2 the value is replaced by its nominal (e.g. slope 0°, μ 0.8).</p>
+<pre>P(all 63 parameters nominal) = 0.2^63 ≈ 0      expected off-nominal = 0.8 × 63 ≈ 50</pre>
+<p>So almost every world is "hard in many ways at once": about 50 of 63 parameters are off-nominal (some, like soil numbers, only act when their switch is on).</p></div>
+<div class="step"><h3>3. Rejection by physics</h3>
+<p>Kept only if three checks pass (<code>worlds.py:171</code>):</p>
+<pre>grip holds slope:  μ_low ≥ √(tan²θ + tan²φ)
+wheels can climb:  m g (sin θ + c_r cos θ)/4 · r ≤ 14 N·m · kt · V
+knees hold load:   m g/4 · 0.1 m ≤ 80 N·m · kt · V</pre>
+<p>Test draw: 20 % rejected, all by the grip check.</p></div>
+<div class="step"><h3>4. Driver and seed</h3>
+<p>Driver index = (world number) mod 8, so each driver gets the same number of worlds, whatever the world is. Each world gets its own seed for bumps, pushes, sensor noise.</p></div>
+<div class="remember"><b>Remember</b><span>Coverage is even over the box, not over what the drivers can handle.</span><span>Each parameter is off-nominal 80 % of the time, so most worlds stack many hard settings.</span><span>Driver is assigned round robin, blind to the world.</span></div>
+<div class="pn"><button class="back" data-go="home">← Overview</button><button class="back" data-go="p2">Next: commands →</button></div>
+</section>
+
+<section class="tab" id="p2" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 2 of 12</div>
+<h2>Drawing the commands</h2>
+<p class="q">What is the robot asked to do during its 12 s?</p>
+<div class="step"><h3>1. Piecewise-constant commands, independent of the world</h3>
+<pre>vx ~ ½ U[6.4, 8] + ½ U[−2, 8]  m/s     vy ~ U[−1.5, 1.5]    ωz ~ U[−2, 2]
+hold time ~ Exp(mean 4 s)  →  ≈ 3 commands per episode</pre>
+<p>Decided 23 Nov: independent ("max entropy"), so the command says nothing about the world (<code>worlds.py:252</code>).</p></div>
+<div class="step"><h3>2. Two versions of each command</h3>
+<pre>c_raw → written into the frame (what the stick asks)
+u     → what the driver gets: vx clipped to v_max(w), then to the driver's trained range</pre>
+<p>v_max(w) = 8 · min(1, V/kt) is a stand-in until Stage 3.</p></div>
+<div class="step"><h3>3. Start states</h3>
+<p>start ∈ {0 standing, 1 moving, 2 tilted, 3 kicked}, uniform over 4 (20 % nominal = standing). Standing holds zero command for the first 1 s.</p></div>
+<div class="remember"><b>Remember</b><span>Half of all vx commands ask for 6.4–8 m/s, in every world.</span><span>The driver only sees the clipped command u.</span><span>About 3 command changes per episode.</span></div>
+<div class="pn"><button class="back" data-go="p1">← Worlds</button><button class="back" data-go="p3">Next: spawning →</button></div>
+</section>
+
+<section class="tab" id="p3" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 3 of 12</div>
+<h2>Spawning the world</h2>
+<p class="q">How does a vector of numbers become a MuJoCo scene?</p>
+<div class="step"><h3>1. Terrain: one tilted body</h3>
+<p>All shapes sit in one body, pitched by slope and rolled by side slope (<code>collect.py:59</code>). The field is 110 × 12 m.</p>
+<pre>floor plane · bumps & turf = half-buried spheres (≤ 4000) · obstacles/curbs = boxes
+stairs = boxes from 2 m ahead · drop = a deck with an edge 3 m ahead
+smooth ground = large sphere caps, R = (L²/4 + h²)/2h · waves = capsules</pre></div>
+<div class="step"><h3>2. Robot and motors</h3>
+<p>Mass, payload, friction, damping, armature, gains and wheel radius go into the model. Motors: effort × kt, stall × kt·V, no-load speed × V/kt, then × battery sag every tick.</p></div>
+<div class="step"><h3>3. Drive with the organisers' rollout</h3>
+<p>The scene is compiled (MjSpec, 512 MB arena) and run by the organisers' <code>ev.rollout</code>, unchanged, for 12 s. A wrapper sits between the rollout and the driver (next page).</p></div>
+<div class="remember"><b>Remember</b><span>The physics is the organisers' evaluator, the same code we are scored on.</span><span>One scene is built and compiled per episode.</span><span>Soil is an approximation: Bekker gives μ, c_r and sinkage; sinkage goes in via solref.</span></div>
+<div class="pn"><button class="back" data-go="p2">← Commands</button><button class="back" data-go="p4">Next: one tick →</button></div>
+</section>
+
+<section class="tab" id="p4" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 4 of 12</div>
+<h2>One tick of the episode (every 20 ms)</h2>
+<p class="q">What happens between the rollout asking for an action and the robot moving?</p>
+<div class="step"><h3>1. The wrapper, in order</h3>
+<pre>1  frame_clean  ← the organisers' newest frame; cmd := c_raw; last_action := a sent
+2  frame_seen   ← sensor errors, then observation delay and drops
+3  driver input ← frame_seen with cmd := u, into the driver's own history layout
+4  action a     ← driver(history); clip; probes if on
+5  forces       ← pushes (Δv over 0.1 s), air drag ½ρ C_dA v², start impulses
+6  battery sag  ← V(1 − I R/V), I = Σ max(τ q̇, 0) / (V · 0.9)
+7  truths       ← 65 true values (speed, contact, slip, grip, use_j, …)
+8  record       ← seen, clean, sent, truth, t, episode
+9  send         ← a with smoothing, wheel gain and command delay</pre></div>
+<div class="step"><h3>2. One true value, worked: use of a joint</h3>
+<pre>use_j = |τ_j| / max(lim_j(q̇_j), 10⁻⁶)        (collect.py:444)
+wheel near no-load speed: lim → 0, τ = 2 N·m  →  use = 2,000,000</pre>
+<p>That is why 23 Nov needed the label rule (page 5).</p></div>
+<div class="remember"><b>Remember</b><span>We record what the robot sees (seen) and what is true (truth) at the same tick.</span><span>The driver sees our noisy, delayed frame, so it can fall where it would not on clean input.</span><span>Truths are computed in the simulator, never guessed.</span></div>
+<div class="pn"><button class="back" data-go="p3">← Spawning</button><button class="back" data-go="p5">Next: samples →</button></div>
+</section>
+
+<section class="tab" id="p5" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 5 of 12</div>
+<h2>From recording to samples</h2>
+<p class="q">Which of the 1.24 M recorded steps become training samples?</p>
+<div class="step"><h3>1. Cut at the first bad step</h3>
+<pre>bad(t) = fall(t) or |v(t)| > 20 m/s or v not finite        (dataset.py:86)
+fall   = tilt > 1 rad or height < 0.12 m
+keep   = steps before the first bad step</pre></div>
+<div class="step"><h3>2. Thin, then split by episode</h3>
+<pre>keep every 4th step (12.5 Hz)   ·   split episodes 64 / 16 / 20 %, seed 0</pre>
+<p>Worked: 1,309 train episodes × 607 steps ÷ 4 ≈ 198,600 possible samples. Run 000 had <b>107,894</b>, so about <b>45 %</b> was cut by falls and blow-ups.</p></div>
+<div class="step"><h3>3. Features and labels</h3>
+<pre>X = [ F1: 10 raw frames | F2: 8 frames, every 5th | F3: 2 fades | 18 mask bits ]
+  = 60 ch × (10 + 8 + 2) + 18 = 1,218 numbers      (start rows: random N(m, s) + mask)
+Y = 51 truths;  use_j > 5 → NaN (left out),  then min(use_j, 2)</pre></div>
+<div class="remember"><b>Remember</b><span>About 45 % of the steps never reach training.</span><span>The cut removes the end of hard episodes, so hard worlds give fewer samples.</span><span>Samples inside an episode are near copies; the real count is episodes.</span></div>
+<div class="pn"><button class="back" data-go="p4">← One tick</button><button class="back" data-go="p6">Next: training →</button></div>
+</section>
+
+<section class="tab" id="p6" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 6 of 12</div>
+<h2>Training one run</h2>
+<p class="q">What exactly is minimised, and when does it stop?</p>
+<div class="step"><h3>1. The network (H1 = core + H2 + H5)</h3>
+<pre>X (1,218) → H2 convs on F1 → MLP 256 → 128 (ELU) → heads: μ, log σ (40) | logit (11) | next frame (38)
+weights ≈ 413,000</pre></div>
+<div class="step"><h3>2. The loss</h3>
+<pre>L = mean NLL(amounts) + mean CE(probabilities vs 0/1 labels, pos_weight) + 0.5 · MSE(next frame)
+NLL = ½ z² + log σ,  z = (y − μ)/σ  on standardised y</pre></div>
+<div class="step"><h3>3. Optimiser and stop rule</h3>
+<pre>AdamW lr 1e-3, wd 1e-4, batch 1,024, ≤ 100 epochs
+lr × ½ after 4 epochs without val gain; stop after 10; keep best val epoch
+then σ ← c_k σ, c_k = √mean(z²) on val</pre>
+<p>One number decides the epoch: the total val loss over all 51 guesses.</p></div>
+<div class="step"><h3>4. On the node</h3>
+<p>27 runs at once on 2 × A100 80 GB with MPS: one epoch ≈ 0.5 s, features ≈ 50 s, a run ≈ 1–2 min. Each GPU used about 30–50 % and 8–12 GB.</p></div>
+<div class="remember"><b>Remember</b><span>One total loss picks the epoch for all 51 guesses.</span><span>Training takes seconds; the GPU is not the limit.</span><span>Each sample costs the same, whatever world it came from.</span></div>
+<div class="pn"><button class="back" data-go="p5">← Samples</button><button class="back" data-go="p7">Next: round 1 →</button></div>
+</section>
+
+<section class="tab" id="p7" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 7 of 12</div>
+<h2>What round 1 measured (23 Nov)</h2>
+<p class="q">After the label fix, what do the 27 runs say?</p>
+<div class="tw"><table>
+<thead><tr><th>Measure</th><th>Value</th><th>n</th></tr></thead>
+<tbody>
+<tr><td>train loss at stop</td><td>≈ 1.04 – 1.13</td><td>21 fade runs</td></tr>
+<tr><td>best val loss</td><td>1.81 – 1.88</td><td>21 fade runs</td></tr>
+<tr><td>best epoch</td><td>2 – 5 of ≈ 13–16</td><td>21 fade runs</td></tr>
+<tr><td>spread across 7 fade configs</td><td>≈ 0.06</td><td>3 seeds each</td></tr>
+<tr><td>spread across seeds of one config</td><td>≈ 0.01 – 0.06</td><td>3 seeds</td></tr>
+<tr><td>val at 25 % of train episodes</td><td>2.24 – 2.29</td><td>3 seeds</td></tr>
+<tr><td>val at 100 %</td><td>≈ 1.85</td><td>21 runs</td></tr>
+</tbody></table></div>
+<p>Read: the net fits the training worlds fast, then gets worse on new worlds. More worlds clearly help (2.26 → 1.85). The fade choice is inside the seed noise so far. Per-guess scores and the win rule: in the round 1c reports, not yet read.</p>
+<div class="remember"><b>Remember</b><span>Gap: train ≈ 1.1, val ≈ 1.85, best epoch 2–5.</span><span>Data size matters more than the fade choice, on this evidence.</span><span>These are total losses; per-guess results are still to read.</span></div>
+<div class="pn"><button class="back" data-go="p6">← Training</button><button class="back" data-go="p8">Next: issues →</button></div>
+</section>
+
+<section class="tab" id="p8" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 8 of 12</div>
+<h2>The issues, in one list</h2>
+<p class="q">What in this pipeline could be holding the guesser back? Evidence first, then what would settle it.</p>
+<div class="issue"><h3>I1 · Too few worlds</h3><p>1,309 training worlds for 68 world numbers. Best epoch 2–5; 25 % → 100 % data cuts val 2.26 → 1.85.</p><p class="src">Settle: learning curve at 2×, 4× worlds.</p></div>
+<div class="issue"><h3>I2 · Two thirds of the episodes end in a fall, at 2.9 s</h3><p>Counted on all 2,046 episodes: <b>66.7 %</b> end early (5.7 % by a blow-up first), median at <b>2.9 s</b> (quartiles 1.5 / 2.9 / 5.4 s). Only <b>54.3 %</b> of steps come before the first bad step. The falls are real flips: 90 % trip on tilt > 1 rad and lie at ≈ 132° after; 10 % trip on height &lt; 0.12 m at only ≈ 8° tilt (likely not falls).</p></div>
+<div class="tw"><table>
+<thead><tr><th>Driver</th><th>Worlds</th><th>Fell</th><th>Median t</th></tr></thead>
+<tbody>
+<tr><td>lateral_auto8</td><td>245</td><td>50.6 %</td><td>4.06 s</td></tr>
+<tr><td>submission_2026_11_08</td><td>256</td><td>60.5 %</td><td>3.58 s</td></tr>
+<tr><td>dark_stair</td><td>234</td><td>61.1 %</td><td>2.76 s</td></tr>
+<tr><td>auxppo_v2_hard_speed</td><td>254</td><td>64.6 %</td><td>2.18 s</td></tr>
+<tr><td>parttrain_C_full_s2</td><td>268</td><td>65.3 %</td><td>2.90 s</td></tr>
+<tr><td>dark_submission</td><td>267</td><td>68.9 %</td><td>2.78 s</td></tr>
+<tr><td>deepak_him_ppo</td><td>265</td><td>78.1 %</td><td>3.36 s</td></tr>
+<tr><td>shall_not_fall</td><td>257</td><td>82.5 %</td><td>2.55 s</td></tr>
+</tbody></table></div>
+<div class="issue"><h3>I3 · Worlds stack many hard settings at once</h3><p>Counting 20 rough "hard" flags per world (e.g. |slope| &gt; 10°, μ &lt; 0.3, steps &gt; 5 cm, payload &gt; 10 kg, sensor errors on): median <b>8</b> per world. Fall rate climbs with the count:</p>
+<pre>hard settings   3–4    5–6    7–8    ≥ 9
+worlds           73    345    697    927
+fell            37 %   56 %   66 %   74 %</pre>
+<p>No single setting explains it: every slice of every parameter falls 59–82 %. Steepest single effects: |slope| &gt; 15° ≈ 80 %, payload &gt; 14 kg 79 %, sensor errors on 72 % vs 61 % off. Commanded speed does not matter: speed at the fall has the same spread as over all steps (60 % vs 59 % of steps at 6–8 m/s).</p></div>
+<div class="issue"><h3>I4 · Even easy worlds fall 37 %, and the driver is blind to the world</h3><p>Worlds with only 3–4 hard flags still fall 37 % (n 73). These drivers passed the organisers' tests with 0 falls, so part of this may come from our side (wrapper, sensor model, delays), not only the worlds. Round robin also gives every driver every world, outside its trained range.</p><p class="src">Settle: run each driver on the nominal world, with and without our wrapper (a short PARAM job).</p></div>
+<div class="issue"><h3>I5 · One total loss picks the epoch</h3><p>51 guesses share one stop rule; one bad guess steers it for all (it did, with use_*).</p><p class="src">Settle: compare stop on total vs per-guess normalised loss.</p></div>
+<div class="issue"><h3>I6 · Label outliers beyond use_*</h3><p>Guard flags vz, height, slip, bus_sag, resistance beyond 50 train sd (a few to 76 samples each).</p><p class="src">Settle: look at those rows; decide a rule per guess.</p></div>
+<div class="issue"><h3>I7 · Assumed numbers in the worlds</h3><p>v_max stand-in, grass blend, soil via solref, 48 V / 0.9 efficiency, knee lever 0.1 m; wheel dyno curve not yet from the organisers.</p><p class="src">Settle: replace as sources arrive; mark each in the Values page.</p></div>
+<div class="issue"><h3>I8 · Commands ignore the world</h3><p>Half of vx asks 6.4–8 m/s everywhere; the driver gets a clipped u. Measured: the commanded speed at a fall has the same spread as over all steps, so speed is not what makes them fall.</p></div>
+<div class="issue"><h3>I9 · Review meet (23 Nov) points</h3><p>Kicks at any time while moving; no stairs in the tests; derated motors, torque drops sharply. Our worlds include stairs (0–8 steps) and pushes only within 1 s … 11 s.</p><p class="src">Settle: your call on the stairs share and push timing.</p></div>
+<p class="open">Open: no fix is chosen. We pick the order and the fixes together.</p>
+<div class="remember"><b>Remember</b><span>Two thirds of the episodes flip, at a median of 2.9 s; only 54 % of steps are usable.</span><span>Falls grow with how many hard settings a world stacks (37 % → 74 %), not with commanded speed.</span><span>Even easy worlds fall 37 %: the wrapper itself needs a nominal-world test.</span></div>
+<div class="pn"><button class="back" data-go="p7">← Round 1</button><button class="back" data-go="p9">Next: pipeline now →</button></div>
+</section>
+
+<section class="tab" id="p9" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 9 of 12</div>
+<h2>The collection pipeline now (24 Nov, commit 627598a)</h2>
+<p class="q">What changed since pages 1–8, and how does the 32k run work?</p>
+<div class="step"><h3>1. Worlds: difficulty budget instead of 20 % nominal</h3>
+<pre>k ~ U{0..16}  hard settings per world, picked from all drawn parameters + 3 switches (soil, errors, deck)
+picked → full-range value · not picked → nominal · delays (cmd, obs, jitter) ALWAYS drawn, outside the budget
+hard settings per world 48.5 → 7.9 · rejection 20.6 % → 0.5 % · k saved as k_hard</pre>
+<p>Parent and child settings are picked independently (user, 24 Nov).</p></div>
+<div class="step"><h3>2. Commands: mode B, the driver's own range</h3>
+<pre>each component ~ U[ max(lo_driver, lo_box), min(hi_driver, hi_box) ]    hold ~ Exp(4 s)</pre>
+<p>The command the frame records and the command the driver gets are now the same box, so no driver is asked for more than it was trained for.</p></div>
+<div class="step"><h3>3. Motors: the organisers' measured leg curve</h3>
+<pre>hip/thigh  τ(ω) = min(38.71, 53.34 − 0.9759 ω − 0.04997 ω²),  0 ≤ ω ≤ 24.33 rad/s
+knee       torque × 2, speed ÷ 2        wheels: the sim's model (curve still to come)
+scaling    torque × kt, speed × V·sag/kt (ASSUMED)   braking: plateau kept (no data)</pre></div>
+<div class="step"><h3>4. Physics added: sticky soil</h3>
+<pre>F_adh = c · A (Bekker contact patch)   applied down on each wheel within 2 cm of the ground
+F = F_adh · (1 − gap / 0.02 m)          sticky in 12.8 % of worlds, median 3.6 N per wheel (weight 56 N)</pre></div>
+<div class="step"><h3>5. The run: 32,000 episodes on garuda</h3>
+<pre>garuda PBS, 4 nodes × 28 free cores, udocker container (Debian 12, glibc 2.36; host glibc 2.17)
+16 jobs × 2,000 episodes · seeds 90000–90015 · 4 jobs at a time · 13.7–21 episodes/min per node
+each worker saves a part every 8 episodes (json then npz, written to .tmp then renamed)
+one episode > 15 min → dropped (SIGALRM) · a killed worker → reported, job exits 3, parts kept
+after each round: mech/validate.py (pairs, shapes, order, duplicates, duplicate world seeds, settings)</pre></div>
+<div class="remember"><b>Remember</b><span>8 drivers, mode B commands, budget 16, delays always, measured legs, stickiness.</span><span>A crash or time limit now loses at most 8 episodes per worker.</span><span>validate.py has to pass before any data goes to training.</span></div>
+<div class="pn"><button class="back" data-go="p8">← Issues</button><button class="back" data-go="p10">Next: bugs →</button></div>
+</section>
+
+<section class="tab" id="p10" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 10 of 12</div>
+<h2>Bugs found and fixed (23–24 Nov)</h2>
+<p class="q">What was wrong, what it did to the data, and how we caught it.</p>
+<div class="tw"><table>
+<thead><tr><th>#</th><th>Bug</th><th>Effect</th><th>Caught by</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>B1</td><td>use_j = |τ|/max(lim, 10⁻⁶), lim → 0 near no-load speed</td><td>labels up to 2.8·10⁶; every round-1 run kept its epoch-0 weights (val NLL 667)</td><td>round 1 val loss</td><td>NaN above 5, clip at 2 (load); in collect NaN when lim ≤ 10⁻³</td></tr>
+<tr><td>B2</td><td>torque read before, limit after the battery-sag update</td><td>use_j, saturated, motor_bound paired the wrong moments</td><td>audit (Codex + agy, confirmed)</td><td>truths before the sag update</td></tr>
+<tr><td>B3</td><td>obs delay also delayed cmd [0:3] and last_action [41:57]</td><td>driver got its own action from k ticks ago; recorded frame leaked the delay label</td><td>audit (confirmed)</td><td>controller-side terms never delayed</td></tr>
+<tr><td>B4</td><td>scene file name used SLURM ids only</td><td>on PBS every job wrote scene_s2_local_0_wNNN.xml: parallel jobs could build each other's terrain; likely the 1 h hang</td><td>Codex audit</td><td>name carries the PBS job id</td></tr>
+<tr><td>B5</td><td>no per-episode time limit; save only at the end</td><td>one hung episode held a node 1 h; a walltime kill lost the whole job</td><td>p0 hang</td><td>15 min limit; part every 8 episodes; atomic writes; safe pool</td></tr>
+<tr><td>B6</td><td>no mj_setConst after mass/inertia changes</td><td>subtree mass stale: vx_com off by up to ±10 %</td><td>audit (confirmed)</td><td>mj_setConst after the changes</td></tr>
+<tr><td>B7</td><td>slip measured along world-horizontal</td><td>false slip flags on slopes</td><td>audit (confirmed)</td><td>direction = axle × ground normal</td></tr>
+<tr><td>B8</td><td>stickiness saved as a target, never applied</td><td>a label with no physics behind it</td><td>audit</td><td>force on the wheels (page 9)</td></tr>
+<tr><td>B9</td><td>delays_always shifted the RNG of later draws</td><td>delay arms not paired with the others</td><td>Codex audit</td><td>always draw the number</td></tr>
+<tr><td>B10</td><td>runtime gains changed before the try block</td><td>a failed episode left changed gains for the next one</td><td>Codex audit</td><td>one restore(), also after errors</td></tr>
+<tr><td>B11</td><td>node4: PRoot seccomp mode ran commands on the host</td><td>jobs on node4 failed ("no venv")</td><td>diagnostic jobs</td><td>check the image; PROOT_NO_SECCOMP=1 fallback</td></tr>
+<tr><td>B12</td><td>same default SEED in every job</td><td>duplicate worlds across train/val/test</td><td>audit</td><td>SEED required per job; validate.py checks seeds</td></tr>
+<tr><td>B13</td><td>arrays on PARAM: scene names, MuJoCo arena, sbatch comma split</td><td>failed tasks, 500 of 2,046 episodes loaded</td><td>23 Nov runs</td><td>unique names, 512 MB arena, DATA exported</td></tr>
+<tr><td>B14</td><td>raw fall-test arm called rollout without idx; fetch script exit after one driver</td><td>raw arm empty; drivers missing</td><td>Kaggle / garuda runs</td><td>fixed 8b8cf05, d953e98</td></tr>
+</tbody></table></div>
+<div class="step"><h3>Still open (not data-breaking)</h3>
+<ul><li>The fall column mixes tilt and low clearance; causes are now logged per episode (all 84 falls in the gate run were tilt).</li>
+<li>Training side: fill stats use post-fall rows; sequence path needs ≈ 31 GB for 16k; NaN × 0 in the loss; cache key hashes 1 MiB per part.</li>
+<li>Measured legs run 3× slower per episode on a plain world (not profiled).</li></ul></div>
+<div class="remember"><b>Remember</b><span>B2, B3, B6 changed what the data means: all data from before 24 Nov uses the old meaning.</span><span>B4 and B5 could have silently lost or mixed data in a 4-node run.</span><span>Full reports: design/reports/audit_2026-11-24/.</span></div>
+<div class="pn"><button class="back" data-go="p9">← Pipeline now</button><button class="back" data-go="p11">Next: tests →</button></div>
+</section>
+
+<section class="tab" id="p11" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 11 of 12</div>
+<h2>Tests and measurements</h2>
+<p class="q">What did each test show, and what do we know about the falls now?</p>
+<div class="step"><h3>1. Fall tests on a plain world (mode B, 112 episodes, seed 7000, paired)</h3>
+<div class="tw"><table>
+<thead><tr><th>Arm</th><th>Commands</th><th>Legs</th><th>Delays</th><th>Fell</th></tr></thead>
+<tbody>
+<tr><td>p0</td><td>fixed</td><td>sim</td><td>off</td><td>0/112 = 0 %</td></tr>
+<tr><td>p1</td><td>changing</td><td>sim</td><td>off</td><td>7/112 = 6.2 %</td></tr>
+<tr><td>p2</td><td>fixed</td><td>measured</td><td>off</td><td>0/112 = 0 % (3× slower)</td></tr>
+<tr><td>p3</td><td>fixed</td><td>sim</td><td>on</td><td>20/112 = 17.9 %</td></tr>
+<tr><td>p4</td><td>changing</td><td>measured</td><td>on</td><td>38/112 = 33.9 %</td></tr>
+</tbody></table></div>
+<p>Delays are the main cause. With delays on, lateral_auto8 and deepak_him_ppo do not fall; dark_stair and superspeed fall most.</p></div>
+<div class="step"><h3>2. Full settings (196 episodes, commit 4e86444)</h3>
+<pre>fell 84/196 = 42.9 %   all tilt > 1 rad · median time to fall 4.2 s · usable steps 74.9 % (was 54 %)
+k_hard 0–4: 35 %   5–8: 45 %   9–12: 39 %   13–16: 56 %       (old draw: 37 % → 74 %)
+by driver: auxppo 2/25 · lateral_auto8 3/24 · deepak 5/24 · parttrain 10/25 · dark_submission 14/25
+           dark_stair 14/24 · shall_not_fall 17/25 · superspeed 19/24
+13.7 episodes/min on 28 cores · 0 dropped · 3 episodes with MuJoCo warnings</pre></div>
+<div class="step"><h3>3. Other checks</h3>
+<ul><li>Our wrapper vs the driver straight on the rollout (Kaggle, 81 per arm): 4/81 vs 5/81, 3 vs 4, 2 vs 1 → the wrapper does not cause falls.</li>
+<li>Wheel contact: priority 1, condim 6 (dhav1w.xml) → our friction and rolling changes act.</li>
+<li>14 unit tests pass; save → load → summary → validate checked on fake data; validate rejects duplicate world seeds.</li>
+<li>Blind baselines to beat: vx from leg kinematics R² 0.41 (fitted line); payload from standing knee torque R² 0.008.</li></ul></div>
+<div class="remember"><b>Remember</b><span>Delays cause most falls: 0 % → 18 % on a plain world.</span><span>Falls now barely depend on world difficulty; they depend on the driver.</span><span>Three quarters of the recorded steps are usable, up from about half.</span></div>
+<div class="pn"><button class="back" data-go="p10">← Bugs</button><button class="back" data-go="p12">Next: networks →</button></div>
+</section>
+
+<section class="tab" id="p12" hidden>
+<button class="back" data-go="home">← Overview</button>
+<div class="crumb">Page 12 of 12</div>
+<h2>Why the guesser stalled, and the networks to try</h2>
+<p class="q">Round 1 "did not respond properly": where exactly, why, and what we test next. Evidence: the 27 round-1c runs (reports, epoch logs, test predictions), Codex + agy reports, two Claude checks against the code.</p>
+<div class="step"><h3>1. It responded for some guesses, not for others</h3>
+<div class="tw"><table>
+<thead><tr><th>Group</th><th>Guesses</th><th>Test (median of 18 runs)</th><th>25 % → 100 % data</th></tr></thead>
+<tbody>
+<tr><td>Fast state</td><td>vx, slope, height, contacts, slips, wheel use, push, drop, saturated</td><td>R² 0.62–0.81 · AUC 0.76–0.91</td><td>rises: vx 0.67 → 0.81, slip 0.32 → 0.65</td></tr>
+<tr><td>Leg load</td><td>hip / thigh / calf use, vy, payload, vz</td><td>R² 0.25–0.65</td><td>rises slowly</td></tr>
+<tr><td>World constants</td><td>motor, battery_r, air_drag, rolling, resistance, tick, sinkage, stickiness, delays, grip, payload_z</td><td>R² −0.09 … 0.21 (≈ the mean)</td><td>flat</td></tr>
+</tbody></table></div>
+<p>vx beats the blind baseline (0.81 vs 0.41), payload too (0.45 vs 0.008). The 11 event guesses (contact, slip flag, saturated, push, drop) are probabilities p ∈ [0, 1] from a sigmoid; only their training labels are 0/1. AUC measures their ranking; log loss and calibration measure whether p is honest. With weighted training p was pushed up by log w; since 24 Nov the weight is taken back out (logit − log w) before p is reported or scored.</p></div>
+<div class="step"><h3>2. The world constants: shrunk to the mean, no build-up over time</h3>
+<pre>guess        sd(pred)/sd(true)   r of episode means   r after 6 s
+vx                 0.91               0.92               0.90
+payload            0.65               0.70               0.70
+grip               0.57               0.57               0.52
+cmd delay          0.37               0.39               0.34
+sinkage            0.07               0.51               0.12
+motor              0.36               0.15               0.01
+battery_r          0.25               0.02               0.04      (run 004, 410 test episodes)</pre>
+<p>A good guesser gets surer the longer it watches. Ours does not: after 6 s it is no better. Its history is about 1 s of frames plus 2 fades, so it cannot collect evidence over seconds. Each constant also has only 1,309 training values (one per world).</p></div>
+<div class="step"><h3>3. Causes, ranked (confirmed in the code)</h3>
+<ol>
+<li><b>Few worlds:</b> 1,309 training worlds; best epoch 1–5 in every run; no dropout; 83 % of the 411k weights in one first layer (1,402 → 256). The 32k collection gives 24× more worlds.</li>
+<li><b>No long memory:</b> nothing in H1 integrates evidence over seconds (section 2).</li>
+<li><b>One total loss:</b> early stop and the LR schedule follow the pooled val loss incl. the next-frame term; the 16 use_* heads carry 38 % of the amount loss; log σ may go to −7. The per-guess stop decided on 23 Nov is not built.</li>
+<li><b>Old data bugs:</b> stickiness had no physics (B8), delays leaked through last_action (B3), torque labels mis-paired (B2).</li>
+<li><b>Training-code bugs:</b> weighted BCE gives biased probabilities; the sequence path drops the mask and scores every step (so its 1.71–1.75 is not comparable); the next-frame target can be the fall frame; fill stats include post-fall rows.</li>
+<li><b>Will not fit 32k:</b> features built in float64 and the sequence path pads everything onto the GPU (≈ 31 GB train).</li>
+</ol></div>
+<div class="step"><h3>4. Networks to try (all ≈ the size of H1)</h3>
+<div class="tw"><table>
+<thead><tr><th>Name</th><th>Idea</th><th>Weights</th><th>Pi-4 (est.)</th><th>Main risk</th></tr></thead>
+<tbody>
+<tr><td>H1 (baseline)</td><td>flat 1,218 features → 256 → 128 → heads</td><td>411k</td><td>≈ 1 ms</td><td>no long memory; overfits</td></tr>
+<tr><td>A · TCN-DualHead</td><td>31 raw frames, 4 dilated causal convs + 4 EMAs (0.25–5 s); fast / delay-event / slow heads</td><td>≈ 372k</td><td>1–1.5 ms</td><td>needs a 31-frame input (≈ 19 GB as features) and a streaming runtime</td></tr>
+<tr><td>B · MT-GRU</td><td>raw stream → conv → fast GRU 128 → slow GRU 128; slow head = 2-component mixture</td><td>419k</td><td>1–2 ms</td><td>new model class; GRU forget-gate init must be +log(T−1); reset at episode start</td></tr>
+<tr><td>C · RG-LRU</td><td>gated diagonal recurrence (learned fades made input-dependent); slow head as 24-bin histogram</td><td>≈ 405k</td><td>1–2 ms</td><td>custom scan code, slow in Python</td></tr>
+<tr><td>D · Token transformer</td><td>22 tokens (F1, F2, 4 EMAs) → 2 attention layers → 8 group queries</td><td>≈ 387k</td><td>3.5–5.5 ms</td><td>highest latency; still linear fades</td></tr>
+</tbody></table></div>
+<p class="src">Weights checked by arithmetic; latencies are estimates, not measured. Budget: guesser + policy ≤ 20 ms on a Pi 4.</p></div>
+<div class="step"><h3>5. The standard S2 training stage (proposed)</h3>
+<pre>0  fix the pipeline   per-guess early stop · mask in the sequence path · float32 / memmap features
+                      fall-frame H5 fix · clean fill stats · un-weight BCE logits before calibration
+1  baselines          train-prior mean · ridge · leg-kinematics vx · knee-torque payload (same 32k split)
+2  screen             H1 vs H1 + loss fixes, then A–D; 3 paired seeds; fixed nested subset; same val / test
+3  promote            winners on 100 % × 3 seeds + learning-curve points; one driver held out as a 2nd test
+4  gates              per-guess paired bootstrap (R² + NLL, AUC + logloss) · calibration · slices
+                      (first second, slip/saturation seen, k_hard, driver) · settle after a change
+                      · streaming = batch · measured Pi-4 latency of guesser + policy ≤ 20 ms</pre></div>
+<div class="step"><h3>6. For you to decide</h3>
+<ul><li>Which networks go into the screen (A, B, C, D, or a subset).</li>
+<li>Whether the world constants that stay at the mean stay in the loss, get their own head, or wait for probes.</li>
+<li>Whether the standard stage above becomes the rule for every S2 network.</li></ul></div>
+<div class="remember"><b>Remember</b><span>The fast guesses work and improve with data; the world constants do not move at all.</span><span>The missing piece is memory over seconds, plus a loss that does not let 16 torque heads decide.</span><span>Fix the training code before the 32k run: it would not fit in memory as it is.</span></div>
+<div class="pn"><button class="back" data-go="p11">← Tests</button><button class="back" data-go="home">Overview</button></div>
+</section>
+</main>
+<script>
+(function(){
+  var tabs = document.querySelectorAll('.tab');
+  function show(id){
+    var found = false;
+    tabs.forEach(function(t){ var on = t.id === id; t.hidden = !on; if (on) found = true; });
+    if (!found) document.getElementById('home').hidden = false;
+    window.scrollTo(0, 0);
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-go]'); if (!b) return;
+    show(b.getAttribute('data-go'));
+  });
+  var h = (location.hash || '').slice(1);
+  show(/^p([1-9]|1[012])$/.test(h) ? h : 'home');
+})();
+</script>

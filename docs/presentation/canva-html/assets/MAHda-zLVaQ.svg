@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.0//EN'
+          'http://www.w3.org/TR/2001/REC-SVG-20010904/DTD/svg10.dtd'>
+<svg height="560" viewBox="0 0 3490 560" width="3490" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+><rect fill="#FFF" height="300" rx="22" width="500" x="20" y="130"
+  /><text fill="#D7192D" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="32" font-weight="700" letter-spacing="1.5" text-anchor="middle" x="270" y="208"
+  >INPUT POLICY</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="46" font-weight="700" text-anchor="middle" x="270" y="278"
+  >final.pt + deploy.yaml</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="270" y="332"
+  >policy_add.py</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="270" y="372"
+  >wheel clip -&gt; 35.0 rad/s</text
+  ><rect fill="#FFF" height="300" rx="22" width="500" x="610" y="130"
+  /><text fill="#D7192D" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="32" font-weight="700" letter-spacing="1.5" text-anchor="middle" x="860" y="208"
+  >STAGE 1 / VAST SETUP</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="46" font-weight="700" text-anchor="middle" x="860" y="278"
+  >Sync &amp; USD</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="860" y="332"
+  >rsync policy + ffmpeg</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="860" y="372"
+  >convert_robot + build_field</text
+  ><rect fill="#FFF" height="400" rx="22" width="500" x="1200" y="80"
+  /><text fill="#D7192D" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="32" font-weight="700" letter-spacing="1.5" text-anchor="middle" x="1450" y="188"
+  >STAGE 2 / VAST ISAAC</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="46" font-weight="700" text-anchor="middle" x="1450" y="258"
+  >3-Terrain Dash</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="1450" y="312"
+  >dry, wet, marble (p50)</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="1450" y="352"
+  >rpi4+nominal, dash_100m</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="1450" y="392"
+  >1 seed + 45s chase MP4</text
+  ><rect fill="#FFF" height="300" rx="22" width="500" x="1790" y="130"
+  /><text fill="#D7192D" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="32" font-weight="700" letter-spacing="1.5" text-anchor="middle" x="2040" y="208"
+  >STAGE 3 / LOCAL</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="46" font-weight="700" text-anchor="middle" x="2040" y="278"
+  >Self-Contact</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="2040" y="332"
+  >self_contact_offline.py</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="2040" y="372"
+  >far &gt;= 5 mm, 0 overlaps</text
+  ><rect fill="#FFF" height="300" rx="22" width="500" x="2380" y="130"
+  /><text fill="#D7192D" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="32" font-weight="700" letter-spacing="1.5" text-anchor="middle" x="2630" y="208"
+  >STAGE 4 / LOCAL</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="46" font-weight="700" text-anchor="middle" x="2630" y="278"
+  >Joint Limits</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="2630" y="332"
+  >&lt;= 1 deg of hard stop</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="2630" y="372"
+  >warn if max_stay &gt;= 1.0 s</text
+  ><rect fill="#FFF" height="300" rx="22" width="500" x="2970" y="130"
+  /><text fill="#D7192D" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="32" font-weight="700" letter-spacing="1.5" text-anchor="middle" x="3220" y="208"
+  >STAGE 5 / OUTPUT</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="46" font-weight="700" text-anchor="middle" x="3220" y="278"
+  >Terrain Report</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="3220" y="332"
+  >Dash Time, Speed, Drift,</text
+  ><text fill="#111" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="29" font-weight="700" text-anchor="middle" x="3220" y="372"
+  >Tilt, CoT, Saturation, MP4 videos</text
+  ><path d="M530 280L578 280" stroke="#FFF" stroke-linecap="round" stroke-width="8"
+  /><path d="M600 280L570 262 570 298z" fill="#FFF"
+  /><path d="M1120 280L1168 280" stroke="#FFF" stroke-linecap="round" stroke-width="8"
+  /><path d="M1190 280L1160 262 1160 298z" fill="#FFF"
+  /><path d="M1710 280L1758 280" stroke="#FFF" stroke-linecap="round" stroke-width="8"
+  /><path d="M1780 280L1750 262 1750 298z" fill="#FFF"
+  /><path d="M2300 280L2348 280" stroke="#FFF" stroke-linecap="round" stroke-width="8"
+  /><path d="M2370 280L2340 262 2340 298z" fill="#FFF"
+  /><path d="M2890 280L2938 280" stroke="#FFF" stroke-linecap="round" stroke-width="8"
+  /><path d="M2960 280L2930 262 2930 298z" fill="#FFF"
+/></svg
+>

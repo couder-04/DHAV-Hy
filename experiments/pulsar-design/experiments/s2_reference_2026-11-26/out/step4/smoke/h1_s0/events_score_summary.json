@@ -1,0 +1,16 @@
+{
+  "arm": "h1",
+  "seed": 0,
+  "run": "h1_s0",
+  "maximum_false_alarm_rate": 0.01,
+  "event_counts": {
+    "val_score": {
+      "push_recent": 9,
+      "drop_recent": 14
+    },
+    "val_heldout": {
+      "push_recent": 11,
+      "drop_recent": 4
+    }
+  }
+}

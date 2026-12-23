@@ -1,0 +1,18 @@
+# PARAM (SLURM) settings. Copy to config/param.yaml (git-ignored) and fill in.
+# Compute nodes have NO internet; xfarm stages everything through the login node.
+host: <FILL_ME>                 # login node hostname
+user: <FILL_ME>
+port: 22
+ssh_key: <FILL_ME>              # e.g. ~/.ssh/param_ed25519 (path only; never commit the key)
+partition: <FILL_ME>            # e.g. gpu
+account: <FILL_ME>
+qos: <FILL_ME>
+gres: <FILL_ME>                 # e.g. gpu:1
+max_cores: <FILL_ME>            # cpus-per-task cap for your allocation
+time_limit: "24:00:00"
+remote_workdir: <FILL_ME>       # e.g. /scratch/<user>/xfarm (shared by login + compute nodes)
+module_loads:                   # run before python, e.g. ["module load cuda/12.1", "module load python/3.12"]
+  - <FILL_ME>
+python: python3                 # python on the login node used to create the venv
+login_node_internet: true       # false -> xfarm uploads a linux wheelhouse built on your laptop
+mujoco_gl: egl                  # osmesa if the GPU nodes have no EGL

@@ -1,0 +1,12 @@
+goal: 'F3v7 sweep BENCH: gate (flat 100 m) plus timing of 96 random episodes'
+submitter: team
+code: release-src/train-dhav-sweep-r13w60-20261120-011137
+command: python experiments/dhav-sweep-r13w60/run_dhav.py --part 2 --bench 96 --procs
+  16 --hours 0.5
+est_hours: 0.5
+bots: 1
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 16
+server: a100

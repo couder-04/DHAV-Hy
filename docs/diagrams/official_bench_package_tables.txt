@@ -1,0 +1,127 @@
+official bench tables
+Tab-separated. Copy one block into a spreadsheet, then paste into a Canva table.
+
+PARTS
+Part	What it is
+Policy	final.pt with its deploy.yaml
+Runner	run_benchmark.py, modes quick, edges, random, and all
+Scenes	named B1-B9 edges and Monte Carlo worlds from scenarios.py
+Filter	--realistic keeps only cases inside the hardware limits
+Stress	--stress-only keeps the cases the realistic filter removes
+Plant	official MuJoCo model and measured actuator
+Rollout	rollout_engine.py runs each kept scenario and grades it
+Result	REPORT.md, summary.csv, and results.json in the output folder
+
+RUNNER
+Setting	Default
+Mode	all
+Random worlds	60
+Seed	2026
+Workers	6
+Forward limit	from deploy.yaml, or --vmax
+Uneven scene	off, unless --include-uneven
+Realistic filter	off, unless --realistic
+Stress only	off, unless --stress-only
+
+MODES
+Mode	What it runs
+quick	smaller named edge set, plus the requested random worlds
+edges	full B1-B9 named edges
+random	Monte Carlo worlds only
+all	named edges plus Monte Carlo worlds
+
+FILTER
+Limit	Keep when
+Delay	command delay plus observation delay at most 30 ms
+Jitter	at most 10 ms
+Loop rate	error at most 5%
+Frame drops	at most 3%
+Leg torque	leg_kt times voltage at least 0.70
+Gains	kp and kd scale between 0.80 and 1.20
+Friction	mu at least 0.35, and at least 1.3 times tan of the combined slope
+Slope	at most 25 deg
+Side slope	at most 10 deg
+Obstacles	at most 10 cm
+Bumps	at most 6 cm
+Payload	at most 10 kg
+Gyro bias	at most 0.04 rad/s
+Sensor noise	multiplier at most 1.25
+Push force	each push at most 250 N
+Push count	at most 2 per run
+
+PASS
+Check	Fail when
+Fall	the run falls
+Self-contact	any robot-on-robot contact
+Knee	lowest knee below 0.08 m
+Roll	above 35 deg
+Pitch	above 30 deg
+Hip splay	above 0.15 rad while rolling straight
+Lane	B1 leaves the lane by more than 2 m
+Yaw	B6 yaw ratio below 0.5
+Contact	B7 all-wheel contact below 80%
+Creep	B8 standstill creep above 0.25 m
+
+CASES
+Case	Group	Severity	Command	Extra check	In quick
+B1_cmd_delay_20ms	B1	medium	full stick, then stop	lane within 2 m	yes
+B1_cmd_delay_30ms	B1	medium	full stick, then stop	lane within 2 m	no
+B1_cmd_delay_40ms	B1	harsh	full stick, then stop	lane within 2 m	yes
+B1_cmd_delay_50ms	B1	harsh	full stick, then stop	lane within 2 m	yes
+B1_cmd_delay_60ms	B1	harsh	full stick, then stop	lane within 2 m	no
+B1_obs20_jit15_lr0	B1	medium	full stick, then stop	shared safety checks	no
+B1_obs40_jit20_lr0	B1	harsh	full stick, then stop	shared safety checks	no
+B1_obs20_jit40_lr0	B1	harsh	full stick, then stop	shared safety checks	no
+B1_obs20_jit10_lr30	B1	harsh	full stick, then stop	shared safety checks	no
+B2_push_com_250N_medium	B2	medium	mid speed sprint with a push	shared safety checks	yes
+B2_push_com_250N_harsh	B2	harsh	mid speed sprint with a push	shared safety checks	yes
+B2_push_RL_hip_250N_medium	B2	medium	mid speed sprint with a push	shared safety checks	yes
+B2_push_RL_hip_250N_harsh	B2	harsh	mid speed sprint with a push	shared safety checks	yes
+B2_push_RR_hip_250N_medium	B2	medium	mid speed sprint with a push	shared safety checks	yes
+B2_push_RR_hip_250N_harsh	B2	harsh	mid speed sprint with a push	shared safety checks	yes
+B2_push_FL_hip_300N_medium	B2	medium	mid speed sprint with a push	shared safety checks	no
+B2_push_FL_hip_300N_harsh	B2	harsh	mid speed sprint with a push	shared safety checks	no
+B2_push_brake_RL_250N_medium	B2	medium	mid speed sprint with a push	shared safety checks	no
+B2_push_brake_RL_250N_harsh	B2	harsh	mid speed sprint with a push	shared safety checks	no
+B3_up10_pl7_b3_d20	B3	medium	full stick	shared safety checks	yes
+B3_down10_pl10_b4_d25	B3	harsh	full stick	shared safety checks	yes
+B3_side8_pl10_obs8_d30	B3	harsh	full stick	shared safety checks	no
+B4_slope_down10	B4	medium	full stick	shared safety checks	yes
+B4_slope_side8	B4	medium	full stick	shared safety checks	yes
+B4_slope_down15_side8	B4	harsh	full stick	shared safety checks	yes
+B4_slope_up25	B4	harsh	full stick	shared safety checks	yes
+B4_slope_down25	B4	harsh	full stick	shared safety checks	yes
+B5_stop_mu04	B5	medium	full stick, then stop	shared safety checks	yes
+B5_reverse_mid	B5	harsh	full stick, then reverse	shared safety checks	yes
+B5_lateral_cut	B5	harsh	full stick, then side step	shared safety checks	yes
+B6_turn5_mu4	B6	harsh	mid speed, then yaw 0.4	yaw ratio at least 0.5	yes
+B6_spin_mu4	B6	harsh	spin in place at yaw 1.0	yaw ratio at least 0.5	yes
+B6_turn5_mu8	B6	medium	mid speed, then yaw 0.4	yaw ratio at least 0.5	yes
+B6_spin_mu8	B6	medium	spin in place at yaw 1.0	yaw ratio at least 0.5	yes
+B6_turn5_mu12	B6	medium	mid speed, then yaw 0.4	yaw ratio at least 0.5	no
+B6_spin_mu12	B6	medium	spin in place at yaw 1.0	yaw ratio at least 0.5	no
+B7_roll_rough_2ms	B7	medium	cruise speed on bumps	all wheels down at least 80%	yes
+B7_regear_drop_recover	B7	harsh	full stick, drop to 2 m/s, full stick	shared safety checks	yes
+B8_long_mission_90s	B8	medium	sprint, stop, spin, cruise, reverse, sprint	standstill creep at most 0.25 m	no
+B9_start_tilted	B9	harsh	start tilted, speed up to 3 m/s	shared safety checks	yes
+B9_start_kicked	B9	harsh	start kicked, full stick	shared safety checks	yes
+B9_official_uneven_6cm	B9	harsh	mid speed on the uneven scene	shared safety checks	only with --include-uneven
+
+RANDOM WORLDS
+Item	Value
+Count	--n-random, default 60
+Seed	2026
+Split	first half medium, second half harsh
+Even index	dash
+Odd index	mixed commands
+Tag	MC_medium or MC_harsh, then dash or mixed, then the index
+Duration	16 s
+Realistic build	builds 25 times the requested count, then keeps the first worlds that pass the filter
+
+RESULT
+File	Contents
+REPORT.md	markdown failure report
+summary.csv	one row per scenario
+results.json	full per-scenario results
+
+Named cases listed: 42

@@ -1,0 +1,2021 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{pdflscape}
+\graphicspath{{results/}}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage[hidelinks,colorlinks=false]{hyperref}
+
+\definecolor{codebg}{RGB}{248,249,251}
+\definecolor{codeframe}{RGB}{215,220,228}
+\definecolor{kwcolor}{RGB}{0,51,153}
+\definecolor{cmtcolor}{RGB}{90,105,120}
+\definecolor{strcolor}{RGB}{140,40,40}
+\definecolor{rowtint}{RGB}{245,247,250}
+
+\lstdefinestyle{pyreport}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{kwcolor},
+  commentstyle=\itshape\color{cmtcolor},
+  stringstyle=\color{strcolor},
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{codeframe},
+  framesep=4pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  aboveskip=5pt,
+  belowskip=5pt,
+  showstringspaces=false,
+  breaklines=true,
+  columns=fullflexible
+}
+
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlength{\parskip}{3.5pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3.0em}
+\renewcommand{\arraystretch}{1.15}
+\urlstyle{tt}
+
+\pagestyle{plain}
+
+\newcommand{\tagcode}{\texttt{[code]}}
+\newcommand{\tagcomp}{\texttt{[computed]}}
+\newcommand{\tagmeas}{\texttt{[measured]}}
+\newcommand{\tagassm}{\texttt{[assumed]}}
+
+\title{%
+  \vspace{-1.0cm}%
+  {\LARGE\bfseries Forensic Speed-Ceiling Diagnostic System, CPG-Launch Coupling Redesign, and Multi-Farm Verification for DHAV-Hy Wheeled-Quadruped PPO Policies}\\[6pt]
+  {\large Data-Integrity \& Export Contract Audit, Closed-Loop Launch Pacing, Multi-Seed Ablation Forensics, and Zero-Submission \texttt{xfarm} Evaluation (\texttt{speed-fixes} \& Round-C)}
+}
+\author{Autonomous Locomotion, Hybrid CPG-RL Control, and Sim-to-Real Verification Team}
+\date{November 22, 2026}
+
+\begin{document}
+
+\maketitle
+\vspace{-0.4cm}
+
+\begin{abstract}
+\noindent High-speed locomotion on hybrid wheeled-legged quadrupeds requires seamless coordination between continuous wheel-hub traction at low speeds and aerial-phase leg striding above the mechanical motor back-EMF ceiling. When optimized via Proximal Policy Optimization (PPO) under scalarized multi-term rewards, uncoordinated mode-transition gates induce severe gradient conflicts that prematurely choke standing-start sprint acceleration despite high steady-state top speeds. This technical report presents an exhaustive code-level forensic audit, backward-compatible reward and Central Pattern Generator (CPG) redesign, multi-seed training campaign (27 PPO policies across Stages~3 and Round-C), and complete multi-farm simulation verification for the 16-joint wheeled quadruped \textbf{DHAV-Hy} ($22.91\text{ kg}$, $50\text{ Hz}$ control at $\Delta t = 0.02\text{ s}$, $360 \to 16$ self-contained TorchScript contract). We address ten critical control, optimization, and deployment findings: (1)~forensic verification of the organiser \texttt{dark} TorchScript contract ($360$-dim external history vs.\ $420$-dim internal CPG-augmented actor input), (2)~mathematical diagnosis of the rolling-only motor ceiling ($3.08\text{ m/s}$ under $c_{rr}N = 0.58\text{ N}\cdot\text{m}$ per wheel) and extension of the hybrid gallop schedule from $6.5$ to $8.0\text{ m/s}$ ($b_{\max}: 3.5 \to 5.0\text{ m/s}$), (3)~coning-compensated world heading-rate estimation resolving a $16.93^\circ$ body-gyro integration drift over $30\text{ s}$ at $5\text{ m/s}$, (4)~speed-scheduled attenuation of first- and second-order action smoothness penalties ($p=2$ vs.\ $p=1$) preserving bit-identical low-speed damping below $2.5\text{ m/s}$, (5)~consolidation of four competing straight-line penalties into a single turn-aware \texttt{MergedDrift} functional with privileged critic \texttt{LaneState}, (6)~root-cause proof and resolution of the \textbf{Pre-Round-C Launch Choke} via CPG-gated rolling launch windows and closed-loop wheel-lead reference pacing ($v_{\text{ref}} \le v_{\text{wheel}} + 1.2\text{ m/s}$), (7)~controlled terrain-curriculum ablation across full stairs+drops (\texttt{C\_full}), drop-only (\texttt{C\_nostairs}), and pure field (\texttt{C\_field}) regimes, (8)~Control Barrier Function (\texttt{leg\_barrier}) verification achieving $0.000\text{ s}$ leg-to-leg collision across all 24 \texttt{farm\_real@3} scenarios, (9)~complete zero-submission testing of packaged \textbf{\texttt{C\_field\_s0}} across \texttt{farm\_speed@3} ($84.451\text{ pts}$, $15/15$ $100\text{ m}$ courses), \texttt{farm\_real@3} ($46.237$, $23/24$ zero-fall scenarios), \texttt{farm\_base@1} ($57.086$, $98.64\%$ scored survival), \texttt{xfarm combined --sprint} ($48/48$ gated survivals at $3.0\text{ m/s}$), and organiser \texttt{dark} ($101/101$ zero-fall rollouts including $0..8\text{ m/s}$ sprint), and (10)~single-thread inference latency profiling ($0.519\text{ ms}$ mean, $0.797\text{ ms}$ p99 on Apple M4) and remaining hardware gate characterization. The Round-C redesign reduces standing-start $100\text{ m}$ dash time by \textbf{$-44.8\%$} ($32.207\text{ s} \to 17.793\text{ s}$ on \texttt{C\_field\_s0}, $17.427\text{ s}$ on \texttt{C\_full\_s2}) and lifts peak sprint velocity to $6.23\text{--}6.74\text{ m/s}$.
+\end{abstract}
+
+\hrule
+\vspace{4pt}
+\tableofcontents
+\vspace{6pt}
+\hrule
+\vspace{8pt}
+
+% ============================================================================
+\section{Executive Summary and Evidentiary Classification}
+% ============================================================================
+
+Continuous reinforcement learning control for hybrid wheeled-quadruped locomotion optimizes a scalarized multi-objective return over state-action trajectories $(s_t, a_t)$:
+\begin{equation}
+  R(s_t, a_t) = \sum_{k=1}^{K} w_k \, r_k(s_t, a_t), \qquad \pi_\theta : \mathbb{R}^{360} \longrightarrow \mathbb{R}^{16} \quad (\Delta t_{\text{policy}} = 0.02\text{ s},\; 50\text{ Hz}).
+  \label{eq:scalar_reward}
+\end{equation}
+On \textbf{DHAV-Hy} ($12$ revolute hip/thigh/calf joints with $K_p = 40\text{ N}\cdot\text{m/rad}$, $K_d = 1.0\text{ N}\cdot\text{m}\cdot\text{s/rad}$ and $4$ velocity-driven wheel hubs with $K_d = 0.5\text{ N}\cdot\text{m}\cdot\text{s/rad}$, wheel radius $R_w = 0.086\text{ m}$, total mass $M = 22.91\text{ kg}$), forward sprint propulsion competes directly against standing-launch traction constraints, actuator smoothness regularizers, lane-corridor penalties, and DC-motor torque-speed saturation.
+
+To enforce strict scientific rigor across code forensics, cluster training, and multi-farm evaluation, every claim in this report carries an explicit epistemic tag---\tagcode{}, \tagcomp{}, \tagmeas{}, or \tagassm{}---and is organized into four evidentiary tiers:
+
+\subsection{Tier A: Code-Level, Mathematically, and Empirically Verified Findings}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Launch-CPG Antagonism Resolution (\textbf{$-44.8\%$} Dash Time Reduction) \tagcode{} \tagmeas{}:} In Stage-3 (\texttt{A0..A123}), five 4-wheel rolling launch penalties (\texttt{launch\_support}, \texttt{launch\_front\_load}, \texttt{launch\_grip\_balance}, \texttt{launch\_pitch}, \texttt{launch\_slip}) remained active throughout $t \in [0, 1.5]\text{ s}$ even after the CPG launch gate opened into a bound/gallop, while open-loop $v_{\text{ref}}$ ramped at $7.0\text{ m/s}^2$ ahead of physical wheel rim speed $v_{\text{wheel}}$. Introducing CPG-gated fade-out (\texttt{DARK\_LAUNCH\_FIX=1}) plus closed-loop wheel-lead pacing (\texttt{DARK\_CPG\_WHEEL\_LEAD=1.2}) reduced standing-start $100\text{ m}$ dash completion time from $32.207 \pm 0.142\text{ s}$ (\texttt{A3\_s1}) to \textbf{$17.793 \pm 0.114\text{ s}$} (\texttt{C\_field\_s0}, $3/3$ crossings) and \textbf{$17.427 \pm 0.046\text{ s}$} (\texttt{C\_full\_s2}, $6.736\text{ m/s}$ peak).
+  \item \textbf{Backward-Compatible Bit-Identity Proof \tagcode{} \tagmeas{}:} All speed, smoothness, drift, and launch modifications were implemented behind environment-variable switches on branch \texttt{speed-fixes}. Automated regression testing (\texttt{xfarm/tests/test\_speed\_fixes.py}) verified exact floating-point trajectory bit-identity across $40$ closed-loop environment steps (standing, launch, $>6.5\text{ m/s}$ gallop, drift, turn, brake, reset) when switches are unset.
+  \item \textbf{TorchScript Deployment Contract Reconciliation \tagcode{} \tagmeas{}:} Source audit of \path{dark/README.md} (lines 73--84) and \path{dark/scripts/export_final.py} (lines 86--93) proved that \path{submission/final.pt} \emph{must} be a self-contained TorchScript archive ($360 \to 16$, $0$ \texttt{.debug\_pkl} entries). Raw \texttt{rsl\_rl} checkpoints (\texttt{model\_499.pt}) store $420$-input \texttt{actor.\{0,2,4,6\}} weights ($70 \times 6$ internal observations including $10$-D CPG state) and are rejected by stock \texttt{dark} evaluators; exported \texttt{final.pt} encapsulates the stateful CPG oscillator and maps external $60 \times 6 = 360$ observations directly to $16$ joint targets.
+  \item \textbf{Stairs+Drops Curriculum Superiority Over Drop-Only Training \tagmeas{}:} Across 3 seeds per arm in Round-C (\texttt{xterra\_5025..5030}), \texttt{C\_full} outperformed \texttt{C\_nostairs} on nominal top speed ($5.343 \pm 0.284$ vs.\ $4.797 \pm 0.417\text{ m/s}$), robust speed ($0.857$ vs.\ $0.484\text{ m/s}$), and all-23 non-survivals ($14.00$ vs.\ $20.33$), with \texttt{C\_full\_s2} recording \textbf{$0$ stair falls across all $51$ \texttt{terrain\_sweep\_stairs} and $18$ \texttt{stress\_stairs} trials}.
+  \item \textbf{Zero-Submission Multi-Farm Verification of Packaged \texttt{C\_field\_s0} \tagmeas{}:} Without executing any leaderboard submission or \texttt{git push}, \texttt{C\_field\_s0} achieved \textbf{$84.451\text{ pts}$} on \texttt{farm\_speed@3} ($15/15$ $100\text{ m}$ courses finished, $0$ falls), \textbf{$46.237$} on \texttt{farm\_real@3} ($23/24$ zero-fall scenarios, $264/267 = 98.88\%$ survival, $0.000\text{ s}$ leg collision), \textbf{$57.086$} on \texttt{farm\_base@1} ($509/516 = 98.64\%$ scored survival), \textbf{$48/48$} gated survivals on \texttt{xfarm combined --sprint} ($3.0\text{ m/s}$), and \textbf{$101/101$} zero-fall rollouts on organiser \texttt{dark} (including extended $0..8\text{ m/s}$ sprint).
+\end{enumerate}
+
+\subsection{Tier B: Formally Grounded Physical and Control-Theoretic Mechanisms}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Quadratic vs.\ Linear High-Speed Smoothness Relaxation \tagcode{} \tagmeas{}:} Scaling leg action-rate and jerk penalties by $s(v_{\text{ref}}) = \max(0.2, (2.5/\max(v_{\text{ref}}, 2.5))^p)$ with $p=2$ (\texttt{A2b}) reduced scored falls by $-45.8\%$ relative to $p=1$ (\texttt{A2a}: $8.67$ vs.\ $16.00$ falls) and improved suite score from $51.440$ to $54.445$ by permitting rapid swing-leg reversal at $3\text{--}6\text{ Hz}$ stride frequencies while retaining full damping below $2.5\text{ m/s}$.
+  \item \textbf{Unified Straight-Line Drift Functional (\texttt{MergedDrift}) \tagcode{} \tagmeas{}:} Replacing four overlapping straight-line penalties (\texttt{x\_lane}, \texttt{launch\_heading}, \texttt{straight\_yaw}, and lateral \texttt{off\_direction}) with a single bounded cone-heading-corridor cost raised 3-seed mean robust speed to \textbf{$1.591 \pm 0.214\text{ m/s}$} (\texttt{A3}, $+36.0\%$ over \texttt{A0}) and yielded $3/3$ seed dash completions.
+  \item \textbf{Control Barrier Function (\texttt{leg\_barrier}) Forward Invariance \tagcode{} \tagmeas{}:} Enforcing $\psi_i(q,\dot{q}) = \dot{h}_i + \alpha h_i \ge 0$ ($\alpha = 10\text{ s}^{-1}$) over $12$ signed kinematic clearances prevented leg-to-leg strikes across $100\%$ of \texttt{ship collisions} and \texttt{farm\_real@3} rollouts ($0.000\text{ s}$ leg collision).
+\end{enumerate}
+
+\subsection{Tier C: Identified Infrastructure \& Diagnostic Pitfalls (Resolved)}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{macOS Bash 3.2 Empty-Array Trap in \texttt{eval\_hs\_dhav1w.sh} \tagcode{} \tagmeas{}:} Under \texttt{set -u}, macOS \path{/bin/bash} 3.2 raises \texttt{VIEW[@]: unbound variable} on line 51 of \path{dark/scripts/eval_hs_dhav1w.sh}. Invoking its exact underlying \path{eval_policy_dhav1w.py} commands executed all $101$ rollouts cleanly (via \texttt{zsh -o ksharrays}) while keeping \texttt{dark} completely unedited.
+  \item \textbf{Cluster \texttt{@3} Environment Drift \& GPU \texttt{mujoco\_warp} Stall \tagmeas{}:} Shared cluster \path{tools/envs/train} carried \texttt{environments@2} (missing 6 new \texttt{@3} scenarios), while GPU screen job \texttt{xterra\_5039} stalled in \texttt{mujoco\_warp} compilation (matching earlier \texttt{xterra\_5015}). Isolating clean \path{environments/envsuite} inside the job bundle with \path{PYTHONPATH=.:$PYTHONPATH} on CPU workers resolved both \texttt{farm\_real@3} (\texttt{xterra\_5038}) and \texttt{farm\_speed@3} (\texttt{xterra\_5040}) without modifying shared server environments.
+\end{enumerate}
+
+\subsection{Tier D: Remaining Hardware \& Torque-Gate Validation Items}
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{On-Target Raspberry Pi Cortex-A76 Timing \tagassm{} $\to$ \tagmeas{}:} Single-thread Apple M4 latency is $0.5188\text{ ms}$ mean / $0.7968\text{ ms}$ p99 \tagmeas{}, projecting $\approx 5.19\text{ ms}$ mean / $\approx 7.97\text{ ms}$ p99 under a $10\times$ slowdown \tagassm{} \tagcomp{} ($2.5\times$ below the $20.0\text{ ms}$ budget). Because \texttt{\textasciitilde/.xterra/pi.yaml} was offline during testing (\texttt{ssh} exit \texttt{255}), one live Pi hardware pass remains once powered on.
+  \item \textbf{DC-Motor $80\%$ Available-Torque Gate Envelope \tagmeas{}:} Aggressive sprint calibration trips the strict \texttt{envsuite v1.2.2} \texttt{torque > 80\% of available for > 0.1 s} gate at $v_x \ge 0.50\text{ m/s}$ (\texttt{gate\_pass = False}), representing a deliberate speed-vs.-conservative-headroom operating choice ($17.79\text{ s}$ dash vs.\ $31.78\text{ s}$ on \texttt{gate=True} leaderboard entries).
+\end{enumerate}
+
+% ============================================================================
+\section{Deployment Architecture and Checkpoint Contract Audit}
+% ============================================================================
+
+\subsection{External $360$-Dim Observation vs.\ Internal $420$-Dim CPG Actor Space}
+A forensic inspection of \texttt{dark/README.md} (lines 73--84), \texttt{dark/scripts/export\_final.py} (lines 86--93), and \texttt{hybrid\_gait/submission/deploy.yaml} established a critical structural distinction between raw \texttt{rsl\_rl} training checkpoints and deployable submission artifacts \tagcode{} \tagmeas{}:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{External Hardware/Evaluator Contract ($D_{\text{ext}} = 360$):} At each $50\text{ Hz}$ tick ($\Delta t = 0.02\text{ s}$, MuJoCo $\Delta t_{\text{sim}} = 0.005\text{ s}$, \texttt{decimation = 4}), the host environment supplies $7$ observation terms totaling $60$ scalars per frame: \texttt{velocity\_commands} ($3$), \texttt{base\_ang\_vel} ($3$, scaled by $0.25$), \texttt{projected\_gravity} ($3$), \texttt{joint\_pos\_rel} ($12$, wheels excluded), \texttt{joint\_vel\_rel} ($16$, scaled by $0.05$), \texttt{last\_action} ($16$), and \texttt{pose\_commands} ($7$). Stacked over \texttt{history\_size = 6} frames in \texttt{term\_major\_oldest\_first} layout, the external input tensor has shape $(B, 360)$ \tagcode{}.
+  \item \textbf{Internal Stateful CPG Augmentation ($D_{\text{int}} = 420$):} During training (\path{params/t18_C_fields0/deploy.yaml}), an 8th observation term \texttt{gait} ($10\text{ D}$: $\sin\theta_i, \cos\theta_i$ for $i \in \{\text{FL, FR, RL, RR}\}$, amplitude $r_{\text{on}}$, and gallop blend $g$, stacked $\times 6 = 60\text{ D}$) expands the actor MLP input to $70 \times 6 = 420\text{ D}$ across hidden layers $420 \to 512 \to 256 \to 128 \to 16$ with ELU activations ($381,840$ parameters) \tagcode{} \tagmeas{}.
+  \item \textbf{Self-Contained TorchScript Wrapper (\texttt{final.pt}):} Because \texttt{dark} does not import external repository Python modules, raw \texttt{model\_499.pt} checkpoints are rejected by \path{export_final.py --check} and \path{sim2sim_mujoco_dhav1w.py}. The exported TorchScript wrapper embeds the coupled CPG buffers ($\theta, r, \dot{r}, v_{\text{ref}}, \text{latch}, \psi, \psi_i, y_{\text{ref}}$), advances one tick per \texttt{forward(obs\_360)} call, synthesizes the internal $60$-D \texttt{gait} history, evaluates the $420$-input MLP residual, and adds CPG feed-forward leg IK (\texttt{Pos\_*}: hip scale $0.125$, thigh/calf scale $0.25$) and wheel velocity (\texttt{Vel\_*}: scale $5.0$, clip $\pm 45.0\text{ rad/s}$) offsets \tagcode{} \tagmeas{}.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Cryptographic and structural audit of packaged \texttt{hybrid\_gait/submission/} (\texttt{C\_field\_s0}, from \texttt{xterra\_5025}) \tagmeas{}.}
+\label{tab:bundle_audit}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l r l X@{}}
+\toprule
+\textbf{Artifact} & \textbf{Size (B)} & \textbf{SHA-256 Prefix (First 24 Hex)} & \textbf{Verified Role \& Structural Specification} \\
+\midrule
+\texttt{final.pt} & $1,548,659$ & \texttt{c6f12bae609add71eb72514b...} & Self-contained TorchScript ($50$ zip entries, $0$ \texttt{.debug\_pkl}), $360 \to 16$ \\
+\rowcolor{rowtint}
+\texttt{final\_weights.pt} & $1,530,913$ & \texttt{397ee649b7f8ad9060981a16...} & Actor-only \texttt{state\_dict} ($8$ tensors \texttt{actor.\{0,2,4,6\}}, $381,840$ params) \\
+\texttt{deploy.yaml} & $5,111$ & \texttt{b9c166ba141aa3c8f9a7fccd...} & \texttt{schema\_version: 2}, $60\times 6$ obs, \texttt{vx\_max: 8.0}, \texttt{b\_max: 5.0}, \texttt{wheel\_lead: 1.2} \\
+\rowcolor{rowtint}
+\texttt{agent.yaml} & $1,347$ & \texttt{37a9d23e81cfe58addf164d4...} & Byte-identical ($0$ diff lines) to \texttt{xterra\_5025} \texttt{params/t18\_C\_fields0/agent.yaml} \\
+\texttt{MODEL\_CARD.md} & $4,504$ & \texttt{---} & Complete provenance, SHA-256 manifest, latency profile, and operating envelope \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Hybrid CPG Kinematics, Speed Ceilings, and Heading Forensics}
+% ============================================================================
+
+\subsection{Series Wheel-Leg Propulsion and Motor Back-EMF Ceiling}
+On a wheeled-legged robot, each loaded wheel hub obeys rolling kinematics $v_{\text{hub}} = \omega R_w$ while the 2-link sagittal leg ($L_1 = 0.25\text{ m}$, $L_2 = 0.22088\text{ m}$) sweeps the axle rearward at $v_{\text{leg}}$ \tagcode{}. Because the ground reaction force $f$ passes through wheel and leg in series, ground speeds add while mechanical power partitions cleanly:
+\begin{equation}
+  v = \omega R_w + v_{\text{leg}}, \qquad P_{\text{wheel}} = f \omega R_w, \qquad P_{\text{leg}} = f v_{\text{leg}}, \qquad f R_w = \tau_{\text{motor}}(\omega) - b\omega - \tau_c - c_{rr}N.
+  \label{eq:series_kinematics}
+\end{equation}
+Under the DHAV-Hy DC-motor torque-speed curve $\tau_{\max}(\omega) = 14\,(1 - |\omega|/45)\text{ N}\cdot\text{m}$ and MJCF rolling resistance $c_{rr}N = 0.58\text{ N}\cdot\text{m}$ per wheel, pure 4-wheel rolling stalls near $\omega \approx 35.8\text{ rad/s}$, imposing a hard physical rolling-only ceiling of \textbf{$v_{\text{roll,max}} = 3.08\text{ m/s}$} \tagcode{} \tagcomp{}. Surpassing $3.1\text{ m/s}$ requires transitioning across the Heglund--Taylor trot-gallop boundary ($v_{tg} = 1.54\,M^{0.216} = 3.03\text{ m/s}$ for $M = 22.91\text{ kg}$) via four coupled phase oscillators (\texttt{cpg.py}, lines 7--15, 248--257) \tagcode{}:
+\begin{equation}
+  \dot{\theta}_i = 2\pi f(v_{\text{ref}}) + \sum_{j \neq i} w \sin\!\big(\theta_j - \theta_i - 2\pi(\psi_j - \psi_i)\big), \qquad \ddot{r} = a\!\left(\frac{a}{4}(r_{\text{on}} - r) - \dot{r}\right),
+  \label{eq:cpg_oscillator}
+\end{equation}
+with $w = 10\text{ s}^{-1}$ (exponential phase-locking Lyapunov rate $4w \implies \tau_{\text{lock}} = 25\text{ ms}$) and critically damped amplitude gain $a = 150\text{ s}^{-1}$.
+
+\subsection{Lifting the $6.5\text{ m/s}$ Schedule Ceiling to $8.0\text{ m/s}$ (Arm \texttt{A1})}
+Code audit of \texttt{cpg.py} (lines 94--143) and \texttt{launch\_env\_cfg.py} revealed five coupled ceilings that previously capped sprint policies near $4.7\text{--}5.4\text{ m/s}$ \tagcode{}:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Gallop Schedule Clipping:} Default $b_{\max} = 3.5\text{ m/s}$ clamped $b = \text{clip}(v_{\text{ref}} - 3.0, 0, b_{\max})$ at $v_{\text{ref}} = 6.5\text{ m/s}$, freezing stride frequency $f(v) = (1.6 + 0.40a + 0.167b)\cdot 1.25$ and stance duty $\beta(v) = 0.55 - 0.06a - 0.04b$ above $6.5\text{ m/s}$. Setting \texttt{DARK\_B\_MAX=5.0} extends continuous stride scheduling to $v_{\text{ref}} = 8.0\text{ m/s}$, paired with the smooth optimal rim-speed law:
+  \begin{align}
+    v_{\text{rim}}^*(v) &= -\frac{1}{8}\log\!\Big(\exp\!\big(-8(v - 0.4)\big) + \exp\!\big(-8(1.0 + 0.29v)\big)\Big), \nonumber \\
+    d(v) &= \text{clip}\!\left(\frac{\text{clip}(v - v_{\text{rim}}^*(v),\; 0.1,\; v_{\text{leg,max}})\,\beta(v)}{2f(v)},\; 0.02,\; 0.16\right).
+    \label{eq:rim_split}
+  \end{align}
+  \item \textbf{Launch \& Progress Reward Saturation:} Default \texttt{launch\_speed} normalized COM velocity by $v_{\text{norm}} = 3.0\text{ m/s}$ (clipping at $1.5\,v_{\text{norm}} = 4.5\text{ m/s}$). Lifting \texttt{DARK\_L\_VNORM=5.5} raises the launch reward ceiling to $8.25\text{ m/s}$, while \texttt{DARK\_XMAX=8.0}, \texttt{DARK\_PROG\_MARGIN=0.15} ($v_{\text{prog,max}} = 8.15\text{ m/s}$), dual-kernel forward tracking (\texttt{DARK\_TRACK\_K2=0.08}), linear pull (\texttt{DARK\_X\_LIN\_SCALE=8.0}, $w = 0.5$), and exterior overspeed margin (\texttt{DARK\_L\_OVER=-1.0}, $\text{margin} = 0.25\text{ m/s}$) maintain non-zero forward gradient all the way to $8.0\text{ m/s}$ \tagcode{}.
+\end{enumerate}
+
+\subsection{Strapdown Coning Error in Gallop Yaw Tracking}
+During a bound/gallop ($\texttt{rotary} = 2.0$, front pair in phase $[0, 0]$, hind pair $[0.5, 0.5]$), out-of-phase pitch $\theta$ and roll $\phi$ oscillations rectify body-$z$ gyro measurements $r = \dot{\psi}\cos\theta\cos\phi - \dot{\theta}\sin\phi$ into a steady coning bias: over a $30\text{ s}$ run at $5\text{ m/s}$, true world yaw drifted $-18.08^\circ$ while integrated body-$z$ gyro reported only $-1.15^\circ$ \tagcode{}. Inverting Euler kinematics directly from projected gravity $\mathbf{g}_b = (\sin\theta, -\cos\theta\sin\phi, -\cos\theta\cos\phi)$ eliminates attitude estimation entirely (\texttt{cpg.py}, lines 159--172; \texttt{drift.py}, lines 27--40):
+\begin{equation}
+  \dot{\psi}_{\text{true}} = -\frac{\omega_y g_y + \omega_z g_z}{\max(g_y^2 + g_z^2,\; 0.25)}, \qquad u_{\text{yaw}}(t) = \text{clip}\!\left(-k_\psi \psi(t) - k_i \int_0^t \psi(\tau)\,d\tau,\; -0.6,\; 0.6\right),
+  \label{eq:coning_yaw}
+\end{equation}
+which is active both inside the training yaw-tracking reward (\texttt{DARK\_YAW\_TRUE=1}) and inside the exported wrapper's critically damped PI heading hold ($k_\psi = 1.0$, $k_i = k_\psi^2/4 = 0.25$ on straight commands $|\omega_{z,\text{cmd}}| < 0.02\text{ rad/s}$, $v_{\text{ref}} > 0.5\text{ m/s}$) \tagcode{}.
+
+% ============================================================================
+\section{Forensic Root-Cause Analysis and Resolution of the Launch Choke}
+% ============================================================================
+
+\subsection{Why Stage-3 Policies Stalled at $t_{100} \approx 31.8\text{--}32.2\text{ s}$ on Standing Dashes}
+A pivotal anomaly emerged in Stage-3 (\texttt{xterra\_5016..5021}): although arms \texttt{A0} and \texttt{A3} achieved nominal top speeds of $4.749\text{ m/s}$ and $4.702\text{ m/s}$ (with peak velocities up to $5.91\text{ m/s}$) in gradual velocity sweeps, every single Stage-3 policy that completed \texttt{dash\_standing} took \textbf{$31.70\text{--}32.21\text{ s}$} ($\bar{v}_x \approx 3.10\text{--}3.18\text{ m/s}$---stuck right at the $3.08\text{ m/s}$ pure-rolling ceiling!) \tagmeas{}.
+
+Forensic trace of \texttt{launch.py} (lines 168, 390--503) and \texttt{cpg.py} (lines 204--243) uncovered two coupled defects when a standing robot receives an instantaneous $v_{\text{cmd}} = 8.0\text{ m/s}$ dash step \tagcode{}:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Defect 1 --- Un-Gated 4-Wheel Rolling Penalties Fighting Gallop Liftoff:} In \texttt{launch.py}, the launch window $W(t) = \mathbb{I}[0 \le t - t_{\text{go}} < 1.5\text{ s}]$ remained identically $1.0$ for $1.5\text{ s}$. Meanwhile, in \texttt{cpg.py}, $v_{\text{ref}}$ ramped at $a_{\text{launch}} = 7.0\text{ m/s}^2$, crossing $v_{\text{release}} + \text{span} = 3.0\text{ m/s}$ in just \textbf{$t = 3.0 / 7.0 = 0.429\text{ s}$} \tagcomp{}! Consequently, for $t \in [0.43, 1.50]\text{ s}$ ($> 1.07\text{ s}$ of critical transition), the CPG feed-forward trajectories actively lifted the legs into a bound/gallop while five high-weight rolling launch penalties---\texttt{launch\_support} ($w = -3.0$, penalizing $1 + \ddot{z}/g \notin [0.7, 1.5]$), \texttt{launch\_front\_load} ($w = -1.5$), \texttt{launch\_grip\_balance} ($w = -1.5$), \texttt{launch\_pitch} ($w = -1.0$), and \texttt{launch\_slip} ($w = -1.0$)---severely punished any foot liftoff or trunk pitch! To avoid an $-8.0/\text{step}$ penalty spike, the actor learned to cancel CPG leg lift with residual joint actions, pinning itself to 4-wheel rolling at $3.1\text{ m/s}$.
+  \item \textbf{Defect 2 --- Open-Loop $v_{\text{ref}}$ Runaway Under Wheel Slip / Payload:} Because $v_{\text{ref}}$ integrated $a_{\text{launch}} = 7.0\text{ m/s}^2$ purely open-loop, on low-friction ground or with a $+10\text{ kg}$ payload ($32.91\text{ kg}$ total), $v_{\text{ref}}$ crossed $3.0\text{ m/s}$ while actual body/wheel speed was still $< 1.4\text{ m/s}$, prematurely releasing the 4-wheel traction latch before momentum was established.
+\end{enumerate}
+
+\subsection{Mathematical Formulation of the Two-Part Round-C Launch Fix}
+We resolved both defects cleanly without altering the external observation space \tagcode{}:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{CPG-Gated Rolling Window (\texttt{DARK\_LAUNCH\_FIX=1}, \texttt{launch.py} lines 390--394):} Every 4-wheel rolling launch penalty is multiplied by the complementary CPG gate $g_{\text{gate}} \in [0, 1]$:
+  \begin{equation}
+    W_{\text{roll}}(t) = W(t)\,\text{clip}\!\big(1 - g_{\text{gate}}(t),\; 0,\; 1\big), \qquad g_{\text{gate}}(t) = 1 - \text{latch}(t)\!\left(1 - \text{clip}\!\left(\frac{v_{\text{ref}}(t) - v_{\text{release}}}{0.5},\; 0,\; 1\right)\right).
+    \label{eq:launch_fix_window}
+  \end{equation}
+  While $v_{\text{ref}} \le 2.5\text{ m/s}$, $g_{\text{gate}} = 0$ and $W_{\text{roll}} = W(t)$ (100\% 4-wheel traction discipline); as $v_{\text{ref}}$ crosses $[2.5, 3.0]\text{ m/s}$, $W_{\text{roll}} \to 0$ smoothly so aerial gallop phases incur zero rolling-contact penalty.
+  \item \textbf{Closed-Loop Wheel-Lead Reference Pacing (\texttt{DARK\_CPG\_WHEEL\_LEAD=1.2}, \texttt{cpg.py} lines 234--239):} Using mean forward wheel rim speed $v_{\text{wheel}} = \frac{R_w}{4}\sum_{i=1}^4 \omega_i$ (already observable in \texttt{joint\_vel\_rel}), $v_{\text{ref}}$ is bounded during launch ($v_{\text{cmd}} > v_{\text{ref}}$ and $v_{\text{ref}} < v_{\text{release}} + 0.5$):
+  \begin{align}
+    v_{\text{next}} &= v_{\text{ref}}(t) + \text{clip}\!\big(v_{\text{cmd}} - v_{\text{ref}}(t),\; -a\Delta t,\; +a\Delta t\big), \nonumber \\
+    v_{\text{ref}}(t + \Delta t) &= \min\!\Big(v_{\text{next}},\; \max\!\big(v_{\text{ref}}(t),\; \max(v_{\text{wheel}}(t), 0) + \Delta v_{\text{lead}}\big)\Big),
+    \label{eq:wheel_lead}
+  \end{align}
+  with $\Delta v_{\text{lead}} = 1.2\text{ m/s}$. On high-grip flat ground, wheels accelerate rapidly and $v_{\text{ref}}$ opens into full gallop ($17.43\text{--}17.79\text{ s}$ $100\text{ m}$ dash); under $+10\text{ kg}$ payload or $\mu = 0.4$ marble, $v_{\text{ref}}$ paces actual wheel spin-up, maintaining $3/3$ survival across both empty and $+10\text{ kg}$ dashes on \texttt{C\_field\_s0} \tagmeas{}.
+\end{enumerate}
+
+% ============================================================================
+\section{Smoothness Scaling, Merged Straight-Line Drift, and Leg CBF}
+% ============================================================================
+
+\subsection{Speed-Scheduled Action Rate and Jerk Relaxation (Arms \texttt{A2a} vs.\ \texttt{A2b})}
+At $50\text{ Hz}$, a $5\text{ Hz}$ gallop cycle spans only $10$ policy ticks ($5$ stance, $5$ swing). Unscaled first-difference (\texttt{action\_rate}: $\sum_j (a_{t,j} - a_{t-1,j})^2$, $w = -0.02$) and second-difference (\texttt{smoothness}: $\sum_j (a_{t,j} - 2a_{t-1,j} + a_{t-2,j})^2$, $w = -0.01$) penalties grow as $\mathcal{O}(f^2)$ and $\mathcal{O}(f^4)$, penalizing high-frequency swing clearance. In \texttt{rewards.py} (lines 1278--1359), we attenuate smoothness only above $v_0$:
+\begin{equation}
+  s(v_{\text{ref}}; v_0, p, s_{\min}) = \max\!\left(s_{\min},\; \left(\frac{v_0}{\max(v_{\text{ref}}, v_0)}\right)^{\!p}\right), \qquad s(v_{\text{ref}}) \equiv 1.0 \;\;\forall\, v_{\text{ref}} \le v_0,
+  \label{eq:smooth_scale}
+\end{equation}
+with leg parameters $(v_0 = 2.5\text{ m/s},\; s_{\min} = 0.2)$ and wheel parameters $(v_0 = 3.5\text{ m/s},\; p_w = 1.0,\; s_{\min,w} = 0.5)$ \tagcode{}. At $v_{\text{ref}} = 5.58\text{ m/s}$, quadratic scaling ($p = 2$, \texttt{A2b}) reaches the $s_{\min} = 0.20$ floor cleanly, whereas linear scaling ($p = 1$, \texttt{A2a}) retains $2.24\times$ stronger high-speed stiffness ($s = 0.448$) and suffered $16.00 \pm 5.57$ scored falls vs.\ $8.67 \pm 2.08$ for $p = 2$ \tagcomp{} \tagmeas{}.
+
+\subsection{Turn-Aware \texttt{MergedDrift} and Privileged Critic \texttt{LaneState} (Arm \texttt{A3})}
+Baseline \texttt{t18} stacked four separate straight-line penalties (\texttt{x\_lane}, \texttt{launch\_heading}, \texttt{straight\_yaw}, and lateral \texttt{off\_direction}) with inconsistent anchor resets after turns. \texttt{MergedDrift} (\texttt{drift.py}, lines 94--217, $w = -0.40$) replaces all four while leaving \texttt{track\_lin\_vel\_y} intact \tagcode{}:
+\begin{equation}
+  \mathcal{C}_{\text{drift}}(e_t, D_t, \Delta\psi_t) = \mathbb{I}_{\text{settled}}(t)\left[\min\!\left(\frac{e_t^2}{\theta_e^2 \max(D_0, D_t)^2},\; 4\right) + \min\!\left(\frac{\Delta\psi_t^2}{h_0^2},\; 4\right) + \min\!\left(\frac{e_t^2}{e_{\max}^2},\; 9\right)\right],
+  \label{eq:merged_drift}
+\end{equation}
+where $(\theta_e = 0.025\text{ rad},\; D_0 = 2.0\text{ m},\; h_0 = 0.05\text{ rad},\; e_{\max} = 1.0\text{ m})$ and $\mathbb{I}_{\text{settled}}$ activates $0.5\text{ s}$ after entering a straight command ($v_{x,\text{cmd}} \ge 0.1\text{ m/s}$, $|v_{y,\text{cmd}}| < 0.05$, $|\omega_{z,\text{cmd}}| < 0.05$). Crucially, if entering straight from rest, anchor $(\mathbf{p}_0, \psi_0)$ locks immediately at $t_{\text{go}}$ (preserving the true $100\text{ m}$ dash lane); if exiting a turn, $(\mathbf{p}_0, \psi_0)$ tracks through the $0.5\text{ s}$ turn-down window so residual yaw momentum is never punished. Simultaneously, \texttt{LaneState} feeds $[\text{clip}(e_t/1.0, \pm 3), \text{clip}(\Delta\psi_t/0.2, \pm 3)]$ exclusively to the asymmetric PPO critic (\texttt{DARK\_CRITIC\_LANE=1}) so value estimation is Markovian with respect to lane offset without altering the $360$-D actor input \tagcode{}.
+
+\subsection{Kinematic Control Barrier Function (\texttt{leg\_barrier})}
+To eliminate cross-leg and wheel-to-calf strikes during narrow high-speed straddle ($W_{\text{run}} = 0.34\text{ m}$ vs.\ standing $0.396\text{ m}$), \texttt{launch.py} (lines 190--219, 524--537) evaluates $12$ forward-kinematic signed clearances $h_m(q)$ (front/rear wheel track minus $0.22\text{ m}$, front/rear knee gap minus $0.10\text{ m}$, four ipsilateral/diagonal hub distances minus $0.21\text{ m}$, and four knee-below-trunk margins) and penalizes Control Barrier Function (CBF) violations \tagcode{}:
+\begin{equation}
+  \psi_m(q, \dot{q}) = \dot{h}_m + \alpha_{\text{cbf}}\,h_m \ge 0 \quad (\alpha_{\text{cbf}} = 10.0\text{ s}^{-1}), \qquad r_{\text{barrier}} = -0.5 \sum_{m=1}^{12} \text{clip}\!\left(-\frac{\psi_m}{\psi_0},\; 0,\; 3\right)^{\!2},
+  \label{eq:cbf}
+\end{equation}
+backed by hard episode termination (\texttt{self\_contact\_strike}) whenever contact force exceeds $50\text{ N}$ \tagcode{}.
+
+% ============================================================================
+\section{Stage-3 and Round-C Multi-Seed Experimental Campaigns}
+% ============================================================================
+
+\subsection{Stage-3 Ablation Campaign ($6$ Arms $\times$ $3$ Seeds = $18$ Policies)}
+All Stage-3 policies were trained on GPU cluster jobs \texttt{xterra\_5016..5018} and evaluated in isolated CPU \texttt{envsuite v1.2.2} jobs \texttt{xterra\_5019..5021} (\path{hybrid_gait/runs/stage3_speed_fixes/stage3_summary.json}) \tagmeas{}.
+
+\begin{table}[htbp]
+\centering
+\caption{Stage-3 multi-seed ablation results across $23$ \texttt{envsuite v1.2.2} scenarios ($3$ seeds/arm, mean $\pm$ std) \tagmeas{}.}
+\label{tab:stage3_arms}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r r r r r r@{}}
+\toprule
+\textbf{Arm} & \textbf{Active Modification} & \textbf{Score} & \textbf{Scored Falls} & \textbf{All-23 Non-Surv} & \textbf{Robust $v_x$ (m/s)} & \textbf{Nom.\ Top $v_x$ (m/s)} & \textbf{Dash $t_{100}$ (s)} \\
+\midrule
+\texttt{A0} & Baseline \texttt{t18} control & $55.897 \pm 1.325$ & $11.67 \pm 6.35$ & $19.33 \pm 8.50$ & $1.170 \pm 1.018$ & $4.749 \pm 0.568$ & $31.833$ ($1/3$) \\
+\rowcolor{rowtint}
+\texttt{A1} & Ceilings lifted ($b_{\max}=5, v_{\text{norm}}=5.5$) & $55.098 \pm 3.328$ & $7.00 \pm 2.65$ & $16.00 \pm 2.65$ & $0.792 \pm 0.701$ & $4.372 \pm 0.098$ & $31.747$ ($1/3$) \\
+\texttt{A2a} & Smoothness scale $p = 1$ & $51.440 \pm 3.462$ & $16.00 \pm 5.57$ & $22.33 \pm 5.69$ & $0.465 \pm 0.806$ & $3.910 \pm 0.640$ & None ($0/3$) \\
+\rowcolor{rowtint}
+\texttt{A2b} & Smoothness scale $p = 2$ & $54.445 \pm 1.329$ & $8.67 \pm 2.08$ & $17.33 \pm 5.13$ & $0.683 \pm 1.182$ & $4.084 \pm 0.604$ & $31.700$ ($1/3$) \\
+\texttt{A3} & \texttt{MergedDrift} (\texttt{DARK\_MERGED\_DRIFT=1}) & $55.333 \pm 3.134$ & $11.00 \pm 6.08$ & $17.67 \pm 4.51$ & $\mathbf{1.591 \pm 0.214}$ & $4.702 \pm 0.261$ & $32.030 \pm 0.250$ ($3/3$) \\
+\rowcolor{rowtint}
+\texttt{A123} & \texttt{A1 + A2b + A3} (pre-launch-fix) & $52.633 \pm 0.691$ & $10.67 \pm 3.79$ & $21.00 \pm 3.61$ & $0.609 \pm 1.055$ & $4.552 \pm 0.671$ & $31.207$ ($1/3$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Stage-3 Forensic Takeaway:} \texttt{A1} reduced scored falls from $11.67$ to $7.00$, \texttt{A2b} ($p=2$) decisively beat \texttt{A2a} ($p=1$), and \texttt{A3} (\texttt{MergedDrift}) achieved $3/3$ dash completions and the highest robust speed ($1.591\text{ m/s}$, led by fallback champion \texttt{A3\_s1} at $\text{score} = 58.698$, $4$ scored falls, $1.831\text{ m/s}$ robust speed). However, combining \texttt{A1+A2b+A3} without fixing the CPG-launch conflict (\texttt{A123}) remained trapped at $t_{100} = 31.21\text{ s}$, motivating Round-C.
+
+\subsection{Round-C Campaign ($3$ Terrain Arms $\times$ $3$ Seeds = $9$ Policies)}
+Round-C jobs \texttt{xterra\_5025..5027} ($500/500$ PPO iterations each) unified \textbf{\texttt{A1 + A3 + p=2}}, $v_{x,\text{cmd}} \in [-0.5, 8.0]\text{ m/s}$, \textbf{\texttt{DARK\_LAUNCH\_FIX=1}}, and \textbf{\texttt{DARK\_CPG\_WHEEL\_LEAD=1.2}} across three terrain distributions \tagcode{}:
+\begin{itemize}[leftmargin=*,itemsep=1.5pt]
+  \item \textbf{\texttt{C\_full}:} \texttt{flat} $0.25$, \texttt{grass} $0.20$, \texttt{bumps5} $0.10$, \texttt{bumps10} $0.10$, \texttt{obstacles10} $0.10$, \texttt{stairs\_up} $0.08$, \texttt{stairs\_steep} $0.07$, \texttt{drop} $0.10$ (\texttt{climb\_cap} $= 2.2\text{ m/s}$, drops $0.05\text{--}0.30\text{ m}$).
+  \item \textbf{\texttt{C\_nostairs}:} \texttt{flat} $0.30$, \texttt{grass} $0.25$, \texttt{bumps5} $0.15$, \texttt{bumps10} $0.10$, \texttt{obstacles10} $0.10$, \texttt{drop} $0.10$ (drops retained, stairs removed).
+  \item \textbf{\texttt{C\_field}:} \texttt{flat} $0.25$, \texttt{grass} $0.30$, \texttt{bumps5} $0.15$, \texttt{bumps10} $0.10$, \texttt{obstacles10} $0.20$ (pure field curriculum, no stairs/drops).
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Round-C terrain-split ablation summary (\texttt{xterra\_5028..5030}, $3$ seeds/arm on \texttt{envsuite v1.2.2}) \tagmeas{}.}
+\label{tab:roundc_arms}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r r@{}}
+\toprule
+\textbf{Arm} & \textbf{Score ($\mu \pm \sigma$)} & \textbf{Scored Falls} & \textbf{All-23 Non-Surv} & \textbf{Robust $v_x$ (m/s)} & \textbf{Nom.\ Top $v_x$ (m/s)} & \textbf{Max Peak $v_x$ (m/s)} & \textbf{Best $3/3$ Dash $t_{100}$} \\
+\midrule
+\texttt{C\_full} & $51.094 \pm 1.820$ & $9.00 \pm 2.65$ & $\mathbf{14.00 \pm 2.00}$ & $0.857 \pm 0.989$ & $\mathbf{5.343 \pm 0.284}$ & $6.043 \pm 0.679$ ($6.74$) & $\mathbf{17.427\text{ s}}$ (\texttt{s2}) \\
+\rowcolor{rowtint}
+\texttt{C\_nostairs} & $50.837 \pm 1.230$ & $11.67 \pm 4.04$ & $20.33 \pm 7.64$ & $0.484 \pm 0.839$ & $4.797 \pm 0.417$ & $5.677 \pm 0.238$ ($5.94$) & None \\
+\texttt{C\_field} & $\mathbf{52.803 \pm 4.106}$ & $\mathbf{7.67 \pm 4.04}$ & $17.00 \pm 3.46$ & $\mathbf{0.889 \pm 0.874}$ & $4.979 \pm 0.317$ & $\mathbf{6.301 \pm 0.275}$ ($6.58$) & $\mathbf{17.793\text{ s}}$ (\texttt{s0}) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Head-to-Head Comparison of Preserved Champion Candidates}
+Three complementary champions are preserved in \path{hybrid_gait/candidates/}, with \textbf{\texttt{C\_field\_s0}} selected for \path{hybrid_gait/submission/} due to its $100\%$ ($3/3$) lane-contained dash completion under both unloaded and $+10\text{ kg}$ payload conditions alongside high flat/field score \tagmeas{}:
+
+\begin{table}[htbp]
+\centering
+\caption{Head-to-head comparison of preserved candidates on \texttt{envsuite v1.2.2} ($23$ scenarios $\times$ $3$ seeds) \tagmeas{}.}
+\label{tab:champions}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r l l@{}}
+\toprule
+\textbf{Candidate} & \textbf{Score} & \textbf{Scored Falls} & \textbf{All-23 Non-Surv} & \textbf{Stair Falls} & \textbf{Robust $v_x$} & \textbf{Top $v_x$ (Peak)} & \textbf{Empty $100\text{ m}$ Dash} & \textbf{$+10\text{ kg}$ $100\text{ m}$ Dash} \\
+\midrule
+\textbf{\texttt{C\_field\_s0}} (Pkg) & $57.086$ & $7$ & $15$ & $4+5=9$ & $1.747$ & $4.613$ ($6.23$) & $\mathbf{3/3}$ surv, $\mathbf{17.79 \pm 0.11\text{ s}}$ & $\mathbf{3/3}$ surv, $\mathbf{31.87 \pm 0.01\text{ s}}$ \\
+\rowcolor{rowtint}
+\textbf{\texttt{C\_full\_s2}} (Rank 1) & $52.957$ & $7$ & $\mathbf{12}$ & $\mathbf{0+0=0}$ & $\mathbf{1.940}$ & $\mathbf{5.653}$ ($\mathbf{6.74}$) & $3/3$ cross, $\mathbf{17.43 \pm 0.05\text{ s}}$\textsuperscript{$\dagger$} & $2/3$ cross ($18.54, 18.18\text{ s}$)\textsuperscript{$\dagger$} \\
+\textbf{\texttt{A3\_s1}} (Stage-3) & $\mathbf{58.698}$ & $\mathbf{4}$ & $13$ & $1+6=7$ & $1.831$ & $4.551$ ($5.01$) & $3/3$ surv, $32.21 \pm 0.14\text{ s}$ & $3/3$ surv, $32.07 \pm 0.12\text{ s}$ \\
+\bottomrule
+\end{tabular}}
+\vspace{2pt}
+{\scriptsize \textsuperscript{$\dagger$}\texttt{C\_full\_s2} seed \texttt{s1} grazed the $-2.500\text{ m}$ corridor boundary by $2\text{ mm}$ ($-2.502\text{ m}$) unloaded and $4\text{ mm}$ ($-2.504\text{ m}$) with $+10\text{ kg}$.}
+\end{table}
+
+% ============================================================================
+\section{Zero-Submission Multi-Farm Verification (\texttt{C\_field\_s0})}
+% ============================================================================
+
+Per strict operational protocol, \textbf{zero submissions, zero \texttt{test publish}, and zero \texttt{git push} commands were executed}. Instead, packaged \path{hybrid_gait/submission/final.pt} (\texttt{C\_field\_s0}) underwent exhaustive verification across every local and cluster testing tool in \texttt{dark}, \texttt{xfarm}, and \texttt{xfarm-cli}.
+
+\subsection{Toolchain, Smoke, Collision, and Organiser \texttt{dark} Battery ($101/101$ Zero-Fall)}
+\begin{itemize}[leftmargin=*,itemsep=1.5pt]
+  \item \textbf{Deployability \& Pre-Flight Checks \tagmeas{}:} \texttt{xterra doctor} passed all $6$ repository and Git checks; \texttt{dark/scripts/export\_final.py --check} returned \texttt{[OK] TorchScript loads. obs 360 -> action (1, 16)}; \texttt{xfarm check} verified \texttt{policy\_rate = ok} ($50\text{ Hz}$), \texttt{network = ok} ($381,840$ params), \texttt{latency = ok} ($\text{p50} = 0.556\text{ ms}$, $\text{p99} = 0.734\text{ ms}$), and \texttt{action\_std = warn} ($\mu = 1.605$ in training ckpt; deterministic mean exported).
+  \item \textbf{Smoke \& Self-Collision Audits \tagmeas{}:} \texttt{xterra simulate --smoke-only} passed on all $3$ farms (\texttt{farm\_base}, \texttt{farm\_real} $\text{score}=69.43$, \texttt{farm\_speed} $\text{score}=78.47$ at $v_x = 5.759\text{ m/s}$). \texttt{xterra ship collisions} recorded \textbf{$0.000\text{ s}$ self-collision and $0.000\text{ s}$ leg-collision} across \texttt{terrain\_sweep\_flat}, \texttt{top\_speed\_fine}, and \texttt{turn\_at\_speed}.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Organiser \texttt{dark} evaluation suite (\texttt{eval\_hs\_dhav1w.sh} + \texttt{ship\_check.py} $+10\text{ kg}$ sweep) on \texttt{C\_field\_s0} \tagmeas{}.}
+\label{tab:dark_eval}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r r r r r r r r@{}}
+\toprule
+\textbf{Battery} & \textbf{Terrains \& Command Sweep} & \textbf{Runs} & \textbf{Falls} & \textbf{Alive} & \textbf{$v_x$ RMS} & \textbf{$\omega_z$ RMS} & \textbf{Track Exp} & \textbf{$\bar{\tau}_{\text{leg}}$ / $\bar{\tau}_{\text{whl}}$} & \textbf{CoT} \\
+\midrule
+Pass 1 (Flat) & \texttt{flat}: fwd, lat, yaw, pose ($[-2..3]\text{ m/s}$, $8\text{ s}$) & $31/31$ & $\mathbf{0}$ & $1.000$ & $0.1211$ & $0.3542$ & $0.7459$ & $7.63$ / $1.03$ & $0.5773$ \\
+\rowcolor{rowtint}
+Pass 2a (Flat) & \texttt{flat}: fwd, lat, yaw ($[-1.5..2]\text{ m/s}$, $6\text{ s}$) & $17/17$ & $\mathbf{0}$ & $1.000$ & $0.1141$ & $0.2703$ & $0.7308$ & $8.03$ / $1.09$ & $0.6403$ \\
+Pass 2b (Uneven) & \texttt{uneven}: fwd, lat, yaw ($[-1.5..2]\text{ m/s}$, $6\text{ s}$) & $17/17$ & $\mathbf{0}$ & $1.000$ & $0.1136$ & $0.2830$ & $0.7301$ & $7.87$ / $1.10$ & $0.6782$ \\
+\rowcolor{rowtint}
+Pass 2c (Stairs) & \texttt{stairs}: fwd, lat, yaw ($[-1.5..2]\text{ m/s}$, $6\text{ s}$) & $17/17$ & $\mathbf{0}$ & $1.000$ & $0.3387$ & $0.3395$ & $0.5303$ & $6.79$ / $1.47$ & $2.4302$ \\
+Pass 3 ($+10\text{ kg}$) & \texttt{flat} ($32.91\text{ kg}$): fwd ($[-2..3]\text{ m/s}$, $8\text{ s}$) & $10/10$ & $\mathbf{0}$ & $1.000$ & $0.4288$ & $0.0796$ & $0.6542$ & $14.62$ / $1.77$ & $0.4707$ \\
+\rowcolor{rowtint}
+Pass 4 ($0..8\text{ m/s}$) & \texttt{flat}: sprint fwd ($[0..8]\text{ m/s}$, $8\text{ s}$) & $9/9$ & $\mathbf{0}$ & $1.000$ & $0.7055$ & $0.2556$ & $0.5363$ & $13.44$ / $1.85$ & $0.7718$ \\
+\midrule
+\textbf{Total} & \textbf{All Organiser \texttt{dark} Batteries} & $\mathbf{101/101}$ & $\mathbf{0}$ & $\mathbf{1.000}$ & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{\texttt{farm\_speed@3} Reference Suite ($30$ Scenarios $\times$ $3$ Seeds, Job \texttt{xterra\_5040})}
+Evaluated under the official \path{scoring_v2.md} speed benchmark ($5.54\text{ m/s} \equiv 100\text{ pts}$), \texttt{C\_field\_s0} scored \textbf{$84.451\text{ points}$} with \textbf{$15/15$ driver-steered $100\text{ m}$ courses finished and $0$ falls} (plus $3/3$ survivals on \texttt{cross\_slope\_5deg} at $67.21$ and \texttt{hard\_stop\_flat} at $61.48$) \tagmeas{}:
+
+\begin{table}[htbp]
+\centering
+\caption{Official \texttt{farm\_speed@3} $100\text{ m}$ driver-steered course breakdown (\texttt{xterra\_5040}, $3$ seeds/course) \tagmeas{}.}
+\label{tab:farm_speed}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l l r l r l l r@{}}
+\toprule
+\textbf{$100\text{ m}$ Course} & \textbf{Surface Regime} & \textbf{Fin.} & \textbf{$t_{100}$ per Seed (s)} & \textbf{Mean $t_{100}$} & \textbf{Mean $v_x$ (m/s)} & \textbf{Final Lat.\ $y$ (m)} & \textbf{Points} \\
+\midrule
+\texttt{course\_marble} & $\mu = 0.4$ low-friction & $\mathbf{3/3}$ & $[17.88, 17.90, 17.94]$ & $\mathbf{17.907\text{ s}}$ & $[5.83, 5.82, 5.81]$ & $[-0.21, -0.29, -0.37]$ & $\mathbf{100.80}$ \\
+\rowcolor{rowtint}
+\texttt{course\_flat} & Nominal flat ground & $\mathbf{3/3}$ & $[17.94, 17.94, 18.42]$ & $\mathbf{18.100\text{ s}}$ & $[5.78, 5.77, 5.62]$ & $[-0.54, -0.57, -0.59]$ & $\mathbf{99.74}$ \\
+\texttt{course\_grass} & $\mu = 0.6$, $1.5\text{ cm}$ bumps & $\mathbf{3/3}$ & $[20.64, 20.72, 20.86]$ & $\mathbf{20.740\text{ s}}$ & $[4.99, 4.96, 4.93]$ & $[-0.13, -0.22, -0.10]$ & $\mathbf{87.03}$ \\
+\rowcolor{rowtint}
+\texttt{course\_bumps\_5cm} & $5\text{ cm}$ random bumps & $\mathbf{3/3}$ & $[24.78, 23.30, 23.96]$ & $\mathbf{24.013\text{ s}}$ & $[4.11, 4.39, 4.26]$ & $[+0.11, -0.04, -0.06]$ & $\mathbf{75.22}$ \\
+\texttt{course\_bumps\_10cm} & $10\text{ cm}$ random bumps & $\mathbf{3/3}$ & $[29.74, 30.10, 31.28]$ & $\mathbf{30.373\text{ s}}$ & $[3.40, 3.35, 3.22]$ & $[+0.20, -0.22, +0.16]$ & $\mathbf{59.46}$ \\
+\midrule
+\textbf{Aggregate} & \textbf{All $5$ Courses ($15$ runs)} & $\mathbf{15/15}$ & \textbf{$0$ falls across all seeds} & $22.227\text{ s}$ & --- & $|y| \le 0.59\text{ m} \ll 2.5\text{ m}$ & $\mathbf{84.451}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{\texttt{farm\_real@3}, \texttt{farm\_base@1}, and \texttt{xfarm combined --sprint} Stress Verification}
+
+\begin{table}[htbp]
+\centering
+\caption{Multi-farm reference summary across \texttt{farm\_real@3}, \texttt{farm\_base@1}, and \texttt{xfarm combined --sprint} \tagmeas{}.}
+\label{tab:multifarm_summary}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}l l r r r r >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Suite / Job} & \textbf{Formula} & \textbf{Envs} & \textbf{Score} & \textbf{Survival} & \textbf{Leg Coll.} & \textbf{Key Sim-to-Real / Stress Highlights} \\
+\midrule
+\texttt{farm\_speed@3} (\texttt{5040}) & $100\text{ m}$ speed pts & $30$ & $\mathbf{84.451}$ & $15/15$ ($100\%$) & $0.013\text{ s}$ & $100.80$ marble, $99.74$ flat, $87.03$ grass \\
+\rowcolor{rowtint}
+\texttt{farm\_real@3} (\texttt{5038}) & $0.5\mu + 0.5\min$ & $24$ & $\mathbf{46.237}$ & $\mathbf{264/267}$ ($\mathbf{98.9\%}$) & $\mathbf{0.000\text{ s}}$ & $23/24$ zero-fall envs; $\mu=59.49$, $\min=32.99$ (\texttt{stand\_push\_250n} $3/3$ surv); $100\%$ on all $8$ new \texttt{@3} envs \\
+\texttt{farm\_base@1} (\texttt{5031}) & \texttt{v1.2.2} mean & $23$ & $\mathbf{57.086}$ & $\mathbf{509/516}$ ($\mathbf{98.6\%}$) & $0.013\text{ s}$ & $\text{robust\_speed}=1.747\text{ m/s}$ ($6.65\%$ drop); $0.000\text{ s}$ leg coll on $22/23$ envs; \texttt{stress\_drop} $0.05\text{--}0.50\text{ m}$ $3/3$ \\
+\rowcolor{rowtint}
+\texttt{combined --sprint} & Gated $3.0\text{ m/s}$ & $17$ & $\mathbf{16/16}$ & $\mathbf{48/48}$ ($\mathbf{100\%}$) & $\mathbf{0.000\text{ s}}$ & $\bar{v}_x = 3.169\text{ m/s}$, $\Delta\psi = 0.75^\circ$ across $0.9V$, $40\text{ ms}$ delay, $\mu=0.3$, $+10\text{ kg}$, $1.1\text{ m/s}$ pushes, $K_d \times 0.5/2$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On \texttt{xfarm combined --sprint} (\path{part_train/results/combined_sprint/combined_table.json}), all $16$ single-factor gated perturbations survived $3/3$ seeds at $2.952\text{--}3.281\text{ m/s}$ ($\bar{v}_x = 3.169\text{ m/s}$, $\Delta\psi = 0.75^\circ$); only the ungated simultaneous 6-way torture condition (\texttt{combined\_worst}: $90\%$ voltage $+ 30/15\text{ ms}$ cmd delay $+ 20\text{ ms}$ obs delay $+ \mu = 0.4 + 10\text{ kg}$ payload $+$ three $1.1\text{ m/s}$ lateral pushes at $3.0\text{ m/s}$) tipped at $t = 4.3\text{--}5.3\text{ s}$ \tagmeas{}:
+
+\begin{table}[htbp]
+\centering
+\caption{Condition-level breakdown of \texttt{xfarm combined --sprint} ($v_{x,\text{cmd}} = 3.0\text{ m/s}$, $3$ seeds/point) \tagmeas{}.}
+\label{tab:combined_sprint}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r l | l r r l@{}}
+\toprule
+\textbf{Perturbation Condition} & \textbf{Surv.} & \textbf{$\bar{v}_x$ (m/s)} & \textbf{Gate Status} & \textbf{Perturbation Condition} & \textbf{Surv.} & \textbf{$\bar{v}_x$ (m/s)} & \textbf{Gate Status} \\
+\midrule
+\texttt{nominal} & $3/3$ & $3.169$ & Gated PASS & \texttt{push\_1.1} ($1.1\text{ m/s}$ lat.) & $3/3$ & $3.191$ & Gated PASS \\
+\rowcolor{rowtint}
+\texttt{voltage\_0.9} ($90\%$ $V$) & $3/3$ & $3.072$ & Gated PASS & \texttt{payload\_5kg} ($+5\text{ kg}$) & $3/3$ & $3.169$ & Gated PASS \\
+\texttt{kt\_0.9} ($90\%$ $K_t$) & $3/3$ & $3.169$ & Gated PASS & \texttt{payload\_10kg} ($+10\text{ kg}$) & $3/3$ & $3.170$ & Gated PASS \\
+\rowcolor{rowtint}
+\texttt{cmd\_delay\_20ms} & $3/3$ & $3.169$ & Gated PASS & \texttt{rolling\_0.03} ($c_{rr}$) & $3/3$ & $3.169$ & Gated PASS \\
+\texttt{cmd\_delay\_40ms} & $3/3$ & $3.168$ & Gated PASS & \texttt{wheel\_kd\_x0.5} & $3/3$ & $2.952$ & Gated PASS \\
+\rowcolor{rowtint}
+\texttt{obs\_delay\_20ms} & $3/3$ & $3.169$ & Gated PASS & \texttt{wheel\_kd\_x2} & $3/3$ & $3.281$ & Gated PASS \\
+\texttt{friction\_0.6} ($\mu=0.6$) & $3/3$ & $3.169$ & Gated PASS & \texttt{leg\_friction\_0.5nm} & $3/3$ & $3.169$ & Gated PASS \\
+\rowcolor{rowtint}
+\texttt{friction\_0.3} ($\mu=0.3$) & $3/3$ & $3.169$ & Gated PASS & \texttt{combined\_worst} (6-way) & $0/3$ & --- & Ungated ($4.3\text{--}5.3\text{ s}$) \\
+\texttt{push\_0.75} ($0.75\text{ m/s}$ lat.) & $3/3$ & $3.172$ & Gated PASS & \textbf{Total Gated ($16\times 3$)} & $\mathbf{48/48}$ & $\mathbf{3.169}$ & $\mathbf{100\%\text{ PASS}}$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+% ============================================================================
+\section{Inference Latency Profiling and Known Operating Envelope}
+% ============================================================================
+
+Single-thread CPU latency of \path{hybrid_gait/submission/final.pt} was benchmarked over $10,000$ timed steps after $500$ warm-up calls with \texttt{torch.set\_num\_threads(1)} \tagmeas{}, and projected onto the Raspberry Pi Cortex-A76 target under a conservative $10\times$ single-core slowdown factor \tagassm{} $\to$ \tagcomp{}:
+
+\begin{table}[htbp]
+\centering
+\caption{Single-thread TorchScript inference latency ($360 \to 16$, stateful CPG + $4$-layer MLP, $10,000$ steps) \tagmeas{} \tagcomp{}.}
+\label{tab:latency}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r l@{}}
+\toprule
+\textbf{Compute Platform} & \textbf{Mean (ms)} & \textbf{p50 (ms)} & \textbf{p95 (ms)} & \textbf{p99 (ms)} & \textbf{Budget (ms)} & \textbf{Verification Status \& Margin} \\
+\midrule
+Apple M4 (\texttt{num\_threads=1}) \tagmeas{} & $0.5188$ & $0.4997$ & $0.6120$ & $\mathbf{0.7968}$ & $5.00$ (laptop) & \textbf{PASS} ($6.28\times$ p99 headroom; $\max = 3.760\text{ ms}$) \\
+\rowcolor{rowtint}
+RPi Cortex-A76 ($10\times$ factor) \tagassm{}\tagcomp{} & $\approx 5.19$ & $\approx 5.00$ & $\approx 6.12$ & $\mathbf{\approx 7.97}$ & $20.00$ ($50\text{ Hz}$) & \textbf{Projected PASS} ($2.51\times$ p99 headroom; Pi offline during test) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Known Operating Envelope \& Residual Trade-Offs:}
+\begin{enumerate}[leftmargin=*,itemsep=1.5pt]
+  \item \textbf{DC-Motor $80\%$ Torque Headroom Gate:} Rapid wheel/leg acceleration exceeds $80\%$ of speed-derated DC motor torque for $>0.1\text{ s}$ at $v_x \ge 0.50\text{ m/s}$ (\texttt{gate = False} on \texttt{envsuite v1.2.2}).
+  \item \textbf{Standstill Turn/Strafe Guard:} Pure zero-forward-speed commands ($v_x = 0, v_y \neq 0$ or $v_x = 0, \omega_z \neq 0$) are held near zero by the wrapper's rest pose guard, whereas steering while moving (\texttt{turn\_at\_speed} and all $5$ \texttt{farm\_speed@3} courses) tracks cleanly \tagcode{} \tagmeas{}.
+  \item \textbf{High-Speed Stairs ($\ge 3.5\text{ m/s}$):} \texttt{C\_field\_s0} climbs stairs cleanly up to $3.25\text{ m/s}$ ($17/17$ in \texttt{dark}, $47/51$ in \texttt{terrain\_sweep\_stairs}); where extreme stair speed is prioritized, preserved \texttt{C\_full\_s2} achieves $0$ falls across all $51$ \texttt{terrain\_sweep\_stairs} and $18$ \texttt{stress\_stairs} trials \tagmeas{}.
+\end{enumerate}
+
+% ============================================================================
+\section{Ranked Actionable Code Modifications Implemented in Round-C}
+% ============================================================================
+
+\begin{enumerate}[leftmargin=*,itemsep=4pt]
+  \item \textbf{RANK 1: CPG-Gated Rolling Launch Window (\texttt{launch.py}, Fixes $-8.0/\text{step}$ Gallop Liftoff Choke)}
+\begin{lstlisting}[style=pyreport]
+def _roll_window(env, t: LaunchCommand):
+    if getattr(t.cfg, "gate_by_cpg", False) and "gait" in env.command_manager._terms:
+        gait_term = env.command_manager.get_term("gait")
+        return t.window * (1.0 - gait_term.gate).clamp(0.0, 1.0)  # DARK_LAUNCH_FIX=1
+    return t.window
+\end{lstlisting}
+
+  \item \textbf{RANK 2: Closed-Loop Wheel-Lead Speed Reference Pacing (\texttt{cpg.py}, Fixes Open-Loop $v_{\text{ref}}$ Runaway)}
+\begin{lstlisting}[style=pyreport]
+if v_wheel is not None and wheel_lead > 0.0:  # DARK_CPG_WHEEL_LEAD=1.2
+    v_next = v_ref + torch.max(torch.min(v_cmd.clamp(min=0.0) - v_ref, step), -step)
+    cap_ref = torch.maximum(v_ref, v_wheel.clamp(min=0.0) + wheel_lead)
+    in_launch_band = (v_cmd > v_ref) & (v_ref < v_release + 0.5)
+    v_ref = torch.where(in_launch_band, torch.minimum(v_next, cap_ref), v_next)
+\end{lstlisting}
+
+  \item \textbf{RANK 3: Extend CPG Gallop Schedule \& Tracking Kernels to $8.0\text{ m/s}$ (\texttt{cpg.py}, \texttt{launch\_env\_cfg.\allowbreak py})}
+\begin{lstlisting}[style=pyreport]
+# DARK_B_MAX=5.0 (3.0 -> 8.0 m/s), DARK_L_VNORM=5.5, DARK_XMAX=8.0, DARK_TRACK_K2=0.08
+b = torch.clamp(v - 3.0, 0.0, b_max)          # Lifts 6.5 m/s schedule freeze to 8.0 m/s
+f = (1.6 + 0.40 * a + 0.167 * b) * freq_scale # Continuous stride scaling up to 8.0 m/s
+\end{lstlisting}
+
+  \item \textbf{RANK 4: Consolidated Turn-Aware \texttt{MergedDrift} Penalty (\texttt{drift.py}, $+36.0\%$ Mean Robust Speed)}
+\begin{lstlisting}[style=pyreport]
+def merged_drift_cost(e, d_along, dpsi, theta_e=0.025, d0=2.0, h0=0.05, e_max=1.0):
+    cone = float(theta_e) * torch.clamp(d_along, min=float(d0))
+    return (e / cone).square().clamp(max=4.0) + (dpsi / h0).square().clamp(max=4.0) \
+         + (e / e_max).square().clamp(max=9.0)  # Weight -0.40 after 0.5 s settle
+\end{lstlisting}
+
+  \item \textbf{RANK 5: Quadratic Speed-Scheduled Smoothness Attenuation (\texttt{rewards.py}, $-45.8\%$ Falls vs.\ $p=1$)}
+\begin{lstlisting}[style=pyreport]
+def smoothness_speed_scale(v_ref: torch.Tensor, v0: float, p: float, s_min: float):
+    denom = torch.clamp(v_ref, min=float(v0))  # v0=2.5 m/s, p=2.0, s_min=0.2 (legs)
+    return torch.clamp(torch.pow(float(v0) / denom, float(p)), min=float(s_min))
+\end{lstlisting}
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Measured end-to-end performance improvements from Stage-3 baseline to Round-C champions \tagmeas{}.}
+\label{tab:impact_summary}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{\textwidth}{@{}l l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Performance Dimension} & \textbf{Pre-Round-C (\texttt{A0} / \texttt{A3\_s1})} & \textbf{Round-C (\texttt{C\_field\_s0} / \texttt{C\_full\_s2})} & \textbf{Verified Physical Mechanism} \\
+\midrule
+Standing $100\text{ m}$ Dash $t_{100}$ & $31.83\text{ s}$ / $32.21\text{ s}$ & $\mathbf{17.79\text{ s}}$ / $\mathbf{17.43\text{ s}}$ ($\mathbf{-44.8\%}$) & CPG-gated launch window + wheel-lead pacing \\
+\rowcolor{rowtint}
+Dash Mean / Peak Sprint $v_x$ & $3.16\text{ m/s}$ / $5.01\text{ m/s}$ & $\mathbf{5.72\text{--}5.83}$ / $\mathbf{6.74\text{ m/s}}$ ($\mathbf{+34.5\%}$) & Gallop schedule $b_{\max}=5.0$ + $p=2$ smoothness \\
+\texttt{farm\_speed@3} Course Finish & Untested / rolling-capped & $\mathbf{84.451\text{ pts}}$ ($\mathbf{15/15}$ courses, $0$ falls) & Closed-loop launch + coning-free PI yaw hold \\
+\rowcolor{rowtint}
+\texttt{farm\_real@3} Leg Collision & --- & $\mathbf{0.000\text{ s}}$ ($264/267 = 98.88\%$ surv) & Forward-invariant 12-clearance \texttt{leg\_barrier} CBF \\
+$3.0\text{ m/s}$ Gated Stress Survival & --- & $\mathbf{48/48}$ trials ($16/16$ conds, $0$ falls) & Wheel-lead slip pacing + asymmetric critic \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+\section{Complete Campaign \& Artifact Index (Consolidated Summary)}
+% ============================================================================
+
+To provide a single self-contained reference mirroring \path{summary.md}, all campaign branches, preserved artifacts, cluster job IDs, and local outputs are indexed below \tagmeas{}:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Repository \& Branch State:} Active work confined strictly to branch \texttt{speed-fixes} in \texttt{xfarm} and \texttt{hybrid\_gait}; \texttt{dark}, \texttt{benchmarks}, and \texttt{environments} remain completely untouched; \textbf{zero submissions, zero \texttt{test publish}, and zero \texttt{git push} performed} \tagmeas{}.
+  \item \textbf{Packaged Submission Directory (Ready, Unsubmitted):} \path{hybrid_gait/submission/} (\texttt{final.pt}, \texttt{final\_weights.pt}, \texttt{deploy.yaml}, \texttt{agent.yaml}, \texttt{MODEL\_CARD.md}; \texttt{C\_field\_s0}, SHA-256 verified in Table~\ref{tab:bundle_audit}).
+  \item \textbf{Preserved Candidate Bundles:} \path{hybrid_gait/candidates/C_field_s0/} (packaged field \& payload dash champion), \path{hybrid_gait/candidates/C_full_s2/} (\texttt{rank\_key} \#1, $1.940\text{ m/s}$ robust speed, $5.653\text{ m/s}$ nominal top speed, $0$ stair falls), and \path{hybrid_gait/candidates/A3_s1/} (Stage-3 high-score fallback, $58.698$).
+  \item \textbf{Training \& Suite Evaluation Summaries:}
+    \begin{itemize}[leftmargin=*,itemsep=1pt]
+      \item Stage-3 ($18$ runs): \path{hybrid_gait/runs/stage3_speed_fixes/stage3_summary.json} (GPU train \texttt{xterra\_5016..5018}; CPU eval \texttt{xterra\_5019..5021}).
+      \item Round-C ($9$ runs): \path{hybrid_gait/runs/round_c/round_c_summary.json} (\texttt{xterra\_5025..5027} GPU train; \texttt{xterra\_5028..5030} CPU eval).
+    \end{itemize}
+  \item \textbf{Official \texttt{xfarm-cli} Multi-Farm Reference Outputs \& Plots:}
+    \begin{itemize}[leftmargin=*,itemsep=1pt]
+      \item \path{GPU_Runner/results/xterra_5031/out/reference/} --- \texttt{farm\_base@1} ($23$ envs, $\text{score} = 57.086$).
+      \item \path{GPU_Runner/results/xterra_5038/out/reference/} --- \texttt{farm\_real@3} ($24$ envs, $\text{score} = 46.237$, $0.000\text{ s}$ leg collision).
+      \item \path{GPU_Runner/results/xterra_5040/out/reference/} --- \texttt{farm\_speed@3} ($30$ envs + $300$ diagnostic PNG plots, $\text{score} = 84.451$).
+      \item Preserved \texttt{part\_train} repository artifacts: \path{part_train/results/dark_eval_hs/} (\texttt{flat}, \texttt{terrain}, \texttt{payload\_10kg}, \texttt{vx8\_sprint}), \path{part_train/results/farm_speed_v3/}, \path{part_train/results/farm_real_v3/}, \path{part_train/results/farm_base_v1/}, and \path{part_train/results/combined_sprint/combined_table.json}.
+    \end{itemize}
+\end{itemize}
+
+% ============================================================================
+\section{References}
+% ============================================================================
+\begin{enumerate}[leftmargin=*,itemsep=1.5pt,label=\arabic*.]
+  \item Ames, A.~D., Coogan, S., Egerstedt, M., Notomista, G., Sreenath, K., \& Tabuada, P. (2019). Control barrier functions: Theory and applications. \emph{European Control Conference (ECC)}, 3420--3431.
+  \item Bellegarda, G., \& Ijspeert, A.~J. (2022). CPG-RL: Learning central pattern generators for quadruped locomotion. \emph{IEEE Robotics and Automation Letters}, 7(4), 12547--12554.
+  \item Bjelonic, M., Sako, D., Bellicoso, C.~D., \& Hutter, M. (2020). Rolling-walking wheeled-legged quadrupedal robots: Dynamic motion control and performance evaluation. \emph{Science Robotics}, 5(48), eaaz5946.
+  \item Chane-Sane, E., Leziart, P.-A., Flayols, T., Stulp, F., \& Mansard, N. (2024). CaT: Constraints as Terminations for legged locomotion reinforcement learning. \emph{IEEE/RSJ IROS}.
+  \item Heglund, N.~C., \& Taylor, C.~R. (1988). Speed, stride frequency and energy cost per stride: How do they change with body size and gait? \emph{Journal of Experimental Biology}, 138(1), 301--318.
+  \item Hildebrand, M. (1977). Analysis of asymmetrical gaits. \emph{Journal of Mammalogy}, 58(2), 131--156.
+  \item Ijspeert, A.~J. (2008). Central pattern generators for locomotion control in animals and robots: A review. \emph{Neural Networks}, 21(4), 642--653.
+  \item Schulman, J., Wolski, F., Dhariwal, P., Radford, A., \& Klimov, O. (2017). Proximal Policy Optimization Algorithms. \emph{arXiv:1707.06347}.
+\end{enumerate}
+
+\clearpage
+\appendix
+
+% ============================================================================
+\section{Complete Per-Seed Campaign Ledgers (All 27 PPO Policies)}
+% ============================================================================
+This appendix tabulates every individual seed run across the $18$-policy Stage-3 ablation campaign (\texttt{xterra\_5019..5021}) and the $9$-policy Round-C terrain-curriculum campaign (\texttt{xterra\_5028..5030}) evaluated on \texttt{envsuite v1.2.2} ($23$ scenarios $\times$ $3$ evaluation seeds per policy) \tagmeas{}.
+
+
+\begin{table}[htbp]
+\centering
+\caption{Complete per-seed ledger for all $18$ Stage-3 policies (\texttt{A0, A1, A2a, A2b, A3, A123} $\times$ seeds \texttt{s0..s2}) on \texttt{envsuite v1.2.2} \tagmeas{}.}
+\label{tab:app_stage3_seeds}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}r l r r r r r r r r l r l r r@{}}
+\toprule
+\textbf{\#} & \textbf{Run} & \textbf{Score} & \textbf{Falls (21)} & \textbf{Non-Surv (23)} & \textbf{Rob.\ $v_x$} & \textbf{Nom.\ Top $v_x$} & \textbf{Max $\bar{v}_x$} & \textbf{Peak $v_x$} & \textbf{CoT} & \textbf{Empty Dash $t_{100}$ (Cross)} & \textbf{$|y|_{\text{dash}}$} & \textbf{$+10\text{ kg}$ Dash $t_{100}$ (Cross)} & \textbf{Self-Col (s)} & \textbf{Leg Steps} \\
+\midrule
+1 & \texttt{A2b\_s2} & 53.528 & 7 & 13 & 2.048 & 4.365 & 5.419 & 5.780 & 0.597 & --- (0/3) & 2.502 & 31.847 s (3/3) & 0.02 (2) & 1 \\
+\rowcolor{rowtint}
+2 & \texttt{A0\_s1} & 54.483 & 8 & 13 & 1.664 & 4.192 & 5.330 & 6.095 & 0.593 & --- (1/3) & 2.421 & 31.853 s (3/3) & 0.04 (2) & 1 \\
+3 & \texttt{A3\_s1} & 58.698 & 4 & 13 & 1.831 & 4.551 & 4.571 & 5.011 & 0.574 & 32.207 s (3/3) & 2.351 & 32.073 s (3/3) & 0.04 (3) & 2 \\
+\rowcolor{rowtint}
+4 & \texttt{A1\_s1} & 52.299 & 4 & 13 & 1.334 & 4.388 & 4.516 & 4.986 & 0.700 & --- (0/3) & 1.655 & --- (0/3) & 0.30 (6) & 6 \\
+5 & \texttt{A0\_s0} & 57.110 & 8 & 16 & 1.847 & 4.729 & 5.217 & 5.747 & 0.550 & --- (0/3) & 2.501 & 31.827 s (3/3) & 0.10 (3) & 0 \\
+\rowcolor{rowtint}
+6 & \texttt{A2a\_s0} & 49.131 & 10 & 16 & 0.000 & 4.319 & 4.506 & 4.760 & 0.622 & --- (0/3) & 0.703 & --- (0/3) & 0.06 (3) & 1 \\
+7 & \texttt{A2b\_s0} & 55.969 & 11 & 16 & 0.000 & 3.390 & 3.896 & 4.394 & 0.567 & 31.700 s (3/3) & 0.621 & 31.760 s (3/3) & 0.46 (7) & 0 \\
+\rowcolor{rowtint}
+8 & \texttt{A1\_s2} & 54.218 & 9 & 17 & 0.000 & 4.267 & 5.216 & 5.733 & 0.588 & --- (0/3) & 0.136 & --- (0/3) & 0.04 (2) & 2 \\
+9 & \texttt{A1\_s0} & 58.778 & 8 & 18 & 1.042 & 4.460 & 5.893 & 6.289 & 0.593 & 31.747 s (3/3) & 0.904 & --- (0/3) & 0.28 (2) & 1 \\
+\rowcolor{rowtint}
+10 & \texttt{A123\_s0} & 53.394 & 8 & 18 & 1.827 & 3.778 & 4.331 & 4.824 & 0.665 & --- (1/3) & 1.826 & 31.787 s (3/3) & 0.08 (3) & 4 \\
+11 & \texttt{A3\_s2} & 54.804 & 15 & 18 & 1.523 & 5.003 & 5.014 & 5.898 & 0.689 & 31.853 s (3/3) & 2.302 & 31.860 s (3/3) & 1.28 (11) & 21 \\
+\rowcolor{rowtint}
+12 & \texttt{A123\_s1} & 52.462 & 9 & 20 & 0.000 & 4.905 & 5.405 & 5.722 & 0.654 & --- (0/3) & 0.558 & --- (0/3) & 0.50 (4) & 24 \\
+13 & \texttt{A3\_s0} & 52.497 & 14 & 22 & 1.419 & 4.551 & 4.920 & 5.801 & 0.738 & --- (0/3) & 1.062 & --- (0/3) & 0.76 (16) & 12 \\
+\rowcolor{rowtint}
+14 & \texttt{A2b\_s1} & 53.838 & 8 & 23 & 0.000 & 4.496 & 5.209 & 5.688 & 0.628 & --- (0/3) & 2.503 & --- (0/3) & 0.14 (4) & 5 \\
+15 & \texttt{A2a\_s2} & 55.421 & 17 & 24 & 1.395 & 4.239 & 4.521 & 4.713 & 0.483 & --- (0/3) & 2.506 & 31.920 s (3/3) & 0.58 (13) & 12 \\
+\rowcolor{rowtint}
+16 & \texttt{A123\_s2} & 52.044 & 15 & 25 & 0.000 & 4.973 & 5.431 & 6.430 & 0.595 & 31.207 s (3/3) & 1.457 & --- (1/3) & 0.08 (6) & 3 \\
+17 & \texttt{A2a\_s1} & 49.768 & 21 & 27 & 0.000 & 3.172 & 3.784 & 5.547 & 0.601 & --- (0/3) & 0.654 & --- (0/3) & 0.96 (13) & 10 \\
+\rowcolor{rowtint}
+18 & \texttt{A0\_s2} & 56.099 & 19 & 29 & 0.000 & 5.327 & 5.590 & 5.890 & 0.598 & 31.833 s (3/3) & 2.285 & 31.820 s (3/3) & 0.96 (19) & 3 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+\begin{table}[htbp]
+\centering
+\caption{Complete per-seed ledger for all $9$ Round-C policies (\texttt{C\_full, C\_nostairs, C\_field} $\times$ seeds \texttt{s0..s2}) on \texttt{envsuite v1.2.2} \tagmeas{}.}
+\label{tab:app_roundc_seeds}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}r l r r r r r r r r r l r l r r@{}}
+\toprule
+\textbf{\#} & \textbf{Run} & \textbf{Score} & \textbf{Falls (21)} & \textbf{Non-Surv (23)} & \textbf{Stair Falls} & \textbf{Rob.\ $v_x$} & \textbf{Nom.\ Top} & \textbf{Max $\bar{v}_x$} & \textbf{Peak $v_x$} & \textbf{CoT} & \textbf{Empty Dash $t_{100}$ (Cross)} & \textbf{$|y|_{\text{dash}}$} & \textbf{$+10\text{ kg}$ Dash $t_{100}$ (Cross)} & \textbf{Self-Col (s)} & \textbf{Leg Steps} \\
+\midrule
+1 & \texttt{C\_full\_s2} & 52.957 & 7 & 12 & $0+0=0$ & 1.940 & 5.653 & 5.965 & 6.826 & 0.697 & 17.427 s (3/3) & 1.386 & --- (2/3) & 0.22 (5) & 3 \\
+\rowcolor{rowtint}
+2 & \texttt{C\_nostairs\_s0} & 52.246 & 8 & 12 & $2+1=3$ & 1.453 & 5.161 & 5.335 & 5.786 & 0.579 & --- (0/3) & 0.133 & --- (0/3) & 0.54 (4) & 14 \\
+3 & \texttt{C\_full\_s0} & 51.005 & 8 & 14 & $2+3=5$ & 0.631 & 5.097 & 5.114 & 5.615 & 0.542 & --- (0/3) & 1.405 & --- (0/3) & 1.24 (8) & 4 \\
+\rowcolor{rowtint}
+4 & \texttt{C\_field\_s2} & 52.424 & 4 & 15 & $1+2=3$ & 0.920 & 5.156 & 6.165 & 6.604 & 0.772 & --- (0/3) & 2.502 & --- (0/3) & 0.06 (4) & 1 \\
+5 & \texttt{C\_field\_s0} & 57.086 & 7 & 15 & $4+5=9$ & 1.747 & 4.613 & 5.860 & 6.231 & 0.770 & 17.793 s (3/3) & 1.318 & 31.873 s (3/3) & 0.60 (6) & 2 \\
+\rowcolor{rowtint}
+6 & \texttt{C\_full\_s1} & 49.320 & 12 & 16 & $4+0=4$ & 0.000 & 5.278 & 5.424 & 5.688 & 0.630 & --- (0/3) & 2.459 & --- (0/3) & 0.74 (7) & 2 \\
+7 & \texttt{C\_field\_s1} & 48.900 & 12 & 21 & $1+6=7$ & 0.000 & 5.169 & 5.393 & 6.068 & 0.820 & --- (0/3) & 1.491 & --- (0/3) & 34.38 (13) & 1 \\
+\rowcolor{rowtint}
+8 & \texttt{C\_nostairs\_s2} & 49.977 & 11 & 22 & $2+3=5$ & 0.000 & 4.888 & 5.180 & 5.841 & 0.763 & --- (0/3) & 2.503 & --- (0/3) & 0.08 (2) & 4 \\
+9 & \texttt{C\_nostairs\_s1} & 50.289 & 16 & 27 & $7+8=15$ & 0.000 & 4.342 & 4.862 & 5.405 & 0.603 & --- (0/3) & 1.690 & --- (0/3) & 0.26 (5) & 1 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+\clearpage
+\section{Complete \texttt{dark/scripts/eval\_hs\_dhav1w.sh} Rollout Tables (101 Rollouts)}
+This appendix reports the complete summary and rollout-level telemetry produced by \path{dark/scripts/eval_hs_dhav1w.sh} (\path{eval_policy_dhav1w.py}) on packaged \texttt{C\_field\_s0} (\path{submission/final.pt} + \path{submission/deploy.yaml}) under the DC-motor torque-speed law across Pass~1 (\texttt{flat}, $31$ rollouts), Pass~2 (\texttt{TERRAIN=1}: \texttt{flat}, \texttt{uneven}, \texttt{stairs}, $51$ rollouts), Pass~3 ($+10\text{ kg}$ payload, $10$ rollouts), and Pass~4 (extended $0..8\text{ m/s}$ forward sprint, $9$ rollouts) \tagmeas{}.
+
+
+\begin{table}[htbp]
+\centering
+\caption{Complete $22$-metric \texttt{summary.csv} ledger across all \texttt{eval\_hs\_dhav1w.sh} batteries on \texttt{C\_field\_s0} \tagmeas{}.}
+\label{tab:app_dark_summary_full}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}l r r r r r r r r r r r r r r r r r r r r@{}}
+\toprule
+\textbf{Battery} & \textbf{$N$} & \textbf{Alive} & \textbf{$v_x$ RMS} & \textbf{$\omega_z$ RMS} & \textbf{Trk Exp} & \textbf{$\bar{\tau}_{\text{leg}}$} & \textbf{$\bar{\tau}_{\text{whl}}$} & \textbf{$\dot{\tau}_{\text{leg}}$} & \textbf{$\dot{\tau}_{\text{whl}}$} & \textbf{$\bar{\omega}_{\text{whl}}$} & \textbf{Slip} & \textbf{CoT} & \textbf{$\bar{P}$ (W)} & \textbf{Pitch RMS} & \textbf{Roll RMS} & \textbf{$z$ Std} & \textbf{$z$ RMS} & \textbf{Prog (m)} & \textbf{Asc (m)} & \textbf{Peak GRF} \\
+\midrule
+Pass 1: Flat (8 s) & 31 & 1.00 & 0.1211 & 0.3542 & 0.7459 & 7.63 & 1.03 & 15.9 & 3.95 & 4.98 & 0.090 & 0.5773 & 58.6 & 0.0198 & 0.0347 & 0.0021 & 0.0370 & 6.51 & 0.0080 & 254.4 \\
+\rowcolor{rowtint}
+Pass 2a: Flat (6 s) & 17 & 1.00 & 0.1140 & 0.2703 & 0.7308 & 8.03 & 1.09 & 17.5 & 4.64 & 4.62 & 0.123 & 0.6403 & 62.5 & 0.0217 & 0.0385 & 0.0027 & 0.0250 & 3.62 & 0.0079 & 243.1 \\
+Pass 2b: Uneven (6 s) & 17 & 1.00 & 0.1135 & 0.2830 & 0.7301 & 7.87 & 1.10 & 19.6 & 5.50 & 4.58 & 0.129 & 0.6782 & 65.5 & 0.0219 & 0.0392 & 0.0035 & 0.0233 & 3.54 & 0.0091 & 260.3 \\
+\rowcolor{rowtint}
+Pass 2c: Stairs (6 s) & 17 & 1.00 & 0.3387 & 0.3395 & 0.5303 & 6.79 & 1.47 & 28.2 & 11.41 & 4.43 & 0.303 & 2.4302 & 85.0 & 0.0483 & 0.0652 & 0.0231 & 0.0597 & 0.93 & 0.0883 & 362.4 \\
+Pass 2 AGG (51 runs) & 51 & 1.00 & 0.1888 & 0.2976 & 0.6637 & 7.56 & 1.22 & 21.8 & 7.18 & 4.54 & 0.185 & 1.2496 & 71.0 & 0.0306 & 0.0477 & 0.0098 & 0.0360 & 2.70 & 0.0351 & 288.6 \\
+\rowcolor{rowtint}
+Pass 3: +10 kg (8 s) & 10 & 1.00 & 0.4288 & 0.0796 & 0.6542 & 14.62 & 1.77 & 30.2 & 8.18 & 14.84 & 0.112 & 0.4707 & 187.6 & 0.0456 & 0.0290 & 0.0084 & 0.0801 & 10.76 & 0.0021 & 276.6 \\
+Pass 4: 0..8 m/s (8 s) & 9 & 1.00 & 0.7055 & 0.2556 & 0.5363 & 13.44 & 1.85 & 271.1 & 18.79 & 30.08 & 1.151 & 0.7718 & 624.1 & 0.0359 & 0.0357 & 0.0094 & 0.0494 & 29.56 & 0.0374 & 440.6 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{landscape}
+{\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{longtable}{@{}l l r r r r r r r r r r r r r r r r r@{}}
+\caption{Pass 1 (\texttt{flat}, $8.0\text{ s}$ rollouts, $2.5\text{ s}$ transient): all $31/31$ zero-fall command rollouts \tagmeas{}.} \label{tab:app_dark_pass1_runs} \\
+\toprule
+\textbf{Terr.} & \textbf{Axis} & \textbf{Cmd $(v_x,v_y,\omega_z / \Delta z)$} & \textbf{$\bar{v}_x$} & \textbf{$\bar{v}_y$} & \textbf{$\bar{\omega}_z$} & \textbf{$e_{v_x}$} & \textbf{$e_{\omega_z}$} & \textbf{Trk} & \textbf{$\bar{P}$ (W)} & \textbf{CoT} & \textbf{$\bar{\tau}_{\text{leg}}$/Pk} & \textbf{$\bar{\tau}_{\text{w}}$/Pk} & \textbf{$\bar{\omega}_{\text{w}}$} & \textbf{Slip} & \textbf{$\bar{z}$ (m)} & \textbf{Pitch/Roll} & \textbf{Prog/Asc} & \textbf{Surv} \\
+\midrule
+\endfirsthead
+\multicolumn{19}{@{}l}{\scriptsize\bfseries \tablename~\thetable\ (continued)} \\
+\toprule
+\textbf{Terr.} & \textbf{Axis} & \textbf{Cmd $(v_x,v_y,\omega_z / \Delta z)$} & \textbf{$\bar{v}_x$} & \textbf{$\bar{v}_y$} & \textbf{$\bar{\omega}_z$} & \textbf{$e_{v_x}$} & \textbf{$e_{\omega_z}$} & \textbf{Trk} & \textbf{$\bar{P}$ (W)} & \textbf{CoT} & \textbf{$\bar{\tau}_{\text{leg}}$/Pk} & \textbf{$\bar{\tau}_{\text{w}}$/Pk} & \textbf{$\bar{\omega}_{\text{w}}$} & \textbf{Slip} & \textbf{$\bar{z}$ (m)} & \textbf{Pitch/Roll} & \textbf{Prog/Asc} & \textbf{Surv} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{19}{r@{}}{\scriptsize\itshape Continued on next page...} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{flat} & \texttt{forward} & $(-2.0,+0.0,+0.0)$ & -0.383 & -0.001 & -0.028 & 1.617 & 0.072 & 0.000 & 27.7 & 0.322 & 4.8/18 & 1.2/6.0 & 3.1 & 0.139 & 0.459 & 0.036/0.002 & 3.09/0.03 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{forward} & $(-1.0,+0.0,+0.0)$ & -0.383 & -0.001 & -0.028 & 0.617 & 0.072 & 0.218 & 27.7 & 0.322 & 4.8/17 & 1.2/4.9 & 3.1 & 0.139 & 0.459 & 0.036/0.002 & 3.03/0.03 & 1.0 \\
+\texttt{flat} & \texttt{forward} & $(-0.5,+0.0,+0.0)$ & -0.383 & -0.001 & -0.028 & 0.118 & 0.072 & 0.945 & 27.7 & 0.322 & 4.8/17 & 1.2/4.9 & 3.1 & 0.139 & 0.459 & 0.036/0.002 & 3.03/0.03 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{forward} & $(+0.0,+0.0,+0.0)$ & +0.001 & -0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/17 & 0.4/0.8 & 0.0 & 0.007 & 0.440 & 0.006/0.010 & ---/0.00 & 1.0 \\
+\texttt{flat} & \texttt{forward} & $(+0.5,+0.0,+0.0)$ & +0.645 & +0.002 & +0.018 & 0.162 & 0.079 & 0.898 & 134.4 & 0.925 & 13.3/41 & 1.6/7.1 & 8.6 & 0.297 & 0.403 & 0.049/0.024 & 4.77/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{forward} & $(+1.0,+0.0,+0.0)$ & +1.076 & -0.009 & -0.003 & 0.125 & 0.105 & 0.934 & 245.9 & 1.016 & 16.7/52 & 2.0/11.5 & 15.2 & 0.450 & 0.347 & 0.063/0.028 & 8.42/0.02 & 1.0 \\
+\texttt{flat} & \texttt{forward} & $(+1.5,+0.0,+0.0)$ & +1.583 & -0.013 & +0.003 & 0.115 & 0.105 & 0.946 & 283.1 & 0.795 & 16.6/56 & 1.9/12.4 & 20.6 & 0.479 & 0.330 & 0.053/0.020 & 12.44/0.03 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{forward} & $(+2.0,+0.0,+0.0)$ & +2.141 & -0.004 & -0.008 & 0.155 & 0.160 & 0.909 & 303.0 & 0.630 & 16.1/53 & 1.8/12.8 & 26.1 & 0.420 & 0.326 & 0.044/0.029 & 16.68/0.03 & 1.0 \\
+\texttt{flat} & \texttt{forward} & $(+2.5,+0.0,+0.0)$ & +2.763 & +0.005 & -0.007 & 0.267 & 0.184 & 0.754 & 329.0 & 0.530 & 15.6/55 & 1.9/13.0 & 32.4 & 0.311 & 0.327 & 0.046/0.019 & 21.19/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{forward} & $(+3.0,+0.0,+0.0)$ & +3.237 & +0.018 & -0.010 & 0.238 & 0.130 & 0.796 & 355.7 & 0.489 & 13.9/56 & 2.0/14.0 & 37.9 & 0.131 & 0.355 & 0.036/0.029 & 24.64/0.01 & 1.0 \\
+\texttt{flat} & \texttt{lateral} & $(+0.0,-1.5,+0.0)$ & +0.000 & +0.000 & +0.002 & 0.003 & 0.003 & 0.000 & 0.9 & --- & 5.5/21 & 0.6/1.7 & 0.1 & 0.011 & 0.441 & 0.007/0.101 & 0.06/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{lateral} & $(+0.0,-1.0,+0.0)$ & +0.000 & -0.000 & +0.002 & 0.004 & 0.004 & 0.018 & 0.5 & --- & 5.5/19 & 0.7/1.5 & 0.0 & 0.004 & 0.440 & 0.009/0.105 & 0.05/0.00 & 1.0 \\
+\texttt{flat} & \texttt{lateral} & $(+0.0,-0.5,+0.0)$ & +0.000 & -0.000 & +0.002 & 0.004 & 0.003 & 0.368 & 0.5 & --- & 5.5/19 & 0.7/1.5 & 0.0 & 0.004 & 0.440 & 0.009/0.105 & 0.05/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{lateral} & $(+0.0,+0.0,+0.0)$ & +0.000 & +0.000 & +0.002 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.2/16 & 0.4/0.8 & 0.0 & 0.008 & 0.440 & 0.006/0.007 & ---/0.00 & 1.0 \\
+\texttt{flat} & \texttt{lateral} & $(+0.0,+0.5,+0.0)$ & +0.001 & +0.001 & -0.001 & 0.006 & 0.005 & 0.370 & 4.8 & --- & 5.6/25 & 0.5/2.2 & 0.1 & 0.015 & 0.446 & 0.004/0.091 & 0.07/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{lateral} & $(+0.0,+1.0,+0.0)$ & +0.001 & +0.001 & -0.001 & 0.006 & 0.005 & 0.019 & 4.7 & --- & 5.6/25 & 0.5/2.1 & 0.1 & 0.014 & 0.447 & 0.004/0.091 & 0.07/0.00 & 1.0 \\
+\texttt{flat} & \texttt{lateral} & $(+0.0,+1.5,+0.0)$ & +0.001 & +0.001 & -0.001 & 0.006 & 0.005 & 0.000 & 4.7 & --- & 5.6/25 & 0.5/2.1 & 0.1 & 0.014 & 0.447 & 0.004/0.091 & 0.07/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,-2.0)$ & -0.055 & +0.001 & -0.016 & 0.055 & 1.984 & 0.988 & 6.8 & 0.544 & 4.6/17 & 1.1/2.3 & 0.8 & 0.033 & 0.451 & 0.014/0.031 & ---/0.01 & 1.0 \\
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,-1.5)$ & -0.056 & +0.001 & -0.016 & 0.056 & 1.484 & 0.987 & 6.8 & 0.537 & 4.5/18 & 1.1/2.3 & 0.8 & 0.033 & 0.451 & 0.014/0.030 & ---/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,-1.0)$ & -0.056 & +0.001 & -0.016 & 0.056 & 0.984 & 0.987 & 6.8 & 0.537 & 4.5/18 & 1.1/2.3 & 0.8 & 0.033 & 0.451 & 0.014/0.030 & ---/0.01 & 1.0 \\
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,-0.5)$ & -0.056 & +0.001 & -0.016 & 0.056 & 0.485 & 0.987 & 6.8 & 0.538 & 4.5/18 & 1.1/2.3 & 0.8 & 0.033 & 0.451 & 0.014/0.030 & ---/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,+0.0)$ & +0.000 & +0.000 & +0.002 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/17 & 0.4/1.8 & 0.0 & 0.008 & 0.440 & 0.006/0.007 & ---/0.00 & 1.0 \\
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,+0.5)$ & +0.004 & +0.001 & -0.004 & 0.007 & 0.504 & 1.000 & 4.6 & --- & 9.4/25 & 1.6/3.5 & 0.0 & 0.006 & 0.438 & 0.018/0.036 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,+1.0)$ & +0.004 & +0.001 & -0.004 & 0.007 & 1.004 & 1.000 & 4.5 & --- & 9.4/25 & 1.6/3.5 & 0.0 & 0.006 & 0.438 & 0.018/0.037 & ---/0.00 & 1.0 \\
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,+1.5)$ & +0.004 & +0.001 & -0.004 & 0.007 & 1.504 & 1.000 & 4.5 & --- & 9.4/25 & 1.6/3.5 & 0.0 & 0.006 & 0.438 & 0.018/0.037 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,+2.0)$ & +0.004 & +0.001 & -0.004 & 0.007 & 2.004 & 1.000 & 4.5 & --- & 9.4/25 & 1.6/3.5 & 0.0 & 0.006 & 0.438 & 0.018/0.037 & ---/0.00 & 1.0 \\
+\texttt{flat} & \texttt{height} & $\Delta=(-0.30,+0.0,+0.0)$ & +0.001 & -0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.4 & --- & 5.1/23 & 0.4/1.9 & 0.0 & 0.007 & 0.439 & 0.006/0.013 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{height} & $\Delta=(-0.15,+0.0,+0.0)$ & +0.000 & +0.000 & +0.002 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/17 & 0.4/0.8 & 0.0 & 0.008 & 0.440 & 0.006/0.008 & ---/0.00 & 1.0 \\
+\texttt{flat} & \texttt{height} & $\Delta=(+0.00,+0.0,+0.0)$ & +0.000 & +0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/17 & 0.4/0.8 & 0.0 & 0.008 & 0.440 & 0.006/0.008 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{pitch} & $\Delta=(+0.00,+0.0,+0.0)$ & +0.000 & +0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/17 & 0.4/0.8 & 0.0 & 0.008 & 0.440 & 0.006/0.008 & ---/0.00 & 1.0 \\
+\texttt{flat} & \texttt{roll} & $\Delta=(+0.00,+0.0,+0.0)$ & +0.000 & +0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/17 & 0.4/0.8 & 0.0 & 0.008 & 0.440 & 0.006/0.008 & ---/0.00 & 1.0 \\
+\end{longtable}
+}
+\end{landscape}
+\begin{landscape}
+{\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{longtable}{@{}l l r r r r r r r r r r r r r r r r r@{}}
+\caption{Pass 2 (\texttt{TERRAIN=1}: \texttt{flat}, \texttt{uneven}, \texttt{stairs}, $6.0\text{ s}$ rollouts, $2.0\text{ s}$ transient): all $51/51$ zero-fall rollouts \tagmeas{}.} \label{tab:app_dark_pass2_runs} \\
+\toprule
+\textbf{Terr.} & \textbf{Axis} & \textbf{Cmd $(v_x,v_y,\omega_z / \Delta z)$} & \textbf{$\bar{v}_x$} & \textbf{$\bar{v}_y$} & \textbf{$\bar{\omega}_z$} & \textbf{$e_{v_x}$} & \textbf{$e_{\omega_z}$} & \textbf{Trk} & \textbf{$\bar{P}$ (W)} & \textbf{CoT} & \textbf{$\bar{\tau}_{\text{leg}}$/Pk} & \textbf{$\bar{\tau}_{\text{w}}$/Pk} & \textbf{$\bar{\omega}_{\text{w}}$} & \textbf{Slip} & \textbf{$\bar{z}$ (m)} & \textbf{Pitch/Roll} & \textbf{Prog/Asc} & \textbf{Surv} \\
+\midrule
+\endfirsthead
+\multicolumn{19}{@{}l}{\scriptsize\bfseries \tablename~\thetable\ (continued)} \\
+\toprule
+\textbf{Terr.} & \textbf{Axis} & \textbf{Cmd $(v_x,v_y,\omega_z / \Delta z)$} & \textbf{$\bar{v}_x$} & \textbf{$\bar{v}_y$} & \textbf{$\bar{\omega}_z$} & \textbf{$e_{v_x}$} & \textbf{$e_{\omega_z}$} & \textbf{Trk} & \textbf{$\bar{P}$ (W)} & \textbf{CoT} & \textbf{$\bar{\tau}_{\text{leg}}$/Pk} & \textbf{$\bar{\tau}_{\text{w}}$/Pk} & \textbf{$\bar{\omega}_{\text{w}}$} & \textbf{Slip} & \textbf{$\bar{z}$ (m)} & \textbf{Pitch/Roll} & \textbf{Prog/Asc} & \textbf{Surv} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{19}{r@{}}{\scriptsize\itshape Continued on next page...} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{flat} & \texttt{forward} & $(-1.5,+0.0,+0.0)$ & -0.383 & -0.000 & -0.028 & 1.117 & 0.073 & 0.007 & 27.7 & 0.322 & 4.8/18 & 1.2/6.0 & 3.1 & 0.139 & 0.459 & 0.036/0.002 & 2.34/0.03 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{forward} & $(-0.5,+0.0,+0.0)$ & -0.383 & -0.001 & -0.029 & 0.117 & 0.073 & 0.945 & 27.7 & 0.322 & 4.8/17 & 1.2/4.9 & 3.1 & 0.139 & 0.459 & 0.036/0.002 & 2.28/0.03 & 1.0 \\
+\texttt{flat} & \texttt{forward} & $(+0.0,+0.0,+0.0)$ & +0.000 & -0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/17 & 0.4/0.8 & 0.0 & 0.008 & 0.440 & 0.006/0.010 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{forward} & $(+0.5,+0.0,+0.0)$ & +0.622 & +0.002 & +0.022 & 0.137 & 0.085 & 0.923 & 130.9 & 0.934 & 11.7/40 & 1.5/7.1 & 8.2 & 0.297 & 0.416 & 0.041/0.024 & 3.45/0.00 & 1.0 \\
+\texttt{flat} & \texttt{forward} & $(+1.0,+0.0,+0.0)$ & +1.069 & -0.010 & -0.009 & 0.120 & 0.109 & 0.939 & 250.0 & 1.039 & 16.7/52 & 2.1/11.5 & 15.2 & 0.454 & 0.347 & 0.063/0.031 & 6.25/0.02 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{forward} & $(+1.5,+0.0,+0.0)$ & +1.584 & -0.012 & +0.008 & 0.115 & 0.105 & 0.946 & 281.7 & 0.791 & 16.6/54 & 1.9/13.8 & 20.6 & 0.479 & 0.331 & 0.052/0.021 & 9.27/0.01 & 1.0 \\
+\texttt{flat} & \texttt{forward} & $(+2.0,+0.0,+0.0)$ & +2.134 & -0.007 & -0.001 & 0.150 & 0.156 & 0.915 & 301.3 & 0.628 & 16.0/52 & 1.8/13.8 & 26.1 & 0.427 & 0.328 & 0.045/0.032 & 12.39/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{lateral} & $(+0.0,-1.0,+0.0)$ & +0.000 & -0.000 & +0.001 & 0.004 & 0.003 & 0.018 & 0.7 & --- & 5.4/21 & 0.7/2.7 & 0.0 & 0.004 & 0.440 & 0.003/0.094 & 0.07/0.01 & 1.0 \\
+\texttt{flat} & \texttt{lateral} & $(+0.0,-0.5,+0.0)$ & +0.000 & -0.001 & +0.002 & 0.004 & 0.004 & 0.369 & 0.6 & --- & 5.6/19 & 0.7/1.5 & 0.0 & 0.005 & 0.440 & 0.009/0.105 & 0.05/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{lateral} & $(+0.0,+0.0,+0.0)$ & +0.000 & -0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/17 & 0.4/0.8 & 0.0 & 0.008 & 0.440 & 0.006/0.007 & ---/0.00 & 1.0 \\
+\texttt{flat} & \texttt{lateral} & $(+0.0,+0.5,+0.0)$ & +0.002 & +0.002 & +0.001 & 0.008 & 0.004 & 0.371 & 5.1 & --- & 5.7/24 & 0.5/2.0 & 0.2 & 0.019 & 0.447 & 0.004/0.091 & 0.06/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{lateral} & $(+0.0,+1.0,+0.0)$ & +0.002 & +0.002 & +0.001 & 0.008 & 0.004 & 0.019 & 5.0 & --- & 5.6/24 & 0.5/1.9 & 0.2 & 0.018 & 0.447 & 0.004/0.091 & 0.07/0.00 & 1.0 \\
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,-1.5)$ & -0.054 & +0.000 & -0.018 & 0.054 & 1.482 & 0.988 & 6.7 & 0.550 & 4.8/16 & 1.1/2.3 & 0.8 & 0.031 & 0.450 & 0.012/0.030 & ---/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,-0.5)$ & -0.056 & +0.001 & -0.018 & 0.056 & 0.483 & 0.987 & 6.8 & 0.537 & 4.6/17 & 1.1/2.3 & 0.8 & 0.032 & 0.451 & 0.012/0.029 & ---/0.02 & 1.0 \\
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,+0.0)$ & +0.000 & +0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/16 & 0.3/1.8 & 0.0 & 0.008 & 0.440 & 0.006/0.006 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,+0.5)$ & +0.009 & +0.002 & -0.002 & 0.014 & 0.502 & 0.999 & 5.5 & --- & 9.3/25 & 1.6/3.5 & 0.1 & 0.010 & 0.440 & 0.016/0.039 & ---/0.00 & 1.0 \\
+\texttt{flat} & \texttt{yaw} & $(+0.0,+0.0,+1.5)$ & +0.008 & +0.002 & -0.003 & 0.014 & 1.503 & 0.999 & 5.4 & --- & 9.3/25 & 1.6/3.5 & 0.1 & 0.009 & 0.439 & 0.018/0.041 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{uneven} & \texttt{forward} & $(-1.5,+0.0,+0.0)$ & -0.369 & -0.002 & -0.047 & 1.132 & 0.123 & 0.006 & 29.2 & 0.350 & 4.8/23 & 1.3/4.7 & 3.0 & 0.146 & 0.462 & 0.039/0.006 & 2.22/0.03 & 1.0 \\
+\texttt{uneven} & \texttt{forward} & $(-0.5,+0.0,+0.0)$ & -0.368 & -0.002 & -0.046 & 0.135 & 0.125 & 0.924 & 29.2 & 0.350 & 4.8/18 & 1.3/4.8 & 3.0 & 0.147 & 0.462 & 0.039/0.006 & 2.22/0.03 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{uneven} & \texttt{forward} & $(+0.0,+0.0,+0.0)$ & +0.001 & -0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/18 & 0.4/0.8 & 0.0 & 0.007 & 0.440 & 0.005/0.010 & ---/0.00 & 1.0 \\
+\texttt{uneven} & \texttt{forward} & $(+0.5,+0.0,+0.0)$ & +0.559 & +0.009 & +0.043 & 0.109 & 0.128 & 0.939 & 130.3 & 1.031 & 9.8/33 & 1.6/6.1 & 7.7 & 0.310 & 0.433 & 0.029/0.025 & 3.16/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{uneven} & \texttt{forward} & $(+1.0,+0.0,+0.0)$ & +1.046 & -0.008 & -0.012 & 0.111 & 0.161 & 0.937 & 256.0 & 1.086 & 16.5/54 & 2.0/11.4 & 15.1 & 0.468 & 0.355 & 0.060/0.032 & 6.13/0.03 & 1.0 \\
+\texttt{uneven} & \texttt{forward} & $(+1.5,+0.0,+0.0)$ & +1.574 & +0.007 & +0.010 & 0.114 & 0.126 & 0.942 & 291.3 & 0.823 & 16.3/55 & 1.9/14.0 & 20.5 & 0.496 & 0.339 & 0.053/0.024 & 9.20/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{uneven} & \texttt{forward} & $(+2.0,+0.0,+0.0)$ & +2.115 & -0.018 & +0.001 & 0.148 & 0.154 & 0.914 & 335.0 & 0.704 & 15.8/54 & 2.0/14.0 & 26.2 & 0.465 & 0.332 & 0.052/0.026 & 12.23/0.02 & 1.0 \\
+\texttt{uneven} & \texttt{lateral} & $(+0.0,-1.0,+0.0)$ & +0.001 & +0.000 & +0.001 & 0.003 & 0.004 & 0.018 & 0.7 & --- & 5.5/21 & 0.6/2.2 & 0.1 & 0.008 & 0.440 & 0.005/0.096 & 0.06/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{uneven} & \texttt{lateral} & $(+0.0,-0.5,+0.0)$ & +0.000 & -0.001 & +0.002 & 0.004 & 0.004 & 0.369 & 0.6 & --- & 5.5/19 & 0.7/1.5 & 0.0 & 0.005 & 0.440 & 0.009/0.105 & 0.05/0.00 & 1.0 \\
+\texttt{uneven} & \texttt{lateral} & $(+0.0,+0.0,+0.0)$ & +0.000 & +0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.2/16 & 0.3/0.7 & 0.0 & 0.008 & 0.440 & 0.006/0.006 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{uneven} & \texttt{lateral} & $(+0.0,+0.5,+0.0)$ & +0.002 & +0.002 & +0.001 & 0.008 & 0.004 & 0.371 & 5.1 & --- & 5.7/25 & 0.5/2.1 & 0.2 & 0.019 & 0.447 & 0.005/0.092 & 0.06/0.00 & 1.0 \\
+\texttt{uneven} & \texttt{lateral} & $(+0.0,+1.0,+0.0)$ & +0.002 & +0.002 & +0.001 & 0.008 & 0.004 & 0.019 & 5.1 & --- & 5.7/25 & 0.5/2.0 & 0.2 & 0.019 & 0.447 & 0.004/0.091 & 0.06/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{uneven} & \texttt{yaw} & $(+0.0,+0.0,-1.5)$ & -0.054 & +0.000 & -0.018 & 0.054 & 1.482 & 0.988 & 6.7 & 0.545 & 4.8/17 & 1.1/2.3 & 0.8 & 0.031 & 0.451 & 0.012/0.030 & ---/0.01 & 1.0 \\
+\texttt{uneven} & \texttt{yaw} & $(+0.0,+0.0,-0.5)$ & -0.056 & +0.001 & -0.018 & 0.056 & 0.482 & 0.987 & 6.8 & 0.536 & 4.6/17 & 1.1/2.3 & 0.8 & 0.032 & 0.451 & 0.012/0.030 & ---/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{uneven} & \texttt{yaw} & $(+0.0,+0.0,+0.0)$ & +0.000 & +0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/16 & 0.3/1.9 & 0.0 & 0.008 & 0.440 & 0.006/0.006 & ---/0.00 & 1.0 \\
+\texttt{uneven} & \texttt{yaw} & $(+0.0,+0.0,+0.5)$ & +0.008 & +0.002 & -0.003 & 0.013 & 0.503 & 0.999 & 5.4 & --- & 9.3/25 & 1.6/3.5 & 0.1 & 0.009 & 0.439 & 0.018/0.040 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{uneven} & \texttt{yaw} & $(+0.0,+0.0,+1.5)$ & +0.008 & +0.002 & -0.003 & 0.013 & 1.503 & 0.999 & 5.4 & --- & 9.3/25 & 1.6/3.5 & 0.1 & 0.009 & 0.439 & 0.018/0.040 & ---/0.00 & 1.0 \\
+\texttt{stairs} & \texttt{forward} & $(-1.5,+0.0,+0.0)$ & -0.091 & +0.048 & -0.250 & 1.411 & 0.336 & 0.001 & 34.1 & 1.178 & 5.1/24 & 2.1/4.9 & 2.2 & 0.143 & 0.483 & 0.081/0.103 & 0.82/0.04 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{stairs} & \texttt{forward} & $(-0.5,+0.0,+0.0)$ & -0.091 & +0.048 & -0.251 & 0.418 & 0.338 & 0.508 & 34.3 & 1.181 & 5.1/24 & 2.1/5.1 & 2.2 & 0.145 & 0.483 & 0.081/0.103 & 0.82/0.04 & 1.0 \\
+\texttt{stairs} & \texttt{forward} & $(+0.0,+0.0,+0.0)$ & +0.000 & -0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/18 & 0.4/0.8 & 0.0 & 0.008 & 0.440 & 0.006/0.010 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{stairs} & \texttt{forward} & $(+0.5,+0.0,+0.0)$ & +0.087 & -0.059 & -0.220 & 0.427 & 0.274 & 0.495 & 151.7 & 4.922 & 5.4/30 & 2.1/10.6 & 7.8 & 0.625 & 0.469 & 0.054/0.052 & 0.81/0.04 & 1.0 \\
+\texttt{stairs} & \texttt{forward} & $(+1.0,+0.0,+0.0)$ & +0.250 & -0.080 & -0.190 & 0.801 & 0.335 & 0.195 & 304.5 & 4.439 & 7.4/36 & 2.8/12.6 & 16.2 & 1.220 & 0.510 & 0.070/0.077 & 1.17/0.08 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{stairs} & \texttt{forward} & $(+1.5,+0.0,+0.0)$ & +0.480 & +0.284 & +0.229 & 1.082 & 0.357 & 0.066 & 356.1 & 2.678 & 13.1/67 & 3.4/14.0 & 19.3 & 1.263 & 0.594 & 0.201/0.174 & 1.90/0.27 & 1.0 \\
+\texttt{stairs} & \texttt{forward} & $(+2.0,+0.0,+0.0)$ & +0.576 & +0.048 & +0.014 & 1.441 & 0.135 & 0.002 & 519.6 & 3.963 & 14.3/66 & 4.1/14.0 & 25.0 & 1.571 & 0.978 & 0.217/0.051 & 3.52/0.98 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{stairs} & \texttt{lateral} & $(+0.0,-1.0,+0.0)$ & +0.000 & +0.001 & +0.004 & 0.002 & 0.005 & 0.018 & 2.9 & --- & 4.7/21 & 0.3/2.5 & 0.4 & 0.038 & 0.455 & 0.020/0.090 & 0.05/0.01 & 1.0 \\
+\texttt{stairs} & \texttt{lateral} & $(+0.0,-0.5,+0.0)$ & +0.000 & -0.000 & +0.002 & 0.004 & 0.004 & 0.369 & 0.6 & --- & 5.5/19 & 0.7/1.5 & 0.0 & 0.004 & 0.439 & 0.009/0.106 & 0.05/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{stairs} & \texttt{lateral} & $(+0.0,+0.0,+0.0)$ & +0.000 & +0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.2/16 & 0.4/0.7 & 0.0 & 0.008 & 0.440 & 0.006/0.006 & ---/0.00 & 1.0 \\
+\texttt{stairs} & \texttt{lateral} & $(+0.0,+0.5,+0.0)$ & +0.002 & +0.002 & +0.001 & 0.007 & 0.004 & 0.371 & 5.0 & --- & 5.6/25 & 0.5/2.2 & 0.2 & 0.018 & 0.447 & 0.004/0.091 & 0.06/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{stairs} & \texttt{lateral} & $(+0.0,+1.0,+0.0)$ & +0.001 & +0.002 & +0.000 & 0.007 & 0.004 & 0.019 & 4.9 & --- & 5.6/25 & 0.5/2.1 & 0.2 & 0.017 & 0.447 & 0.004/0.090 & 0.07/0.00 & 1.0 \\
+\texttt{stairs} & \texttt{yaw} & $(+0.0,+0.0,-1.5)$ & -0.054 & +0.000 & -0.018 & 0.054 & 1.482 & 0.988 & 6.7 & 0.544 & 4.7/17 & 1.1/2.3 & 0.8 & 0.031 & 0.451 & 0.012/0.030 & ---/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{stairs} & \texttt{yaw} & $(+0.0,+0.0,-0.5)$ & -0.055 & +0.001 & -0.018 & 0.056 & 0.482 & 0.987 & 6.8 & 0.537 & 4.7/18 & 1.1/2.3 & 0.8 & 0.031 & 0.451 & 0.012/0.030 & ---/0.01 & 1.0 \\
+\texttt{stairs} & \texttt{yaw} & $(+0.0,+0.0,+0.0)$ & +0.000 & +0.000 & +0.003 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.2/17 & 0.3/1.8 & 0.0 & 0.008 & 0.440 & 0.006/0.007 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{stairs} & \texttt{yaw} & $(+0.0,+0.0,+0.5)$ & +0.008 & +0.002 & -0.004 & 0.013 & 0.504 & 0.999 & 5.4 & --- & 9.3/25 & 1.6/3.5 & 0.1 & 0.009 & 0.439 & 0.018/0.039 & ---/0.00 & 1.0 \\
+\texttt{stairs} & \texttt{yaw} & $(+0.0,+0.0,+1.5)$ & +0.008 & +0.002 & -0.003 & 0.013 & 1.503 & 0.999 & 5.3 & --- & 9.3/25 & 1.6/3.5 & 0.1 & 0.009 & 0.439 & 0.018/0.040 & ---/0.00 & 1.0 \\
+\end{longtable}
+}
+\end{landscape}
+\begin{landscape}
+{\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{longtable}{@{}l l r r r r r r r r r r r r r r r r r@{}}
+\caption{Pass 3 ($+10\text{ kg}$ payload, $32.91\text{ kg}$, $10/10$ runs) and Pass 4 (extended $0..8\text{ m/s}$ sprint, $9/9$ runs) \tagmeas{}.} \label{tab:app_dark_pass34_runs} \\
+\toprule
+\textbf{Terr.} & \textbf{Axis} & \textbf{Cmd $(v_x,v_y,\omega_z / \Delta z)$} & \textbf{$\bar{v}_x$} & \textbf{$\bar{v}_y$} & \textbf{$\bar{\omega}_z$} & \textbf{$e_{v_x}$} & \textbf{$e_{\omega_z}$} & \textbf{Trk} & \textbf{$\bar{P}$ (W)} & \textbf{CoT} & \textbf{$\bar{\tau}_{\text{leg}}$/Pk} & \textbf{$\bar{\tau}_{\text{w}}$/Pk} & \textbf{$\bar{\omega}_{\text{w}}$} & \textbf{Slip} & \textbf{$\bar{z}$ (m)} & \textbf{Pitch/Roll} & \textbf{Prog/Asc} & \textbf{Surv} \\
+\midrule
+\endfirsthead
+\multicolumn{19}{@{}l}{\scriptsize\bfseries \tablename~\thetable\ (continued)} \\
+\toprule
+\textbf{Terr.} & \textbf{Axis} & \textbf{Cmd $(v_x,v_y,\omega_z / \Delta z)$} & \textbf{$\bar{v}_x$} & \textbf{$\bar{v}_y$} & \textbf{$\bar{\omega}_z$} & \textbf{$e_{v_x}$} & \textbf{$e_{\omega_z}$} & \textbf{Trk} & \textbf{$\bar{P}$ (W)} & \textbf{CoT} & \textbf{$\bar{\tau}_{\text{leg}}$/Pk} & \textbf{$\bar{\tau}_{\text{w}}$/Pk} & \textbf{$\bar{\omega}_{\text{w}}$} & \textbf{Slip} & \textbf{$\bar{z}$ (m)} & \textbf{Pitch/Roll} & \textbf{Prog/Asc} & \textbf{Surv} \\
+\midrule
+\endhead
+\midrule
+\multicolumn{19}{r@{}}{\scriptsize\itshape Continued on next page...} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\texttt{+10kg} & \texttt{forward} & $(-2.0,+0.0,+0.0)$ & -0.240 & -0.001 & -0.018 & 1.760 & 0.036 & 0.000 & 31.4 & 0.406 & 7.6/19 & 1.8/6.0 & 2.5 & 0.038 & 0.443 & 0.042/0.010 & 1.93/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{+10kg} & \texttt{forward} & $(-1.0,+0.0,+0.0)$ & -0.239 & -0.001 & -0.018 & 0.761 & 0.037 & 0.099 & 31.4 & 0.406 & 7.6/17 & 1.8/5.1 & 2.5 & 0.038 & 0.443 & 0.042/0.010 & 1.91/0.01 & 1.0 \\
+\texttt{+10kg} & \texttt{forward} & $(-0.5,+0.0,+0.0)$ & -0.239 & -0.001 & -0.018 & 0.261 & 0.036 & 0.761 & 31.4 & 0.406 & 7.6/17 & 1.8/5.1 & 2.5 & 0.038 & 0.443 & 0.042/0.010 & 1.91/0.01 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{+10kg} & \texttt{forward} & $(+0.0,+0.0,+0.0)$ & +0.001 & +0.000 & +0.002 & 0.006 & 0.002 & 1.000 & 4.2 & --- & 6.1/23 & 0.4/0.7 & 0.0 & 0.007 & 0.424 & 0.007/0.010 & ---/0.00 & 1.0 \\
+\texttt{+10kg} & \texttt{forward} & $(+0.5,+0.0,+0.0)$ & +0.734 & -0.002 & -0.018 & 0.256 & 0.086 & 0.777 & 165.7 & 0.698 & 17.7/53 & 1.8/7.2 & 8.9 & 0.153 & 0.341 & 0.072/0.018 & 5.27/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{+10kg} & \texttt{forward} & $(+1.0,+0.0,+0.0)$ & +1.236 & -0.006 & -0.029 & 0.246 & 0.079 & 0.785 & 246.4 & 0.617 & 20.3/52 & 1.9/12.2 & 14.9 & 0.147 & 0.294 & 0.071/0.018 & 9.55/0.00 & 1.0 \\
+\texttt{+10kg} & \texttt{forward} & $(+1.5,+0.0,+0.0)$ & +1.764 & -0.008 & +0.030 & 0.269 & 0.132 & 0.750 & 250.8 & 0.440 & 19.0/54 & 1.7/13.6 & 20.6 & 0.175 & 0.326 & 0.046/0.076 & 13.45/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{+10kg} & \texttt{forward} & $(+2.0,+0.0,+0.0)$ & +2.225 & -0.010 & -0.009 & 0.232 & 0.173 & 0.808 & 308.2 & 0.429 & 20.0/64 & 2.0/13.3 & 26.3 & 0.214 & 0.306 & 0.045/0.055 & 17.16/0.00 & 1.0 \\
+\texttt{+10kg} & \texttt{forward} & $(+2.5,+0.0,+0.0)$ & +2.762 & -0.011 & -0.009 & 0.263 & 0.162 & 0.756 & 378.0 & 0.424 & 20.6/68 & 2.1/13.1 & 32.3 & 0.187 & 0.295 & 0.051/0.038 & 21.23/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{+10kg} & \texttt{forward} & $(+3.0,+0.0,+0.0)$ & +3.232 & -0.015 & -0.004 & 0.233 & 0.051 & 0.805 & 428.4 & 0.410 & 19.6/70 & 2.3/13.0 & 37.7 & 0.119 & 0.318 & 0.038/0.045 & 24.40/0.00 & 1.0 \\
+\texttt{vx0..8} & \texttt{forward} & $(+0.0,+0.0,+0.0)$ & +0.000 & +0.000 & +0.002 & 0.007 & 0.003 & 1.000 & 2.5 & --- & 5.1/17 & 0.4/1.2 & 0.0 & 0.008 & 0.440 & 0.006/0.006 & ---/0.00 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{vx0..8} & \texttt{forward} & $(+1.0,+0.0,+0.0)$ & +1.084 & -0.009 & +0.000 & 0.129 & 0.102 & 0.931 & 243.4 & 0.999 & 16.7/52 & 2.0/12.6 & 15.2 & 0.444 & 0.346 & 0.063/0.025 & 8.54/0.00 & 1.0 \\
+\texttt{vx0..8} & \texttt{forward} & $(+2.0,+0.0,+0.0)$ & +2.136 & -0.006 & -0.000 & 0.151 & 0.156 & 0.913 & 301.5 & 0.628 & 16.0/53 & 1.8/12.4 & 26.1 & 0.424 & 0.328 & 0.045/0.031 & 16.70/0.02 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{vx0..8} & \texttt{forward} & $(+3.0,+0.0,+0.0)$ & +3.236 & +0.016 & -0.010 & 0.237 & 0.131 & 0.798 & 355.6 & 0.489 & 13.8/54 & 2.0/14.0 & 37.9 & 0.132 & 0.355 & 0.036/0.030 & 24.47/0.01 & 1.0 \\
+\texttt{vx0..8} & \texttt{forward} & $(+4.0,+0.0,+0.0)$ & +4.591 & +0.043 & -0.014 & 0.627 & 0.478 & 0.297 & 830.8 & 0.805 & 13.3/71 & 2.1/14.0 & 38.4 & 1.287 & 0.432 & 0.053/0.039 & 33.94/0.04 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{vx0..8} & \texttt{forward} & $(+5.0,+0.0,+0.0)$ & +4.991 & -0.088 & -0.013 & 0.321 & 0.389 & 0.658 & 928.4 & 0.827 & 13.6/73 & 2.1/14.0 & 38.4 & 1.692 & 0.453 & 0.038/0.058 & 36.62/0.06 & 1.0 \\
+\texttt{vx0..8} & \texttt{forward} & $(+6.0,+0.0,+0.0)$ & +5.276 & -0.136 & -0.007 & 0.794 & 0.373 & 0.227 & 976.8 & 0.823 & 14.0/72 & 2.1/13.8 & 38.3 & 1.985 & 0.465 & 0.033/0.058 & 37.96/0.06 & 1.0 \\
+\rowcolor{rowtint}
+\texttt{vx0..8} & \texttt{forward} & $(+7.0,+0.0,+0.0)$ & +5.491 & -0.094 & -0.003 & 1.542 & 0.346 & 0.003 & 997.7 & 0.808 & 14.2/72 & 2.1/14.0 & 38.3 & 2.198 & 0.480 & 0.027/0.042 & 39.10/0.07 & 1.0 \\
+\texttt{vx0..8} & \texttt{forward} & $(+8.0,+0.0,+0.0)$ & +5.477 & +0.006 & +0.020 & 2.540 & 0.323 & 0.000 & 980.4 & 0.796 & 14.1/74 & 2.1/14.0 & 38.2 & 2.190 & 0.483 & 0.023/0.031 & 39.12/0.07 & 1.0 \\
+\end{longtable}
+}
+\end{landscape}
+
+\clearpage
+\section{Complete Scenario-by-Scenario \texttt{xfarm} Benchmark Ledgers}
+This appendix lists every individual scenario evaluation across \texttt{farm\_speed@3} ($30$ scenarios, job \texttt{xterra\_5040}), \texttt{farm\_real@3} ($24$ scenarios, job \texttt{xterra\_5038}), and \texttt{farm\_base@1} ($23$ scenarios, job \texttt{xterra\_5031}), together with the $28$-point \texttt{top\_speed\_fine} Maximum Reliable Speed (MRS) sweep and $10$-axis perturbation retention profile \tagmeas{}.
+
+\begin{landscape}
+{\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{longtable}{@{}l r r r r r r r r r r r@{}}
+\caption{Complete $30$-scenario ledger for \texttt{farm\_speed@3} (\texttt{xterra\_5040}; official \texttt{scoring\_v2} $5$-course speed score $= 84.451\text{ pts}$, suite score $= 60.620$) \tagmeas{}.} \label{tab:app_farm_speed_all30} \\
+\toprule
+\textbf{Scenario} & \textbf{Score} & \textbf{Falls / Trials} & \textbf{$\bar{v}_x$ (m/s)} & \textbf{Max $v_x$} & \textbf{RMSE $v_x$} & \textbf{RMSE $v_y$} & \textbf{RMSE $\omega_z$} & \textbf{CoT} & \textbf{Prog.} & \textbf{Dur.\ (s)} & \textbf{Leg Coll.\ (s)} \\
+\midrule
+\endfirsthead
+\multicolumn{12}{@{}l}{\scriptsize\bfseries \tablename~\thetable\ (continued)} \\
+\toprule
+\textbf{Scenario} & \textbf{Score} & \textbf{Falls / Trials} & \textbf{$\bar{v}_x$ (m/s)} & \textbf{Max $v_x$} & \textbf{RMSE $v_x$} & \textbf{RMSE $v_y$} & \textbf{RMSE $\omega_z$} & \textbf{CoT} & \textbf{Prog.} & \textbf{Dur.\ (s)} & \textbf{Leg Coll.\ (s)} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{cmd\_sweep\_flat} & 44.196 & $0/123$ & 1.611 & 3.240 & 0.253 & 0.301 & 0.465 & 0.758 & 0.883 & 369.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{composite\_60s} & 67.112 & $0/3$ & 2.119 & 3.177 & 0.221 & 0.074 & 0.178 & 0.523 & 1.000 & 51.04 & 0.000 \\
+\texttt{course\_bumps\_10cm} & 58.877 & $0/3$ & 3.324 & 4.134 & 4.232 & 0.183 & 0.452 & 1.155 & 1.000 & 37.39 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{course\_bumps\_5cm} & 73.371 & $0/3$ & 4.251 & 4.939 & 3.329 & 0.147 & 0.387 & 0.966 & 1.000 & 31.03 & 0.000 \\
+\texttt{course\_flat} & 80.313 & $0/3$ & 5.725 & 6.164 & 2.067 & 0.105 & 0.332 & 0.671 & 1.000 & 25.12 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{course\_grass} & 80.074 & $0/3$ & 4.961 & 5.391 & 2.688 & 0.146 & 0.333 & 0.819 & 1.000 & 27.76 & 0.000 \\
+\texttt{course\_marble} & 77.206 & $0/3$ & 5.823 & 6.348 & 2.140 & 0.121 & 0.347 & 0.638 & 1.000 & 24.93 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{cross\_slope\_5deg} & 67.212 & $0/3$ & 2.136 & 2.247 & 0.202 & 0.078 & 0.116 & 0.637 & 1.000 & 20.29 & 0.000 \\
+\texttt{dash\_standing} & 76.282 & $0/3$ & 5.831 & 6.221 & 2.011 & 0.101 & 0.322 & 0.674 & 1.000 & 24.81 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{dash\_standing\_payload} & 53.670 & $0/3$ & 3.161 & 3.191 & 4.373 & 0.031 & 0.183 & 0.375 & 1.000 & 38.89 & 0.000 \\
+\texttt{hard\_stop\_flat} & 61.483 & $0/3$ & 2.653 & 3.074 & 0.396 & 0.033 & 0.108 & 0.636 & 1.000 & 11.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_cmd\_delay} & 59.504 & $0/15$ & 1.972 & 2.284 & 0.255 & 0.094 & 0.226 & 0.845 & 1.000 & 65.00 & 0.000 \\
+\texttt{stress\_drop} & 50.478 & $3/15$ & 1.808 & 2.297 & 0.250 & 0.053 & 0.187 & 0.806 & 0.897 & 55.67 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_friction} & 65.878 & $0/15$ & 1.913 & 2.305 & 0.233 & 0.050 & 0.144 & 0.682 & 1.000 & 65.00 & 0.000 \\
+\texttt{stress\_kp} & 64.821 & $0/9$ & 2.002 & 2.254 & 0.251 & 0.048 & 0.160 & 0.685 & 1.000 & 39.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_kt} & 63.993 & $0/9$ & 1.962 & 2.210 & 0.226 & 0.049 & 0.168 & 0.812 & 1.000 & 39.00 & 0.000 \\
+\texttt{stress\_obs\_delay} & 61.069 & $0/9$ & 1.968 & 2.212 & 0.248 & 0.090 & 0.177 & 0.824 & 1.000 & 39.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_obstacle} & 54.303 & $0/12$ & 1.874 & 2.323 & 0.397 & 0.074 & 0.186 & 0.982 & 1.000 & 52.00 & 0.000 \\
+\texttt{stress\_payload\_com} & 66.578 & $0/24$ & 2.005 & 2.264 & 0.240 & 0.055 & 0.173 & 0.562 & 1.000 & 104.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_payload\_mass} & 65.429 & $0/15$ & 1.993 & 2.260 & 0.239 & 0.064 & 0.170 & 0.619 & 1.000 & 65.00 & 0.000 \\
+\texttt{stress\_push} & 45.876 & $3/15$ & 1.800 & 2.744 & 0.270 & 0.128 & 0.288 & 0.851 & 0.901 & 55.46 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_rolling} & 63.967 & $0/12$ & 1.970 & 2.222 & 0.230 & 0.051 & 0.169 & 0.792 & 1.000 & 52.00 & 0.000 \\
+\texttt{stress\_slope} & 60.923 & $0/12$ & 1.848 & 2.209 & 0.230 & 0.074 & 0.159 & 0.921 & 0.987 & 52.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_stairs} & 14.145 & $5/12$ & 1.029 & 2.210 & 0.924 & 0.210 & 0.254 & 1.857 & 0.577 & 34.17 & 0.000 \\
+\texttt{stress\_voltage} & 64.623 & $0/12$ & 2.025 & 2.345 & 0.263 & 0.053 & 0.164 & 0.645 & 1.000 & 52.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{terrain\_sweep\_flat} & 55.665 & $0/51$ & 2.535 & 5.558 & 0.408 & 0.080 & 0.244 & 0.734 & 1.000 & 119.00 & 0.000 \\
+\texttt{terrain\_sweep\_stairs} & 24.323 & $4/51$ & 1.674 & 4.480 & 0.779 & 0.200 & 0.415 & 1.322 & 0.717 & 111.64 & 0.013 \\
+\rowcolor{rowtint}
+\texttt{terrain\_sweep\_uneven} & 50.901 & $0/51$ & 2.206 & 4.188 & 0.326 & 0.110 & 0.314 & 0.983 & 0.955 & 119.00 & 0.000 \\
+\texttt{top\_speed\_fine} & 53.624 & $0/63$ & 3.049 & 4.755 & 0.478 & 0.086 & 0.291 & 0.657 & 1.000 & 273.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{turn\_at\_speed} & 36.077 & $0/9$ & 5.156 & 6.049 & 1.095 & 0.144 & 0.689 & 0.683 & 1.000 & 69.00 & 0.000 \\
+\midrule
+\textbf{Suite Aggregate} & \textbf{60.620} & \textbf{7 falls} & --- & --- & 1.0029 & --- & --- & 0.7660 & --- & --- & 2 steps \\
+\end{longtable}
+}
+\end{landscape}
+\begin{landscape}
+{\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{longtable}{@{}l r r r r r r r r r r r@{}}
+\caption{Complete $24$-scenario ledger for \texttt{farm\_real@3} (\texttt{xterra\_5038}; $0.5\mu + 0.5\min = 46.237$, $\mu = 59.488$, $\min = 32.987$, $0.000\text{ s}$ leg collision across all $24$ scenarios) \tagmeas{}.} \label{tab:app_farm_real_all24} \\
+\toprule
+\textbf{Scenario} & \textbf{Score} & \textbf{Falls / Trials} & \textbf{$\bar{v}_x$ (m/s)} & \textbf{Max $v_x$} & \textbf{RMSE $v_x$} & \textbf{RMSE $v_y$} & \textbf{RMSE $\omega_z$} & \textbf{CoT} & \textbf{Prog.} & \textbf{Dur.\ (s)} & \textbf{Leg Coll.\ (s)} \\
+\midrule
+\endfirsthead
+\multicolumn{12}{@{}l}{\scriptsize\bfseries \tablename~\thetable\ (continued)} \\
+\toprule
+\textbf{Scenario} & \textbf{Score} & \textbf{Falls / Trials} & \textbf{$\bar{v}_x$ (m/s)} & \textbf{Max $v_x$} & \textbf{RMSE $v_x$} & \textbf{RMSE $v_y$} & \textbf{RMSE $\omega_z$} & \textbf{CoT} & \textbf{Prog.} & \textbf{Dur.\ (s)} & \textbf{Leg Coll.\ (s)} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{composite\_60s} & 67.112 & $0/3$ & 2.119 & 3.177 & 0.221 & 0.074 & 0.178 & 0.523 & 1.000 & 51.04 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{course\_grass} & 80.074 & $0/3$ & 4.961 & 5.391 & 2.688 & 0.146 & 0.333 & 0.819 & 1.000 & 27.76 & 0.000 \\
+\texttt{course\_marble} & 77.206 & $0/3$ & 5.823 & 6.348 & 2.140 & 0.121 & 0.347 & 0.638 & 1.000 & 24.93 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{cross\_slope\_5deg} & 67.212 & $0/3$ & 2.136 & 2.247 & 0.202 & 0.078 & 0.116 & 0.637 & 1.000 & 20.29 & 0.000 \\
+\texttt{dash\_standing\_payload} & 53.670 & $0/3$ & 3.161 & 3.191 & 4.373 & 0.031 & 0.183 & 0.375 & 1.000 & 38.89 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{hard\_stop\_flat} & 61.483 & $0/3$ & 2.653 & 3.074 & 0.396 & 0.033 & 0.108 & 0.636 & 1.000 & 11.00 & 0.000 \\
+\texttt{lateral\_shuffle} & 43.980 & $0/3$ & 2.568 & 2.622 & 0.098 & 0.413 & 0.257 & 0.663 & 0.789 & 27.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{low\_friction} & 69.428 & $0/3$ & 2.027 & 2.187 & 0.111 & 0.040 & 0.246 & 0.682 & 1.000 & 25.38 & 0.000 \\
+\texttt{stand\_push\_250n} & 32.987 & $0/3$ & --- & 0.510 & 0.180 & 0.229 & 0.357 & 0.529 & 1.000 & 13.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{steps\_10cm} & 50.611 & $0/3$ & 1.327 & 1.710 & 0.417 & 0.082 & 0.196 & 1.276 & 1.000 & 26.47 & 0.000 \\
+\texttt{stress\_cmd\_delay} & 59.504 & $0/15$ & 1.972 & 2.284 & 0.255 & 0.094 & 0.226 & 0.845 & 1.000 & 65.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_friction} & 65.878 & $0/15$ & 1.913 & 2.305 & 0.233 & 0.050 & 0.144 & 0.682 & 1.000 & 65.00 & 0.000 \\
+\texttt{stress\_kp} & 64.821 & $0/9$ & 2.002 & 2.254 & 0.251 & 0.048 & 0.160 & 0.685 & 1.000 & 39.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_kt} & 63.993 & $0/9$ & 1.962 & 2.210 & 0.226 & 0.049 & 0.168 & 0.812 & 1.000 & 39.00 & 0.000 \\
+\texttt{stress\_obs\_delay} & 61.069 & $0/9$ & 1.968 & 2.212 & 0.248 & 0.090 & 0.177 & 0.824 & 1.000 & 39.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_obstacle} & 54.303 & $0/12$ & 1.874 & 2.323 & 0.397 & 0.074 & 0.186 & 0.982 & 1.000 & 52.00 & 0.000 \\
+\texttt{stress\_payload\_com} & 66.578 & $0/24$ & 2.005 & 2.264 & 0.240 & 0.055 & 0.173 & 0.562 & 1.000 & 104.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_payload\_mass} & 65.429 & $0/15$ & 1.993 & 2.260 & 0.239 & 0.064 & 0.170 & 0.619 & 1.000 & 65.00 & 0.000 \\
+\texttt{stress\_push} & 45.876 & $3/15$ & 1.800 & 2.744 & 0.270 & 0.128 & 0.288 & 0.851 & 0.901 & 55.46 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_rolling} & 63.967 & $0/12$ & 1.970 & 2.222 & 0.230 & 0.051 & 0.169 & 0.792 & 1.000 & 52.00 & 0.000 \\
+\texttt{stress\_slope} & 60.923 & $0/12$ & 1.848 & 2.209 & 0.230 & 0.074 & 0.159 & 0.921 & 0.987 & 52.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_voltage} & 64.623 & $0/12$ & 2.025 & 2.345 & 0.263 & 0.053 & 0.164 & 0.645 & 1.000 & 52.00 & 0.000 \\
+\texttt{terrain\_sweep\_uneven} & 50.901 & $0/51$ & 2.206 & 4.188 & 0.326 & 0.110 & 0.314 & 0.983 & 0.955 & 119.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{turn\_at\_speed} & 36.077 & $0/9$ & 5.156 & 6.049 & 1.095 & 0.144 & 0.689 & 0.683 & 1.000 & 69.00 & 0.000 \\
+\midrule
+\textbf{Suite Aggregate} & \textbf{59.488} & \textbf{3 falls} & --- & --- & 0.6387 & --- & --- & 0.7359 & --- & --- & 0 steps \\
+\end{longtable}
+}
+\end{landscape}
+\begin{landscape}
+{\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{longtable}{@{}l r r r r r r r r r r r@{}}
+\caption{Complete $23$-scenario ledger for \texttt{farm\_base@1} (\texttt{xterra\_5031}; \texttt{envsuite v1.2.2} score $= 57.086$, $509/516 = 98.64\%$ scored survival) \tagmeas{}.} \label{tab:app_farm_base_all23} \\
+\toprule
+\textbf{Scenario} & \textbf{Score} & \textbf{Falls / Trials} & \textbf{$\bar{v}_x$ (m/s)} & \textbf{Max $v_x$} & \textbf{RMSE $v_x$} & \textbf{RMSE $v_y$} & \textbf{RMSE $\omega_z$} & \textbf{CoT} & \textbf{Prog.} & \textbf{Dur.\ (s)} & \textbf{Leg Coll.\ (s)} \\
+\midrule
+\endfirsthead
+\multicolumn{12}{@{}l}{\scriptsize\bfseries \tablename~\thetable\ (continued)} \\
+\toprule
+\textbf{Scenario} & \textbf{Score} & \textbf{Falls / Trials} & \textbf{$\bar{v}_x$ (m/s)} & \textbf{Max $v_x$} & \textbf{RMSE $v_x$} & \textbf{RMSE $v_y$} & \textbf{RMSE $\omega_z$} & \textbf{CoT} & \textbf{Prog.} & \textbf{Dur.\ (s)} & \textbf{Leg Coll.\ (s)} \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{cmd\_sweep\_flat} & 44.196 & $0/123$ & 1.611 & 3.240 & 0.253 & 0.301 & 0.465 & 0.758 & 0.883 & 369.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{composite\_60s} & 67.112 & $0/3$ & 2.119 & 3.177 & 0.221 & 0.074 & 0.178 & 0.523 & 1.000 & 51.04 & 0.000 \\
+\texttt{dash\_standing} & 76.282 & $0/3$ & 5.831 & 6.221 & 2.011 & 0.101 & 0.322 & 0.674 & 1.000 & 24.81 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{dash\_standing\_payload} & 53.670 & $0/3$ & 3.161 & 3.191 & 4.373 & 0.031 & 0.183 & 0.375 & 1.000 & 38.89 & 0.000 \\
+\texttt{stress\_cmd\_delay} & 59.504 & $0/15$ & 1.972 & 2.284 & 0.255 & 0.094 & 0.226 & 0.845 & 1.000 & 65.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_drop} & 50.478 & $3/15$ & 1.808 & 2.297 & 0.250 & 0.053 & 0.187 & 0.806 & 0.897 & 55.67 & 0.000 \\
+\texttt{stress\_friction} & 65.878 & $0/15$ & 1.913 & 2.305 & 0.233 & 0.050 & 0.144 & 0.682 & 1.000 & 65.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_kp} & 64.821 & $0/9$ & 2.002 & 2.254 & 0.251 & 0.048 & 0.160 & 0.685 & 1.000 & 39.00 & 0.000 \\
+\texttt{stress\_kt} & 63.993 & $0/9$ & 1.962 & 2.210 & 0.226 & 0.049 & 0.168 & 0.812 & 1.000 & 39.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_obs\_delay} & 61.069 & $0/9$ & 1.968 & 2.212 & 0.248 & 0.090 & 0.177 & 0.824 & 1.000 & 39.00 & 0.000 \\
+\texttt{stress\_obstacle} & 54.303 & $0/12$ & 1.874 & 2.323 & 0.397 & 0.074 & 0.186 & 0.982 & 1.000 & 52.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_payload\_com} & 66.578 & $0/24$ & 2.005 & 2.264 & 0.240 & 0.055 & 0.173 & 0.562 & 1.000 & 104.00 & 0.000 \\
+\texttt{stress\_payload\_mass} & 65.429 & $0/15$ & 1.993 & 2.260 & 0.239 & 0.064 & 0.170 & 0.619 & 1.000 & 65.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_push} & 45.876 & $3/15$ & 1.800 & 2.744 & 0.270 & 0.128 & 0.288 & 0.851 & 0.901 & 55.46 & 0.000 \\
+\texttt{stress\_rolling} & 63.967 & $0/12$ & 1.970 & 2.222 & 0.230 & 0.051 & 0.169 & 0.792 & 1.000 & 52.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_slope} & 60.923 & $0/12$ & 1.848 & 2.209 & 0.230 & 0.074 & 0.159 & 0.921 & 0.987 & 52.00 & 0.000 \\
+\texttt{stress\_stairs} & 14.145 & $5/12$ & 1.029 & 2.210 & 0.924 & 0.210 & 0.254 & 1.857 & 0.577 & 34.17 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{stress\_voltage} & 64.623 & $0/12$ & 2.025 & 2.345 & 0.263 & 0.053 & 0.164 & 0.645 & 1.000 & 52.00 & 0.000 \\
+\texttt{terrain\_sweep\_flat} & 55.665 & $0/51$ & 2.535 & 5.558 & 0.408 & 0.080 & 0.244 & 0.734 & 1.000 & 119.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{terrain\_sweep\_stairs} & 24.323 & $4/51$ & 1.674 & 4.480 & 0.779 & 0.200 & 0.415 & 1.322 & 0.717 & 111.64 & 0.013 \\
+\texttt{terrain\_sweep\_uneven} & 50.901 & $0/51$ & 2.206 & 4.188 & 0.326 & 0.110 & 0.314 & 0.983 & 0.955 & 119.00 & 0.000 \\
+\rowcolor{rowtint}
+\texttt{top\_speed\_fine} & 53.624 & $0/63$ & 3.049 & 4.755 & 0.478 & 0.086 & 0.291 & 0.657 & 1.000 & 273.00 & 0.000 \\
+\texttt{turn\_at\_speed} & 36.077 & $0/9$ & 5.156 & 6.049 & 1.095 & 0.144 & 0.689 & 0.683 & 1.000 & 69.00 & 0.000 \\
+\midrule
+\textbf{Suite Aggregate} & \textbf{57.086} & \textbf{7 falls} & --- & --- & 0.6203 & --- & --- & 0.7585 & --- & --- & 2 steps \\
+\end{longtable}
+}
+\end{landscape}
+
+\begin{table}[htbp]
+\centering
+\caption{Complete $28$-point \texttt{top\_speed\_fine} velocity-tracking sweep (\texttt{C\_field\_s0}, $100\%$ survival across all $28$ speeds from $0.25$ to $4.00\text{ m/s}$) and $10$-axis stress retention profile \tagmeas{}.}
+\label{tab:app_mrs_and_retention}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}r r r l c | r r r l c@{}}
+\toprule
+\textbf{Cmd $v_x$} & \textbf{Meas.\ $\bar{v}_x$} & \textbf{Rel.\ Err} & \textbf{Surv.} & \textbf{$\le 10\%$ Err} & \textbf{Cmd $v_x$} & \textbf{Meas.\ $\bar{v}_x$} & \textbf{Rel.\ Err} & \textbf{Surv.} & \textbf{$\le 10\%$ Err} \\
+\midrule
+0.25 & 0.1871 & 25.16\% & True & overshoot & 2.70 & 2.9805 & 10.39\% & True & overshoot \\
+\rowcolor{rowtint}
+0.50 & 0.7481 & 49.63\% & True & overshoot & 2.80 & 3.1197 & 11.42\% & True & overshoot \\
+0.75 & 0.9605 & 28.07\% & True & overshoot & 2.90 & 3.1698 & 9.30\% & True & PASS \\
+\rowcolor{rowtint}
+1.00 & 1.1771 & 17.71\% & True & overshoot & 3.00 & 3.1690 & 5.63\% & True & PASS \\
+1.25 & 1.4060 & 12.48\% & True & overshoot & 3.10 & 3.1713 & 2.30\% & True & PASS \\
+\rowcolor{rowtint}
+1.50 & 1.6376 & 9.18\% & True & PASS & 3.20 & 3.1737 & 0.82\% & True & PASS \\
+1.75 & 1.8807 & 7.47\% & True & PASS & 3.30 & 3.8081 & 15.40\% & True & overshoot \\
+\rowcolor{rowtint}
+2.00 & 2.1441 & 7.21\% & True & PASS & 3.40 & 4.0689 & 19.67\% & True & overshoot \\
+2.10 & 2.2488 & 7.09\% & True & PASS & 3.50 & 4.2391 & 21.12\% & True & overshoot \\
+\rowcolor{rowtint}
+2.20 & 2.3368 & 6.22\% & True & PASS & 3.60 & 4.3761 & 21.56\% & True & overshoot \\
+2.30 & 2.4493 & 6.49\% & True & PASS & 3.70 & 4.4591 & 20.52\% & True & overshoot \\
+\rowcolor{rowtint}
+2.40 & 2.5657 & 6.90\% & True & PASS & 3.80 & 4.5269 & 19.13\% & True & overshoot \\
+2.50 & 2.6947 & 7.79\% & True & PASS & 3.90 & 4.5815 & 17.48\% & True & overshoot \\
+\rowcolor{rowtint}
+2.60 & 2.8165 & 8.33\% & True & PASS & 4.00 & 4.6134 & 15.33\% & True & overshoot \\
+\midrule
+\multicolumn{10}{@{}l}{\textbf{10-Axis Stress Speed Retention ($\text{overall degradation} = 6.65\%$):} \texttt{cmd\_delay} $= 100.00\%$, \texttt{kp} $= 100.00\%$, \texttt{kt} $= 99.30\%$, \texttt{obs\_delay} $= 99.33\%$, \texttt{obstacle} $= 86.50\%$, \texttt{payload\_com} $= 100.00\%$, \texttt{payload\_mass} $= 100.00\%$, \texttt{push} $= 48.43\%$, \texttt{rolling} $= 99.99\%$, \texttt{voltage} $= 100.00\%$} \\
+\multicolumn{10}{@{}l}{\textbf{Hardware Load Index ($1.0116$) Decomposition:} $\dot{\tau}_{\text{leg,rms}} = 121.19\text{ N}\cdot\text{m/s}$, $\dot{\tau}_{\text{whl,rms}} = 30.28\text{ N}\cdot\text{m/s}$, $\text{action\_rate}_{\text{rms}} = 1.315$, $\text{slip}_{\text{rms}} = 0.286\text{ m/s}$, $F_{\text{contact,peak}} = 1243.0\text{ N}$} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+
+\clearpage
+\section{Complete \texttt{dark/scripts/eval\_hs\_dhav1w.sh} Graphical Atlas (All 41 Figures)}
+Every figure generated by \path{dark/scripts/eval_hs_dhav1w.sh} (\path{eval_policy_dhav1w.py}) across all four batteries is reproduced in full below: Pass~1 (\texttt{flat}, $11$ figures), Pass~2 (\texttt{TERRAIN=1}: \texttt{flat+uneven+stairs}, $10$ figures), Pass~3 ($+10\text{ kg}$ payload, $10$ figures), and Pass~4 (extended $0..8\text{ m/s}$ high-speed sprint, $10$ figures) \tagmeas{}.
+
+\subsection{Pass 1: Flat Full-Range Command \& Pose Sweep (All 11 Figures)}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/flat/survival.png}
+  \caption{Upright survival fraction ($31/31 = 1.000$)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/flat/tracking.png}
+  \caption{Forward, lateral, and yaw velocity tracking response \& RMS error}
+\end{subfigure}
+\caption{Pass 1 (\texttt{flat}, $31/31$ zero-fall rollouts) (panels 1--2 of 11) \tagmeas{}.}
+\label{fig:dark_flat_1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/flat/timeseries.png}
+  \caption{Nominal ($2\text{ m/s}$) vs.\ peak ($3\text{ m/s}$) $8\text{ s}$ rollout time series}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/flat/progress.png}
+  \caption{Along-command distance traveled and vertical climb vs.\ command}
+\end{subfigure}
+\caption{Pass 1 (\texttt{flat}, $31/31$ zero-fall rollouts) (panels 3--4 of 11) \tagmeas{}.}
+\label{fig:dark_flat_2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/flat/wheels.png}
+  \caption{Wheel angular speed $|\omega|$ and wheel slip $|\omega R_w - v|$}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/flat/torque.png}
+  \caption{Mean and peak leg/wheel joint torques vs.\ command}
+\end{subfigure}
+\caption{Pass 1 (\texttt{flat}, $31/31$ zero-fall rollouts) (panels 5--6 of 11) \tagmeas{}.}
+\label{fig:dark_flat_3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/flat/effort.png}
+  \caption{Mechanical power [W] and Cost of Transport (CoT) vs.\ command}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/flat/grf.png}
+  \caption{Normalized total GRF, peak foot GRF, and left-right GRF asymmetry}
+\end{subfigure}
+\caption{Pass 1 (\texttt{flat}, $31/31$ zero-fall rollouts) (panels 7--8 of 11) \tagmeas{}.}
+\label{fig:dark_flat_4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/flat/stability.png}
+  \caption{Pitch RMS, roll RMS, and base-height standard deviation}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/flat/smoothness.png}
+  \caption{Leg/wheel torque-rate, action-rate, and jerk smoothness}
+\end{subfigure}
+\caption{Pass 1 (\texttt{flat}, $31/31$ zero-fall rollouts) (panels 9--10 of 11) \tagmeas{}.}
+\label{fig:dark_flat_5}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{dark_eval_hs/flat/pose_tracking.png}
+\caption{Pass 1 (\texttt{flat}, $31/31$ zero-fall rollouts) (panel 11 of 11): Zero-velocity base-pose command sweep (height, pitch, roll) \tagmeas{}.}
+\label{fig:dark_flat_6}
+\end{figure}
+
+\clearpage
+\subsection{Pass 2: Multi-Terrain Sweep (\texttt{TERRAIN=1}: \texttt{flat + uneven + stairs}, All 10 Figures)}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/terrain/survival.png}
+  \caption{Multi-terrain survival ($51/51 = 1.000$ across flat, uneven, stairs)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/terrain/tracking.png}
+  \caption{Multi-terrain velocity tracking response \& RMS error}
+\end{subfigure}
+\caption{Pass 2 (\texttt{TERRAIN=1}: \texttt{flat+uneven+stairs}, $51/51$ zero-fall rollouts) (panels 1--2 of 10) \tagmeas{}.}
+\label{fig:dark_terr_1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/terrain/timeseries.png}
+  \caption{Multi-terrain nominal vs.\ peak ($2\text{ m/s}$) rollout time series}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/terrain/progress.png}
+  \caption{Multi-terrain progress and vertical stair ascent ($+0.983\text{ m}$ at $2\text{ m/s}$)}
+\end{subfigure}
+\caption{Pass 2 (\texttt{TERRAIN=1}: \texttt{flat+uneven+stairs}, $51/51$ zero-fall rollouts) (panels 3--4 of 10) \tagmeas{}.}
+\label{fig:dark_terr_2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/terrain/wheels.png}
+  \caption{Multi-terrain wheel angular speed and wheel slip}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/terrain/torque.png}
+  \caption{Multi-terrain leg and wheel torque profiles}
+\end{subfigure}
+\caption{Pass 2 (\texttt{TERRAIN=1}: \texttt{flat+uneven+stairs}, $51/51$ zero-fall rollouts) (panels 5--6 of 10) \tagmeas{}.}
+\label{fig:dark_terr_3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/terrain/effort.png}
+  \caption{Multi-terrain mechanical power and CoT}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/terrain/grf.png}
+  \caption{Multi-terrain ground reaction force statistics}
+\end{subfigure}
+\caption{Pass 2 (\texttt{TERRAIN=1}: \texttt{flat+uneven+stairs}, $51/51$ zero-fall rollouts) (panels 7--8 of 10) \tagmeas{}.}
+\label{fig:dark_terr_4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/terrain/stability.png}
+  \caption{Multi-terrain pitch RMS, roll RMS, and base-height std}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/terrain/smoothness.png}
+  \caption{Multi-terrain torque-rate, action-rate, and jerk smoothness}
+\end{subfigure}
+\caption{Pass 2 (\texttt{TERRAIN=1}: \texttt{flat+uneven+stairs}, $51/51$ zero-fall rollouts) (panels 9--10 of 10) \tagmeas{}.}
+\label{fig:dark_terr_5}
+\end{figure}
+
+\clearpage
+\subsection{Pass 3: $+10\text{ kg}$ Payload Forward Sweep ($32.91\text{ kg}$ Total Mass, All 10 Figures)}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/payload_10kg/survival.png}
+  \caption{$+10\text{ kg}$ payload survival ($10/10 = 1.000$)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/payload_10kg/tracking.png}
+  \caption{$+10\text{ kg}$ payload forward velocity tracking \& RMS error}
+\end{subfigure}
+\caption{Pass 3 ($+10\text{ kg}$ payload, $10/10$ zero-fall rollouts) (panels 1--2 of 10) \tagmeas{}.}
+\label{fig:dark_pay_1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/payload_10kg/timeseries.png}
+  \caption{$+10\text{ kg}$ payload nominal vs.\ $3\text{ m/s}$ time series}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/payload_10kg/progress.png}
+  \caption{$+10\text{ kg}$ payload forward progress and vertical drift}
+\end{subfigure}
+\caption{Pass 3 ($+10\text{ kg}$ payload, $10/10$ zero-fall rollouts) (panels 3--4 of 10) \tagmeas{}.}
+\label{fig:dark_pay_2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/payload_10kg/wheels.png}
+  \caption{$+10\text{ kg}$ payload wheel speed and wheel slip}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/payload_10kg/torque.png}
+  \caption{$+10\text{ kg}$ payload leg ($14.62\text{ N}\cdot\text{m}$ mean) and wheel torques}
+\end{subfigure}
+\caption{Pass 3 ($+10\text{ kg}$ payload, $10/10$ zero-fall rollouts) (panels 5--6 of 10) \tagmeas{}.}
+\label{fig:dark_pay_3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/payload_10kg/effort.png}
+  \caption{$+10\text{ kg}$ payload power ($187.6\text{ W}$ mean) and CoT ($0.471$)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/payload_10kg/grf.png}
+  \caption{$+10\text{ kg}$ payload ground reaction force distribution}
+\end{subfigure}
+\caption{Pass 3 ($+10\text{ kg}$ payload, $10/10$ zero-fall rollouts) (panels 7--8 of 10) \tagmeas{}.}
+\label{fig:dark_pay_4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/payload_10kg/stability.png}
+  \caption{$+10\text{ kg}$ payload pitch RMS, roll RMS, and height std}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/payload_10kg/smoothness.png}
+  \caption{$+10\text{ kg}$ payload torque-rate, action-rate, and jerk}
+\end{subfigure}
+\caption{Pass 3 ($+10\text{ kg}$ payload, $10/10$ zero-fall rollouts) (panels 9--10 of 10) \tagmeas{}.}
+\label{fig:dark_pay_5}
+\end{figure}
+
+\clearpage
+\subsection{Pass 4: Extended High-Speed Sprint Sweep ($v_{x,\text{cmd}} \in [0..8]\text{ m/s}$, All 10 Figures)}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/vx8_sprint/survival.png}
+  \caption{$0..8\text{ m/s}$ sprint survival ($9/9 = 1.000$, zero falls up to $8\text{ m/s}$)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/vx8_sprint/tracking.png}
+  \caption{Rolling-to-gallop velocity response ($5.491\text{ m/s}$ steady-state ceiling)}
+\end{subfigure}
+\caption{Pass 4 (Extended $0..8\text{ m/s}$ sprint, $9/9$ zero-fall rollouts) (panels 1--2 of 10) \tagmeas{}.}
+\label{fig:dark_vx8_1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/vx8_sprint/timeseries.png}
+  \caption{Aerial rotary gallop time series at $v_{x,\text{cmd}} = 6\text{ m/s}$ vs.\ $8\text{ m/s}$}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/vx8_sprint/progress.png}
+  \caption{Distance covered in $8\text{ s}$ ($39.12\text{ m}$ from standing start at $8\text{ m/s}$)}
+\end{subfigure}
+\caption{Pass 4 (Extended $0..8\text{ m/s}$ sprint, $9/9$ zero-fall rollouts) (panels 3--4 of 10) \tagmeas{}.}
+\label{fig:dark_vx8_2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/vx8_sprint/wheels.png}
+  \caption{Wheel free-spin saturation ($\sim 38.4\text{ rad/s}$) \& gallop slip above $3.1\text{ m/s}$}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/vx8_sprint/torque.png}
+  \caption{Leg ($13.44\text{ N}\cdot\text{m}$ mean, $74.1\text{ N}\cdot\text{m}$ peak) \& wheel ($14\text{ N}\cdot\text{m}$ peak) torques}
+\end{subfigure}
+\caption{Pass 4 (Extended $0..8\text{ m/s}$ sprint, $9/9$ zero-fall rollouts) (panels 5--6 of 10) \tagmeas{}.}
+\label{fig:dark_vx8_3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/vx8_sprint/effort.png}
+  \caption{High-speed mechanical power ($980\text{ W}$ at $8\text{ m/s}$) and CoT ($0.796$)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/vx8_sprint/grf.png}
+  \caption{Ballistic flight-and-stance GRF pulsing ($652\text{--}678\text{ N}$ peak foot GRF)}
+\end{subfigure}
+\caption{Pass 4 (Extended $0..8\text{ m/s}$ sprint, $9/9$ zero-fall rollouts) (panels 7--8 of 10) \tagmeas{}.}
+\label{fig:dark_vx8_4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/vx8_sprint/stability.png}
+  \caption{Gallop body pitch ($0.0228\text{ rad}$ at $8\text{ m/s}$), roll, and height std}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{dark_eval_hs/vx8_sprint/smoothness.png}
+  \caption{Gallop stride torque-rate, action-rate, and jerk across $0..8\text{ m/s}$}
+\end{subfigure}
+\caption{Pass 4 (Extended $0..8\text{ m/s}$ sprint, $9/9$ zero-fall rollouts) (panels 9--10 of 10) \tagmeas{}.}
+\label{fig:dark_vx8_5}
+\end{figure}
+
+\clearpage
+\section{Official \texttt{xfarm} Multi-Farm Diagnostic Telemetry Atlas}
+This appendix presents the closed-loop diagnostic telemetry generated by \texttt{xfarm-cli} across \texttt{farm\_speed@3} (all five $100\text{ m}$ driver-steered courses plus \texttt{top\_speed\_fine}, \texttt{turn\_at\_speed}, and \texttt{hard\_stop\_flat}), \texttt{farm\_base@1} (complete $10$-channel side-by-side comparison of empty vs.\ $+10\text{ kg}$ standing $100\text{ m}$ dashes), and \texttt{farm\_real@3} (sim-to-real \texttt{composite\_60s}, \texttt{cross\_slope\_5deg}, \texttt{low\_friction}, \texttt{stand\_push\_250n}, and \texttt{steps\_10cm}) \tagmeas{}.
+
+\subsection{\texttt{farm\_speed@3}: All Five $100\text{ m}$ Driver-Steered Courses ($84.451\text{ pts}$, $15/15$ Finished)}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_marble_s0/01_forward_velocity.png}
+  \caption{\texttt{course\_marble} ($\mu=0.4$, $17.91\text{ s}$, $100.80\text{ pts}$): forward velocity tracking}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_marble_s0/04_torque_ratio_heatmap.png}
+  \caption{\texttt{course\_marble} ($\mu=0.4$, $17.91\text{ s}$, $100.80\text{ pts}$): joint torque-ratio heatmap}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 1--2 of 30) \tagmeas{}.}
+\label{fig:fs_courses_1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_marble_s0/02_roll_pitch.png}
+  \caption{\texttt{course\_marble} ($\mu=0.4$, $17.91\text{ s}$, $100.80\text{ pts}$): roll \& pitch stability}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_marble_s0/05_wheel_slip.png}
+  \caption{\texttt{course\_marble} ($\mu=0.4$, $17.91\text{ s}$, $100.80\text{ pts}$): per-wheel longitudinal slip}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 3--4 of 30) \tagmeas{}.}
+\label{fig:fs_courses_2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_marble_s0/06_wheel_contact_force.png}
+  \caption{\texttt{course\_marble} ($\mu=0.4$, $17.91\text{ s}$, $100.80\text{ pts}$): wheel normal contact forces}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_marble_s0/07_power_cot.png}
+  \caption{\texttt{course\_marble} ($\mu=0.4$, $17.91\text{ s}$, $100.80\text{ pts}$): mechanical power \& CoT}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 5--6 of 30) \tagmeas{}.}
+\label{fig:fs_courses_3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_flat_s0/01_forward_velocity.png}
+  \caption{\texttt{course\_flat} ($18.10\text{ s}$, $99.74\text{ pts}$): forward velocity tracking}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_flat_s0/04_torque_ratio_heatmap.png}
+  \caption{\texttt{course\_flat} ($18.10\text{ s}$, $99.74\text{ pts}$): joint torque-ratio heatmap}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 7--8 of 30) \tagmeas{}.}
+\label{fig:fs_courses_4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_flat_s0/02_roll_pitch.png}
+  \caption{\texttt{course\_flat} ($18.10\text{ s}$, $99.74\text{ pts}$): roll \& pitch stability}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_flat_s0/05_wheel_slip.png}
+  \caption{\texttt{course\_flat} ($18.10\text{ s}$, $99.74\text{ pts}$): per-wheel longitudinal slip}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 9--10 of 30) \tagmeas{}.}
+\label{fig:fs_courses_5}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_flat_s0/06_wheel_contact_force.png}
+  \caption{\texttt{course\_flat} ($18.10\text{ s}$, $99.74\text{ pts}$): wheel normal contact forces}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_flat_s0/07_power_cot.png}
+  \caption{\texttt{course\_flat} ($18.10\text{ s}$, $99.74\text{ pts}$): mechanical power \& CoT}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 11--12 of 30) \tagmeas{}.}
+\label{fig:fs_courses_6}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_grass_s0/01_forward_velocity.png}
+  \caption{\texttt{course\_grass} ($\mu=0.6$, $20.74\text{ s}$, $87.03\text{ pts}$): forward velocity tracking}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_grass_s0/04_torque_ratio_heatmap.png}
+  \caption{\texttt{course\_grass} ($\mu=0.6$, $20.74\text{ s}$, $87.03\text{ pts}$): joint torque-ratio heatmap}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 13--14 of 30) \tagmeas{}.}
+\label{fig:fs_courses_7}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_grass_s0/02_roll_pitch.png}
+  \caption{\texttt{course\_grass} ($\mu=0.6$, $20.74\text{ s}$, $87.03\text{ pts}$): roll \& pitch stability}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_grass_s0/05_wheel_slip.png}
+  \caption{\texttt{course\_grass} ($\mu=0.6$, $20.74\text{ s}$, $87.03\text{ pts}$): per-wheel longitudinal slip}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 15--16 of 30) \tagmeas{}.}
+\label{fig:fs_courses_8}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_grass_s0/06_wheel_contact_force.png}
+  \caption{\texttt{course\_grass} ($\mu=0.6$, $20.74\text{ s}$, $87.03\text{ pts}$): wheel normal contact forces}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_grass_s0/07_power_cot.png}
+  \caption{\texttt{course\_grass} ($\mu=0.6$, $20.74\text{ s}$, $87.03\text{ pts}$): mechanical power \& CoT}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 17--18 of 30) \tagmeas{}.}
+\label{fig:fs_courses_9}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_5cm_s0/01_forward_velocity.png}
+  \caption{\texttt{course\_bumps\_5cm} ($24.01\text{ s}$, $75.22\text{ pts}$): forward velocity tracking}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_5cm_s0/04_torque_ratio_heatmap.png}
+  \caption{\texttt{course\_bumps\_5cm} ($24.01\text{ s}$, $75.22\text{ pts}$): joint torque-ratio heatmap}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 19--20 of 30) \tagmeas{}.}
+\label{fig:fs_courses_10}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_5cm_s0/02_roll_pitch.png}
+  \caption{\texttt{course\_bumps\_5cm} ($24.01\text{ s}$, $75.22\text{ pts}$): roll \& pitch stability}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_5cm_s0/05_wheel_slip.png}
+  \caption{\texttt{course\_bumps\_5cm} ($24.01\text{ s}$, $75.22\text{ pts}$): per-wheel longitudinal slip}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 21--22 of 30) \tagmeas{}.}
+\label{fig:fs_courses_11}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_5cm_s0/06_wheel_contact_force.png}
+  \caption{\texttt{course\_bumps\_5cm} ($24.01\text{ s}$, $75.22\text{ pts}$): wheel normal contact forces}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_5cm_s0/07_power_cot.png}
+  \caption{\texttt{course\_bumps\_5cm} ($24.01\text{ s}$, $75.22\text{ pts}$): mechanical power \& CoT}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 23--24 of 30) \tagmeas{}.}
+\label{fig:fs_courses_12}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_10cm_s0/01_forward_velocity.png}
+  \caption{\texttt{course\_bumps\_10cm} ($30.37\text{ s}$, $59.46\text{ pts}$): forward velocity tracking}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_10cm_s0/04_torque_ratio_heatmap.png}
+  \caption{\texttt{course\_bumps\_10cm} ($30.37\text{ s}$, $59.46\text{ pts}$): joint torque-ratio heatmap}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 25--26 of 30) \tagmeas{}.}
+\label{fig:fs_courses_13}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_10cm_s0/02_roll_pitch.png}
+  \caption{\texttt{course\_bumps\_10cm} ($30.37\text{ s}$, $59.46\text{ pts}$): roll \& pitch stability}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_10cm_s0/05_wheel_slip.png}
+  \caption{\texttt{course\_bumps\_10cm} ($30.37\text{ s}$, $59.46\text{ pts}$): per-wheel longitudinal slip}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 27--28 of 30) \tagmeas{}.}
+\label{fig:fs_courses_14}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_10cm_s0/06_wheel_contact_force.png}
+  \caption{\texttt{course\_bumps\_10cm} ($30.37\text{ s}$, $59.46\text{ pts}$): wheel normal contact forces}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/course_bumps_10cm_s0/07_power_cot.png}
+  \caption{\texttt{course\_bumps\_10cm} ($30.37\text{ s}$, $59.46\text{ pts}$): mechanical power \& CoT}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} $100\text{ m}$ course telemetry (panels 29--30 of 30) \tagmeas{}.}
+\label{fig:fs_courses_15}
+\end{figure}
+
+\clearpage
+\subsection{\texttt{farm\_speed@3}: High-Speed Sweep, Turning at Speed, and Hard Braking}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/top_speed_fine_s0/01_forward_velocity.png}
+  \caption{\texttt{top\_speed\_fine}: fine velocity ramp ($0.25..4.0\text{ m/s}$)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/top_speed_fine_s0/04_torque_ratio_heatmap.png}
+  \caption{\texttt{top\_speed\_fine}: DC-motor torque-ratio heatmap}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} agility \& braking telemetry (panels 1--2 of 6) \tagmeas{}.}
+\label{fig:fs_extra_1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/turn_at_speed_s0/01_forward_velocity.png}
+  \caption{\texttt{turn\_at\_speed}: forward speed retention during yaw commands}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/turn_at_speed_s0/02_roll_pitch.png}
+  \caption{\texttt{turn\_at\_speed}: roll/pitch banking stability}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} agility \& braking telemetry (panels 3--4 of 6) \tagmeas{}.}
+\label{fig:fs_extra_2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/hard_stop_flat_s0/01_forward_velocity.png}
+  \caption{\texttt{hard\_stop\_flat}: emergency deceleration profile ($61.48\text{ pts}$)}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_speed_v3/plots/hard_stop_flat_s0/06_wheel_contact_force.png}
+  \caption{\texttt{hard\_stop\_flat}: front/rear wheel load transfer under braking}
+\end{subfigure}
+\caption{\texttt{farm\_speed@3} agility \& braking telemetry (panels 5--6 of 6) \tagmeas{}.}
+\label{fig:fs_extra_3}
+\end{figure}
+
+\clearpage
+\subsection{\texttt{farm\_base@1}: Complete $10$-Channel Empty ($17.79\text{ s}$) vs.\ $+10\text{ kg}$ ($31.87\text{ s}$) Standing Dash Comparison}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_s0/01_forward_velocity.png}
+  \caption{Unloaded $100\text{ m}$ dash ($17.79\text{ s}$): Forward velocity $v_x(t)$}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_payload_s0/01_forward_velocity.png}
+  \caption{$+10\text{ kg}$ payload dash ($31.87\text{ s}$): Forward velocity $v_x(t)$}
+\end{subfigure}
+\caption{\texttt{farm\_base@1} empty vs.\ $+10\text{ kg}$ $100\text{ m}$ standing dash (panels 1--2 of 20) \tagmeas{}.}
+\label{fig:fb_dash_1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_s0/02_roll_pitch.png}
+  \caption{Unloaded $100\text{ m}$ dash ($17.79\text{ s}$): Body roll \& pitch}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_payload_s0/02_roll_pitch.png}
+  \caption{$+10\text{ kg}$ payload dash ($31.87\text{ s}$): Body roll \& pitch}
+\end{subfigure}
+\caption{\texttt{farm\_base@1} empty vs.\ $+10\text{ kg}$ $100\text{ m}$ standing dash (panels 3--4 of 20) \tagmeas{}.}
+\label{fig:fb_dash_2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_s0/03_support_margin.png}
+  \caption{Unloaded $100\text{ m}$ dash ($17.79\text{ s}$): Support polygon margin}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_payload_s0/03_support_margin.png}
+  \caption{$+10\text{ kg}$ payload dash ($31.87\text{ s}$): Support polygon margin}
+\end{subfigure}
+\caption{\texttt{farm\_base@1} empty vs.\ $+10\text{ kg}$ $100\text{ m}$ standing dash (panels 5--6 of 20) \tagmeas{}.}
+\label{fig:fb_dash_3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_s0/04_torque_ratio_heatmap.png}
+  \caption{Unloaded $100\text{ m}$ dash ($17.79\text{ s}$): Actuator torque-ratio heatmap}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_payload_s0/04_torque_ratio_heatmap.png}
+  \caption{$+10\text{ kg}$ payload dash ($31.87\text{ s}$): Actuator torque-ratio heatmap}
+\end{subfigure}
+\caption{\texttt{farm\_base@1} empty vs.\ $+10\text{ kg}$ $100\text{ m}$ standing dash (panels 7--8 of 20) \tagmeas{}.}
+\label{fig:fb_dash_4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_s0/05_wheel_slip.png}
+  \caption{Unloaded $100\text{ m}$ dash ($17.79\text{ s}$): Wheel rim slip}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_payload_s0/05_wheel_slip.png}
+  \caption{$+10\text{ kg}$ payload dash ($31.87\text{ s}$): Wheel rim slip}
+\end{subfigure}
+\caption{\texttt{farm\_base@1} empty vs.\ $+10\text{ kg}$ $100\text{ m}$ standing dash (panels 9--10 of 20) \tagmeas{}.}
+\label{fig:fb_dash_5}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_s0/06_wheel_contact_force.png}
+  \caption{Unloaded $100\text{ m}$ dash ($17.79\text{ s}$): Wheel vertical contact forces}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_payload_s0/06_wheel_contact_force.png}
+  \caption{$+10\text{ kg}$ payload dash ($31.87\text{ s}$): Wheel vertical contact forces}
+\end{subfigure}
+\caption{\texttt{farm\_base@1} empty vs.\ $+10\text{ kg}$ $100\text{ m}$ standing dash (panels 11--12 of 20) \tagmeas{}.}
+\label{fig:fb_dash_6}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_s0/07_power_cot.png}
+  \caption{Unloaded $100\text{ m}$ dash ($17.79\text{ s}$): Instantaneous power \& CoT}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_payload_s0/07_power_cot.png}
+  \caption{$+10\text{ kg}$ payload dash ($31.87\text{ s}$): Instantaneous power \& CoT}
+\end{subfigure}
+\caption{\texttt{farm\_base@1} empty vs.\ $+10\text{ kg}$ $100\text{ m}$ standing dash (panels 13--14 of 20) \tagmeas{}.}
+\label{fig:fb_dash_7}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_s0/08_reward_terms.png}
+  \caption{Unloaded $100\text{ m}$ dash ($17.79\text{ s}$): Diagnostic reward terms}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_payload_s0/08_reward_terms.png}
+  \caption{$+10\text{ kg}$ payload dash ($31.87\text{ s}$): Diagnostic reward terms}
+\end{subfigure}
+\caption{\texttt{farm\_base@1} empty vs.\ $+10\text{ kg}$ $100\text{ m}$ standing dash (panels 15--16 of 20) \tagmeas{}.}
+\label{fig:fb_dash_8}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_s0/09_leg_joint_positions.png}
+  \caption{Unloaded $100\text{ m}$ dash ($17.79\text{ s}$): 12-DOF leg joint trajectories}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_payload_s0/09_leg_joint_positions.png}
+  \caption{$+10\text{ kg}$ payload dash ($31.87\text{ s}$): 12-DOF leg joint trajectories}
+\end{subfigure}
+\caption{\texttt{farm\_base@1} empty vs.\ $+10\text{ kg}$ $100\text{ m}$ standing dash (panels 17--18 of 20) \tagmeas{}.}
+\label{fig:fb_dash_9}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_s0/10_velocity_estimation_error.png}
+  \caption{Unloaded $100\text{ m}$ dash ($17.79\text{ s}$): Velocity tracking error}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_base_v1/plots/dash_standing_payload_s0/10_velocity_estimation_error.png}
+  \caption{$+10\text{ kg}$ payload dash ($31.87\text{ s}$): Velocity tracking error}
+\end{subfigure}
+\caption{\texttt{farm\_base@1} empty vs.\ $+10\text{ kg}$ $100\text{ m}$ standing dash (panels 19--20 of 20) \tagmeas{}.}
+\label{fig:fb_dash_10}
+\end{figure}
+
+\clearpage
+\subsection{\texttt{farm\_real@3}: Sim-to-Real Endurance, Cross-Slope, Low Friction, $250\text{ N}$ Push, and $10\text{ cm}$ Steps}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/composite_60s_s0/01_forward_velocity.png}
+  \caption{\texttt{composite\_60s} ($+10\text{ kg}$, $67.11\text{ pts}$): $60\text{ s}$ velocity profile}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/composite_60s_s0/02_roll_pitch.png}
+  \caption{\texttt{composite\_60s}: $60\text{ s}$ roll \& pitch stability}
+\end{subfigure}
+\caption{\texttt{farm\_real@3} sim-to-real verification telemetry (panels 1--2 of 12) \tagmeas{}.}
+\label{fig:fr_real_1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/composite_60s_s0/04_torque_ratio_heatmap.png}
+  \caption{\texttt{composite\_60s}: $60\text{ s}$ torque-ratio heatmap}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/composite_60s_s0/07_power_cot.png}
+  \caption{\texttt{composite\_60s}: $60\text{ s}$ power \& CoT ($0.607$)}
+\end{subfigure}
+\caption{\texttt{farm\_real@3} sim-to-real verification telemetry (panels 3--4 of 12) \tagmeas{}.}
+\label{fig:fr_real_2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/cross_slope_5deg_s0/01_forward_velocity.png}
+  \caption{\texttt{cross\_slope\_5deg} ($67.21\text{ pts}$, $3/3$ surv): velocity tracking}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/cross_slope_5deg_s0/02_roll_pitch.png}
+  \caption{\texttt{cross\_slope\_5deg}: camber roll compensation}
+\end{subfigure}
+\caption{\texttt{farm\_real@3} sim-to-real verification telemetry (panels 5--6 of 12) \tagmeas{}.}
+\label{fig:fr_real_3}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/low_friction_s0/01_forward_velocity.png}
+  \caption{\texttt{low\_friction} ($69.43\text{ pts}$, $3/3$ surv): velocity on slick surface}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/low_friction_s0/05_wheel_slip.png}
+  \caption{\texttt{low\_friction}: wheel slip regulation via closed-loop \texttt{wheel\_lead}}
+\end{subfigure}
+\caption{\texttt{farm\_real@3} sim-to-real verification telemetry (panels 7--8 of 12) \tagmeas{}.}
+\label{fig:fr_real_4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/stand_push_250n_s0/02_roll_pitch.png}
+  \caption{\texttt{stand\_push\_250n} ($3/3$ surv): impulse roll/pitch recovery}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/stand_push_250n_s0/06_wheel_contact_force.png}
+  \caption{\texttt{stand\_push\_250n}: ground reaction force recovery}
+\end{subfigure}
+\caption{\texttt{farm\_real@3} sim-to-real verification telemetry (panels 9--10 of 12) \tagmeas{}.}
+\label{fig:fr_real_5}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/steps_10cm_s0/01_forward_velocity.png}
+  \caption{\texttt{steps\_10cm} ($50.61\text{ pts}$, $3/3$ surv): $10\text{ cm}$ step traversal velocity}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{farm_real_v3/plots/steps_10cm_s0/09_leg_joint_positions.png}
+  \caption{\texttt{steps\_10cm}: leg joint clearance ($0.000\text{ s}$ leg collision)}
+\end{subfigure}
+\caption{\texttt{farm\_real@3} sim-to-real verification telemetry (panels 11--12 of 12) \tagmeas{}.}
+\label{fig:fr_real_6}
+\end{figure}
+
+\end{document}

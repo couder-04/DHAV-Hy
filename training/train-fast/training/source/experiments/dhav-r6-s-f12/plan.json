@@ -1,0 +1,96 @@
+{
+ "limit_h": 12.0,
+ "envs": 16000,
+ "cmd": 5.0,
+ "max_iters": 4000,
+ "min_iters": 600,
+ "patience": 1500,
+ "stop_len": 200,
+ "warm_dir": "__WARM__",
+ "keep_all": true,
+ "low_cmds": [
+  0.25,
+  1.0,
+  2.5,
+  4.0
+ ],
+ "weights": {
+  "mrs": 1.0,
+  "lane": 2.0,
+  "torque": 1.0
+ },
+ "xfarm": {
+  "bin": "__XFARM_BIN__",
+  "cwd": "__XFARM_DIR__",
+  "every": 300,
+  "scenarios": "dash_standing,top_speed_fine,cmd_sweep_flat",
+  "episodes": 1,
+  "suite": "v1.2.2",
+  "weight": 1.0,
+  "final_full": true,
+  "timeout_s": 5400
+ },
+ "common": {
+  "DARK_LAUNCH_BASE": "gait",
+  "DARK_MATCH_UP": "0.6",
+  "DARK_GAIT_W": "0.8",
+  "DARK_DELTA": "0.14",
+  "DARK_WHEEL_LAW": "0.0",
+  "DARK_CPG_LAUNCH": "7.0",
+  "DARK_CPG_RELEASE": "2.5",
+  "DARK_TRACK_K": "0.7",
+  "DARK_L_HIP": "-0.3",
+  "DARK_L_STAND": "2.0",
+  "DARK_L_EP": "10.0",
+  "DARK_L_HOLD": "6.0",
+  "DARK_L_YAW": "-0.5",
+  "DARK_YAW_K": "1.0",
+  "DARK_YAW_I": "0.25",
+  "DARK_L_BARRIER": "-0.5",
+  "DARK_L_TRACK": "1.0",
+  "DARK_L_STRIKE": "50.0",
+  "DARK_V_CAP": "1",
+  "DARK_L_OVER": "-0.5",
+  "DARK_L_VFRAC": "0.15",
+  "DARK_L_TRACK_M": "0.34",
+  "DARK_HIP_LIM": "0.20",
+  "DARK_ROTARY": "1",
+  "DARK_L_ARM": "0.0",
+  "DARK_XMIN": "6.0",
+  "DARK_XMAX": "8.0",
+  "DARK_FSCALE": "1.2",
+  "DARK_BRAKE": "1"
+ },
+ "tracks": [
+  {
+   "name": "s-f12",
+   "gpu": 0,
+   "warm": "rotary/r8_1000.pt",
+   "armed": false,
+   "env": {
+    "SEED": "0"
+   },
+   "queue": [
+    {
+     "tag": "s_f12",
+     "env": {}
+    }
+   ]
+  },
+  {
+   "name": "s-f12-b",
+   "gpu": 1,
+   "warm": "rotary/r8_1000.pt",
+   "armed": false,
+   "env": {
+    "SEED": "1"
+   },
+   "queue": [
+    {
+     "tag": "s_f12_b",
+     "env": {}
+    }
+   ]
+  }
+ ]
+}

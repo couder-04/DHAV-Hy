@@ -1,0 +1,2 @@
+Full run: ${PULSAR_LOCAL}/deep/.venv/bin/python -B ${PULSAR_LOCAL}/pulsar-design-wt/design/experiments/s2_reference_2026-11-26/time_scales.py
+{"counts": {"train": {"episodes": 16738, "rows": 7721389}, "val_fit": {"episodes": 2103, "rows": 965454}, "val_score": {"episodes": 2102, "rows": 969563}, "val_heldout": {"episodes": 3755, "rows": 1752465}}, "dropped_blowup_train": 81}

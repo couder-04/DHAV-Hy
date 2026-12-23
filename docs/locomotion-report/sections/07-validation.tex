@@ -1,0 +1,203 @@
+\section{   Simulation transfer and embedded validation}
+\label{sec:transfer-validation}
+
+The validation work tested three parts of deployment: transfer from training into
+the target simulator, robustness under mismatched plant and sensor parameters,
+and real controller timing with a simulated plant. Hardware-in-the-loop (HIL)
+runs used a Raspberry Pi for control and MuJoCo for the robot. A physical DHAV-Hy
+dash time and a physical CAN-to-actuator latency measurement are still pending
+for the working submission candidate.
+
+\subsection{Simulator transfer and perturbation profiles}
+
+The recurrent PPO collision audit investigated the simulator after a
+reported physical incident. The audit identified parent--child contact
+filtering between the thigh and calf, gaps in collision-mesh coverage, and
+different wheel geometries and terrain contacts between MJX training and
+the evaluator. A calf-to-thigh clearance calculation reached zero near
+$-2.80$\,rad even though the simulator reported no contact. The audit motivated
+cylinder-wheel and explicit collision checks in the MuJoCo transfer test \cite{collision-audit}.
+
+The local replay harness exercised the organiser's MuJoCo simulator through
+the TorchScript and deployment descriptor. Its archived 1 December run attempted
+23 cases and recorded five runner errors. The full-stick flat dash completed
+100\,m in 18.50\,s at 5.41\,m/s mean and 6.74\,m/s peak. The full-stick 10\,kg
+dash has no recorded 100\,m completion time and peaked at 2.72\,m/s. The archive
+identifies the policy by filesystem path. Recover the checkpoint hash before
+attributing these runs to a named release \cite{hil-runs}.
+
+The sprint transfer bench perturbed the 50\,Hz policy interface and integrated
+MuJoCo at 0.5\,ms. The checked-in \texttt{realistic} profile samples action delay
+of 2--10\,ms and observation delay of 1--6\,ms. The \texttt{nominal} ranges are
+0--20\,ms and 0--10\,ms, and \texttt{hard} extends them to 0--30\,ms and
+0--20\,ms. The profiles also vary gyro bias and drift, encoder noise, frame
+loss, actuator gains, damping, friction and centre of mass. The estimated
+hardware ranges are documented in the bench. A subsequent team campaign used
+additional \texttt{standard} and \texttt{delay\_x} profiles. The transfer record reports
+zero falls in 12 \texttt{hard} tests for each of F7e and F13f, with two
+self-contact runs each, and 8/12 and 9/12 falls respectively in the later
+\texttt{delay\_x} tests. Median or peak speed must be attached to its profile
+when using these results to select a controller \cite{sprint-record,speed-notes}.
+
+The factor benchmark specified 30 perturbations, later expanded to 44,
+across actuation, sensing, timing, robot dynamics, contact and simulator
+settings. It tested graded single-factor margins and combined draws. The cross-engine check used Isaac Sim with PhysX. The team account reports an
+isolating MuJoCo comparison for the hybrid gait at 5\,m/s command: peak
+5.90\,m/s with \texttt{condim=6}, 2.26\,m/s with \texttt{condim=3}, and
+2.01\,m/s with explicit drag torque. The result motivates fixing the contact
+formulation when comparing engines \cite{adaptation-notes}.
+
+The operating-envelope experiments sampled single and joint perturbations across
+terrain families. The experiments recorded 18,892 successes in 19,161 stage-2 draws for
+the operating-envelope baseline. The definition counted an episode with neither
+tilt fall nor self-contact as a success and recorded patch exits separately.
+The result estimates robustness for that sampling distribution. The same record
+reports 6/96 falls and three self-collision runs in the separate bench \cite{robustness-notes}.
+
+\subsection{Actuator fidelity and policy sensitivity}
+
+The December re-audit replaced a linear DC leg envelope with the mirrored P50
+quadratic envelope in the offline MuJoCo bench. For hip or thigh angular
+velocity $\omega$ in rad/s, the torque magnitude limit in N\,m was
+\begin{align}
+  \tau_{\mathrm{hip}}(\omega)
+  &= \operatorname{clip}\bigl(53.34 - 0.9759|\omega|
+                 - 0.04997\omega^2,\ 0,\ 38.71\bigr), \\
+  \tau_{\mathrm{calf}}(\omega) &= 2\tau_{\mathrm{hip}}(2\omega).
+\end{align}
+The audit multiplied the leg envelope by the sampled torque-constant, voltage,
+and sag scales. Its tightened wheel model used 34\,rad/s no-load speed in
+deterministic cases and 33--35\,rad/s in Monte Carlo cases. At wheel radius
+0.086\,m the latter corresponds to 2.84--3.01\,m/s under pure rolling with no
+slip. Higher body speed requires a contribution from leg motion \cite{plant-re-audit}.
+
+The starter-kit review evaluated the Combined V2 and sprint baseline P3 exports under two damping descriptors. At commands of 4.0, 6.0 and 7.9~m/s, Combined V2 averaged 3.52, 4.61 and 4.62~m/s with the uploaded damping and 2.40~m/s at each command with the starter-kit damping. sprint baseline P3 averaged 3.69, 3.90 and 4.82~m/s with uploaded damping, versus 2.55, 2.76 and 2.72~m/s with the starter-kit values. The difference demonstrates sensitivity to the evaluator's actuator configuration on these flat rollouts. Combined V2's separate 41-case flat sweep recorded zero falls. The two exercises cover the flat protocol only \cite{gain-review}.
+
+An earlier technical report provides a matched comparison using an earlier 84-case local
+organiser-rule suite. Hard safety and full task gates were measured separately.
+The composite's speed advantage accompanied more falls and self-contacts than
+the two leading safety baselines in the same test \cite{reward-audit}.
+\begin{table}[htbp]
+\centering\small
+\caption{Matched 84-case local robustness comparison. Full pass includes task criteria.}
+\label{tab:robustness-84}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+Policy & Full pass & Hard safety & Falls & Self-contact runs \\
+\midrule
+MK\_42 (\texttt{v22a\_best}) & 75/84 & 77/84 & 4 & 1 \\
+\texttt{rpi\_mlp768\_s1} & 64/84 & 72/84 & 5 & 3 \\
+Gear composite & 49/84 & 55/84 & 20 & 12 \\
+\texttt{v23\_s0} & 41/84 & 50/84 & 27 & 16 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The downloaded original V3 archive reports 46/86 full passes, 49/86 hard-safety
+passes, 19 falls, and 18 runs with self-contact. The separate December re-audit
+varied initial yaw by $10^{-4}$\,rad per repeat and held V3 weights fixed when
+changing the plant. Legacy-law repeats passed 43 and 42 cases, the P50-leg-only
+run passed 48, and P50-leg plus derated-wheel repeats passed 48 and 49. The gain
+came from the Monte Carlo subset and was consistent with the leg-curve change.
+Removing \texttt{PitchFast} and \texttt{HoldFast} raised the pass count to
+59 and 61 on the corrected plant, while median peak speed in Monte Carlo
+high-command cases fell to about 2.2\,m/s. The V4 supervisor passed 56--59
+cases across three repeats and completed 19/24 dash cells versus 15/24 for V3.
+Both failed the audit's proposed release gates. Offline traces point to
+mid-speed falls after hip pushes, poor launch under payload or delay, and
+high-speed self-contact in braking or rough terrain. The audit's reward-gating
+explanation for the low-speed crawl remains a hypothesis \cite{plant-re-audit}.
+
+\subsection{Two-machine hardware-in-the-loop}
+
+The HIL body process simulates physics, motors and sensor streams on a host.
+The Raspberry Pi receives the latest sensor packet, constructs the policy input
+with its history, runs the checkpoint at 50\,Hz and returns 16 targets over UDP.
+The later rig computes the applied delay from Pi dwell and the modelled drive
+path in sim-clock runs. Pi dwell includes policy execution and the Pi's own
+I/O and scheduling overhead. In the sim-clock configuration the modelled path
+includes a 2\,ms CAN write and the wait for the next frame of the 200\,Hz motor
+loop. Host and Ethernet delay
+are logged as rig overhead. Wall-clock runs with the viewer can include rig
+delay in the loop \cite{hil-runs,hil-notes}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tabularx}{\linewidth}{@{}XcX@{}}
+\toprule
+\textbf{Host, MuJoCo plant} & \textbf{UDP link} & \textbf{Pi, 50 Hz controller} \\
+\midrule
+Simulated IMU, encoders and commands & $\longrightarrow$ & Observation and history \\
+Motor latch and physics integration & $\longleftarrow$ & TorchScript, 16 targets \\
+\bottomrule
+\end{tabularx}
+\caption{Hardware-in-the-loop data flow. The controller runs on the physical Pi and the body runs in simulation.}
+\label{fig:hil-flow}
+\end{figure}
+
+At 50\,Hz the control period is 20\,ms. The compute overrun count is
+\[
+  N_{\mathrm{over}} = \sum_{t=1}^{n}
+    \mathbf{1}\bigl[T_{\mathrm{compute},t}>20\,\mathrm{ms}\bigr].
+\]
+The logs record skipped or stale targets separately. The two raw performance-mode HIL
+runs in Table~\ref{tab:pi-latency} each record a generic executable path without a checkpoint hash. The 6,000-call timing series
+reduced compute overruns from 847 to 21 by flattening TorchScript wrappers in
+the fastpath checkpoint. The \texttt{v23\_s0} result used a smaller
+checkpoint in a different harness. A 90-second HIL hold exceeded 20\,ms
+on 34 compute ticks despite a p99 below 20\,ms. Report the timing mode and
+measured tail counts alongside p99.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\toprule
+Policy and measurement & Median (ms) & p99 (ms) & Over 20\,ms \\
+\midrule
+Flat cruise, archived HIL & 15.47 & 26.95 & 85/439 \\
+Terrain sweep, archived HIL & 18.79 & 27.31 & 140/331 \\
+F13f, paced Pi inference & 16.99 & 26.16 & 847/6{,}000 \\
+F13f fastpath, paced Pi inference & 7.92 & 17.90 & 21/6{,}000 \\
+\texttt{v23\_s0}, paced Pi inference & 3.90 & 4.46 & 0/6{,}000 \\
+RARL \texttt{MODEL\_A}, Pi viewer load & 11.22 & 15.17 & --- \\
+90\,s HIL hold, checkpoint unresolved & --- & 18.10 & 34 ticks \\
+\bottomrule
+\end{tabularx}
+\caption{Embedded timing for individual tested checkpoints and loads. The archived HIL denominators count received targets. The paced figures and the later HIL hold are team-reported measurements.}
+\label{tab:pi-latency}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{hil-compute-histograms.pdf}
+\caption{Pi compute-time histograms for two archived HIL runs. Each bin spans 1~ms. The dashed line marks the 20~ms control period, and the headers show the overrun counts for received targets. The recorded policy path does not identify the executable hash \cite{hil-runs}.}
+\label{fig:hil-histogram}
+\end{figure}
+
+The two raw HIL reports retain their timing CSVs. The team-supplied Pi series
+provide additional setup context. The embedded test notes describe a single-thread
+Pi 4B at 1.8\,GHz running \texttt{MODEL\_A}. The separate 7,499-tick
+non-policy probe measured scheduling jitter p99 of 0.070\,ms and Python
+overhead p99 of 1.390\,ms. Inference p99 was 7.173\,ms before and 7.824\,ms
+after the thermal probe, with the recorded board temperature reaching
+63.3\,$^\circ$C. Under viewer load the team recorded 15.17\,ms inference
+p99 for that model. These runs do not establish end-to-end timing for the
+working submission checkpoint \cite{hil-runs,speed-notes,reward-audit,hil-notes,adaptation-notes}.
+
+A later HIL evaluation of two wide-MLP finalists found 31/105 and
+27/105 common gate passes, with 25 and 18 falls and 12 and 5 runs with
+self-contact. Each finished one steered dash in five seeds and failed all five
+unsteered dashes, which exited the lane. Those runs used the 45\,rad/s wheel
+placeholder. The RARL variants also had incomplete gate coverage and failed
+the unseen-track stage. The proposed 2,501-job HIL campaign remains a test plan \cite{hil-notes}.
+
+\subsection{Evidence needed for a deployment claim}
+
+Attach the checkpoint and descriptor hashes, benchmark revision, actuator
+profile and seed list to each comparison. Record 100\,m completion time, the
+speed window, fall flag, self-contact and leg-floor events, and lane error.
+For embedded runs, retain the board, clock, thread count, thermal conditions,
+inference tail, loop-period tail, missed ticks and the split between measured
+Pi dwell and modelled transport. The outstanding release evidence is a matched
+target-board run of the exact working checkpoint, an organiser gate receipt for
+that checkpoint, and instrumented trials on DHAV-Hy.

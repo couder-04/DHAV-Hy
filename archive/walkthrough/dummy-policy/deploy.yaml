@@ -1,0 +1,8 @@
+# Dummy deploy next to final.pt. The test and simulate commands only check that this file exists
+# and, for simulate, that it names an observation history length. It is not a real robot config.
+schema_version: 2
+history_size: 10
+commands:
+  vx_max: 1.0
+  vy_max: 0.5
+  wz_max: 0.5

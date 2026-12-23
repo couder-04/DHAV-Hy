@@ -1,0 +1,82 @@
+
+== Training stability: best vs final val_fit (lower is better), best at update ==
+attn_full_K5     weights  438623  best -1.034  final -0.990  gap +0.043  best at 94% of 69660  upd/s 12.443
+lru_K1           weights  400378  best -3.172  final -3.170  gap +0.002  best at 99% of 69660  upd/s 6.399
+lru_K2           weights  398813  best -0.026  final +5.437  gap +5.462  best at 31% of 69660  upd/s 7.797
+lru_W1           weights  398813  best -1.192  final +1.694  gap +2.887  best at 37% of 69660  upd/s 8.505
+lru_W5a          weights  398813  best -1.172  final +2.157  gap +3.330  best at 34% of 69660  upd/s 8.29
+lru_W5b          weights  398813  best -1.183  final +1.321  gap +2.504  best at 43% of 69660  upd/s 6.552
+lru_W6           weights  400303  best -1.144  final +1.345  gap +2.489  best at 39% of 69660  upd/s 5.926
+lru_W7           weights  400559  best -0.850  final +0.015  gap +0.865  best at 16% of 69660  upd/s 3.301
+lru_W8           weights  398813  best -1.294  final +0.168  gap +1.462  best at 55% of 69660  upd/s 9.352
+lru_W9           weights  398813  best -1.060  final +1.908  gap +2.968  best at 37% of 69660  upd/s 9.331
+lru_base         weights  398813  best -1.175  final +1.589  gap +2.764  best at 34% of 69660  upd/s 10.04
+lru_base6x       weights  398813  best -1.188  final +1.949  gap +3.136  best at 30% of 139320  upd/s 10.589
+lru_wide_base    weights  398813  best -1.189  final +1.555  gap +2.744  best at 32% of 69660  upd/s 9.961
+tcn_K1           weights  400587  best -3.162  final -3.161  gap +0.001  best at 97% of 69660  upd/s 19.909
+tcn_K2           weights  398659  best -0.036  final +10.562  gap +10.599  best at 18% of 69660  upd/s 21.809
+tcn_W5a          weights  398659  best -1.206  final -0.805  gap +0.402  best at 69% of 69660  upd/s 21.893
+tcn_W5b          weights  398659  best -1.205  final -0.843  gap +0.362  best at 62% of 69660  upd/s 22.028
+tcn_W6           weights  400551  best -1.202  final -0.562  gap +0.639  best at 60% of 69660  upd/s 21.488
+tcn_W7           weights  400359  best -1.169  final -1.006  gap +0.163  best at 69% of 69660  upd/s 23.14
+tcn_W8           weights  398659  best -1.228  final -0.706  gap +0.522  best at 60% of 69660  upd/s 22.473
+tcn_W9           weights  398659  best -1.156  final -0.969  gap +0.186  best at 74% of 69660  upd/s 21.128
+tcn_base         weights  398659  best -1.200  final -0.767  gap +0.433  best at 63% of 69660  upd/s 22.022
+tcn_store_K1     weights  399111  best -3.162  final -3.161  gap +0.001  best at 98% of 69660  upd/s 20.97
+tcn_store_K2     weights  400224  best -0.034  final +0.087  gap +0.122  best at 6% of 69660  upd/s 22.205
+tcn_store_W1     weights  400224  best -1.212  final -0.716  gap +0.496  best at 54% of 69660  upd/s 17.883
+tcn_store_W3     weights  398908  best -1.193  final +2.728  gap +3.921  best at 27% of 69660  upd/s 16.631
+tcn_store_W4     weights  401071  best -1.203  final -0.752  gap +0.451  best at 67% of 69660  upd/s 16.394
+tcn_store_W5a    weights  400224  best -1.217  final -0.648  gap +0.569  best at 62% of 69660  upd/s 20.203
+tcn_store_W5b    weights  400224  best -1.211  final -0.859  gap +0.353  best at 64% of 69660  upd/s 22.711
+tcn_store_W6     weights  399117  best -1.234  final -0.681  gap +0.553  best at 66% of 69660  upd/s 20.5
+tcn_store_W7     weights  400415  best -1.152  final +0.763  gap +1.914  best at 52% of 69660  upd/s 20.485
+tcn_store_W8     weights  400224  best -1.242  final -0.858  gap +0.384  best at 65% of 69660  upd/s 20.422
+tcn_store_W9     weights  400224  best -1.162  final -0.773  gap +0.389  best at 63% of 69660  upd/s 20.521
+tcn_store_base   weights  400224  best -1.201  final -0.662  gap +0.539  best at 63% of 69660  upd/s 21.342
+
+== Mean gain per time class (val_score, nats/tick, mean of seeds) ==
+class               tcn_store_base        tcn_base        lru_base    attn_full_K5
+A fast                      -1.670          -1.714          -1.701          -1.299
+B slow state                +2.484          +1.353         +19.866          -1.380
+C constant often            -0.319          -0.311          +1.230          -0.287
+D constant rare             +0.109          +0.621          +1.159          -0.354
+E events                    -0.011          -0.008          +0.003          -0.010
+
+== Per head: best base, and its lead over the second (nats) ==
+  cmd_delay_ms       lru_base        -0.566  lead -0.402
+  grip               tcn_base        -0.623  lead -0.128
+  motor              tcn_store_base  -0.650  lead -0.165
+  obs_delay_ms       lru_base        -0.804  lead -0.644
+  payload            tcn_store_base  +0.539  lead -1.915
+  side_slope         lru_base        -3.456  lead -0.295
+  slope              lru_base        -3.607  lead -0.221
+  stickiness         tcn_base        +16.424  lead -7.900
+heads won per base: {'tcn_store_base': 16, 'tcn_base': 19, 'lru_base': 18}
+heads at or near the prior for every base (gain > -0.05): ['battery_r', 'drop_recent', 'payload', 'payload_z', 'push_recent', 'stickiness', 'tick_s']
+
+== Calibration c_k (1 = honest sigma; >1 over-sure), median over heads ==
+tcn_store_base   median 1.04  p90 1.29
+tcn_base         median 1.07  p90 1.32
+lru_base         median 1.12  p90 2.49
+attn_full_K5     median 1.04  p90 1.09
+
+== Long 60 s runs: mean gain per 12 s block (all heads) ==
+attn_full_K5               0-12 -0.98  12-24 -0.94  24-36 -0.93  36-48 -0.89  48-60 -0.92  60-72 +0.16  72-84 -1.26
+lru_W5b                    0-12 -1.24  12-24 -1.23  24-36 -1.27  36-48 -1.26  48-60 -1.23  60-72 -1.20  72-84 -1.32
+lru_base                   0-12 -1.21  12-24 -1.18  24-36 -1.21  36-48 -1.22  48-60 -1.16  60-72 -1.19  72-84 -1.40
+lru_base6x                 0-12 -1.22  12-24 -1.22  24-36 -1.22  36-48 -1.27  48-60 -1.21  60-72 -1.14  72-84 -1.15
+lru_wide_base              0-12 -1.19  12-24 -1.15  24-36 -1.15  36-48 -1.23  48-60 -1.17  60-72 -1.20  72-84 -1.42
+tcn_W5b                    0-12 -1.21  12-24 -1.17  24-36 -1.17  36-48 -1.10  48-60 -1.22  60-72 -1.22  72-84 -1.51
+tcn_base                   0-12 -1.21  12-24 -1.17  24-36 -1.17  36-48 -1.09  48-60 -1.21  60-72 -1.22  72-84 -1.51
+tcn_store_W3               0-12 -1.20  12-24 -1.15  24-36 -1.09  36-48 -1.21  48-60 -1.06  60-72 -1.24  72-84 -0.96
+tcn_store_W5b              0-12 -1.25  12-24 -1.15  24-36 -1.17  36-48 -1.09  48-60 -1.18  60-72 -1.19  72-84 -1.48
+tcn_store_base             0-12 -1.25  12-24 -1.15  24-36 -1.17  36-48 -1.09  48-60 -1.18  60-72 -1.19  72-84 -1.50
+
+== Long runs: state norm p95 at 1 s vs last second ==
+attn_full_K5               p95    10.74 ->    11.62 at 72 s
+lru_base                   p95    30.83 ->    29.93 at 72 s
+lru_base6x                 p95    33.39 ->    34.64 at 72 s
+lru_wide_base              p95    29.71 ->    29.60 at 72 s
+tcn_base                   p95    15.89 ->    15.52 at 72 s
+tcn_store_base             p95    30.23 ->    24.26 at 72 s

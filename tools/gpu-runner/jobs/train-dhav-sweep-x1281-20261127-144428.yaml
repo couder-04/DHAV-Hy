@@ -1,0 +1,12 @@
+goal: x1281 sweep PART 2 wave shard 1/3 from block 0
+submitter: team
+code: release-src/train-dhav-sweep-x1281-20261127-144428
+command: python experiments/dhav-sweep-x1281/run_dhav.py --part 2 --shard 1/3 --block
+  100 --block-start 0 --p2-dist stage2 --t-end 12 --procs 16 --hours 2.8
+est_hours: 3.5
+bots: 1
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 16
+server: a100

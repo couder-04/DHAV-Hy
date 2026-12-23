@@ -1,0 +1,20 @@
+goal: rarl-mk7 GPU smoke
+submitter: team
+code: release-src/train-rarl-mk7-20261130-071756
+command: XLA_PYTHON_CLIENT_PREALLOCATE=false .venv/bin/python experiments/rarl-mk7/run_dhav.py
+  --smoke --device cuda --override '{"run":{"iterations":30,"save_interval":10}}'
+est_hours: 0.5
+bots: 128
+gpus: 1
+cpus: 8
+server: a100
+setup: (command -v uv >/dev/null && uv venv -q --python 3.12 .venv || python -m venv
+  .venv) && (command -v uv >/dev/null && uv pip install -q --python .venv/bin/python
+  torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126 || .venv/bin/pip
+  install -q torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126) &&
+  (command -v uv >/dev/null && uv pip install -q --python .venv/bin/python jax==0.12.0.1
+  jaxlib==0.12.0.1 jax-cuda12-plugin==0.12.0.1 jax-cuda12-pjrt==0.12.0.1 'mujoco>=4.0.0'
+  'mujoco-mjx>=4.0.0' numpy==2.5.4 PyYAML scipy || .venv/bin/pip install -q jax==0.12.0.1
+  jaxlib==0.12.0.1 jax-cuda12-plugin==0.12.0.1 jax-cuda12-pjrt==0.12.0.1 'mujoco>=4.0.0'
+  'mujoco-mjx>=4.0.0' numpy==2.5.4 PyYAML scipy)
+est_vram_gib: 4

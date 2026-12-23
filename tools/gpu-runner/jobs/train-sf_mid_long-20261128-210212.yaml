@@ -1,0 +1,11 @@
+goal: Train sf_mid_long
+submitter: team
+code: release-src/train-sf_mid_long-20261128-210212
+command: python train_job.py sf_mid_long
+est_hours: 0.78
+bots: 4096
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

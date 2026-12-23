@@ -1,0 +1,11 @@
+goal: "X3: fine-tune team RMA r10j (the base that climbs 8 cm stairs) with stair curriculum (40%, 30 cm treads, 3-12 cm risers), riser-lift reward (contact-triggered, cf. CTBC 2025 / Chamorro 2024), and 20% of episodes reset already rolling at 3-8 m/s so the low-speed net learns to take over from the dash gait and brake; pushes to 2.0 m/s; phase 2 + export. Deadline 08:30 IST"
+submitter: team
+code: release-src/rma-x3-20261128
+command: STAGE=r10k WARM=r10j_it499.pt ITERS=900 NENVS=8192 SEED=21 R10_STAIRS=0.40 R9_WZ=2.0 X1_VX=3.2 X1_PUSH=2.0 X2_STEP_W=0.30 X2_STEP_LO=0.03 X2_STEP_HI=0.12 X2_FACE_W=2.0 X2_FACE_RATIO=0.5 X3_FAST_P=0.20 X3_FAST_LO=3.0 X3_FAST_HI=8.0 python train_job.py
+est_hours: 2.0
+bots: 8192
+vram_base_gib: 2.0
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

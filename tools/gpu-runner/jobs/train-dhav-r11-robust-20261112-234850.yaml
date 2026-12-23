@@ -1,0 +1,12 @@
+goal: Train DHAV-Hy round 11 robust (from scratch)
+submitter: team
+code: release-src/train-dhav-r11-robust-20261112-234850
+command: python train_job.py dhav-r11-robust
+est_hours: 8.07
+bots: 16000
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 2
+cpus: 8
+server: rudra
+gpu_mode: parallel

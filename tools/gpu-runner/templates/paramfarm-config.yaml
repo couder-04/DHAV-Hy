@@ -1,0 +1,36 @@
+# Private config for the PARAM queue. Copy to ~/.paramfarm/config.yaml and fill in. NEVER commit the filled copy:
+# it names the cluster account, host and reservation. `farm-param install` copies the `param:` block to PARAM.
+alias: worker-NN                     # your farm alias
+ssh:
+  host: <PARAM login host>
+  port: <port>
+  user: <cluster account>
+  control_path: ~/.ssh/cm-<name>     # the ControlPath of the login command you run by hand (docs/OPERATIONS.md)
+login_node: login05                  # the dispatcher's screen lives here
+repo_url: https://github.com/energy-dust/GPU_Runner.git
+branch: main
+poll_s: 60
+
+param:                               # only people who run the bridge or install need this block
+  farm: /scratch/<account>/paramfarm # the queue's folder on PARAM ($FARM)
+  R: /scratch/<account>/<data checkout>   # $R: the data checkout with env/, datasets/, data/
+  python: /scratch/<account>/<data checkout>/env/bin/python
+  user: <cluster account>
+  reservation: <reservation name>    # or null
+  reservation_end: "2026-11-15T18:00:00+05:30"   # fallback; the dispatcher reads the real end from scontrol
+  after_reservation: hold            # hold | partition
+  partition: gpu
+  cpu_partition: cpu                 # where CPU jobs (gpus: 0) run
+  max_cpu_jobs: 2                    # CPU jobs at once
+  cpu_exclude: null                  # nodes CPU jobs must avoid, comma separated
+  job_prefix: pf-                    # start of every SLURM job name
+  exclusive_nodes: true              # true when every SLURM job gets a whole node
+  auto_approve_idle: false           # keep false
+  nodes: [<node>]                    # nodes the farm may use (empty = all nodes of the reservation)
+  borrow_nodes: []                   # another team's nodes: used only while idle, after the own nodes (pilot mode)
+  max_gpus: 2
+  cpus_per_gpu: 22
+  mem_per_gpu_gb: 0                  # 0 = --mem=0 (required on PARAM's GPU nodes)
+  min_free_gb: 80
+  ckpt_min: 20
+  webhook_url: null                  # optional: Discord/Slack-style webhook for job-ended messages

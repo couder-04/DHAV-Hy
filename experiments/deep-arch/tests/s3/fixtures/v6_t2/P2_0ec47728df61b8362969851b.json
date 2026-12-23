@@ -1,0 +1,30 @@
+{
+ "audited": [],
+ "cell_ids": [
+  "T2-13f7b5af8bcbc3c24b6a3308",
+  "T2-f2b5c4fc3f7f3ad543e92593",
+  "T2-199e1628b5043e67686a9ddd",
+  "T2-66332e144526123e678e4ed0",
+  "T2-1bf4de1c3eb295c40a4d9de7"
+ ],
+ "cell_plan_sha256": "a8e69759bb40faedb67e68f7ae895beef0403c8a6ab70848761fea37340c83b3",
+ "coarse": {
+  "0": "fail",
+  "1": "pass",
+  "2": "fail",
+  "3": "fail"
+ },
+ "confirmation": {
+  "1": "fail"
+ },
+ "edge_cell_id": null,
+ "hardest_confirmed_index": null,
+ "line_id": "0ec47728df61b8362969851b",
+ "out_of_range": [],
+ "policy": "shall_not_fall",
+ "priority": 2,
+ "pruned": [
+  "T2-1bf4de1c3eb295c40a4d9de7"
+ ],
+ "test": "T2"
+}

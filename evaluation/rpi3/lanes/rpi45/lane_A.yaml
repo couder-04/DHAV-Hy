@@ -1,0 +1,117 @@
+# rpi45, lane A: the 103 rows this board runs. A READING COPY — do not pass it to hil.py.
+#
+# The runnable command is the whole bench plus the lane flag, because the three lanes are one bench
+# only while all three hash the same file:
+#     hil.py bench --jobs-file lanes/rpi45/rpi45.yaml --lane A ...
+# `hil.py merge` refuses lanes whose jobs-file sha256 or bench name disagree, and this copy has
+# neither — running it would cost the lane and then fail to merge.
+# 103 jobs, 1660 simulated seconds.
+
+name: rpi45-laneA-view
+wall_factor: 1.6
+profile: organiser
+jobs:
+  - {case: bat/brake_9half, set: 31, lane: A, seed: 0}
+  - {case: bat/cot_2, set: 31, lane: A, seed: 0}
+  - {case: bat/hills_9, set: 31, lane: A, seed: 0}
+  - {case: bat/obst_1.5, set: 31, lane: A, seed: 0}
+  - {case: bat/pitch_6, set: 31, lane: A, seed: 0}
+  - {case: bat/push_0, set: 31, lane: A, seed: 0}
+  - {case: bat/push_2r, set: 31, lane: A, seed: 0}
+  - {case: bat/push_9, set: 31, lane: A, seed: 0}
+  - {case: bat/temple_2.4, set: 31, lane: A, seed: 0}
+  - {case: bat/wash_4, set: 31, lane: A, seed: 0}
+  - {case: bat/wash_9, set: 31, lane: A, seed: 0}
+  - {case: env/rand_10, set: 31, lane: A, seed: 0}
+  - {case: g6/L_realistic_flat_cmd6, set: 41, lane: A, seed: 0}
+  - {case: g6/S_combined_flat_cmd5_s101, set: 41, lane: A, seed: 0}
+  - {case: g6/S_combined_ramp15_up_cmd8_s202, set: 41, lane: A, seed: 0}
+  - {case: g6/S_combined_rough_cmd4_s101, set: 41, lane: A, seed: 0}
+  - {case: g6/S_combined_small_bumps_cmd9_s202, set: 41, lane: A, seed: 0}
+  - {case: gate/hands_off_5, set: 21, lane: A, seed: 0}
+  - {case: gate/push_2, set: 21, lane: A, seed: 0}
+  - {case: gate/roll_flat_3, set: 21, lane: A, seed: 0}
+  - {case: gate/turn_2, set: 21, lane: A, seed: 0}
+  - {case: om/dash_full_mu0.5, set: 41, lane: A, seed: 0}
+  - {case: om/dash_full_pay10, set: 41, lane: A, seed: 0}
+  - {case: om/om_flat_vx+1, set: 41, lane: A, seed: 0}
+  - {case: om/om_flat_vx+2, set: 41, lane: A, seed: 0}
+  - {case: om/om_flat_vx+5, set: 41, lane: A, seed: 0}
+  - {case: om/om_flat_vx+8, set: 41, lane: A, seed: 0}
+  - {case: om/om_flat_wz+1, set: 41, lane: A, seed: 0}
+  - {case: om/om_pay10_vx+0, set: 41, lane: A, seed: 0}
+  - {case: om/om_pay10_vx+5, set: 41, lane: A, seed: 0}
+  - {case: om/om_pay10_vx+9, set: 41, lane: A, seed: 0}
+  - {case: om/om_ramp15_vx+0, set: 41, lane: A, seed: 0}
+  - {case: om/om_ramp15_vx-1, set: 41, lane: A, seed: 0}
+  - {case: om/om_ramp25_vx+6, set: 41, lane: A, seed: 0}
+  - {case: om/ps_mu1.0_vx6, set: 41, lane: A, seed: 0}
+  - {case: om/ps_pay10_commm14_vx+6, set: 41, lane: A, seed: 0}
+  - {case: om/ps_pay10_commp14_vx+6, set: 41, lane: A, seed: 0}
+  - {case: om/ps_pay10_compm14_vx+6, set: 41, lane: A, seed: 0}
+  - {case: om/ps_pay10_compp14_vx+6, set: 41, lane: A, seed: 0}
+  - {case: om/ps_push250_stand_R, set: 41, lane: A, seed: 0}
+  - {case: om/ps_push250_vx3_R, set: 41, lane: A, seed: 0}
+  - {case: om/ps_push250_vx6_R, set: 41, lane: A, seed: 0}
+  - {case: om/ps_yaw_vx+6_wz+0.5, set: 41, lane: A, seed: 0}
+  - {case: om/rw_mu0.3_vxfull, set: 41, lane: A, seed: 0}
+  - {case: om/rw_ramp15_down_vx0, set: 41, lane: A, seed: 0}
+  - {case: om/rw_stairs8_vx1, set: 41, lane: A, seed: 0}
+  - {case: rob/com_kg10_x+0.07_y+0.00, set: 31, lane: A, seed: 0}
+  - {case: rob/com_kg10_x-0.07_y-0.07, set: 31, lane: A, seed: 0}
+  - {case: rob/friction_mu0.6_cmd1.5, set: 31, lane: A, seed: 0}
+  - {case: rob/friction_mu1_cmd1, set: 31, lane: A, seed: 0}
+  - {case: rob/payload_cmd1_kg0, set: 31, lane: A, seed: 0}
+  - {case: rob/push_dur0.05_f250, set: 31, lane: A, seed: 0}
+  - {case: rob/push_f150_cmd1.5, set: 31, lane: A, seed: 0}
+  - {case: rob/push_f250_cmd1.5, set: 31, lane: A, seed: 0}
+  - {case: std/ev_vx_+0, set: 21, lane: A, seed: 0}
+  - {case: std/ev_vx_+1.5, set: 21, lane: A, seed: 0}
+  - {case: std/ev_vx_+3, set: 21, lane: A, seed: 0}
+  - {case: std/ev_vx_-2, set: 21, lane: A, seed: 0}
+  - {case: std/ev_vy_+1.5, set: 21, lane: A, seed: 0}
+  - {case: std/ev_vy_-1.5, set: 21, lane: A, seed: 0}
+  - {case: std/ev_wz_+1.5, set: 21, lane: A, seed: 0}
+  - {case: std/ev_wz_-1, set: 21, lane: A, seed: 0}
+  - {case: std/hold_5, set: 1, lane: A, seed: 0}
+  - {case: std/hold_5_t0, set: 21, lane: A, seed: 0}
+  - {case: std/pitch_full, set: 11, lane: A, seed: 0}
+  - {case: std/push_5, set: 1, lane: A, seed: 0}
+  - {case: std/regear_7, set: 1, lane: A, seed: 0}
+  - {case: std/roll_flat_2, set: 11, lane: A, seed: 0}
+  - {case: std/temple_1, set: 11, lane: A, seed: 0}
+  - {case: std/temple_2, set: 11, lane: A, seed: 0}
+  - {case: terra/dry_sand, set: 31, lane: A, seed: 0}
+  - {case: terra/wet_grass, set: 31, lane: A, seed: 0}
+  - {case: g6/L_realistic_flat_cmd11, set: 50, lane: A, seed: 0}
+  - {case: g6/L_realistic_flat_cmd9, set: 50, lane: A, seed: 0}
+  - {case: g6/S_combined_flat_cmd9_s202, set: 50, lane: A, seed: 0}
+  - {case: g6/S_combined_ramp25_up_cmd3_s101, set: 50, lane: A, seed: 0}
+  - {case: g6/S_combined_rough_cmd8_s202, set: 50, lane: A, seed: 0}
+  - {case: g6/S_combined_soft_ground_cmd5_s101, set: 50, lane: A, seed: 0}
+  - {case: om/dash_full_pay10_ps, set: 50, lane: A, seed: 0}
+  - {case: om/dash_full_uneven5, set: 50, lane: A, seed: 0}
+  - {case: om/om_flat_vx+10, set: 50, lane: A, seed: 0}
+  - {case: om/om_flat_vx+3, set: 50, lane: A, seed: 0}
+  - {case: om/om_flat_vx+6, set: 50, lane: A, seed: 0}
+  - {case: om/om_flat_vx+9, set: 50, lane: A, seed: 0}
+  - {case: om/om_flat_vy+0.5, set: 50, lane: A, seed: 0}
+  - {case: om/om_flat_wz-1, set: 50, lane: A, seed: 0}
+  - {case: om/om_pay10_vx+3, set: 50, lane: A, seed: 0}
+  - {case: om/om_pay10_vx+6, set: 50, lane: A, seed: 0}
+  - {case: om/om_push150_vx5_L, set: 50, lane: A, seed: 0}
+  - {case: om/om_ramp15_vx+11, set: 50, lane: A, seed: 0}
+  - {case: om/om_ramp25_vx+0, set: 50, lane: A, seed: 0}
+  - {case: om/om_ramp25_vx-1, set: 50, lane: A, seed: 0}
+  - {case: om/ps_mu0.4_vx6, set: 50, lane: A, seed: 0}
+  - {case: om/ps_pay10_commm14_vx+0, set: 50, lane: A, seed: 0}
+  - {case: om/ps_pay10_commp14_vx+0, set: 50, lane: A, seed: 0}
+  - {case: om/ps_pay10_compm14_vx+0, set: 50, lane: A, seed: 0}
+  - {case: om/ps_pay10_compp14_vx+0, set: 50, lane: A, seed: 0}
+  - {case: om/ps_uneven5_vx+2, set: 50, lane: A, seed: 0}
+  - {case: om/ps_yaw_vx+3_wz+0.5, set: 50, lane: A, seed: 0}
+  - {case: om/ps_yaw_vx+6_wz-0.5, set: 50, lane: A, seed: 0}
+  - {case: om/rw_cross8_vx6, set: 50, lane: A, seed: 0}
+  - {case: om/rw_ramp15_pay10_vx0, set: 50, lane: A, seed: 0}
+  - {case: terra/mud, set: 50, lane: A, seed: 0}
+

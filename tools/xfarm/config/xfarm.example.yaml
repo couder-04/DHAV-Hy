@@ -1,0 +1,96 @@
+# Copy to config/xfarm.yaml (git-ignored). Every key is optional; env vars win:
+#   XFARM_<SECTION>__<KEY>=value   e.g. XFARM_QUEUE__REMOTE, XFARM_WORKER__NAME
+#   DHAV_ASSETS_DIR, XFARM_STARTER_DIR, XFARM_TASK_ID, XFARM_BENCHMARKS
+github:
+  org: energy-dust
+  xfarm_repo: xfarm          # also hosts the `queue` branch
+  environments_repo: environments
+  benchmarks_repo: benchmarks
+
+envsuite:                        # frozen eval suite (must match pyproject pin)
+  git: https://github.com/energy-dust/environments
+  tag: v1.2.2
+  suite_version: v1.2.2             # v1 results stay in their own leaderboard section
+
+queue:
+  mode: branch                   # JSON files on the `queue` branch (see README)
+  remote: null                   # null -> this clone's origin
+  branch: queue
+  stale_claim_min: 45            # claimed-but-not-submitted jobs return to the queue after this
+
+worker:
+  name: null                     # your nickname in `xfarm status` (default: anonymous hash)
+  targets: [kaggle, colab]       # what this laptop serves; add param if you have PARAM ssh
+  poll_s: 120
+  max_active: 4
+  auto_publish: true             # write full-suite results into the benchmarks clone
+  auto_push: false               # true -> also push benchmarks (needs write access)
+
+paths:
+  assets_dir: <FILL_ME>          # robot assets folder (license: never commit it)
+  starter_dir: <FILL_ME>         # starter kit root (registers the training task)
+  benchmarks_clone: ../benchmarks
+  envsuite_repo: ../environments   # local environments clone; remote jobs get envsuite built from it
+  runs_dir: runs
+
+train:
+  task_id: <FILL_ME>             # mjlab task id registered by task_module
+  task_module: <FILL_ME>         # python module (inside starter_dir) that registers it
+  device: auto                   # auto | cpu | cuda:0
+  mode: split                    # split: the train job exports final.pt and exits, a separate eval job
+                                 #   (queued automatically) scores it; combined: train + eval in one job
+  env_close_timeout_s: 60        # combined mode: a hung env.close() is abandoned after this many seconds
+
+eval_job:
+  budget_h: 2.0                  # GPU hours reserved for a split-mode eval job
+
+remote:
+  assets_subdir: <FILL_ME>       # assets path inside the starter kit (Kaggle/Colab/PARAM)
+  code_source: archive           # archive (default): the worker builds envsuite + xfarm wheels from local
+                                 #   clones and ships them with the job, so remote jobs need NO GitHub access
+                                 # git: remote pip-installs from GitHub (private repos: GITHUB_TOKEN secret)
+
+drive:
+  folder_link: <FILL_ME>         # shared Drive folder URL (stored next to results)
+  folder_id: <FILL_ME>
+  local_path: null               # Google Drive for desktop path of that folder, e.g. ~/Google Drive/Shared drives/xfarm
+  colab_root: /content/drive/MyDrive/xfarm   # same folder as seen from Colab
+  starter_zip: starter.zip       # starter kit zip inside colab_root
+
+kaggle:
+  pool_file: secrets/pool.enc
+  weekly_gpu_hours: 30
+  max_session_hours: 11.5
+  accelerator: gpu               # gpu | NvidiaTeslaT4 | NvidiaTeslaP100 | none
+  starter_dataset: <FILL_ME>     # private Kaggle dataset with the starter kit zip, owner/slug
+  code_transport: dataset        # dataset: private <account>/xfarm-code-<commits> dataset, made once per
+                                 #   commit and reused | inline: wheels embedded in run.py (no dataset)
+  max_running_kernels: 2         # Kaggle allows 2 running GPU sessions per account; busy accounts are skipped
+  check_starter_access: true     # skip pool accounts that cannot see starter_dataset (`xfarm pool check`)
+  starter_check_ttl_min: 30      # re-check each account at most this often
+
+param:
+  config_file: config/param.yaml
+
+gate:                            # xfarm promote
+  metric: score                  # suites v1/v1.1: aggregate score, higher is better
+  margin_abs: 0.0                # (v1/v1.1 only)
+  margin_rel: 0.02               # need >= best * 1.02 (v1/v1.1 only)
+  allow_extra_falls: 0           # (v1/v1.1 only)
+  require_suite_gate: true       # suite v1.2: must pass the safety gate AND rank above the
+                                 # baseline in section 5 order; `xfarm promote --force` overrides
+  baseline: leaderboard          # or a path to a results.json
+
+orgcheck:                        # organiser's starter-kit sweep after eval (reported, never scored)
+  enabled: true                  # needs paths.starter_dir; a missing/failing script is only a warning
+  terrain: false                 # also run their all-terrain pass (slow)
+  timeout_min: 30
+  vx_max: null                   # forward sweep top; null -> deploy.yaml commands.vx_max -> 5.0
+
+checks:                          # xfarm smoke / xfarm check (deployability)
+  act_dim: 16                    # a single network with 16 outputs
+  policy_hz: 50                  # deploy.yaml policy_dt must be 0.02
+  target_budget_ms: 20           # one 50 Hz tick on the Raspberry Pi 4B
+  laptop_budget_ms: 5            # assumption: RPi 4B ~4x slower than one laptop core
+  max_action_std: 0.5            # warn when the PPO action std is above this
+  latency_iters: 300

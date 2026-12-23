@@ -1,0 +1,8 @@
+\section{Conclusion}\label{sec:conclusion}
+We presented a staged controller for blind locomotion on DHAV-Hy: sensing, a hidden-state estimate with uncertainty, an actor and an output guard, tested stage by stage, exported as one 50~Hz policy with safety as budgeted costs.
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Speed and safety pull apart.} Clean policies stop near 7.3~m/s (hybrid gait: 7.455~m/s peak, no falls in 120 gate runs); the fastest (9.40~m/s) fall under delay and pushes. Selection excludes falls and self-contact, then compares speed.
+  \item \textbf{The simulated robot matters more than the network.} Joint damping halved one policy's speed, the contact model changed peak speed almost threefold, and 20--45~ms of delay turned zero falls into eight or nine in twelve.
+  \item \textbf{Staging makes failures traceable.} The held-out driver test exposed an estimator gain that did not generalise; the replay separated three incident types, and Pi overruns were traced to nested wrappers (847 to 21 misses in 6,000 calls) and weight layout.
+\end{enumerate}
+Next: remove the staged rolling checkpoint's leg strikes before training it to sprint, close the open deployability checks (250~N push, turning), and pass the organisers' safety evaluation before the physical dash.

@@ -1,0 +1,1923 @@
+{
+ "documentId": "1jL4HhXBYyk8w9vu-Ke_EX1xglv5FeRomFSlQeiHf0Yg",
+ "title": "Policy Benchmark: Logging, Evaluation and Simulation-to-Hardware Factors",
+ "revisionId": null,
+ "tab": {
+  "tabId": "t.0",
+  "title": "Tab 1"
+ },
+ "tabs": [
+  {
+   "tabId": "t.0",
+   "title": "Tab 1"
+  }
+ ],
+ "elements": [
+  {
+   "start": 1,
+   "end": 74,
+   "style": "HEADING_1",
+   "text": "Policy Benchmark: Logging, Evaluation and Simulation-to-Hardware Factors"
+  },
+  {
+   "start": 74,
+   "end": 75,
+   "text": ""
+  },
+  {
+   "start": 75,
+   "end": 130,
+   "style": "HEADING_2",
+   "text": "1. Quantities logged during training (every iteration)"
+  },
+  {
+   "start": 130,
+   "end": 2425,
+   "table": "14x4",
+   "cells": [
+    {
+     "start": 133,
+     "end": 142,
+     "text": "Quantity"
+    },
+    {
+     "start": 143,
+     "end": 154,
+     "text": "Definition"
+    },
+    {
+     "start": 155,
+     "end": 173,
+     "text": "Healthy behaviour"
+    },
+    {
+     "start": 174,
+     "end": 182,
+     "text": "Informs"
+    },
+    {
+     "start": 184,
+     "end": 200,
+     "text": "Reward per term"
+    },
+    {
+     "start": 201,
+     "end": 241,
+     "text": "Sum of each reward term over an episode"
+    },
+    {
+     "start": 242,
+     "end": 334,
+     "text": "Tracking terms 60\u201380% of the positive reward; no single penalty above about 20% of tracking"
+    },
+    {
+     "start": 335,
+     "end": 350,
+     "text": "Reward weights"
+    },
+    {
+     "start": 352,
+     "end": 371,
+     "text": "Termination causes"
+    },
+    {
+     "start": 372,
+     "end": 478,
+     "text": "Fraction of episodes ending by time-out, trunk contact, tilt, numerical divergence or not-a-number values"
+    },
+    {
+     "start": 479,
+     "end": 518,
+     "text": "Falls decreasing; divergence near zero"
+    },
+    {
+     "start": 519,
+     "end": 564,
+     "text": "Robustness during training; simulator health"
+    },
+    {
+     "start": 566,
+     "end": 583,
+     "text": "Curriculum state"
+    },
+    {
+     "start": 584,
+     "end": 685,
+     "text": "Commanded speed ceiling, active fraction of the command grid, curriculum success rate, terrain level"
+    },
+    {
+     "start": 686,
+     "end": 693,
+     "text": "Rising"
+    },
+    {
+     "start": 694,
+     "end": 751,
+     "text": "Whether high speed and hard terrain are actually trained"
+    },
+    {
+     "start": 753,
+     "end": 772,
+     "text": "Achieved behaviour"
+    },
+    {
+     "start": 773,
+     "end": 825,
+     "text": "Forward speed reached, peak tilt, cost of transport"
+    },
+    {
+     "start": 826,
+     "end": 861,
+     "text": "Achieved speed follows the ceiling"
+    },
+    {
+     "start": 862,
+     "end": 913,
+     "text": "What the robot does, independent of reward weights"
+    },
+    {
+     "start": 915,
+     "end": 956,
+     "text": "Explained variance of the value function"
+    },
+    {
+     "start": 957,
+     "end": 995,
+     "text": "1 \u2212 Var(return \u2212 value) / Var(return)"
+    },
+    {
+     "start": 996,
+     "end": 1006,
+     "text": "Above 0.8"
+    },
+    {
+     "start": 1007,
+     "end": 1070,
+     "text": "Whether the critic is usable; if not, the advantages are noise"
+    },
+    {
+     "start": 1072,
+     "end": 1142,
+     "text": "Kullback\u2013Leibler divergence, clip fraction, maximum probability ratio"
+    },
+    {
+     "start": 1143,
+     "end": 1285,
+     "text": "Kullback\u2013Leibler divergence between the policy before and after the update; share of samples whose ratio leaves [1 \u2212 \u03b5, 1 + \u03b5]; largest ratio"
+    },
+    {
+     "start": 1286,
+     "end": 1331,
+     "text": "Divergence about 0.01; clip fraction 0.1\u20130.2"
+    },
+    {
+     "start": 1332,
+     "end": 1361,
+     "text": "Learning rate and clip range"
+    },
+    {
+     "start": 1363,
+     "end": 1414,
+     "text": "Gradient norm (actor and critic, mean and maximum)"
+    },
+    {
+     "start": 1415,
+     "end": 1446,
+     "text": "Global L2 norm before clipping"
+    },
+    {
+     "start": 1447,
+     "end": 1455,
+     "text": "About 1"
+    },
+    {
+     "start": 1456,
+     "end": 1524,
+     "text": "Stability; persistent large values mean clipping sets the step size"
+    },
+    {
+     "start": 1526,
+     "end": 1597,
+     "text": "Action standard deviation (minimum and maximum over action dimensions)"
+    },
+    {
+     "start": 1598,
+     "end": 1627,
+     "text": "Exploration noise per action"
+    },
+    {
+     "start": 1628,
+     "end": 1645,
+     "text": "Decreases slowly"
+    },
+    {
+     "start": 1646,
+     "end": 1700,
+     "text": "Entropy coefficient; early collapse stops exploration"
+    },
+    {
+     "start": 1702,
+     "end": 1715,
+     "text": "Critic error"
+    },
+    {
+     "start": 1716,
+     "end": 1830,
+     "text": "Temporal-difference error r + \u03b3(1 \u2212 done)V(s\u2032) \u2212 V(s); root mean square of (return \u2212 value); raw advantage spread"
+    },
+    {
+     "start": 1831,
+     "end": 1842,
+     "text": "Decreasing"
+    },
+    {
+     "start": 1843,
+     "end": 1908,
+     "text": "Critic capacity; discount and generalised-advantage-estimation \u03bb"
+    },
+    {
+     "start": 1910,
+     "end": 1920,
+     "text": "Done rate"
+    },
+    {
+     "start": 1921,
+     "end": 1956,
+     "text": "Share of steps that end an episode"
+    },
+    {
+     "start": 1957,
+     "end": 1968,
+     "text": "Decreasing"
+    },
+    {
+     "start": 1969,
+     "end": 1980,
+     "text": "Robustness"
+    },
+    {
+     "start": 1982,
+     "end": 2007,
+     "text": "Wheel command saturation"
+    },
+    {
+     "start": 2008,
+     "end": 2056,
+     "text": "Share of wheel actions at the wheel-speed limit"
+    },
+    {
+     "start": 2057,
+     "end": 2068,
+     "text": "Below 0.05"
+    },
+    {
+     "start": 2069,
+     "end": 2134,
+     "text": "Whether the wheel envelope limits speed, so that legs are needed"
+    },
+    {
+     "start": 2136,
+     "end": 2153,
+     "text": "Auxiliary losses"
+    },
+    {
+     "start": 2154,
+     "end": 2249,
+     "text": "Estimator, contrastive, variational autoencoder and adaptation losses, depending on the method"
+    },
+    {
+     "start": 2250,
+     "end": 2269,
+     "text": "Fall, then flatten"
+    },
+    {
+     "start": 2270,
+     "end": 2310,
+     "text": "Whether the estimator or encoder learns"
+    },
+    {
+     "start": 2312,
+     "end": 2323,
+     "text": "Throughput"
+    },
+    {
+     "start": 2324,
+     "end": 2398,
+     "text": "Environment steps per second, graphics memory, minutes per 100 iterations"
+    },
+    {
+     "start": 2399,
+     "end": 2406,
+     "text": "Stable"
+    },
+    {
+     "start": 2407,
+     "end": 2424,
+     "text": "Compute planning"
+    }
+   ]
+  },
+  {
+   "start": 2425,
+   "end": 2491,
+   "style": "HEADING_2",
+   "text": "2. Quantities recorded per control step during evaluation (50 Hz)"
+  },
+  {
+   "start": 2491,
+   "end": 2711,
+   "text": "\"Observed\" means the value as given to the policy, after noise, delay and scaling. \"True\" means simulator ground truth. One file per evaluation run, with the run's randomised parameters and joint names stored alongside."
+  },
+  {
+   "start": 2711,
+   "end": 5029,
+   "table": "19x4",
+   "cells": [
+    {
+     "start": 2714,
+     "end": 2723,
+     "text": "Quantity"
+    },
+    {
+     "start": 2724,
+     "end": 2729,
+     "text": "Size"
+    },
+    {
+     "start": 2730,
+     "end": 2735,
+     "text": "Unit"
+    },
+    {
+     "start": 2736,
+     "end": 2742,
+     "text": "Shows"
+    },
+    {
+     "start": 2744,
+     "end": 2816,
+     "text": "Command: forward, lateral and yaw velocity; body height, pitch and roll"
+    },
+    {
+     "start": 2817,
+     "end": 2823,
+     "text": "3 + 3"
+    },
+    {
+     "start": 2824,
+     "end": 2843,
+     "text": "m/s, rad/s, m, rad"
+    },
+    {
+     "start": 2844,
+     "end": 2858,
+     "text": "The reference"
+    },
+    {
+     "start": 2860,
+     "end": 2887,
+     "text": "Body linear velocity, true"
+    },
+    {
+     "start": 2888,
+     "end": 2890,
+     "text": "3"
+    },
+    {
+     "start": 2891,
+     "end": 2895,
+     "text": "m/s"
+    },
+    {
+     "start": 2896,
+     "end": 2920,
+     "text": "Tracking, lateral drift"
+    },
+    {
+     "start": 2922,
+     "end": 2968,
+     "text": "Body linear velocity, estimated by the policy"
+    },
+    {
+     "start": 2969,
+     "end": 2971,
+     "text": "3"
+    },
+    {
+     "start": 2972,
+     "end": 2976,
+     "text": "m/s"
+    },
+    {
+     "start": 2977,
+     "end": 3021,
+     "text": "Estimator bias at high speed and under slip"
+    },
+    {
+     "start": 3023,
+     "end": 3059,
+     "text": "Latent vector of the method, if any"
+    },
+    {
+     "start": 3060,
+     "end": 3065,
+     "text": "8\u201316"
+    },
+    {
+     "start": 3066,
+     "end": 3068,
+     "text": "\u2014"
+    },
+    {
+     "start": 3069,
+     "end": 3119,
+     "text": "Response to friction, payload and terrain changes"
+    },
+    {
+     "start": 3121,
+     "end": 3204,
+     "text": "Angular velocity, projected gravity vector, roll / pitch / yaw (observed and true)"
+    },
+    {
+     "start": 3205,
+     "end": 3215,
+     "text": "3 + 3 + 3"
+    },
+    {
+     "start": 3216,
+     "end": 3240,
+     "text": "rad/s, unit vector, rad"
+    },
+    {
+     "start": 3241,
+     "end": 3309,
+     "text": "Inertial measurement unit as seen by the policy and as it really is"
+    },
+    {
+     "start": 3311,
+     "end": 3356,
+     "text": "Body position; height above the local ground"
+    },
+    {
+     "start": 3357,
+     "end": 3363,
+     "text": "3 + 1"
+    },
+    {
+     "start": 3364,
+     "end": 3366,
+     "text": "m"
+    },
+    {
+     "start": 3367,
+     "end": 3403,
+     "text": "Distance, drift over 100 m, sinking"
+    },
+    {
+     "start": 3405,
+     "end": 3519,
+     "text": "Whole-body centre of mass: position and velocity; distance of its ground projection from the support-polygon edge"
+    },
+    {
+     "start": 3520,
+     "end": 3530,
+     "text": "3 + 3 + 1"
+    },
+    {
+     "start": 3531,
+     "end": 3538,
+     "text": "m, m/s"
+    },
+    {
+     "start": 3539,
+     "end": 3595,
+     "text": "Balance, effect of payload, tipping margin when turning"
+    },
+    {
+     "start": 3597,
+     "end": 3695,
+     "text": "Joint positions and velocities (observed and true); distance of each leg joint to its range limit"
+    },
+    {
+     "start": 3696,
+     "end": 3709,
+     "text": "16 + 16 + 12"
+    },
+    {
+     "start": 3710,
+     "end": 3721,
+     "text": "rad, rad/s"
+    },
+    {
+     "start": 3722,
+     "end": 3757,
+     "text": "Posture; closeness to joint limits"
+    },
+    {
+     "start": 3759,
+     "end": 3845,
+     "text": "Joint torque; torque available from the motor torque\u2013speed curve at the current speed"
+    },
+    {
+     "start": 3846,
+     "end": 3854,
+     "text": "16 + 16"
+    },
+    {
+     "start": 3855,
+     "end": 3859,
+     "text": "N\u00b7m"
+    },
+    {
+     "start": 3860,
+     "end": 3919,
+     "text": "Saturation and voltage limit in use (the ratio of the two)"
+    },
+    {
+     "start": 3921,
+     "end": 3971,
+     "text": "Policy action, raw and after scaling; action rate"
+    },
+    {
+     "start": 3972,
+     "end": 3980,
+     "text": "16 + 16"
+    },
+    {
+     "start": 3981,
+     "end": 3983,
+     "text": "\u2014"
+    },
+    {
+     "start": 3984,
+     "end": 4003,
+     "text": "Jerkiness, chatter"
+    },
+    {
+     "start": 4005,
+     "end": 4079,
+     "text": "Mechanical power per joint (torque \u00d7 joint velocity), total power, energy"
+    },
+    {
+     "start": 4080,
+     "end": 4091,
+     "text": "16 + 1 + 1"
+    },
+    {
+     "start": 4092,
+     "end": 4097,
+     "text": "W, J"
+    },
+    {
+     "start": 4098,
+     "end": 4130,
+     "text": "Cost of transport, battery load"
+    },
+    {
+     "start": 4132,
+     "end": 4243,
+     "text": "Wheel speed; wheel slip = wheel speed \u00d7 radius \u2212 ground speed of the contact point along the rolling direction"
+    },
+    {
+     "start": 4244,
+     "end": 4250,
+     "text": "4 + 4"
+    },
+    {
+     "start": 4251,
+     "end": 4262,
+     "text": "rad/s, m/s"
+    },
+    {
+     "start": 4263,
+     "end": 4324,
+     "text": "Traction, wheel spin at the start, speed estimate under slip"
+    },
+    {
+     "start": 4326,
+     "end": 4391,
+     "text": "Wheel\u2013ground contact force (normal and tangential); contact flag"
+    },
+    {
+     "start": 4392,
+     "end": 4402,
+     "text": "4 \u00d7 3 + 4"
+    },
+    {
+     "start": 4403,
+     "end": 4405,
+     "text": "N"
+    },
+    {
+     "start": 4406,
+     "end": 4471,
+     "text": "Load distribution, impacts, wheel lift-off, left\u2013right imbalance"
+    },
+    {
+     "start": 4473,
+     "end": 4519,
+     "text": "Self-collision and trunk\u2013ground contact flags"
+    },
+    {
+     "start": 4520,
+     "end": 4522,
+     "text": "n"
+    },
+    {
+     "start": 4523,
+     "end": 4525,
+     "text": "\u2014"
+    },
+    {
+     "start": 4526,
+     "end": 4543,
+     "text": "Illegal contacts"
+    },
+    {
+     "start": 4545,
+     "end": 4573,
+     "text": "Every reward term, per step"
+    },
+    {
+     "start": 4574,
+     "end": 4583,
+     "text": "about 30"
+    },
+    {
+     "start": 4584,
+     "end": 4586,
+     "text": "\u2014"
+    },
+    {
+     "start": 4587,
+     "end": 4634,
+     "text": "Which term drives the behaviour at each moment"
+    },
+    {
+     "start": 4636,
+     "end": 4755,
+     "text": "Randomised parameters for the run: payload, centre-of-mass offset, friction, motor factors, gains, delays, wheel radii"
+    },
+    {
+     "start": 4756,
+     "end": 4763,
+     "text": "vector"
+    },
+    {
+     "start": 4764,
+     "end": 4766,
+     "text": "\u2014"
+    },
+    {
+     "start": 4767,
+     "end": 4797,
+     "text": "Links behaviour to conditions"
+    },
+    {
+     "start": 4799,
+     "end": 4900,
+     "text": "Poses of the trunk, hip, thigh, calf and wheel bodies (the simulator equivalent of a transform tree)"
+    },
+    {
+     "start": 4901,
+     "end": 4915,
+     "text": "13 bodies \u00d7 7"
+    },
+    {
+     "start": 4916,
+     "end": 4930,
+     "text": "m, quaternion"
+    },
+    {
+     "start": 4931,
+     "end": 4979,
+     "text": "Replay, visualisation, clearance over obstacles"
+    },
+    {
+     "start": 4981,
+     "end": 5008,
+     "text": "Termination step and cause"
+    },
+    {
+     "start": 5009,
+     "end": 5011,
+     "text": "1"
+    },
+    {
+     "start": 5012,
+     "end": 5014,
+     "text": "\u2014"
+    },
+    {
+     "start": 5015,
+     "end": 5028,
+     "text": "Failure mode"
+    }
+   ]
+  },
+  {
+   "start": 5029,
+   "end": 5030,
+   "text": ""
+  },
+  {
+   "start": 5030,
+   "end": 5502,
+   "table": "11x1",
+   "cells": [
+    {
+     "start": 5033,
+     "end": 5056,
+     "text": "Standard plots per run"
+    },
+    {
+     "start": 5058,
+     "end": 5106,
+     "text": "Forward velocity: commanded, true and estimated"
+    },
+    {
+     "start": 5108,
+     "end": 5150,
+     "text": "Roll and pitch, with the 70\u00b0 failure line"
+    },
+    {
+     "start": 5152,
+     "end": 5210,
+     "text": "Centre of mass inside the support polygon, and its margin"
+    },
+    {
+     "start": 5212,
+     "end": 5272,
+     "text": "Torque divided by available torque (heat map, joint \u00d7 time)"
+    },
+    {
+     "start": 5274,
+     "end": 5289,
+     "text": "Slip per wheel"
+    },
+    {
+     "start": 5291,
+     "end": 5315,
+     "text": "Contact force per wheel"
+    },
+    {
+     "start": 5317,
+     "end": 5362,
+     "text": "Total power and cumulative cost of transport"
+    },
+    {
+     "start": 5364,
+     "end": 5396,
+     "text": "Reward terms, stacked over time"
+    },
+    {
+     "start": 5398,
+     "end": 5442,
+     "text": "Leg joint positions with their range limits"
+    },
+    {
+     "start": 5444,
+     "end": 5501,
+     "text": "Velocity estimation error against speed and against slip"
+    }
+   ]
+  },
+  {
+   "start": 5502,
+   "end": 5526,
+   "style": "HEADING_2",
+   "text": "3. Evaluation scenarios"
+  },
+  {
+   "start": 5526,
+   "end": 5647,
+   "text": "Evaluation seeds 0, 1 and 2 for every scenario. The first 1 s after each command change is left out of tracking metrics."
+  },
+  {
+   "start": 5647,
+   "end": 6766,
+   "table": "9x4",
+   "cells": [
+    {
+     "start": 5650,
+     "end": 5659,
+     "text": "Scenario"
+    },
+    {
+     "start": 5660,
+     "end": 5669,
+     "text": "Commands"
+    },
+    {
+     "start": 5670,
+     "end": 5679,
+     "text": "Duration"
+    },
+    {
+     "start": 5680,
+     "end": 5688,
+     "text": "Answers"
+    },
+    {
+     "start": 5690,
+     "end": 5709,
+     "text": "Flat command sweep"
+    },
+    {
+     "start": 5710,
+     "end": 5759,
+     "text": "41 commands: forward, backward, lateral, turning"
+    },
+    {
+     "start": 5760,
+     "end": 5769,
+     "text": "8 s each"
+    },
+    {
+     "start": 5770,
+     "end": 5785,
+     "text": "Tracking range"
+    },
+    {
+     "start": 5787,
+     "end": 5801,
+     "text": "Terrain sweep"
+    },
+    {
+     "start": 5802,
+     "end": 5849,
+     "text": "17 forward commands on flat, uneven and stairs"
+    },
+    {
+     "start": 5850,
+     "end": 5859,
+     "text": "6 s each"
+    },
+    {
+     "start": 5860,
+     "end": 5894,
+     "text": "Survival and tracking per terrain"
+    },
+    {
+     "start": 5896,
+     "end": 5917,
+     "text": "Fine top-speed sweep"
+    },
+    {
+     "start": 5918,
+     "end": 5957,
+     "text": "Forward 2.0 \u2192 4.0 m/s in 0.1 m/s steps"
+    },
+    {
+     "start": 5958,
+     "end": 5968,
+     "text": "10 s each"
+    },
+    {
+     "start": 5969,
+     "end": 5989,
+     "text": "Exact failure speed"
+    },
+    {
+     "start": 5991,
+     "end": 6011,
+     "text": "Standing-start dash"
+    },
+    {
+     "start": 6012,
+     "end": 6117,
+     "text": "Step from 0 to the maximum reliable speed, straight; repeated with 10 kg at +14 cm centre-of-mass height"
+    },
+    {
+     "start": 6118,
+     "end": 6124,
+     "text": "100 m"
+    },
+    {
+     "start": 6125,
+     "end": 6197,
+     "text": "Time to speed, 100 m time, heading and lateral drift, cost of transport"
+    },
+    {
+     "start": 6199,
+     "end": 6216,
+     "text": "Turning at speed"
+    },
+    {
+     "start": 6217,
+     "end": 6310,
+     "text": "Forward at 80% of maximum; sinusoidal yaw rate of amplitude 0.5, 1.0 and 1.5 rad/s at 0.2 Hz"
+    },
+    {
+     "start": 6311,
+     "end": 6316,
+     "text": "20 s"
+    },
+    {
+     "start": 6317,
+     "end": 6355,
+     "text": "Tipping margin, lateral load transfer"
+    },
+    {
+     "start": 6357,
+     "end": 6378,
+     "text": "Composite logged run"
+    },
+    {
+     "start": 6379,
+     "end": 6477,
+     "text": "Holds at 0.5 / 1 / 2 / 2.5 / 3 m/s \u2192 lateral push \u2192 +10 kg \u2192 low-friction patch \u2192 10 cm obstacles"
+    },
+    {
+     "start": 6478,
+     "end": 6489,
+     "text": "about 60 s"
+    },
+    {
+     "start": 6490,
+     "end": 6523,
+     "text": "All per-step traces in section 2"
+    },
+    {
+     "start": 6525,
+     "end": 6537,
+     "text": "Stress axes"
+    },
+    {
+     "start": 6538,
+     "end": 6584,
+     "text": "Fixed command, one axis at a time (section 4)"
+    },
+    {
+     "start": 6585,
+     "end": 6600,
+     "text": "10 s per point"
+    },
+    {
+     "start": 6601,
+     "end": 6612,
+     "text": "Robustness"
+    },
+    {
+     "start": 6614,
+     "end": 6686,
+     "text": "Second-simulator replay (MuJoCo on the processor, deployment interface)"
+    },
+    {
+     "start": 6687,
+     "end": 6715,
+     "text": "Flat command sweep and dash"
+    },
+    {
+     "start": 6716,
+     "end": 6718,
+     "text": "\u2014"
+    },
+    {
+     "start": 6719,
+     "end": 6765,
+     "text": "Interface errors, dependence on the simulator"
+    }
+   ]
+  },
+  {
+   "start": 6766,
+   "end": 6817,
+   "style": "HEADING_2",
+   "text": "4. Stress axes (one at a time, all others nominal)"
+  },
+  {
+   "start": 6817,
+   "end": 7640,
+   "table": "12x3",
+   "cells": [
+    {
+     "start": 6820,
+     "end": 6825,
+     "text": "Axis"
+    },
+    {
+     "start": 6826,
+     "end": 6855,
+     "text": "Training randomisation range"
+    },
+    {
+     "start": 6856,
+     "end": 6867,
+     "text": "Test sweep"
+    },
+    {
+     "start": 6869,
+     "end": 6889,
+     "text": "Payload mass on top"
+    },
+    {
+     "start": 6890,
+     "end": 6903,
+     "text": "\u22121 to +12 kg"
+    },
+    {
+     "start": 6904,
+     "end": 6924,
+     "text": "0, 5, 10, 15, 20 kg"
+    },
+    {
+     "start": 6926,
+     "end": 6967,
+     "text": "Payload centre-of-mass offset (at 10 kg)"
+    },
+    {
+     "start": 6968,
+     "end": 7008,
+     "text": "\u00b17 cm horizontal; \u22123 to +14 cm vertical"
+    },
+    {
+     "start": 7009,
+     "end": 7035,
+     "text": "Height 0, +7, +14, +20 cm"
+    },
+    {
+     "start": 7037,
+     "end": 7067,
+     "text": "Battery supply-voltage factor"
+    },
+    {
+     "start": 7068,
+     "end": 7078,
+     "text": "0.85\u20131.05"
+    },
+    {
+     "start": 7079,
+     "end": 7098,
+     "text": "1.0, 0.9, 0.8, 0.7"
+    },
+    {
+     "start": 7100,
+     "end": 7129,
+     "text": "Motor torque-constant factor"
+    },
+    {
+     "start": 7130,
+     "end": 7138,
+     "text": "0.9\u20131.1"
+    },
+    {
+     "start": 7139,
+     "end": 7154,
+     "text": "1.0, 0.85, 0.7"
+    },
+    {
+     "start": 7156,
+     "end": 7184,
+     "text": "Leg proportional-gain scale"
+    },
+    {
+     "start": 7185,
+     "end": 7193,
+     "text": "0.9\u20131.1"
+    },
+    {
+     "start": 7194,
+     "end": 7208,
+     "text": "1.0, 0.8, 0.6"
+    },
+    {
+     "start": 7210,
+     "end": 7224,
+     "text": "Command delay"
+    },
+    {
+     "start": 7225,
+     "end": 7254,
+     "text": "Legs 0\u201340 ms, wheels 0\u201320 ms"
+    },
+    {
+     "start": 7255,
+     "end": 7276,
+     "text": "0, 10, 20, 40, 60 ms"
+    },
+    {
+     "start": 7278,
+     "end": 7296,
+     "text": "Observation delay"
+    },
+    {
+     "start": 7297,
+     "end": 7305,
+     "text": "0\u201320 ms"
+    },
+    {
+     "start": 7306,
+     "end": 7319,
+     "text": "0, 20, 40 ms"
+    },
+    {
+     "start": 7321,
+     "end": 7357,
+     "text": "Ground sliding friction coefficient"
+    },
+    {
+     "start": 7358,
+     "end": 7367,
+     "text": "0.04\u20131.5"
+    },
+    {
+     "start": 7368,
+     "end": 7394,
+     "text": "1.0, 0.6, 0.3, 0.15, 0.08"
+    },
+    {
+     "start": 7396,
+     "end": 7425,
+     "text": "Lateral push (every 1\u20131.5 s)"
+    },
+    {
+     "start": 7426,
+     "end": 7440,
+     "text": "Up to 1.2 m/s"
+    },
+    {
+     "start": 7441,
+     "end": 7499,
+     "text": "0, 0.75, 1.1 (= 250 N for 0.1 s on 22.9 kg), 1.5, 2.0 m/s"
+    },
+    {
+     "start": 7501,
+     "end": 7532,
+     "text": "Rolling-resistance coefficient"
+    },
+    {
+     "start": 7533,
+     "end": 7545,
+     "text": "0.006\u20130.058"
+    },
+    {
+     "start": 7546,
+     "end": 7565,
+     "text": "0, 0.03, 0.06, 0.1"
+    },
+    {
+     "start": 7567,
+     "end": 7590,
+     "text": "Obstacle height; slope"
+    },
+    {
+     "start": 7591,
+     "end": 7606,
+     "text": "2\u201310 cm; 0\u201325\u00b0"
+    },
+    {
+     "start": 7607,
+     "end": 7639,
+     "text": "0, 5, 10, 15 cm; 0, 10, 20, 25\u00b0"
+    }
+   ]
+  },
+  {
+   "start": 7640,
+   "end": 7641,
+   "text": ""
+  },
+  {
+   "start": 7641,
+   "end": 7976,
+   "table": "7x1",
+   "cells": [
+    {
+     "start": 7644,
+     "end": 7668,
+     "text": "Recorded at every point"
+    },
+    {
+     "start": 7670,
+     "end": 7714,
+     "text": "Survival: no termination and tilt below 70\u00b0"
+    },
+    {
+     "start": 7716,
+     "end": 7780,
+     "text": "Mean forward speed and mean absolute speed error after settling"
+    },
+    {
+     "start": 7782,
+     "end": 7801,
+     "text": "Peak forward speed"
+    },
+    {
+     "start": 7803,
+     "end": 7892,
+     "text": "Cost of transport = \u03a3|torque \u00d7 joint velocity| \u00d7 time step / (mass \u00d7 gravity \u00d7 distance)"
+    },
+    {
+     "start": 7894,
+     "end": 7963,
+     "text": "Share of samples with torque at or above 95% of the available torque"
+    },
+    {
+     "start": 7965,
+     "end": 7975,
+     "text": "Peak tilt"
+    }
+   ]
+  },
+  {
+   "start": 7976,
+   "end": 7998,
+   "style": "HEADING_2",
+   "text": "5. Selection criteria"
+  },
+  {
+   "start": 7998,
+   "end": 9154,
+   "table": "9x3",
+   "cells": [
+    {
+     "start": 8001,
+     "end": 8007,
+     "text": "Order"
+    },
+    {
+     "start": 8008,
+     "end": 8018,
+     "text": "Criterion"
+    },
+    {
+     "start": 8019,
+     "end": 8030,
+     "text": "Definition"
+    },
+    {
+     "start": 8032,
+     "end": 8034,
+     "text": "1"
+    },
+    {
+     "start": 8035,
+     "end": 8050,
+     "text": "Pass/fail gate"
+    },
+    {
+     "start": 8051,
+     "end": 8389,
+     "text": "Fails on any of: survival below 1 at any point inside the training range; any self-collision or trunk contact; tilt of 70\u00b0 or more; torque above 80% of the available torque for more than a moment; any not-a-number value; an interface mismatch in the second-simulator replay. A hardware run allows no retry after a fall the policy causes."
+    },
+    {
+     "start": 8391,
+     "end": 8393,
+     "text": "2"
+    },
+    {
+     "start": 8394,
+     "end": 8407,
+     "text": "Robust speed"
+    },
+    {
+     "start": 8408,
+     "end": 8526,
+     "text": "Minimum, over every stress point inside the training range, of survival \u00d7 mean speed: the speed that can be relied on"
+    },
+    {
+     "start": 8528,
+     "end": 8530,
+     "text": "3"
+    },
+    {
+     "start": 8531,
+     "end": 8554,
+     "text": "Maximum reliable speed"
+    },
+    {
+     "start": 8555,
+     "end": 8686,
+     "text": "Highest command in the fine sweep at which survival is 1 and the speed error is at most 10%, with every lower command also passing"
+    },
+    {
+     "start": 8688,
+     "end": 8690,
+     "text": "4"
+    },
+    {
+     "start": 8691,
+     "end": 8703,
+     "text": "Degradation"
+    },
+    {
+     "start": 8704,
+     "end": 8887,
+     "text": "1 \u2212 mean over axes of the area under the retention curve (survival \u00d7 speed at the point, divided by survival \u00d7 speed at nominal), on points beyond the training range; lower is better"
+    },
+    {
+     "start": 8889,
+     "end": 8891,
+     "text": "5"
+    },
+    {
+     "start": 8892,
+     "end": 8897,
+     "text": "Dash"
+    },
+    {
+     "start": 8898,
+     "end": 8936,
+     "text": "100 m time; heading and lateral drift"
+    },
+    {
+     "start": 8938,
+     "end": 8940,
+     "text": "6"
+    },
+    {
+     "start": 8941,
+     "end": 8955,
+     "text": "Hardware load"
+    },
+    {
+     "start": 8956,
+     "end": 9021,
+     "text": "Leg and wheel torque rate, action rate, slip, peak contact force"
+    },
+    {
+     "start": 9023,
+     "end": 9025,
+     "text": "7"
+    },
+    {
+     "start": 9026,
+     "end": 9036,
+     "text": "Tie-break"
+    },
+    {
+     "start": 9037,
+     "end": 9079,
+     "text": "Nominal top speed, then cost of transport"
+    },
+    {
+     "start": 9081,
+     "end": 9083,
+     "text": "\u2014"
+    },
+    {
+     "start": 9084,
+     "end": 9099,
+     "text": "Across methods"
+    },
+    {
+     "start": 9100,
+     "end": 9153,
+     "text": "Mean over 3 training seeds, with the spread reported"
+    }
+   ]
+  },
+  {
+   "start": 9154,
+   "end": 9170,
+   "style": "HEADING_2",
+   "text": "6. Reward terms"
+  },
+  {
+   "start": 9170,
+   "end": 10816,
+   "table": "7x4",
+   "cells": [
+    {
+     "start": 9173,
+     "end": 9179,
+     "text": "Group"
+    },
+    {
+     "start": 9180,
+     "end": 9195,
+     "text": "Terms (weight)"
+    },
+    {
+     "start": 9196,
+     "end": 9204,
+     "text": "Teaches"
+    },
+    {
+     "start": 9205,
+     "end": 9211,
+     "text": "Watch"
+    },
+    {
+     "start": 9213,
+     "end": 9222,
+     "text": "Tracking"
+    },
+    {
+     "start": 9223,
+     "end": 9434,
+     "text": "Forward velocity, exponential kernel (1.0) and linear (0.3); lateral velocity, exponential (1.0) and linear (0.3); 1 s average planar velocity (0.5); yaw rate (1.0); progress along the commanded direction (1.0)"
+    },
+    {
+     "start": 9435,
+     "end": 9454,
+     "text": "Go where commanded"
+    },
+    {
+     "start": 9455,
+     "end": 9548,
+     "text": "The kernel width has to grow with the command; otherwise the gradient vanishes at high speed"
+    },
+    {
+     "start": 9550,
+     "end": 9565,
+     "text": "Body stability"
+    },
+    {
+     "start": 9566,
+     "end": 9683,
+     "text": "Vertical velocity squared (\u22122.0); roll and pitch rate squared (\u22120.05); orientation error (\u22122.5); height error (\u22125.0)"
+    },
+    {
+     "start": 9684,
+     "end": 9697,
+     "text": "Steady trunk"
+    },
+    {
+     "start": 9698,
+     "end": 9736,
+     "text": "Pitch at speed; sinking under payload"
+    },
+    {
+     "start": 9738,
+     "end": 9760,
+     "text": "Effort and smoothness"
+    },
+    {
+     "start": 9761,
+     "end": 9993,
+     "text": "Leg torque squared (\u22122 \u00d7 10\u207b\u2075); leg action rate (\u22120.08); leg action second difference (\u22120.04); wheel action rate (\u22120.01); wheel action second difference (\u22120.005); mechanical power (\u22125 \u00d7 10\u207b\u2075); contact force while moving (\u22122 \u00d7 10\u207b\u2075)"
+    },
+    {
+     "start": 9994,
+     "end": 10024,
+     "text": "Efficiency, low actuator wear"
+    },
+    {
+     "start": 10025,
+     "end": 10056,
+     "text": "Torque rate, cost of transport"
+    },
+    {
+     "start": 10058,
+     "end": 10074,
+     "text": "Contact pattern"
+    },
+    {
+     "start": 10075,
+     "end": 10154,
+     "text": "Wheel airborne time (\u22121.0); touchdown count (\u22120.005); soft landing (\u22122 \u00d7 10\u207b\u00b3)"
+    },
+    {
+     "start": 10155,
+     "end": 10187,
+     "text": "Stay on the wheels, land softly"
+    },
+    {
+     "start": 10188,
+     "end": 10277,
+     "text": "Can suppress leg-assisted propulsion when rolling alone cannot reach the commanded speed"
+    },
+    {
+     "start": 10279,
+     "end": 10298,
+     "text": "Posture and safety"
+    },
+    {
+     "start": 10299,
+     "end": 10516,
+     "text": "Hip deviation (\u22120.1); joint position (\u22120.5); stand still (\u22120.5); motion without a command (\u22125 \u00d7 10\u207b\u00b3); motion off the commanded direction (\u22120.5); joint limits (\u22121.0); self-collision (\u22121.0); episode ends past 70\u00b0 tilt"
+    },
+    {
+     "start": 10517,
+     "end": 10530,
+     "text": "Good posture"
+    },
+    {
+     "start": 10531,
+     "end": 10562,
+     "text": "Joint-limit hits, self-contact"
+    },
+    {
+     "start": 10564,
+     "end": 10575,
+     "text": "Candidates"
+    },
+    {
+     "start": 10576,
+     "end": 10716,
+     "text": "Stumble (horizontal wheel force at a step edge); foot clearance when a wheel is blocked; power above a battery limit; torque rate; symmetry"
+    },
+    {
+     "start": 10717,
+     "end": 10765,
+     "text": "Stairs and obstacles, battery limit, smoothness"
+    },
+    {
+     "start": 10766,
+     "end": 10815,
+     "text": "Add one group at a time and compare over 3 seeds"
+    }
+   ]
+  },
+  {
+   "start": 10816,
+   "end": 10847,
+   "style": "HEADING_2",
+   "text": "7. Simulation-to-hardware gaps"
+  },
+  {
+   "start": 10847,
+   "end": 12550,
+   "table": "12x3",
+   "cells": [
+    {
+     "start": 10850,
+     "end": 10854,
+     "text": "Gap"
+    },
+    {
+     "start": 10855,
+     "end": 10877,
+     "text": "Treatment in training"
+    },
+    {
+     "start": 10878,
+     "end": 10911,
+     "text": "Hardware measurement (section 8)"
+    },
+    {
+     "start": 10913,
+     "end": 10965,
+     "text": "Wheel motor torque\u2013speed curve; battery voltage sag"
+    },
+    {
+     "start": 10966,
+     "end": 11069,
+     "text": "Randomise supply voltage (0.85\u20131.05), torque constant (0.9\u20131.1) and wheel velocity-loop gain (0.7\u20131.3)"
+    },
+    {
+     "start": 11070,
+     "end": 11138,
+     "text": "Wheel free spin, loaded top speed, wheel step response, battery log"
+    },
+    {
+     "start": 11140,
+     "end": 11178,
+     "text": "Speed estimate wrong under wheel slip"
+    },
+    {
+     "start": 11179,
+     "end": 11308,
+     "text": "Friction redrawn every episode; rolling and torsional friction; wheel radius \u00b12% per wheel; estimator heads for contact and slip"
+    },
+    {
+     "start": 11309,
+     "end": 11339,
+     "text": "Wheel radius, ground friction"
+    },
+    {
+     "start": 11341,
+     "end": 11367,
+     "text": "Latency and timing jitter"
+    },
+    {
+     "start": 11368,
+     "end": 11440,
+     "text": "Command delay (legs 0\u201340 ms, wheels 0\u201320 ms); observation delay 0\u201320 ms"
+    },
+    {
+     "start": 11441,
+     "end": 11478,
+     "text": "Command latency, control-loop timing"
+    },
+    {
+     "start": 11480,
+     "end": 11523,
+     "text": "Payload 10 kg, centre of mass up to +14 cm"
+    },
+    {
+     "start": 11524,
+     "end": 11565,
+     "text": "Payload and centre-of-mass randomisation"
+    },
+    {
+     "start": 11566,
+     "end": 11574,
+     "text": "Payload"
+    },
+    {
+     "start": 11576,
+     "end": 11600,
+     "text": "Pushes, 250 N for 0.1 s"
+    },
+    {
+     "start": 11601,
+     "end": 11628,
+     "text": "Lateral push up to 1.2 m/s"
+    },
+    {
+     "start": 11629,
+     "end": 11631,
+     "text": "\u2014"
+    },
+    {
+     "start": 11633,
+     "end": 11724,
+     "text": "Leg proportional and derivative gains, joint friction, damping, rotor inertia, link masses"
+    },
+    {
+     "start": 11725,
+     "end": 11878,
+     "text": "Proportional gain \u00d70.9\u20131.1, derivative gain \u00d70.75\u20131.25; friction 0.05\u20130.4 N\u00b7m (calf 0.1\u20130.8); damping \u00d70.5\u20132; rotor inertia \u00d70.8\u20131.2; link mass \u00d70.9\u20131.1"
+    },
+    {
+     "start": 11879,
+     "end": 11892,
+     "text": "Leg response"
+    },
+    {
+     "start": 11894,
+     "end": 11943,
+     "text": "Inertial measurement unit bias and mounting tilt"
+    },
+    {
+     "start": 11944,
+     "end": 12014,
+     "text": "Gyroscope \u00b10.03 rad/s and gravity vector \u00b10.03 per episode (optional)"
+    },
+    {
+     "start": 12015,
+     "end": 12030,
+     "text": "Sensor at rest"
+    },
+    {
+     "start": 12032,
+     "end": 12086,
+     "text": "Ground: grass, rolling resistance, torsional friction"
+    },
+    {
+     "start": 12087,
+     "end": 12150,
+     "text": "Rolling-resistance coefficient 0.006\u20130.058; torsional friction"
+    },
+    {
+     "start": 12151,
+     "end": 12158,
+     "text": "Ground"
+    },
+    {
+     "start": 12160,
+     "end": 12192,
+     "text": "Battery current and power limit"
+    },
+    {
+     "start": 12193,
+     "end": 12230,
+     "text": "Penalty above a power cap (optional)"
+    },
+    {
+     "start": 12231,
+     "end": 12261,
+     "text": "Loaded top speed, battery log"
+    },
+    {
+     "start": 12263,
+     "end": 12288,
+     "text": "Motor heating over a run"
+    },
+    {
+     "start": 12289,
+     "end": 12326,
+     "text": "Low end of the torque-constant range"
+    },
+    {
+     "start": 12327,
+     "end": 12353,
+     "text": "Battery log (temperature)"
+    },
+    {
+     "start": 12355,
+     "end": 12504,
+     "text": "Not modelled: speed-dependent vibration of the inertial sensor, gear backlash, soft ground, payload sloshing, inference time on the onboard computer"
+    },
+    {
+     "start": 12505,
+     "end": 12528,
+     "text": "Mitigate at deployment"
+    },
+    {
+     "start": 12529,
+     "end": 12549,
+     "text": "Control-loop timing"
+    }
+   ]
+  },
+  {
+   "start": 12550,
+   "end": 12551,
+   "style": "HEADING_2",
+   "text": ""
+  },
+  {
+   "start": 12551,
+   "end": 12567,
+   "style": "HEADING_2",
+   "text": "8. Measurements"
+  },
+  {
+   "start": 12567,
+   "end": 14034,
+   "table": "12x3",
+   "cells": [
+    {
+     "start": 12570,
+     "end": 12582,
+     "text": "Measurement"
+    },
+    {
+     "start": 12583,
+     "end": 12593,
+     "text": "Procedure"
+    },
+    {
+     "start": 12594,
+     "end": 12600,
+     "text": "Gives"
+    },
+    {
+     "start": 12602,
+     "end": 12618,
+     "text": "Command latency"
+    },
+    {
+     "start": 12619,
+     "end": 12750,
+     "text": "Robot on a stand; leg-joint and wheel-speed step commands; timestamp the command and the first encoder change; at least 200 trials"
+    },
+    {
+     "start": 12751,
+     "end": 12772,
+     "text": "Latency distribution"
+    },
+    {
+     "start": 12774,
+     "end": 12794,
+     "text": "Control-loop timing"
+    },
+    {
+     "start": 12795,
+     "end": 12884,
+     "text": "Run the deployed 50 Hz loop for 60 s; log loop times, sensor data age and inference time"
+    },
+    {
+     "start": 12885,
+     "end": 12921,
+     "text": "Jitter, sensor age, compute latency"
+    },
+    {
+     "start": 12923,
+     "end": 12939,
+     "text": "Wheel free spin"
+    },
+    {
+     "start": 12940,
+     "end": 13019,
+     "text": "Wheels in the air, command 45 rad/s; steady speed at full, half and low charge"
+    },
+    {
+     "start": 13020,
+     "end": 13066,
+     "text": "No-load speed against voltage; passive losses"
+    },
+    {
+     "start": 13068,
+     "end": 13085,
+     "text": "Loaded top speed"
+    },
+    {
+     "start": 13086,
+     "end": 13203,
+     "text": "Full-command straight runs on the real ground with 0 and 10 kg; log wheel speed, inertial sensor and battery current"
+    },
+    {
+     "start": 13204,
+     "end": 13261,
+     "text": "Real rolling top speed, rolling resistance, current draw"
+    },
+    {
+     "start": 13263,
+     "end": 13283,
+     "text": "Wheel step response"
+    },
+    {
+     "start": 13284,
+     "end": 13320,
+     "text": "Wheel in the air; step 0 \u2192 20 rad/s"
+    },
+    {
+     "start": 13321,
+     "end": 13364,
+     "text": "Wheel velocity-loop time constant and gain"
+    },
+    {
+     "start": 13366,
+     "end": 13379,
+     "text": "Leg response"
+    },
+    {
+     "start": 13380,
+     "end": 13435,
+     "text": "Base fixed; leg chirps and steps at the deployed gains"
+    },
+    {
+     "start": 13436,
+     "end": 13490,
+     "text": "Rotor inertia, damping, friction and offset per joint"
+    },
+    {
+     "start": 13492,
+     "end": 13504,
+     "text": "Battery log"
+    },
+    {
+     "start": 13505,
+     "end": 13566,
+     "text": "Battery-management log over two full-speed runs back to back"
+    },
+    {
+     "start": 13567,
+     "end": 13611,
+     "text": "Peak current, voltage sag, temperature rise"
+    },
+    {
+     "start": 13613,
+     "end": 13628,
+     "text": "Sensor at rest"
+    },
+    {
+     "start": 13629,
+     "end": 13656,
+     "text": "60 s still on level ground"
+    },
+    {
+     "start": 13657,
+     "end": 13703,
+     "text": "Gyroscope bias and noise, gravity-vector tilt"
+    },
+    {
+     "start": 13705,
+     "end": 13713,
+     "text": "Payload"
+    },
+    {
+     "start": 13714,
+     "end": 13763,
+     "text": "Weigh the payload mount; find its centre of mass"
+    },
+    {
+     "start": 13764,
+     "end": 13796,
+     "text": "Payload mass and centre of mass"
+    },
+    {
+     "start": 13798,
+     "end": 13811,
+     "text": "Wheel radius"
+    },
+    {
+     "start": 13812,
+     "end": 13865,
+     "text": "Distance per wheel revolution under load, each wheel"
+    },
+    {
+     "start": 13866,
+     "end": 13912,
+     "text": "Effective radius and its spread across wheels"
+    },
+    {
+     "start": 13914,
+     "end": 13921,
+     "text": "Ground"
+    },
+    {
+     "start": 13922,
+     "end": 13979,
+     "text": "Spring-scale drag test and coast-down on the real ground"
+    },
+    {
+     "start": 13980,
+     "end": 14033,
+     "text": "Sliding friction and rolling-resistance coefficients"
+    }
+   ]
+  },
+  {
+   "start": 14034,
+   "end": 14035,
+   "text": ""
+  }
+ ],
+ "truncated": false
+}

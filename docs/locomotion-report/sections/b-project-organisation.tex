@@ -1,0 +1,31 @@
+\section{Project organisation}\label{sec:organisation}
+\subsection{Team workstreams}
+Table~\ref{tab:contributions} summarises the technical workstreams and the evidence each contributed.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Workstreams, technical contributions and supporting evidence.}\label{tab:contributions}
+\begin{tabularx}{\linewidth}{@{}L{0.21\linewidth}YY@{}}
+\toprule
+Workstream & Technical contribution & Evidence \\
+\midrule
+Staged control & World sampling, estimator controls, safety modelling and constrained policy training & Design and implementation records \cite{design-report,implementation,training-handoff}. \\
+High-speed gait & Auxiliary velocity estimation, hybrid gait, sprint specialists and deployment profiling & Gait experiments and sprint benchmark \cite{gait-experiments,speed-notes,sprint-record}. \\
+Recurrent control & Temporal observer, launch, braking, and collision and delay audits & Simulator collision audit \cite{collision-audit}. \\
+Evaluation and HIL & Evaluation harness, plant fidelity audit and Raspberry Pi timing & Embedded test records and timing traces \cite{hil-notes,hil-runs}. \\
+Stability and reward design & Reward-interaction audit, stability and speed policies, constrained distillation & Robustness comparison and reward diagnostics \cite{reward-audit,training-plan}. \\
+Adaptation and transfer & RMA, gait and kinematic residuals, simulator-transfer factor sweeps & Transfer and adaptation experiments \cite{adaptation-notes}. \\
+Operating envelope & Joint delay, gain and terrain sweeps and bounded adversarial training & Perturbation and robustness records \cite{robustness-notes}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Progress timeline}
+Figure~\ref{fig:timeline} shows when the main experiments took place. Early adaptation and distillation established the baselines. Contact and simulator audits motivated a common replay protocol. Hybrid and sprint experiments then exposed the speed--safety trade-off. The final phase concentrated on revised actuator assumptions, embedded execution and controlled rolling-stage experiments \cite{design-report,local-suite,gait-experiments,training-handoff,hil-runs}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{project-timeline.pdf}
+\caption{Recorded project phases. Bars represent reporting windows for related activities.}
+\label{fig:timeline}
+\end{figure}

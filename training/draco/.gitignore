@@ -1,0 +1,13 @@
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+env/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp

@@ -1,0 +1,30 @@
+policy: single network, one TorchScript module
+architecture:
+  code: flat module that bundles six sub-networks and their switching logic
+  sub_networks:
+    - rolling / low speed: MLP 360-512-256-128-16, ELU, left-right mirror averaged
+    - mid speed: MLP 360-512-256-128-16, ELU, left-right mirror averaged
+    - high speed: temporal-convolution encoder over a 25-frame history, MLP head
+    - lateral: MLP 360-512-256-128-16, ELU
+    - stairs: MLP 360-512-256-128-16, ELU
+    - vest: MLP 360-512-256-128-16, ELU
+  switching: speed command and body state pick or blend the sub-networks (smoothstep blend)
+  memory: short internal history ring, cleared by reset()
+  parameters: 1618689
+inputs: 360 (6 frames x 60, term-major, oldest first)
+outputs: 16
+control_rate_hz: 50
+command_range:
+  vx: [-1.5, 11.0]
+  vy: [-0.5, 0.5]
+  wz: [-0.5, 0.5]
+training:
+  method: PPO for each sub-network, then merged into the single module
+  simulator: evaluator-compatible MuJoCo, 1 kHz physics, 20 ticks per control step
+  motor_model: dc_motor with the evaluator effort and velocity limits
+  seed: 808
+  num_steps_per_env: 24
+  learning_rate: 0.00015
+  gamma: 0.995
+  entropy_coef: 0.001
+  actor_init_std: 0.8

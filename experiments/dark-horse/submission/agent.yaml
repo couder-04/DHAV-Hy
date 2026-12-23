@@ -1,0 +1,406 @@
+algorithm: aux_ppo_v2
+args:
+  num_envs: 8192
+  max_iterations: 9000
+  run_name: ft_e
+  resume: null
+  seed: 15
+  warm_start: aux_ppo/checkpoints/ft_a_700.pt
+  anchor_path: aux_ppo/checkpoints/model_1600.pt
+  anchor_coef: 0.5
+  level_start: 0.2
+  save_interval: 100
+architecture:
+  activation: elu
+  estimator: Conv1d(60,64,k3,p1)-ELU-Conv1d(64,32,k3,p1)-ELU-Flatten-Linear(32*H,128)-ELU;
+    vel_head 128-64-3; z_head 128-16 (L2-normalized); aux heads on z
+  actor_input: current_frame(60) + v_hat(3) + z(16) = 79
+  actor_hidden:
+  - 512
+  - 256
+  - 128
+  critic_input: clean_frame(60) + priv(38) = 98
+  critic_hidden:
+  - 512
+  - 256
+  - 128
+  deploy_input_layout: term_major_oldest_first, 600
+constants:
+  SIM_DT: 0.005
+  DECIMATION: 4
+  POLICY_DT: 0.02
+  JOINT_NAMES:
+  - FL_hip_joint
+  - FL_thigh_joint
+  - FL_calf_joint
+  - FL_wheel_joint
+  - FR_hip_joint
+  - FR_thigh_joint
+  - FR_calf_joint
+  - FR_wheel_joint
+  - RL_hip_joint
+  - RL_thigh_joint
+  - RL_calf_joint
+  - RL_wheel_joint
+  - RR_hip_joint
+  - RR_thigh_joint
+  - RR_calf_joint
+  - RR_wheel_joint
+  WHEEL_IDX:
+  - 3
+  - 7
+  - 11
+  - 15
+  LEG_IDX:
+  - 0
+  - 1
+  - 2
+  - 4
+  - 5
+  - 6
+  - 8
+  - 9
+  - 10
+  - 12
+  - 13
+  - 14
+  WHEEL_MASK:
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  - 0.0
+  - 0.0
+  - 0.0
+  - 1.0
+  LEG_MASK:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 0.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 0.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 0.0
+  - 1.0
+  - 1.0
+  - 1.0
+  - 0.0
+  DEFAULT_JOINT_POS:
+  - 0.0
+  - 0.6499999761581421
+  - -1.440000057220459
+  - 0.0
+  - 0.0
+  - 0.6499999761581421
+  - -1.440000057220459
+  - 0.0
+  - 0.0
+  - 0.8700000047683716
+  - -1.3752800226211548
+  - 0.0
+  - 0.0
+  - 0.8700000047683716
+  - -1.3752800226211548
+  - 0.0
+  SPAWN_HEIGHT: 0.45
+  NOMINAL_HEIGHT: 0.44049
+  ACTION_SCALE:
+  - 0.125
+  - 0.25
+  - 0.25
+  - 5.0
+  - 0.125
+  - 0.25
+  - 0.25
+  - 5.0
+  - 0.125
+  - 0.25
+  - 0.25
+  - 5.0
+  - 0.125
+  - 0.25
+  - 0.25
+  - 5.0
+  RAW_ACTION_CLIP: 100.0
+  WHEEL_TARGET_CLIP: 38.0
+  KP:
+  - 40.0
+  - 40.0
+  - 40.0
+  - 0.0
+  - 40.0
+  - 40.0
+  - 40.0
+  - 0.0
+  - 40.0
+  - 40.0
+  - 40.0
+  - 0.0
+  - 40.0
+  - 40.0
+  - 40.0
+  - 0.0
+  KD:
+  - 1.0
+  - 1.0
+  - 1.0
+  - 0.5
+  - 1.0
+  - 1.0
+  - 1.0
+  - 0.5
+  - 1.0
+  - 1.0
+  - 1.0
+  - 0.5
+  - 1.0
+  - 1.0
+  - 1.0
+  - 0.5
+  EFFORT_LIMIT:
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  SATURATION_EFFORT:
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  VELOCITY_LIMIT:
+  - 19.0314998626709
+  - 19.0314998626709
+  - 9.51574993133545
+  - 40.0
+  - 19.0314998626709
+  - 19.0314998626709
+  - 9.51574993133545
+  - 40.0
+  - 19.0314998626709
+  - 19.0314998626709
+  - 9.51574993133545
+  - 40.0
+  - 19.0314998626709
+  - 19.0314998626709
+  - 9.51574993133545
+  - 40.0
+  WHEEL_RADIUS: 0.086
+  WHEEL_MAX_SPEED: 40.0
+  WHEEL_FRICTION_NOMINAL: 0.6
+  WHEEL_SOLIMP:
+  - 0.9
+  - 0.95
+  - 0.023
+  HISTORY_LEN: 10
+  ONE_STEP_OBS: 60
+  OBS_DIM: 600
+  ANG_VEL_SCALE: 0.25
+  JOINT_VEL_SCALE: 0.05
+  NOISE_ANG_VEL: 0.2
+  NOISE_GRAVITY: 0.05
+  NOISE_JOINT_POS: 0.01
+  NOISE_JOINT_VEL: 0.5
+  POSE_CMD:
+  - 0.0
+  - 0.0
+  - 0.0
+  PRIV_DIM: 38
+  CRITIC_OBS_DIM: 98
+  LATENT_Z_DIM: 16
+  ACTOR_IN_DIM: 79
+  ACTOR_HIDDEN:
+  - 512
+  - 256
+  - 128
+  CRITIC_HIDDEN:
+  - 512
+  - 256
+  - 128
+  INIT_NOISE_STD: 1.0
+  LOG_STD_MIN: -3.0
+  LOG_STD_MAX: 1.3862944
+  EPISODE_STEPS: 750
+  CMD_RESAMPLE_STEPS: 250
+  CMD_SETTLE_STEPS: 50
+  ZERO_CMD_PROB: 0.08
+  SPRINT_CMD_PROB: 0.35
+  FLAT_ENV_PROB: 0.25
+  VX_MIN: -0.5
+  VX_MAX_START: 2.8
+  VX_MAX_END: 4.8
+  YAW_ZERO_PROB: 0.5
+  LAT_ZERO_PROB: 0.5
+  VY_RANGE: 0.5
+  WZ_RANGE: 1.0
+  CURRICULUM_STEP: 0.05
+  CURRICULUM_UP_ERR: 0.95
+  CURRICULUM_UP_FALL: 0.25
+  CURRICULUM_DOWN_ERR: 1.4
+  CURRICULUM_DOWN_FALL: 0.45
+  FRICTION_RANGE:
+  - 0.3
+  - 1.0
+  PATCH_DEPTH_RANGE:
+  - 0.0
+  - 0.5
+  PATCH_CELL: 2.0
+  CRR_RANGE:
+  - 0.0
+  - 0.08
+  CRR_ZERO_PROB: 0.3
+  SOLREF_RANGE:
+  - 0.01
+  - 0.04
+  MOTOR_STRENGTH_RANGE:
+  - 0.8
+  - 1.05
+  GAIN_SCALE_RANGE:
+  - 0.85
+  - 1.15
+  NOMINAL_ENV_PROB: 0.2
+  PAYLOAD_RANGE:
+  - 0.0
+  - 10.0
+  COM_XY_RANGE: 0.07
+  COM_Z_RANGE:
+  - 0.0
+  - 0.14
+  PUSH_INTERVAL_STEPS:
+  - 250
+  - 500
+  PUSH_DURATION_STEPS: 5
+  PUSH_FORCE_Y:
+  - 100.0
+  - 250.0
+  PUSH_FORCE_X: 100.0
+  V_NOMINAL: 48.0
+  SUPPLY_VOLTAGE_RANGE:
+  - 0.9
+  - 1.02
+  R_INT_RANGE:
+  - 0.02
+  - 0.05
+  MOTOR_KT:
+  - 1.2000000476837158
+  - 1.2000000476837158
+  - 1.7999999523162842
+  - 0.3499999940395355
+  - 1.2000000476837158
+  - 1.2000000476837158
+  - 1.7999999523162842
+  - 0.3499999940395355
+  - 1.2000000476837158
+  - 1.2000000476837158
+  - 1.7999999523162842
+  - 0.3499999940395355
+  - 1.2000000476837158
+  - 1.2000000476837158
+  - 1.7999999523162842
+  - 0.3499999940395355
+  LAG_PROBS:
+  - 0.35
+  - 0.35
+  - 0.2
+  - 0.1
+  SKATE_FREQ_HZ: 2.6
+  SKATE_CLEARANCE_TARGET: 0.03
+  SKATE_VX_THRESHOLD: 2.6
+  CAT_CURRENT_SOFT: 85.0
+  CAT_CURRENT_HARD: 110.0
+  CAT_TILT_COS_SOFT: 0.819
+  CAT_P_MAX: 0.0
+  TERRAIN_MIN_LEVEL: 0
+  TERRAIN_GOOD_ERR: 0.65
+  TERRAIN_PROMOTE_DIST: 15.0
+  TERRAIN_SPEED_GATE_LEVEL: 5
+  REWARD_WEIGHTS:
+    track_vx: 2.5
+    track_vy: 1.0
+    track_wz: 1.0
+    yaw_rate_zero: -5.0
+    heading_drift: -6.0
+    lateral_drift: -2.5
+    wheel_target_diff: -2.0
+    lin_vel_z: -2.0
+    ang_vel_xy: -0.05
+    orientation: -5.0
+    base_height: 0.5
+    stand_still: -1.0
+    joint_limits: -10.0
+    action_rate: -0.01
+    action_smooth: -0.005
+    leg_torques: -2.0e-05
+    energy: -0.0001
+    wheel_slip: -0.2
+    torque_sat: -2.5
+    skate_sweep: 1.2
+    skate_thrust: 0.8
+    skate_clearance: 0.4
+    cross_leg_clearance: -5.0
+  TERMINATION_PENALTY: -2.0
+  CROUCH_AT_TOP_SPEED: 0.05
+  SOFT_LIMIT_FACTOR: 0.9
+  ANCHOR_COEF_INIT: 0.5
+  ANCHOR_COEF_FINAL: 0.05
+  ANCHOR_ADV_THRESHOLD: 0.25
+  MAX_TILT_COS: 0.342
+  MIN_BASE_Z: 0.18
+  MAX_BASE_Z: 0.8
+  MIN_KNEE_Z: 0.03
+  NUM_STEPS: 24
+  NUM_EPOCHS: 5
+  NUM_MINIBATCHES: 4
+  GAMMA: 0.99
+  LAM: 0.95
+  CLIP_PARAM: 0.2
+  VALUE_COEF: 1.0
+  ENTROPY_COEF: 0.005
+  LR_INIT: 0.0001
+  LR_MIN: 3.0e-05
+  LR_MAX: 0.0003
+  DESIRED_KL: 0.015
+  MAX_GRAD_NORM: 1.0
+  EST_LR: 0.001
+  EST_COEF:
+    vel: 1.0
+    slip: 0.5
+    contact: 0.5
+    env: 0.5
+    terrain: 0.5

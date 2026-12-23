@@ -1,0 +1,28 @@
+[pass] registry: screen arms within 5 % of 0.40 M at 12 / 60 / 84 channels; mlp5 and attn_full listed apart
+       12 ch: tcn 400k, tcn_store 398k, mtgru 400k, mtgru_spread 400k, lru 400k, lru_wide 400k, tok 402k, mlp5 61k, attn_full 432k; 60 ch: tcn 399k, tcn_store 400k, mtgru 401k, mtgru_spread 401k, lru 399k, lru_wide 399k, tok 406k, mlp5 122k, attn_full 439k; 84 ch: tcn 402k, tcn_store 400k, mtgru 399k, mtgru_spread 399k, lru 401k, lru_wide 401k, tok 409k, mlp5 153k, attn_full 442k
+[pass] build writes the scale into c.extra; a rebuild from that cfg (build or the class) loads strictly; scale 1 = 24 Nov dims
+       9 arms round-trip (build and the class itself); tcn/mtgru/lru/tok at scale 1 have the round 1c shapes
+[pass] scan == loop (_loop_ref): T 1..3000, a in (0, 1) and near 1, product and log forms, h0, values, gradients
+       worst relative error 7.4e-07, gradients 1.8e-07; fixed 20 s fade, 3000 steps vs float64: products 5.4e-06, log form 1.8e-07
+[pass] EMA bank: scan == the old T x T convolution (float64) == loop == streaming fades_step
+       max abs error vs float64, scan / loop / step: 7.2e-07 / 6.2e-06 / 1.7e-06
+[pass] D: SDPA layers equal nn.TransformerEncoderLayer / nn.MultiheadAttention with the same weights (train + eval)
+       max abs diff 9.5e-07
+[pass] causality per arm: a new future (and NaN) or another batch member changes no earlier output (<= 1e-6)
+       9 arms, train and eval; non-causal attention caught (diff 0.14)
+[pass] streaming parity per arm: reset(B) + step(x_t) equals forward within 1e-5 over 650 steps (past 600)
+       tcn 7.2e-07, tcn_store 7.2e-07, mtgru 6.7e-08, mtgru_spread 4.8e-08, lru 3.3e-06, lru_wide 2.5e-06, tok 6.0e-07, mlp5 4.8e-07, attn_full 4.8e-07
+[pass] parity on small sigma and rare p: |d log sigma| and |d logit| < 1e-5, relative p error < 1e-4
+       tcn 9.5e-07, tcn_store 9.5e-07, mtgru 9.5e-07, mtgru_spread 9.5e-07, lru 9.5e-07, lru_wide 9.5e-07, tok 9.5e-07, mlp5 9.5e-07, attn_full 9.5e-07
+[pass] reset per arm: a second episode after reset(B) equals a fresh forward (same and new B); a skipped reset is caught; step before reset raises; mixture heads stream too
+       reset clean for all arms; without reset outputs move: tcn leak 0.37, tcn_store leak 0.25, mtgru leak 0.05, mtgru_spread leak 0.05, lru leak 1.52, lru_wide leak 1.52, tok leak 0.49, mlp5 leak 0.53, attn_full leak 0.56
+[pass] scan=False (the G0 fallback loop) gives the same forward as the scan for every arm
+       max abs diff 1.2e-06
+[pass] NaN safety per arm: NaN / inf frames and NaN labels give a finite loss and finite gradients (sigma floor on)
+       9 arms finite
+[pass] bf16: slow fades (T >= 10.3 s) stay float32 under autocast: EMA bank, LRU fade a, GRU gates, stores, heads
+       bf16 rounds exp(-0.02/10.3) to 1.0; nets keep it: impulse after 10 s matches fp32 for T = 10.3 / 15 / 20 s
+[pass] tcn_store: the stores are running sums P = 1 + sum w, b = sum w z (read b/P, 1/sqrt P, log P)
+       stores = closed form; posterior spread never grows
+[pass] lru_wide: same start fades as lru, the gate reaches 4x faster fades (lru 2x)
+       fastest fade / start fade: lru 2x, lru_wide 4x; start fades within 0.2-20 s

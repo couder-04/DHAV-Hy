@@ -1,0 +1,2525 @@
+Do not use any tools or run any commands. Everything you need is in this message. Answer directly.
+
+You are auditing a teammate's ML repo in the current folder (stage2-policy). It trains a "state guesser":
+from a history of 60-number robot observation frames (50 Hz) it predicts 18 hidden physical quantities
+(vx, vy, vz, height, 4 contacts, 4 wheel slips, grip, payload, slope, motor_strength, push_x, push_y) with a
+Gaussian mean+sigma head trained by NLL. Robot: wheeled quadruped, 16 joints, wheel radius 0.086 m.
+The core files are pasted below with line numbers (tests and docs omitted for size).
+Report as an engineering audit, terse, every claim with file:line. No praise. Sections:
+1. Data generation (collect_rollouts.py): driver policy, command ranges, randomisation ranges and when resampled,
+   exactly how EACH of the 18 targets is computed (formula + line). Flag any target that is wrong, leaks from the
+   inputs, is constant within an episode, or has impossible values (metadata: height up to 1.87 m, vx up to 4.74).
+2. Train/val split (dataset.py, train.py, collect_rollouts.py): by episode or by window? leakage? episode count.
+3. Model + loss: exact architecture, parameter count, sigma parametrisation and clamps.
+4. Metrics: R2, coverage, ECE definitions; which split they are computed on; checkpoint selection.
+5. Inconsistencies between README tables, evaluation_report.md tables and the JSON files.
+6. guesser_v2.py: what it does; is it used in training/eval.
+7. Tests: what they test and what they do not.
+8. Top 8 bugs/risks ranked by how much they change the conclusions. Quote numbers exactly. Mark guesses.
+
+===== FILE: constants.py =====
+     1	"""Constants and specification for Stage 2 Guesser architecture and training."""
+     2	
+     3	from __future__ import annotations
+     4	
+     5	# Single-step observation dimensions and breakdown (total: 60)
+     6	ONE_STEP_OBS_DIM = 60
+     7	
+     8	OBS_INDICES = {
+     9	    "cmd": (0, 3),          # cmd_vx, cmd_vy, cmd_wz (3)
+    10	    "gyro": (3, 6),         # base angular velocity * 0.25 (3)
+    11	    "gravity": (6, 9),      # projected gravity vector (3)
+    12	    "joint_pos": (9, 25),   # joint position error qrel (16)
+    13	    "joint_vel": (25, 41),  # joint velocity * 0.05 (16)
+    14	    "last_action": (41, 57),# last action applied (16)
+    15	    "pose_cmd": (57, 60),   # pose deviation command (3)
+    16	}
+    17	
+    18	# 18 Ground-Truth Target Quantities
+    19	TARGET_NAMES = [
+    20	    "vx",             # 0: base linear velocity x (m/s)
+    21	    "vy",             # 1: base linear velocity y (m/s)
+    22	    "vz",             # 2: base linear velocity z (m/s)
+    23	    "height",         # 3: base height relative to ground (m)
+    24	    "contact_FL",     # 4: front-left contact (0 or 1)
+    25	    "contact_FR",     # 5: front-right contact (0 or 1)
+    26	    "contact_RL",     # 6: rear-left contact (0 or 1)
+    27	    "contact_RR",     # 7: rear-right contact (0 or 1)
+    28	    "slip_FL",        # 8: front-left wheel slip ratio [0, 1]
+    29	    "slip_FR",        # 9: front-right wheel slip ratio [0, 1]
+    30	    "slip_RL",        # 10: rear-left wheel slip ratio [0, 1]
+    31	    "slip_RR",        # 11: rear-right wheel slip ratio [0, 1]
+    32	    "grip",           # 12: terrain friction coefficient mu
+    33	    "payload",        # 13: added base mass (kg)
+    34	    "slope",          # 14: terrain slope / inclination (rad or tan theta)
+    35	    "motor_strength", # 15: actuator torque capability scale factor [0.8, 1.2]
+    36	    "push_x",         # 16: external disturbance force x (N)
+    37	    "push_y",         # 17: external disturbance force y (N)
+    38	]
+    39	
+    40	NUM_TARGETS = len(TARGET_NAMES)  # 18
+    41	
+    42	TARGET_GROUPS = {
+    43	    "Body Velocity & Motion": ["vx", "vy", "vz", "height"],
+    44	    "Wheel Contacts": ["contact_FL", "contact_FR", "contact_RL", "contact_RR"],
+    45	    "Wheel Slips": ["slip_FL", "slip_FR", "slip_RL", "slip_RR"],
+    46	    "Terrain & Robot Dynamics": ["grip", "payload", "slope", "motor_strength", "push_x", "push_y"],
+    47	}
+    48	
+    49	# Target to index mapping
+    50	TARGET_NAME_TO_IDX = {name: i for i, name in enumerate(TARGET_NAMES)}
+    51	
+    52	# Supported history depths for ablation studies
+    53	SUPPORTED_HISTORY_DEPTHS = (6, 25, 50)
+    54	DEFAULT_MAX_HISTORY = 50
+    55	
+    56	# Hardware joint constants
+    57	DEFAULT_JOINT_POS = [
+    58	    0.0, 0.65, -1.44, 0.0,
+    59	    0.0, 0.65, -1.44, 0.0,
+    60	    0.0, 0.87, -1.37528, 0.0,
+    61	    0.0, 0.87, -1.37528, 0.0,
+    62	]
+    63	WHEEL_RADIUS = 0.086
+    64	TRACK_WIDTH = 0.3952
+    65	
+
+===== FILE: collect_rollouts.py =====
+     1	"""Rollout data collection pipeline for Stage 2 Guesser.
+     2	
+     3	Generates realistic episodic rollouts across diverse terrains and dynamics conditions:
+     4	- Terrains: flat ground, stairs, sloped surfaces
+     5	- Varied velocity commands: vx [-1.0, 3.5] m/s, vy [-0.5, 0.5] m/s, wz [-1.5, 1.5] rad/s
+     6	- Pose commands: height, pitch, roll
+     7	- Physical variations:
+     8	    * grip (friction coefficient mu in [0.4, 1.2])
+     9	    * payload (added trunk mass in [0.0, 8.0] kg)
+    10	    * slope (inclination angle in [-0.2, 0.2] rad)
+    11	    * motor strength (actuator strength scale in [0.8, 1.2])
+    12	    * push perturbations (burst disturbance forces in [-40, 40] N)
+    13	
+    14	Extracts:
+    15	1. 60-number observation frame:
+    16	   - [0:3]   cmd: (vx, vy, wz)
+    17	   - [3:6]   gyro: base angular velocity body frame * 0.25 (3)
+    18	   - [6:9]   gravity: projected gravity vector (3)
+    19	   - [9:25]  joint_pos: relative joint positions (16, wheels zeroed)
+    20	   - [25:41] joint_vel: joint velocities * 0.05 (16)
+    21	   - [41:57] last_action: last policy actions applied (16)
+    22	   - [57:60] pose_cmd: base pose deviation command (3)
+    23	
+    24	2. 18 ground-truth targets (matching stage2.constants.TARGET_NAMES):
+    25	   - [0:3]   vx, vy, vz (base linear velocity in body frame, m/s)
+    26	   - [3]     height (base height relative to terrain surface, m)
+    27	   - [4:8]   contact_FL, contact_FR, contact_RL, contact_RR (0 or 1)
+    28	   - [8:12]  slip_FL, slip_FR, slip_RL, slip_RR (wheel slip ratio [0, 1])
+    29	   - [12]    grip (friction coefficient mu)
+    30	   - [13]    payload (added base mass, kg)
+    31	   - [14]    slope (terrain slope / inclination angle, rad)
+    32	   - [15]    motor_strength (actuator torque scale factor [0.8, 1.2])
+    33	   - [16:18] push_x, push_y (external disturbance force on base, N)
+    34	"""
+    35	
+    36	from __future__ import annotations
+    37	
+    38	import argparse
+    39	import json
+    40	import os
+    41	from pathlib import Path
+    42	import sys
+    43	import time
+    44	
+    45	import mujoco
+    46	import numpy as np
+    47	import torch
+    48	
+    49	# Ensure RL root and recurrent/scripts are importable
+    50	RL_ROOT = Path("/home/USER/Desktop/RL")
+    51	if str(RL_ROOT) not in sys.path:
+    52	    sys.path.insert(0, str(RL_ROOT))
+    53	
+    54	RECURRENT_SCRIPTS = RL_ROOT / "recurrent" / "scripts"
+    55	if str(RECURRENT_SCRIPTS) not in sys.path:
+    56	    sys.path.insert(0, str(RECURRENT_SCRIPTS))
+    57	
+    58	import sim2sim_mujoco_dhav1w as drv
+    59	from _actuator import ActuatorModel, add_actuator_args
+    60	from _contacts import ContactProbe
+    61	
+    62	from stage2.constants import (
+    63	    ONE_STEP_OBS_DIM,
+    64	    NUM_TARGETS,
+    65	    TARGET_NAMES,
+    66	    DEFAULT_MAX_HISTORY,
+    67	    TARGET_NAME_TO_IDX,
+    68	)
+    69	
+    70	ap_act = argparse.ArgumentParser()
+    71	add_actuator_args(ap_act)
+    72	DEFAULT_ACTUATOR_ARGS = ap_act.parse_args([])
+    73	
+    74	XML_DIR = RL_ROOT / "recurrent" / "pulsar_loco" / "mjlab" / "assets" / "dhav1w" / "xmls"
+    75	FOOT_GEOM_NAMES = [
+    76	    "FL_wheel_collision",
+    77	    "FR_wheel_collision",
+    78	    "RL_wheel_collision",
+    79	    "RR_wheel_collision",
+    80	]
+    81	WHEEL_COLS = drv.WHEEL_COLUMN_IDX  # [3, 7, 11, 15]
+    82	WHEEL_RADIUS = drv.WHEEL_RADIUS    # 0.086 m
+    83	
+    84	
+    85	def get_scene_path_for_slope(slope_rad: float) -> str:
+    86	    """Creates/reuses a scene XML file with tilted floor geom in XML_DIR."""
+    87	    if abs(slope_rad) < 1e-4:
+    88	        return str(XML_DIR / "scene_flat.xml")
+    89	
+    90	    slope_tag = int(round(slope_rad * 1000))
+    91	    slope_file = XML_DIR / f"scene_slope_{slope_tag}.xml"
+    92	
+    93	    if not slope_file.exists():
+    94	        with open(XML_DIR / "scene_flat.xml", "r") as f:
+    95	            xml_content = f.read()
+    96	
+    97	        half_th = slope_rad / 2.0
+    98	        qw, qy = float(np.cos(half_th)), float(np.sin(half_th))
+    99	        quat_str = f'quat="{qw:.6f} 0 {qy:.6f} 0"'
+   100	
+   101	        old_geom = '<geom name="floor" type="plane" size="0 0 0.05" material="groundplane" contype="1" conaffinity="1"/>'
+   102	        new_geom = f'<geom name="floor" type="plane" size="0 0 0.05" material="groundplane" contype="1" conaffinity="1" {quat_str}/>'
+   103	        xml_content = xml_content.replace(old_geom, new_geom)
+   104	        with open(slope_file, "w") as f:
+   105	            f.write(xml_content)
+   106	
+   107	    return str(slope_file)
+   108	
+   109	
+   110	def extract_ground_truth_targets(
+   111	    model: mujoco.MjModel,
+   112	    data: mujoco.MjData,
+   113	    base_id: int,
+   114	    rot: np.ndarray,
+   115	    probe: ContactProbe,
+   116	    grip: float,
+   117	    payload_kg: float,
+   118	    slope_rad: float,
+   119	    motor_strength: float,
+   120	    push_x: float,
+   121	    push_y: float,
+   122	) -> np.ndarray:
+   123	    """Extracts the exact 18-d ground truth vector y_t."""
+   124	    targets = np.zeros(NUM_TARGETS, dtype=np.float32)
+   125	
+   126	    # 1. Base linear velocity in body frame (vx, vy, vz)
+   127	    lin_vel_b = drv.root_link_lin_vel_b(data, base_id, rot)
+   128	    targets[0] = lin_vel_b[0]
+   129	    targets[1] = lin_vel_b[1]
+   130	    targets[2] = lin_vel_b[2]
+   131	
+   132	    # 2. Base height relative to terrain surface (m)
+   133	    base_pos = data.xpos[base_id]
+   134	    if abs(slope_rad) > 1e-4:
+   135	        # Plane normal n = [-sin(theta), 0, cos(theta)]
+   136	        n = np.array([-np.sin(slope_rad), 0.0, np.cos(slope_rad)])
+   137	        plane_dist = np.dot(base_pos, n)
+   138	        targets[3] = float(plane_dist)
+   139	    else:
+   140	        targets[3] = float(base_pos[2])
+   141	
+   142	    # 3. 4 Wheel Contacts (FL, FR, RL, RR)
+   143	    normal, tangent, world = probe.read(model, data)
+   144	    for i in range(4):
+   145	        targets[4 + i] = 1.0 if normal[i] > 1.0 else 0.0
+   146	
+   147	    # 4. 4 Wheel Slips (slip ratio [0, 1])
+   148	    vx = abs(lin_vel_b[0])
+   149	    for i, widx in enumerate(WHEEL_COLS):
+   150	        wheel_dof = model.jnt_dofadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, drv.POLICY_JOINT_NAMES[widx])]
+   151	        wheel_omega = abs(data.qvel[wheel_dof])
+   152	        wheel_surf = wheel_omega * WHEEL_RADIUS
+   153	        slip_diff = abs(wheel_surf - vx)
+   154	        denom = max(vx, wheel_surf, 0.1)
+   155	        slip_ratio = float(np.clip(slip_diff / denom, 0.0, 1.0))
+   156	        targets[8 + i] = slip_ratio
+   157	
+   158	    # 5. Dynamics and Environmental parameters
+   159	    targets[12] = float(grip)
+   160	    targets[13] = float(payload_kg)
+   161	    targets[14] = float(slope_rad)
+   162	    targets[15] = float(motor_strength)
+   163	    targets[16] = float(push_x)
+   164	    targets[17] = float(push_y)
+   165	
+   166	    return targets
+   167	
+   168	
+   169	class PolicyRunner:
+   170	    """Pre-loaded policy and actuator runtime to avoid repeatedly reading disk descriptors."""
+   171	
+   172	    def __init__(self, policy_path: str, deploy_cfg_path: str):
+   173	        self.deploy_cfg = drv._resolve_deploy_cfg(policy_path, deploy_cfg_path)
+   174	        self.legacy_jvel_perm = drv._detect_legacy_jvel_split(policy_path, self.deploy_cfg)
+   175	        self.default_joint_pos = np.asarray(
+   176	            self.deploy_cfg.get("default_joint_pos", drv.DEFAULT_JOINT_POS), dtype=np.float32
+   177	        )
+   178	
+   179	        self.layout = drv._resolve_action_layout(self.deploy_cfg)
+   180	        self.kp, self.kd, self.effort = drv._per_joint_gains_from_deploy(
+   181	            self.deploy_cfg, self.layout["per_joint_kind"], drv.NUM_JOINTS
+   182	        )
+   183	        self.actuator = ActuatorModel(drv.POLICY_JOINT_NAMES, self.effort, self.deploy_cfg, DEFAULT_ACTUATOR_ARGS)
+   184	        self.obs_scales, self.obs_order, self.term_clips = drv._parse_obs_terms(self.deploy_cfg)
+   185	        self.ang_vel_scale = float(self.obs_scales.get("base_ang_vel", drv.ANG_VEL_SCALE))
+   186	        self.joint_vel_scale = float(self.obs_scales.get("joint_vel_rel", drv.JOINT_VEL_SCALE))
+   187	        self.raw_action_clip = float(self.deploy_cfg.get("raw_action_clip", 100.0))
+   188	
+   189	        self.kind, self.policy_mod, self.n1, self.hist = drv._build_torch_policy(
+   190	            policy_path, legacy=False, deploy_cfg=self.deploy_cfg
+   191	        )
+   192	        self.policy_dt = float(self.deploy_cfg.get("policy_dt", drv.POLICY_DT))
+   193	
+   194	
+   195	def run_episode_with_runner(
+   196	    runner: PolicyRunner,
+   197	    scene_xml_path: str,
+   198	    cmd_vel: np.ndarray,
+   199	    cmd_pose: np.ndarray,
+   200	    duration_s: float = 4.0,
+   201	    grip: float = 0.8,
+   202	    payload_kg: float = 0.0,
+   203	    slope_rad: float = 0.0,
+   204	    motor_strength: float = 1.0,
+   205	    push_events: list[dict] | None = None,
+   206	    seed: int = 42,
+   207	) -> tuple[np.ndarray, np.ndarray, dict]:
+   208	    """Runs a single episode rollout using pre-loaded runner."""
+   209	    np.random.seed(seed)
+   210	    torch.manual_seed(seed)
+   211	
+   212	    model = mujoco.MjModel.from_xml_path(str(scene_xml_path))
+   213	    data = mujoco.MjData(model)
+   214	
+   215	    # Apply Domain Randomization parameters
+   216	    base_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "base")
+   217	    nominal_mass = float(model.body_mass[base_id])
+   218	    model.body_mass[base_id] = nominal_mass + payload_kg
+   219	
+   220	    floor_gid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "floor")
+   221	    if floor_gid >= 0:
+   222	        model.geom_friction[floor_gid][0] = grip
+   223	    for gn in FOOT_GEOM_NAMES:
+   224	        gid = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, gn)
+   225	        if gid >= 0:
+   226	            model.geom_friction[gid][0] = grip
+   227	
+   228	    decimation = int(round(runner.policy_dt / model.opt.timestep))
+   229	    probe = ContactProbe(model, FOOT_GEOM_NAMES)
+   230	
+   231	    qpos_idx = [model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, n)] for n in drv.POLICY_JOINT_NAMES]
+   232	    dof_idx = [model.jnt_dofadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, n)] for n in drv.POLICY_JOINT_NAMES]
+   233	
+   234	    floating_base_qadr = model.jnt_qposadr[mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, "floating_base")]
+   235	    data.qpos[floating_base_qadr + 0] = 0.0
+   236	    data.qpos[floating_base_qadr + 1] = 0.0
+   237	    data.qpos[floating_base_qadr + 2] = 0.42 + (0.05 if abs(slope_rad) > 1e-4 else 0.0)
+   238	    for i in range(drv.NUM_JOINTS):
+   239	        data.qpos[qpos_idx[i]] = runner.default_joint_pos[i]
+   240	
+   241	    mujoco.mj_forward(model, data)
+   242	
+   243	    num_steps = int(round(duration_s / runner.policy_dt))
+   244	    obs_list: list[np.ndarray] = []
+   245	    target_list: list[np.ndarray] = []
+   246	
+   247	    last_action = np.zeros(drv.NUM_JOINTS, dtype=np.float32)
+   248	    obs_history = np.zeros(runner.hist * runner.n1, dtype=np.float32)
+   249	    history_primed = False
+   250	
+   251	    targets_joint = runner.default_joint_pos.copy()
+   252	    for i in range(drv.NUM_JOINTS):
+   253	        if runner.layout["per_joint_kind"][i] == "velocity":
+   254	            targets_joint[i] = 0.0
+   255	
+   256	    pos_mask = np.array([k == "position" for k in runner.layout["per_joint_kind"]], dtype=bool)
+   257	
+   258	    cur_push_x, cur_push_y = 0.0, 0.0
+   259	    push_events = push_events or []
+   260	
+   261	    for step_idx in range(num_steps * decimation):
+   262	        t_sim = step_idx * model.opt.timestep
+   263	
+   264	        # Push disturbance
+   265	        cur_push_x, cur_push_y = 0.0, 0.0
+   266	        for pe in push_events:
+   267	            if pe["start"] <= t_sim < pe["start"] + pe["duration"]:
+   268	                cur_push_x = pe["fx"]
+   269	                cur_push_y = pe["fy"]
+   270	                break
+   271	
+   272	        if abs(cur_push_x) > 1e-4 or abs(cur_push_y) > 1e-4:
+   273	            rot_now = drv._rot_from_quat(data.xquat[base_id])
+   274	            push_w = rot_now @ np.array([cur_push_x, cur_push_y, 0.0])
+   275	            data.xfrc_applied[base_id, :3] = push_w
+   276	        else:
+   277	            data.xfrc_applied[base_id, :3] = 0.0
+   278	
+   279	        if step_idx % decimation == 0:
+   280	            jpos = np.array([data.qpos[qpos_idx[i]] for i in range(drv.NUM_JOINTS)], dtype=np.float32)
+   281	            jvel = np.array([data.qvel[dof_idx[i]] for i in range(drv.NUM_JOINTS)], dtype=np.float32)
+   282	            rot = drv._rot_from_quat(data.xquat[base_id])
+   283	            proj_grav = (rot.T @ np.array([0.0, 0.0, -1.0])).astype(np.float32)
+   284	            ang_vel = (rot.T @ data.cvel[base_id][:3]).astype(np.float32)
+   285	
+   286	            joint_pos_rel = jpos - runner.default_joint_pos
+   287	            for j in WHEEL_COLS:
+   288	                joint_pos_rel[j] = 0.0
+   289	            jvel_for_obs = jvel[runner.legacy_jvel_perm] if runner.legacy_jvel_perm is not None else jvel
+   290	
+   291	            def _term(name: str, raw: np.ndarray, scale: float = 1.0) -> np.ndarray:
+   292	                clip = runner.term_clips.get(name)
+   293	                if clip is not None:
+   294	                    raw = np.clip(raw, clip[0], clip[1])
+   295	                return raw * scale
+   296	
+   297	            parts = [
+   298	                _term("velocity_commands", cmd_vel),
+   299	                _term("base_ang_vel", ang_vel, runner.ang_vel_scale),
+   300	                _term("projected_gravity", proj_grav),
+   301	                _term("joint_pos_rel", joint_pos_rel),
+   302	                _term("joint_vel_rel", jvel_for_obs, runner.joint_vel_scale),
+   303	                _term("last_action", last_action),
+   304	                _term("pose_commands", cmd_pose),
+   305	            ]
+   306	            current_obs = np.concatenate(parts).astype(np.float32)
+   307	
+   308	            current_targets = extract_ground_truth_targets(
+   309	                model=model,
+   310	                data=data,
+   311	                base_id=base_id,
+   312	                rot=rot,
+   313	                probe=probe,
+   314	                grip=grip,
+   315	                payload_kg=payload_kg,
+   316	                slope_rad=slope_rad,
+   317	                motor_strength=motor_strength,
+   318	                push_x=cur_push_x,
+   319	                push_y=cur_push_y,
+   320	            )
+   321	
+   322	            obs_list.append(current_obs)
+   323	            target_list.append(current_targets)
+   324	
+   325	            if not history_primed:
+   326	                obs_history = np.tile(current_obs, runner.hist)
+   327	                history_primed = True
+   328	            else:
+   329	                obs_history = np.concatenate([current_obs, obs_history[: (runner.hist - 1) * runner.n1]])
+   330	
+   331	            net_in = drv._policy_input(obs_history, drv.LAYOUT_TERM_MAJOR, runner.n1, True)
+   332	            with torch.no_grad():
+   333	                obs_t = torch.from_numpy(net_in).unsqueeze(0)
+   334	                a = runner.policy_mod(obs_t) if runner.kind == "jit" else runner.policy_mod.act_inference(obs_t)
+   335	                actions = a.squeeze(0).cpu().numpy().astype(np.float32)
+   336	
+   337	            if not np.all(np.isfinite(actions)):
+   338	                actions = np.zeros(drv.NUM_JOINTS, dtype=np.float32)
+   339	            actions = np.clip(actions, -runner.raw_action_clip, runner.raw_action_clip)
+   340	            last_action = actions.copy()
+   341	
+   342	            for a_idx in range(drv.NUM_JOINTS):
+   343	                j = int(runner.layout["action_to_joint"][a_idx])
+   344	                if runner.layout["per_joint_kind"][j] == "position":
+   345	                    raw_t = float(runner.default_joint_pos[j]) + float(actions[a_idx]) * float(runner.layout["per_joint_scale"][j])
+   346	                else:
+   347	                    raw_t = float(actions[a_idx]) * float(runner.layout["per_joint_scale"][j])
+   348	                targets_joint[j] = float(np.clip(raw_t, runner.layout["per_joint_target_lo"][j], runner.layout["per_joint_target_hi"][j]))
+   349	
+   350	            tau_des = np.where(
+   351	                pos_mask,
+   352	                runner.kp * (targets_joint - jpos) + runner.kd * (-jvel),
+   353	                runner.kd * (targets_joint - jvel),
+   354	            )
+   355	            tau = runner.actuator.clip(tau_des, jvel)[0].astype(np.float32)
+   356	            data.ctrl[:] = tau * motor_strength
+   357	
+   358	        mujoco.mj_step(model, data)
+   359	
+   360	    obs_arr = np.stack(obs_list, axis=0).astype(np.float32)
+   361	    target_arr = np.stack(target_list, axis=0).astype(np.float32)
+   362	    meta = {
+   363	        "cmd_vel": cmd_vel.tolist(),
+   364	        "cmd_pose": cmd_pose.tolist(),
+   365	        "grip": float(grip),
+   366	        "payload_kg": float(payload_kg),
+   367	        "slope_rad": float(slope_rad),
+   368	        "motor_strength": float(motor_strength),
+   369	        "push_events": push_events,
+   370	        "duration_s": float(duration_s),
+   371	        "num_steps": len(obs_arr),
+   372	        "terrain": Path(scene_xml_path).stem,
+   373	    }
+   374	    return obs_arr, target_arr, meta
+   375	
+   376	
+   377	def collect_diverse_dataset(
+   378	    output_dir: str | Path = "/home/USER/Desktop/RL/stage2/data",
+   379	    num_episodes: int = 40,
+   380	    history_len: int = DEFAULT_MAX_HISTORY,
+   381	    seed: int = 42,
+   382	) -> dict[str, str]:
+   383	    """Collects diverse trajectories and builds sliding history windows."""
+   384	    out_dir = Path(output_dir).expanduser().resolve()
+   385	    out_dir.mkdir(parents=True, exist_ok=True)
+   386	
+   387	    rng = np.random.default_rng(seed)
+   388	    policy_path = "/home/USER/Desktop/RL/SUBMISSION_READY/A_1106_FAST_cap3.5/final.pt"
+   389	    deploy_cfg_path = "/home/USER/Desktop/RL/SUBMISSION_READY/A_1106_FAST_cap3.5/deploy.yaml"
+   390	    scene_flat = str(XML_DIR / "scene_flat.xml")
+   391	    scene_stairs = str(XML_DIR / "scene_stairs.xml")
+   392	
+   393	    print(f"=== Starting Rollout Collection ({num_episodes} diverse episodes) ===")
+   394	    runner = PolicyRunner(policy_path, deploy_cfg_path)
+   395	    print("Policy and actuator runtime initialized once.")
+   396	
+   397	    episodes_obs: list[np.ndarray] = []
+   398	    episodes_targets: list[np.ndarray] = []
+   399	    episodes_meta: list[dict] = []
+   400	
+   401	    start_time = time.time()
+   402	
+   403	    for ep_i in range(num_episodes):
+   404	        ep_seed = seed + ep_i * 101
+   405	
+   406	        cmd_profile = ep_i % 6
+   407	        if cmd_profile == 0:  # Pure forward
+   408	            vx = float(rng.uniform(0.5, 3.5))
+   409	            vy = 0.0
+   410	            wz = 0.0
+   411	        elif cmd_profile == 1:  # Medium speed + steering
+   412	            vx = float(rng.uniform(0.8, 2.5))
+   413	            vy = float(rng.uniform(-0.3, 0.3))
+   414	            wz = float(rng.uniform(-1.0, 1.0))
+   415	        elif cmd_profile == 2:  # High speed sprint
+   416	            vx = float(rng.uniform(2.5, 4.0))
+   417	            vy = float(rng.uniform(-0.1, 0.1))
+   418	            wz = float(rng.uniform(-0.3, 0.3))
+   419	        elif cmd_profile == 3:  # Low speed / precision
+   420	            vx = float(rng.uniform(-0.5, 1.0))
+   421	            vy = float(rng.uniform(-0.4, 0.4))
+   422	            wz = float(rng.uniform(-1.5, 1.5))
+   423	        elif cmd_profile == 4:  # Sloped terrain
+   424	            vx = float(rng.uniform(0.5, 2.0))
+   425	            vy = float(rng.uniform(-0.2, 0.2))
+   426	            wz = float(rng.uniform(-0.5, 0.5))
+   427	        else:  # Stairs / obstacle
+   428	            vx = float(rng.uniform(0.5, 1.5))
+   429	            vy = 0.0
+   430	            wz = float(rng.uniform(-0.3, 0.3))
+   431	
+   432	        cmd_vel = np.array([vx, vy, wz], dtype=np.float32)
+   433	
+   434	        pose_h = float(rng.uniform(-0.10, 0.04))
+   435	        pose_p = float(rng.uniform(-0.15, 0.15))
+   436	        pose_r = float(rng.uniform(-0.10, 0.10))
+   437	        cmd_pose = np.array([pose_h, pose_p, pose_r], dtype=np.float32)
+   438	
+   439	        grip = float(rng.uniform(0.4, 1.2))
+   440	        payload_kg = float(rng.choice([0.0, 1.0, 3.0, 5.0, 8.0], p=[0.3, 0.2, 0.2, 0.15, 0.15]))
+   441	        motor_strength = float(rng.uniform(0.85, 1.15))
+   442	
+   443	        if cmd_profile == 4:
+   444	            slope_rad = float(rng.uniform(-0.15, 0.15))
+   445	            scene_xml = get_scene_path_for_slope(slope_rad)
+   446	        elif cmd_profile == 5 and rng.random() < 0.5:
+   447	            slope_rad = 0.0
+   448	            scene_xml = scene_stairs
+   449	        else:
+   450	            slope_rad = 0.0
+   451	            scene_xml = scene_flat
+   452	
+   453	        push_events = []
+   454	        if rng.random() < 0.4:
+   455	            push_time = float(rng.uniform(1.0, 2.5))
+   456	            push_dur = float(rng.uniform(0.1, 0.3))
+   457	            fx = float(rng.uniform(-35.0, 35.0))
+   458	            fy = float(rng.uniform(-35.0, 35.0))
+   459	            push_events.append({"start": push_time, "duration": push_dur, "fx": fx, "fy": fy})
+   460	
+   461	        dur_s = 4.0 if scene_xml != scene_stairs else 3.0
+   462	
+   463	        obs_arr, targ_arr, meta = run_episode_with_runner(
+   464	            runner=runner,
+   465	            scene_xml_path=scene_xml,
+   466	            cmd_vel=cmd_vel,
+   467	            cmd_pose=cmd_pose,
+   468	            duration_s=dur_s,
+   469	            grip=grip,
+   470	            payload_kg=payload_kg,
+   471	            slope_rad=slope_rad,
+   472	            motor_strength=motor_strength,
+   473	            push_events=push_events,
+   474	            seed=ep_seed,
+   475	        )
+   476	
+   477	        episodes_obs.append(obs_arr)
+   478	        episodes_targets.append(targ_arr)
+   479	        episodes_meta.append(meta)
+   480	
+   481	        if (ep_i + 1) % 10 == 0 or ep_i == num_episodes - 1:
+   482	            elapsed = time.time() - start_time
+   483	            print(f"  Collected {ep_i + 1}/{num_episodes} episodes ({sum(len(o) for o in episodes_obs)} steps total, {elapsed:.1f}s)...")
+   484	
+   485	    print("Building sliding history windows...")
+   486	    all_histories: list[np.ndarray] = []
+   487	    all_targets: list[np.ndarray] = []
+   488	
+   489	    for ep_obs, ep_targ in zip(episodes_obs, episodes_targets):
+   490	        n_steps = len(ep_obs)
+   491	        pad = np.repeat(ep_obs[:1], history_len - 1, axis=0)
+   492	        padded_obs = np.concatenate([pad, ep_obs], axis=0)
+   493	
+   494	        for t in range(n_steps):
+   495	            window = padded_obs[t : t + history_len]
+   496	            all_histories.append(window)
+   497	            all_targets.append(ep_targ[t])
+   498	
+   499	    histories_np = np.stack(all_histories, axis=0).astype(np.float32)
+   500	    targets_np = np.stack(all_targets, axis=0).astype(np.float32)
+   501	
+   502	    total_samples = len(histories_np)
+   503	    print(f"Total dataset samples: {total_samples} from {len(episodes_obs)} episodes")
+   504	    print(f"Histories shape: {histories_np.shape}, Targets shape: {targets_np.shape}")
+   505	
+   506	    dataset_50_path = out_dir / "dataset_50.npz"
+   507	    np.savez_compressed(dataset_50_path, obs=histories_np, targets=targets_np)
+   508	    print(f"Saved complete dataset to: {dataset_50_path}")
+   509	
+   510	    indices = rng.permutation(total_samples)
+   511	    val_count = int(total_samples * 0.2)
+   512	    train_idx = indices[val_count:]
+   513	    val_idx = indices[:val_count]
+   514	
+   515	    train_path = out_dir / "train.npz"
+   516	    val_path = out_dir / "val.npz"
+   517	    np.savez_compressed(train_path, obs=histories_np[train_idx], targets=targets_np[train_idx])
+   518	    np.savez_compressed(val_path, obs=histories_np[val_idx], targets=targets_np[val_idx])
+   519	    print(f"Saved train set ({len(train_idx)} samples) to: {train_path}")
+   520	    print(f"Saved val set ({len(val_idx)} samples) to: {val_path}")
+   521	
+   522	    episodes_path = out_dir / "episodes.npz"
+   523	    np.savez_compressed(
+   524	        episodes_path,
+   525	        episodes_obs=np.array(episodes_obs, dtype=object),
+   526	        episodes_targets=np.array(episodes_targets, dtype=object),
+   527	        metadata=episodes_meta,
+   528	    )
+   529	    print(f"Saved raw episodes to: {episodes_path}")
+   530	
+   531	    metadata = {
+   532	        "num_samples": total_samples,
+   533	        "num_episodes": len(episodes_obs),
+   534	        "history_len": history_len,
+   535	        "obs_dim": ONE_STEP_OBS_DIM,
+   536	        "num_targets": NUM_TARGETS,
+   537	        "target_names": TARGET_NAMES,
+   538	        "obs_layout": {
+   539	            "cmd": [0, 3],
+   540	            "gyro": [3, 6],
+   541	            "gravity": [6, 9],
+   542	            "joint_pos": [9, 25],
+   543	            "joint_vel": [25, 41],
+   544	            "last_action": [41, 57],
+   545	            "pose_cmd": [57, 60],
+   546	        },
+   547	        "target_ranges": {
+   548	            "vx": [float(targets_np[:, 0].min()), float(targets_np[:, 0].max())],
+   549	            "vy": [float(targets_np[:, 1].min()), float(targets_np[:, 1].max())],
+   550	            "vz": [float(targets_np[:, 2].min()), float(targets_np[:, 2].max())],
+   551	            "height": [float(targets_np[:, 3].min()), float(targets_np[:, 3].max())],
+   552	            "grip": [float(targets_np[:, 12].min()), float(targets_np[:, 12].max())],
+   553	            "payload": [float(targets_np[:, 13].min()), float(targets_np[:, 13].max())],
+   554	            "slope": [float(targets_np[:, 14].min()), float(targets_np[:, 14].max())],
+   555	            "motor_strength": [float(targets_np[:, 15].min()), float(targets_np[:, 15].max())],
+   556	        },
+   557	        "file_paths": {
+   558	            "dataset_50": str(dataset_50_path),
+   559	            "train": str(train_path),
+   560	            "val": str(val_path),
+   561	            "episodes": str(episodes_path),
+   562	        },
+   563	        "elapsed_sec": time.time() - start_time,
+   564	    }
+   565	
+   566	    meta_path = out_dir / "dataset_metadata.json"
+   567	    with open(meta_path, "w") as f:
+   568	        json.dump(metadata, f, indent=2)
+   569	    print(f"Saved dataset metadata to: {meta_path}")
+   570	
+   571	    return {
+   572	        "dataset_50": str(dataset_50_path),
+   573	        "train": str(train_path),
+   574	        "val": str(val_path),
+   575	        "episodes": str(episodes_path),
+   576	        "metadata": str(meta_path),
+   577	    }
+   578	
+   579	
+   580	if __name__ == "__main__":
+   581	    parser = argparse.ArgumentParser(description="Collect Stage 2 Rollout Data")
+   582	    parser.add_argument("--output_dir", type=str, default="/home/USER/Desktop/RL/stage2/data")
+   583	    parser.add_argument("--num_episodes", type=int, default=40)
+   584	    parser.add_argument("--history_len", type=int, default=DEFAULT_MAX_HISTORY)
+   585	    parser.add_argument("--seed", type=int, default=42)
+   586	    args = parser.parse_args()
+   587	
+   588	    collect_diverse_dataset(
+   589	        output_dir=args.output_dir,
+   590	        num_episodes=args.num_episodes,
+   591	        history_len=args.history_len,
+   592	        seed=args.seed,
+   593	    )
+
+===== FILE: dataset.py =====
+     1	"""Dataset and DataLoader utilities for Stage 2 Guesser training and evaluation."""
+     2	
+     3	from __future__ import annotations
+     4	
+     5	import os
+     6	from pathlib import Path
+     7	from typing import Sequence
+     8	
+     9	import numpy as np
+    10	import torch
+    11	from torch.utils.data import Dataset, DataLoader
+    12	
+    13	import sys
+    14	RL_ROOT = Path(__file__).resolve().parent.parent
+    15	if str(RL_ROOT) not in sys.path:
+    16	    sys.path.insert(0, str(RL_ROOT))
+    17	
+    18	from stage2.constants import (
+    19	    ONE_STEP_OBS_DIM,
+    20	    NUM_TARGETS,
+    21	    DEFAULT_MAX_HISTORY,
+    22	)
+    23	from stage2.models import convert_history_layout
+    24	
+    25	
+    26	class GuesserDataset(Dataset):
+    27	    """PyTorch Dataset for supervised learning of Stage 2 Guesser.
+    28	
+    29	    Can load from:
+    30	      1. Pre-saved .npz or .pt files.
+    31	      2. In-memory numpy or torch arrays of histories and targets.
+    32	      3. Raw episodic trajectories, extracting sliding history windows.
+    33	    """
+    34	
+    35	    def __init__(
+    36	        self,
+    37	        histories: np.ndarray | torch.Tensor | None = None,
+    38	        targets: np.ndarray | torch.Tensor | None = None,
+    39	        file_path: str | Path | None = None,
+    40	        history_len: int = DEFAULT_MAX_HISTORY,
+    41	        layout: str = "step_major",
+    42	        obs_dim: int = ONE_STEP_OBS_DIM,
+    43	    ):
+    44	        super().__init__()
+    45	        self.history_len = history_len
+    46	        self.layout = layout
+    47	        self.obs_dim = obs_dim
+    48	
+    49	        if file_path is not None:
+    50	            self._load_from_file(file_path)
+    51	        elif histories is not None and targets is not None:
+    52	            self._init_from_arrays(histories, targets)
+    53	        else:
+    54	            raise ValueError("Must provide either file_path or both histories and targets.")
+    55	
+    56	    def _init_from_arrays(self, histories, targets):
+    57	        if isinstance(histories, np.ndarray):
+    58	            histories = torch.from_numpy(histories).float()
+    59	        else:
+    60	            histories = histories.float()
+    61	
+    62	        if isinstance(targets, np.ndarray):
+    63	            targets = torch.from_numpy(targets).float()
+    64	        else:
+    65	            targets = targets.float()
+    66	
+    67	        # Ensure histories shape is (N, T, D) canonical step-major 3D
+    68	        if histories.dim() == 2:
+    69	            n_samples, total_dim = histories.shape
+    70	            if total_dim % self.obs_dim != 0:
+    71	                raise ValueError(f"Dim {total_dim} not divisible by obs_dim {self.obs_dim}")
+    72	            t_steps = total_dim // self.obs_dim
+    73	            histories_3d = histories.view(n_samples, t_steps, self.obs_dim)
+    74	        elif histories.dim() == 3:
+    75	            # Check if (N, T, D) or (N, D, T)
+    76	            if histories.shape[2] == self.obs_dim:
+    77	                histories_3d = histories
+    78	            elif histories.shape[1] == self.obs_dim:
+    79	                histories_3d = histories.transpose(1, 2)
+    80	            else:
+    81	                raise ValueError(f"Neither dim 1 nor 2 matches obs_dim {self.obs_dim}")
+    82	        else:
+    83	            raise ValueError(f"Unsupported history rank: {histories.dim()}")
+    84	
+    85	        # Slice to requested history length if sequence is longer
+    86	        cur_t = histories_3d.shape[1]
+    87	        if cur_t >= self.history_len:
+    88	            histories_3d = histories_3d[:, -self.history_len:, :]
+    89	        else:
+    90	            # Pad front if sequence is shorter
+    91	            pad = histories_3d[:, :1, :].repeat(1, self.history_len - cur_t, 1)
+    92	            histories_3d = torch.cat([pad, histories_3d], dim=1)
+    93	
+    94	        # Convert to target layout
+    95	        if self.layout == "term_major":
+    96	            # (N, D, T)
+    97	            self.histories = histories_3d.transpose(1, 2).contiguous()
+    98	        else:
+    99	            # (N, T, D)
+   100	            self.histories = histories_3d.contiguous()
+   101	
+   102	        self.targets = targets.contiguous()
+   103	        assert len(self.histories) == len(self.targets), "Mismatched dataset lengths"
+   104	
+   105	    def _load_from_file(self, file_path: str | Path):
+   106	        path = Path(file_path).expanduser().resolve()
+   107	        if not path.exists():
+   108	            raise FileNotFoundError(f"Dataset file not found: {path}")
+   109	
+   110	        if path.suffix == ".npz":
+   111	            data = np.load(path)
+   112	            # Find history and target keys
+   113	            h_key = next((k for k in ["histories", "history", "obs_history", "obs", "x"] if k in data), None)
+   114	            t_key = next((k for k in ["targets", "target", "labels", "y", "gt"] if k in data), None)
+   115	
+   116	            if h_key is None or t_key is None:
+   117	                raise KeyError(f"Could not find history/target keys in {data.files}")
+   118	
+   119	            raw_hist = data[h_key]
+   120	            raw_targ = data[t_key]
+   121	            self._init_from_arrays(raw_hist, raw_targ)
+   122	
+   123	        elif path.suffix in (".pt", ".pth"):
+   124	            data = torch.load(path, map_location="cpu")
+   125	            if isinstance(data, dict):
+   126	                h_key = next((k for k in ["histories", "history", "obs_history", "obs", "x"] if k in data), None)
+   127	                t_key = next((k for k in ["targets", "target", "labels", "y", "gt"] if k in data), None)
+   128	                if h_key is None or t_key is None:
+   129	                    raise KeyError(f"Could not find history/target keys in dict keys: {data.keys()}")
+   130	                raw_hist = data[h_key]
+   131	                raw_targ = data[t_key]
+   132	            elif isinstance(data, (tuple, list)) and len(data) == 2:
+   133	                raw_hist, raw_targ = data
+   134	            else:
+   135	                raise ValueError(f"Unrecognized torch data structure in {path}")
+   136	            self._init_from_arrays(raw_hist, raw_targ)
+   137	        else:
+   138	            raise ValueError(f"Unsupported file format: {path.suffix}")
+   139	
+   140	    def __len__(self) -> int:
+   141	        return len(self.targets)
+   142	
+   143	    def __getitem__(self, idx: int) -> tuple[torch.Tensor, torch.Tensor]:
+   144	        return self.histories[idx], self.targets[idx]
+   145	
+   146	
+   147	def build_sliding_history_dataset(
+   148	    episodes_obs: Sequence[np.ndarray],
+   149	    episodes_targets: Sequence[np.ndarray],
+   150	    history_len: int = DEFAULT_MAX_HISTORY,
+   151	    layout: str = "step_major",
+   152	) -> GuesserDataset:
+   153	    """Builds sliding history windows from episodic rollouts.
+   154	
+   155	    Args:
+   156	        episodes_obs: List of (T_ep, 60) observation arrays.
+   157	        episodes_targets: List of (T_ep, 18) target arrays.
+   158	        history_len: Length of sliding window.
+   159	        layout: 'step_major' or 'term_major'.
+   160	
+   161	    Returns:
+   162	        GuesserDataset instance with (N, history_len, 60) windows and corresponding (N, 18) targets.
+   163	    """
+   164	    all_hist = []
+   165	    all_targ = []
+   166	
+   167	    for obs, targ in zip(episodes_obs, episodes_targets):
+   168	        ep_len = len(obs)
+   169	        if ep_len == 0:
+   170	            continue
+   171	        # Pad beginning of episode by repeating first frame
+   172	        pad = np.repeat(obs[:1], history_len - 1, axis=0)
+   173	        padded_obs = np.concatenate([pad, obs], axis=0)  # (ep_len + H - 1, 60)
+   174	
+   175	        # Extract sliding windows
+   176	        for t in range(ep_len):
+   177	            window = padded_obs[t : t + history_len]  # (history_len, 60)
+   178	            all_hist.append(window)
+   179	            all_targ.append(targ[t])
+   180	
+   181	    histories_np = np.stack(all_hist, axis=0).astype(np.float32)
+   182	    targets_np = np.stack(all_targ, axis=0).astype(np.float32)
+   183	    return GuesserDataset(histories=histories_np, targets=targets_np, history_len=history_len, layout=layout)
+   184	
+   185	
+   186	def create_dataloaders(
+   187	    dataset: GuesserDataset | str | Path,
+   188	    batch_size: int = 256,
+   189	    val_ratio: float = 0.2,
+   190	    shuffle: bool = True,
+   191	    seed: int = 42,
+   192	    num_workers: int = 0,
+   193	    history_len: int = DEFAULT_MAX_HISTORY,
+   194	    layout: str = "step_major",
+   195	) -> tuple[DataLoader, DataLoader]:
+   196	    """Splits dataset into train and validation sets, returning DataLoaders."""
+   197	    if isinstance(dataset, (str, Path)):
+   198	        dataset = GuesserDataset(file_path=dataset, history_len=history_len, layout=layout)
+   199	
+   200	    n_total = len(dataset)
+   201	    n_val = int(n_total * val_ratio)
+   202	    n_train = n_total - n_val
+   203	
+   204	    generator = torch.Generator().manual_seed(seed)
+   205	    train_set, val_set = torch.utils.data.random_split(dataset, [n_train, n_val], generator=generator)
+   206	
+   207	    train_loader = DataLoader(
+   208	        train_set,
+   209	        batch_size=batch_size,
+   210	        shuffle=shuffle,
+   211	        num_workers=num_workers,
+   212	        pin_memory=False,
+   213	    )
+   214	    val_loader = DataLoader(
+   215	        val_set,
+   216	        batch_size=batch_size,
+   217	        shuffle=False,
+   218	        num_workers=num_workers,
+   219	        pin_memory=False,
+   220	    )
+   221	    return train_loader, val_loader
+
+===== FILE: models.py =====
+     1	"""Stage 2 Guesser Architecture with Multi-Scale History Encoder and Heteroscedastic Gaussian Heads.
+     2	
+     3	Requirements satisfied:
+     4	1. History encoder taking past frames of 60 numbers.
+     5	   - Multi-scale history: raw recent frames (6, 25, 50), thinned every 5th out to 50, and slow running averages.
+     6	   - Step-major and term-major layouts supported.
+     7	2. Heteroscedastic Gaussian heads:
+     8	   - Predict mean mu_k and log_sigma_k for all 18 true target values.
+     9	   - Clamped exp or softplus activation ensuring positive, stable sigma_k.
+    10	"""
+    11	
+    12	from __future__ import annotations
+    13	
+    14	import torch
+    15	import torch.nn as nn
+    16	import torch.nn.functional as F
+    17	
+    18	import sys
+    19	from pathlib import Path
+    20	RL_ROOT = Path(__file__).resolve().parent.parent
+    21	if str(RL_ROOT) not in sys.path:
+    22	    sys.path.insert(0, str(RL_ROOT))
+    23	
+    24	from stage2.constants import (
+    25	    ONE_STEP_OBS_DIM,
+    26	    NUM_TARGETS,
+    27	    DEFAULT_MAX_HISTORY,
+    28	    TARGET_NAMES,
+    29	)
+    30	
+    31	
+    32	def convert_history_layout(
+    33	    x: torch.Tensor,
+    34	    from_layout: str,
+    35	    to_layout: str,
+    36	    num_steps: int,
+    37	    obs_dim: int = ONE_STEP_OBS_DIM,
+    38	) -> torch.Tensor:
+    39	    """Converts history tensor between 'step_major' and 'term_major' layouts.
+    40	
+    41	    Layout definitions:
+    42	      - 'step_major': Timestep is outer / major dimension.
+    43	        3D: (B, T, D)
+    44	        2D: (B, T * D) where frames are concatenated [frame_0, frame_1, ..., frame_{T-1}]
+    45	      - 'term_major': Feature term is outer / major dimension.
+    46	        3D: (B, D, T)
+    47	        2D: (B, D * T) where features across all timesteps are concatenated [feat_0(0..T-1), feat_1(0..T-1), ...]
+    48	
+    49	    Args:
+    50	        x: Tensor of shape (B, T, D), (B, D, T), (B, T * D), or (B, D * T).
+    51	        from_layout: 'step_major' or 'term_major'.
+    52	        to_layout: 'step_major' or 'term_major'.
+    53	        num_steps: T (number of history steps).
+    54	        obs_dim: D (observation dimension, default 60).
+    55	
+    56	    Returns:
+    57	        Converted tensor in target layout (matches input dimension rank 2D or 3D).
+    58	    """
+    59	    if from_layout not in ("step_major", "term_major"):
+    60	        raise ValueError(f"Unknown from_layout: {from_layout}")
+    61	    if to_layout not in ("step_major", "term_major"):
+    62	        raise ValueError(f"Unknown to_layout: {to_layout}")
+    63	
+    64	    is_2d = x.dim() == 2
+    65	    batch_size = x.shape[0]
+    66	
+    67	    # First, convert into canonical (B, T, D) representation
+    68	    if from_layout == "step_major":
+    69	        if is_2d:
+    70	            canonical = x.view(batch_size, num_steps, obs_dim)
+    71	        else:
+    72	            canonical = x  # already (B, T, D)
+    73	    else:  # from_layout == 'term_major'
+    74	        if is_2d:
+    75	            # (B, D * T) -> (B, D, T) -> transpose to (B, T, D)
+    76	            canonical = x.view(batch_size, obs_dim, num_steps).transpose(1, 2)
+    77	        else:
+    78	            canonical = x.transpose(1, 2)
+    79	
+    80	    # Now convert from canonical (B, T, D) to target layout
+    81	    if to_layout == "step_major":
+    82	        return canonical.reshape(batch_size, num_steps * obs_dim) if is_2d else canonical
+    83	    else:  # to_layout == 'term_major'
+    84	        term_major_3d = canonical.transpose(1, 2)  # (B, D, T)
+    85	        return term_major_3d.reshape(batch_size, obs_dim * num_steps) if is_2d else term_major_3d
+    86	
+    87	
+    88	def normalize_to_step_major_3d(
+    89	    x: torch.Tensor,
+    90	    layout: str,
+    91	    num_steps: int | None = None,
+    92	    obs_dim: int = ONE_STEP_OBS_DIM,
+    93	) -> torch.Tensor:
+    94	    """Helper to convert any input into 3D step-major format (B, T, D)."""
+    95	    if x.dim() == 2:
+    96	        total_dim = x.shape[1]
+    97	        if num_steps is None:
+    98	            if total_dim % obs_dim != 0:
+    99	                raise ValueError(f"Input feature dim {total_dim} not divisible by obs_dim {obs_dim}")
+   100	            num_steps = total_dim // obs_dim
+   101	
+   102	        if layout == "step_major":
+   103	            return x.view(x.shape[0], num_steps, obs_dim)
+   104	        elif layout == "term_major":
+   105	            return x.view(x.shape[0], obs_dim, num_steps).transpose(1, 2)
+   106	        else:
+   107	            raise ValueError(f"Unknown layout: {layout}")
+   108	    elif x.dim() == 3:
+   109	        if layout == "step_major":
+   110	            return x
+   111	        elif layout == "term_major":
+   112	            return x.transpose(1, 2)
+   113	        else:
+   114	            raise ValueError(f"Unknown layout: {layout}")
+   115	    else:
+   116	        raise ValueError(f"Expected 2D or 3D tensor, got {x.dim()}D")
+   117	
+   118	
+   119	class SingleScaleHistoryEncoder(nn.Module):
+   120	    """Encodes a fixed history depth (e.g. 6, 25, or 50 frames) using Conv1D + MLP.
+   121	
+   122	    Input: (B, T, D) or (B, D, T) or flattened (B, T*D).
+   123	    Output: Latent feature vector (B, out_dim).
+   124	    """
+   125	
+   126	    def __init__(
+   127	        self,
+   128	        history_len: int,
+   129	        obs_dim: int = ONE_STEP_OBS_DIM,
+   130	        hidden_dim: int = 128,
+   131	        out_dim: int = 256,
+   132	    ):
+   133	        super().__init__()
+   134	        self.history_len = history_len
+   135	        self.obs_dim = obs_dim
+   136	
+   137	        # 1D Temporal Convolution along time axis (channels = obs_dim)
+   138	        self.conv = nn.Sequential(
+   139	            nn.Conv1d(obs_dim, 64, kernel_size=3, padding=1),
+   140	            nn.ELU(),
+   141	            nn.Conv1d(64, 64, kernel_size=3, padding=1),
+   142	            nn.ELU(),
+   143	            nn.AdaptiveAvgPool1d(min(8, history_len)),
+   144	        )
+   145	        conv_out_dim = 64 * min(8, history_len)
+   146	        self.mlp = nn.Sequential(
+   147	            nn.Linear(conv_out_dim, hidden_dim),
+   148	            nn.ELU(),
+   149	            nn.Linear(hidden_dim, out_dim),
+   150	            nn.ELU(),
+   151	        )
+   152	
+   153	    def forward(self, x_step_major_3d: torch.Tensor) -> torch.Tensor:
+   154	        # x_step_major_3d: (B, T, D)
+   155	        # Permute to (B, D, T) for Conv1D
+   156	        x_conv = x_step_major_3d.transpose(1, 2)
+   157	        feat = self.conv(x_conv)
+   158	        flat = feat.flatten(start_dim=1)
+   159	        return self.mlp(flat)
+   160	
+   161	
+   162	class MultiScaleHistoryEncoder(nn.Module):
+   163	    """Multi-scale history encoder fusing:
+   164	    1. Raw recent frames: recent window (e.g. 6 frames).
+   165	    2. Thinned history: every 5th frame sampled out of the 50-frame window (10 frames).
+   166	    3. Slow running averages: multi-horizon temporal averages (e.g. 10, 25, 50 frames).
+   167	
+   168	    This captures fast high-frequency dynamics (slips, foot contacts) alongside
+   169	    slow steady-state physical properties (mass payload, friction grip, slope, motor degradation).
+   170	    """
+   171	
+   172	    def __init__(
+   173	        self,
+   174	        max_history: int = DEFAULT_MAX_HISTORY,
+   175	        obs_dim: int = ONE_STEP_OBS_DIM,
+   176	        recent_frames: int = 6,
+   177	        thin_step: int = 5,
+   178	        out_dim: int = 256,
+   179	    ):
+   180	        super().__init__()
+   181	        self.max_history = max_history
+   182	        self.obs_dim = obs_dim
+   183	        self.recent_frames = recent_frames
+   184	        self.thin_step = thin_step
+   185	
+   186	        # 1. Recent raw branch
+   187	        self.recent_encoder = nn.Sequential(
+   188	            nn.Conv1d(obs_dim, 64, kernel_size=3, padding=1),
+   189	            nn.ELU(),
+   190	            nn.Conv1d(64, 32, kernel_size=3, padding=1),
+   191	            nn.ELU(),
+   192	            nn.Flatten(),
+   193	            nn.Linear(32 * recent_frames, 128),
+   194	            nn.ELU(),
+   195	        )
+   196	
+   197	        # 2. Thinned frames branch (every 5th frame out to 50 -> 10 frames)
+   198	        self.num_thinned = max_history // thin_step
+   199	        self.thinned_encoder = nn.Sequential(
+   200	            nn.Conv1d(obs_dim, 64, kernel_size=3, padding=1),
+   201	            nn.ELU(),
+   202	            nn.Conv1d(64, 32, kernel_size=3, padding=1),
+   203	            nn.ELU(),
+   204	            nn.Flatten(),
+   205	            nn.Linear(32 * self.num_thinned, 128),
+   206	            nn.ELU(),
+   207	        )
+   208	
+   209	        # 3. Slow running averages branch
+   210	        # We compute running averages over 3 horizons: 10 frames, 25 frames, 50 frames
+   211	        # Plus running standard deviation to capture observation noise/jitter
+   212	        self.stat_dim = obs_dim * 4  # 3 means + 1 std
+   213	        self.stat_encoder = nn.Sequential(
+   214	            nn.Linear(self.stat_dim, 128),
+   215	            nn.ELU(),
+   216	            nn.Linear(128, 64),
+   217	            nn.ELU(),
+   218	        )
+   219	
+   220	        # Fusion trunk
+   221	        fusion_in = 128 + 128 + 64
+   222	        self.fusion = nn.Sequential(
+   223	            nn.Linear(fusion_in, out_dim),
+   224	            nn.ELU(),
+   225	            nn.LayerNorm(out_dim),
+   226	        )
+   227	
+   228	    def forward(self, x_step_major_3d: torch.Tensor) -> torch.Tensor:
+   229	        # x_step_major_3d: (B, T, D) with T >= max_history (or padded)
+   230	        t = x_step_major_3d.shape[1]
+   231	        if t < self.max_history:
+   232	            # Pad with repeating oldest frame if sequence is shorter than max_history
+   233	            pad_len = self.max_history - t
+   234	            oldest_pad = x_step_major_3d[:, :1, :].repeat(1, pad_len, 1)
+   235	            x_step_major_3d = torch.cat([oldest_pad, x_step_major_3d], dim=1)
+   236	
+   237	        # 1. Raw recent frames (last recent_frames)
+   238	        recent = x_step_major_3d[:, -self.recent_frames:, :]  # (B, 6, D)
+   239	        recent_feat = self.recent_encoder(recent.transpose(1, 2))
+   240	
+   241	        # 2. Thinned frames: sample every 5th out to 50 (last 50 frames)
+   242	        window = x_step_major_3d[:, -self.max_history:, :]  # (B, 50, D)
+   243	        thinned = window[:, ::self.thin_step, :]  # (B, 10, D)
+   244	        thinned_feat = self.thinned_encoder(thinned.transpose(1, 2))
+   245	
+   246	        # 3. Slow running averages: 10-step mean, 25-step mean, 50-step mean, 50-step std
+   247	        mean_10 = torch.mean(window[:, -10:, :], dim=1)
+   248	        mean_25 = torch.mean(window[:, -25:, :], dim=1)
+   249	        mean_50 = torch.mean(window, dim=1)
+   250	        std_50 = torch.std(window, dim=1, unbiased=False) + 1e-6
+   251	        stat_vec = torch.cat([mean_10, mean_25, mean_50, std_50], dim=-1)
+   252	        stat_feat = self.stat_encoder(stat_vec)
+   253	
+   254	        # Fusion
+   255	        fused = torch.cat([recent_feat, thinned_feat, stat_feat], dim=-1)
+   256	        return self.fusion(fused)
+   257	
+   258	
+   259	class HeteroscedasticGaussianHead(nn.Module):
+   260	    """Predicts mean mu_k and log_sigma_k / sigma_k for K targets.
+   261	
+   262	    Ensures positive, stable sigma_k through clamping with either 'exp' or 'softplus'.
+   263	    """
+   264	
+   265	    def __init__(
+   266	        self,
+   267	        in_dim: int,
+   268	        num_targets: int = NUM_TARGETS,
+   269	        sigma_activation: str = "exp",
+   270	        min_log_sigma: float = -6.0,
+   271	        max_log_sigma: float = 3.0,
+   272	        eps: float = 1e-4,
+   273	    ):
+   274	        super().__init__()
+   275	        self.num_targets = num_targets
+   276	        self.sigma_activation = sigma_activation
+   277	        self.min_log_sigma = min_log_sigma
+   278	        self.max_log_sigma = max_log_sigma
+   279	        self.eps = eps
+   280	
+   281	        # Separate heads for mu and sigma to prevent cross-gradient interference
+   282	        self.mu_head = nn.Sequential(
+   283	            nn.Linear(in_dim, in_dim // 2),
+   284	            nn.ELU(),
+   285	            nn.Linear(in_dim // 2, num_targets),
+   286	        )
+   287	        self.sigma_head = nn.Sequential(
+   288	            nn.Linear(in_dim, in_dim // 2),
+   289	            nn.ELU(),
+   290	            nn.Linear(in_dim // 2, num_targets),
+   291	        )
+   292	
+   293	        # Initialize sigma head bias to roughly log(sigma)=0 (sigma=1)
+   294	        nn.init.zeros_(self.sigma_head[-1].bias)
+   295	
+   296	    def forward(self, feat: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+   297	        """Forward pass.
+   298	
+   299	        Args:
+   300	            feat: Latent features (B, in_dim).
+   301	
+   302	        Returns:
+   303	            mu: Mean predictions (B, num_targets).
+   304	            sigma: Standard deviation (B, num_targets) > 0.
+   305	            log_sigma: Log standard deviation (B, num_targets).
+   306	        """
+   307	        mu = self.mu_head(feat)
+   308	        raw_sigma = self.sigma_head(feat)
+   309	
+   310	        if self.sigma_activation == "exp":
+   311	            log_sigma = torch.clamp(raw_sigma, min=self.min_log_sigma, max=self.max_log_sigma)
+   312	            sigma = torch.exp(log_sigma)
+   313	        elif self.sigma_activation == "softplus":
+   314	            clamped_raw = torch.clamp(raw_sigma, min=-10.0, max=10.0)
+   315	            sigma = F.softplus(clamped_raw) + self.eps
+   316	            log_sigma = torch.log(sigma)
+   317	        else:
+   318	            raise ValueError(f"Unknown sigma_activation: {self.sigma_activation}")
+   319	
+   320	        return mu, sigma, log_sigma
+   321	
+   322	
+   323	class Stage2Guesser(nn.Module):
+   324	    """Complete Stage 2 Guesser Model.
+   325	
+   326	    Supports:
+   327	    - Single-scale history (depths 6, 25, 50 for ablation studies).
+   328	    - Multi-scale history (raw 6, thinned 10, slow running averages).
+   329	    - Step-major and term-major layouts seamlessly.
+   330	    - Full 18-target heteroscedastic Gaussian prediction (mu, sigma, log_sigma).
+   331	    """
+   332	
+   333	    def __init__(
+   334	        self,
+   335	        mode: str = "multiscale",
+   336	        history_len: int = DEFAULT_MAX_HISTORY,
+   337	        obs_dim: int = ONE_STEP_OBS_DIM,
+   338	        num_targets: int = NUM_TARGETS,
+   339	        latent_dim: int = 256,
+   340	        sigma_activation: str = "exp",
+   341	        input_layout: str = "step_major",
+   342	    ):
+   343	        super().__init__()
+   344	        self.mode = mode
+   345	        self.history_len = history_len
+   346	        self.obs_dim = obs_dim
+   347	        self.num_targets = num_targets
+   348	        self.input_layout = input_layout
+   349	
+   350	        if mode == "multiscale":
+   351	            self.encoder = MultiScaleHistoryEncoder(
+   352	                max_history=history_len,
+   353	                obs_dim=obs_dim,
+   354	                recent_frames=6,
+   355	                thin_step=5,
+   356	                out_dim=latent_dim,
+   357	            )
+   358	        elif mode == "singlescale":
+   359	            self.encoder = SingleScaleHistoryEncoder(
+   360	                history_len=history_len,
+   361	                obs_dim=obs_dim,
+   362	                hidden_dim=128,
+   363	                out_dim=latent_dim,
+   364	            )
+   365	        else:
+   366	            raise ValueError(f"Unknown mode: {mode} (choose 'multiscale' or 'singlescale')")
+   367	
+   368	        self.head = HeteroscedasticGaussianHead(
+   369	            in_dim=latent_dim,
+   370	            num_targets=num_targets,
+   371	            sigma_activation=sigma_activation,
+   372	        )
+   373	
+   374	    def forward(
+   375	        self,
+   376	        x: torch.Tensor,
+   377	        layout: str | None = None,
+   378	    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+   379	        """Forward pass.
+   380	
+   381	        Args:
+   382	            x: Input history tensor. Can be 2D (B, T*D) or 3D (B, T, D) / (B, D, T).
+   383	            layout: Optional override for input layout ('step_major' or 'term_major').
+   384	
+   385	        Returns:
+   386	            mu: (B, 18) predicted means.
+   387	            sigma: (B, 18) predicted standard deviations.
+   388	            log_sigma: (B, 18) log standard deviations.
+   389	        """
+   390	        current_layout = layout if layout is not None else self.input_layout
+   391	        x_3d = normalize_to_step_major_3d(
+   392	            x,
+   393	            layout=current_layout,
+   394	            num_steps=self.history_len,
+   395	            obs_dim=self.obs_dim,
+   396	        )
+   397	        feat = self.encoder(x_3d)
+   398	        return self.head(feat)
+   399	
+   400	    @torch.no_grad()
+   401	    def predict(
+   402	        self,
+   403	        x: torch.Tensor,
+   404	        layout: str | None = None,
+   405	    ) -> dict[str, torch.Tensor]:
+   406	        """Convenience method returning predictions as a dictionary."""
+   407	        self.eval()
+   408	        mu, sigma, log_sigma = self.forward(x, layout=layout)
+   409	        return {
+   410	            "mu": mu,
+   411	            "sigma": sigma,
+   412	            "log_sigma": log_sigma,
+   413	            "lower_68": mu - sigma,
+   414	            "upper_68": mu + sigma,
+   415	        }
+
+===== FILE: loss.py =====
+     1	"""Gaussian NLL loss and evaluation metrics for Stage 2 Guesser.
+     2	
+     3	Loss definition:
+     4	  sum_k [ (y_k - mu_k)^2 / (2 * sigma_k^2) + log(sigma_k) ]
+     5	
+     6	Metrics:
+     7	  - Root Mean Squared Error (RMSE)
+     8	  - Mean Absolute Error (MAE)
+     9	  - Coefficient of determination (R^2)
+    10	  - 1-sigma empirical coverage (~68% calibration check)
+    11	"""
+    12	
+    13	from __future__ import annotations
+    14	
+    15	import torch
+    16	import torch.nn as nn
+    17	import numpy as np
+    18	
+    19	
+    20	def gaussian_nll_loss(
+    21	    mu: torch.Tensor,
+    22	    sigma: torch.Tensor,
+    23	    target: torch.Tensor,
+    24	    log_sigma: torch.Tensor | None = None,
+    25	    reduction: str = "mean",
+    26	    target_reduction: str = "sum",
+    27	) -> torch.Tensor:
+    28	    """Computes Gaussian Negative Log-Likelihood loss for heteroscedastic regression.
+    29	
+    30	    L_i = sum_k [ (y_{i,k} - mu_{i,k})^2 / (2 * sigma_{i,k}^2) + log(sigma_{i,k}) ]
+    31	
+    32	    Args:
+    33	        mu: Predicted mean tensor of shape (B, K) or (B, ..., K).
+    34	        sigma: Predicted standard deviation tensor of shape (B, K) or (B, ..., K) (> 0).
+    35	        target: Ground truth target tensor of shape (B, K) or (B, ..., K).
+    36	        log_sigma: Optional precomputed log(sigma) for increased numerical stability.
+    37	        reduction: 'mean' (average over batch dimension), 'sum', or 'none'.
+    38	        target_reduction: 'sum' (sum over targets k, matching specification) or 'mean'.
+    39	
+    40	    Returns:
+    41	        Scalar loss tensor if reduction in ['mean', 'sum'], else tensor of shape (B,).
+    42	    """
+    43	    if log_sigma is None:
+    44	        log_sigma = torch.log(sigma)
+    45	
+    46	    # Numerically stable formulation: (y - mu)^2 / (2 * sigma^2) = 0.5 * (y - mu)^2 * exp(-2 * log_sigma)
+    47	    sq_err = (target - mu) ** 2
+    48	    per_element_nll = 0.5 * sq_err * torch.exp(-2.0 * log_sigma) + log_sigma
+    49	
+    50	    if target_reduction == "sum":
+    51	        sample_nll = per_element_nll.sum(dim=-1)
+    52	    elif target_reduction == "mean":
+    53	        sample_nll = per_element_nll.mean(dim=-1)
+    54	    elif target_reduction == "none":
+    55	        return per_element_nll
+    56	    else:
+    57	        raise ValueError(f"Unknown target_reduction: {target_reduction}")
+    58	
+    59	    if reduction == "mean":
+    60	        return sample_nll.mean()
+    61	    elif reduction == "sum":
+    62	        return sample_nll.sum()
+    63	    elif reduction == "none":
+    64	        return sample_nll
+    65	    else:
+    66	        raise ValueError(f"Unknown reduction: {reduction}")
+    67	
+    68	
+    69	class GaussianNLLLoss(nn.Module):
+    70	    """PyTorch loss module wrapping heteroscedastic Gaussian NLL loss."""
+    71	
+    72	    def __init__(self, reduction: str = "mean", target_reduction: str = "sum"):
+    73	        super().__init__()
+    74	        self.reduction = reduction
+    75	        self.target_reduction = target_reduction
+    76	
+    77	    def forward(
+    78	        self,
+    79	        mu: torch.Tensor,
+    80	        sigma: torch.Tensor,
+    81	        target: torch.Tensor,
+    82	        log_sigma: torch.Tensor | None = None,
+    83	    ) -> torch.Tensor:
+    84	        return gaussian_nll_loss(
+    85	            mu=mu,
+    86	            sigma=sigma,
+    87	            target=target,
+    88	            log_sigma=log_sigma,
+    89	            reduction=self.reduction,
+    90	            target_reduction=self.target_reduction,
+    91	        )
+    92	
+    93	
+    94	@torch.no_grad()
+    95	def compute_metrics(
+    96	    mu: torch.Tensor | np.ndarray,
+    97	    sigma: torch.Tensor | np.ndarray,
+    98	    target: torch.Tensor | np.ndarray,
+    99	    target_names: list[str] | None = None,
+   100	) -> dict[str, dict[str, float]]:
+   101	    """Computes RMSE, MAE, R^2, and empirical 1-sigma coverage (68% calibration check).
+   102	
+   103	    Args:
+   104	        mu: Predicted mean, shape (N, K).
+   105	        sigma: Predicted std, shape (N, K).
+   106	        target: True labels, shape (N, K).
+   107	        target_names: Optional list of K target names.
+   108	
+   109	    Returns:
+   110	        Dictionary mapping target_name -> dict(rmse, mae, r2, coverage_68).
+   111	    """
+   112	    if isinstance(mu, torch.Tensor):
+   113	        mu = mu.detach().cpu().numpy()
+   114	    if isinstance(sigma, torch.Tensor):
+   115	        sigma = sigma.detach().cpu().numpy()
+   116	    if isinstance(target, torch.Tensor):
+   117	        target = target.detach().cpu().numpy()
+   118	
+   119	    n_samples, n_targets = target.shape
+   120	    if target_names is None:
+   121	        target_names = [f"target_{i}" for i in range(n_targets)]
+   122	
+   123	    metrics: dict[str, dict[str, float]] = {}
+   124	
+   125	    for k, name in enumerate(target_names):
+   126	        y_true = target[:, k]
+   127	        y_pred = mu[:, k]
+   128	        s_pred = sigma[:, k]
+   129	
+   130	        diff = y_true - y_pred
+   131	        rmse = float(np.sqrt(np.mean(diff ** 2)))
+   132	        mae = float(np.mean(np.abs(diff)))
+   133	
+   134	        # R^2 calculation
+   135	        ss_res = float(np.sum(diff ** 2))
+   136	        ss_tot = float(np.sum((y_true - np.mean(y_true)) ** 2))
+   137	        if ss_tot > 1e-12:
+   138	            r2 = float(1.0 - (ss_res / ss_tot))
+   139	        else:
+   140	            r2 = 1.0 if ss_res < 1e-12 else 0.0
+   141	
+   142	        # 68% coverage check: proportion of y_true in [mu - sigma, mu + sigma]
+   143	        in_band = (y_true >= (y_pred - s_pred)) & (y_true <= (y_pred + s_pred))
+   144	        coverage_68 = float(np.mean(in_band.astype(np.float64)) * 100.0)
+   145	
+   146	        metrics[name] = {
+   147	            "rmse": rmse,
+   148	            "mae": mae,
+   149	            "r2": r2,
+   150	            "coverage_68": coverage_68,
+   151	        }
+   152	
+   153	    return metrics
+
+===== FILE: train.py =====
+     1	"""Training and Checkpointing Pipeline for Stage 2 Guesser using AdamW and Gaussian NLL Loss."""
+     2	
+     3	from __future__ import annotations
+     4	
+     5	import argparse
+     6	import json
+     7	import os
+     8	from pathlib import Path
+     9	import time
+    10	from typing import Any
+    11	
+    12	import numpy as np
+    13	import torch
+    14	import torch.nn as nn
+    15	from torch.optim import AdamW
+    16	from torch.optim.lr_scheduler import CosineAnnealingLR
+    17	
+    18	import sys
+    19	RL_ROOT = Path(__file__).resolve().parent.parent
+    20	if str(RL_ROOT) not in sys.path:
+    21	    sys.path.insert(0, str(RL_ROOT))
+    22	
+    23	from stage2.constants import (
+    24	    TARGET_NAMES,
+    25	    NUM_TARGETS,
+    26	    DEFAULT_MAX_HISTORY,
+    27	    TARGET_GROUPS,
+    28	)
+    29	from stage2.models import Stage2Guesser
+    30	from stage2.loss import GaussianNLLLoss, compute_metrics
+    31	from stage2.dataset import create_dataloaders, GuesserDataset
+    32	
+    33	
+    34	def train_one_epoch(
+    35	    model: nn.Module,
+    36	    train_loader: torch.utils.data.DataLoader,
+    37	    optimizer: torch.optim.Optimizer,
+    38	    criterion: nn.Module,
+    39	    device: torch.device,
+    40	    layout: str,
+    41	    max_grad_norm: float = 1.0,
+    42	) -> float:
+    43	    model.train()
+    44	    total_loss = 0.0
+    45	    total_samples = 0
+    46	
+    47	    for x_batch, y_batch in train_loader:
+    48	        x_batch = x_batch.to(device)
+    49	        y_batch = y_batch.to(device)
+    50	
+    51	        optimizer.zero_grad()
+    52	        mu, sigma, log_sigma = model(x_batch, layout=layout)
+    53	        loss = criterion(mu, sigma, y_batch, log_sigma=log_sigma)
+    54	
+    55	        loss.backward()
+    56	        if max_grad_norm > 0:
+    57	            torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
+    58	        optimizer.step()
+    59	
+    60	        batch_size = x_batch.size(0)
+    61	        total_loss += loss.item() * batch_size
+    62	        total_samples += batch_size
+    63	
+    64	    return total_loss / max(1, total_samples)
+    65	
+    66	
+    67	@torch.no_grad()
+    68	def evaluate(
+    69	    model: nn.Module,
+    70	    val_loader: torch.utils.data.DataLoader,
+    71	    criterion: nn.Module,
+    72	    device: torch.device,
+    73	    layout: str,
+    74	) -> tuple[float, dict[str, dict[str, float]], np.ndarray, np.ndarray, np.ndarray]:
+    75	    model.eval()
+    76	    total_loss = 0.0
+    77	    total_samples = 0
+    78	
+    79	    all_mu = []
+    80	    all_sigma = []
+    81	    all_targets = []
+    82	
+    83	    for x_batch, y_batch in val_loader:
+    84	        x_batch = x_batch.to(device)
+    85	        y_batch = y_batch.to(device)
+    86	
+    87	        mu, sigma, log_sigma = model(x_batch, layout=layout)
+    88	        loss = criterion(mu, sigma, y_batch, log_sigma=log_sigma)
+    89	
+    90	        batch_size = x_batch.size(0)
+    91	        total_loss += loss.item() * batch_size
+    92	        total_samples += batch_size
+    93	
+    94	        all_mu.append(mu.cpu().numpy())
+    95	        all_sigma.append(sigma.cpu().numpy())
+    96	        all_targets.append(y_batch.cpu().numpy())
+    97	
+    98	    avg_loss = total_loss / max(1, total_samples)
+    99	    cat_mu = np.concatenate(all_mu, axis=0)
+   100	    cat_sigma = np.concatenate(all_sigma, axis=0)
+   101	    cat_targets = np.concatenate(all_targets, axis=0)
+   102	
+   103	    metrics = compute_metrics(cat_mu, cat_sigma, cat_targets, target_names=TARGET_NAMES)
+   104	    return avg_loss, metrics, cat_mu, cat_sigma, cat_targets
+   105	
+   106	
+   107	def run_training(
+   108	    data_path: str | Path,
+   109	    val_data_path: str | Path | None = None,
+   110	    output_dir: str | Path = "/home/USER/Desktop/RL/stage2/checkpoints",
+   111	    mode: str = "multiscale",
+   112	    history_len: int = DEFAULT_MAX_HISTORY,
+   113	    layout: str = "step_major",
+   114	    epochs: int = 25,
+   115	    batch_size: int = 256,
+   116	    lr: float = 1e-3,
+   117	    weight_decay: float = 1e-4,
+   118	    val_ratio: float = 0.2,
+   119	    seed: int = 42,
+   120	    device_name: str | None = None,
+   121	    tag: str = "",
+   122	) -> dict[str, Any]:
+   123	    """Runs end-to-end training and checkpoint saving for a Stage 2 Guesser model."""
+   124	    torch.manual_seed(seed)
+   125	    np.random.seed(seed)
+   126	
+   127	    if device_name is None:
+   128	        device_name = "cuda" if torch.cuda.is_available() else "cpu"
+   129	    device = torch.device(device_name)
+   130	
+   131	    output_path = Path(output_dir)
+   132	    output_path.mkdir(parents=True, exist_ok=True)
+   133	
+   134	    print(f"--- Launching Stage 2 Guesser Training ---")
+   135	    print(f"Data Path: {data_path} (Val: {val_data_path or 'auto-split'})")
+   136	    print(f"Mode: {mode} | History Len: {history_len} | Layout: {layout} | Device: {device}")
+   137	    print(f"Epochs: {epochs} | Batch Size: {batch_size} | LR: {lr}")
+   138	
+   139	    # Create dataloaders
+   140	    if val_data_path is not None:
+   141	        train_ds = GuesserDataset(file_path=data_path, history_len=history_len, layout=layout)
+   142	        val_ds = GuesserDataset(file_path=val_data_path, history_len=history_len, layout=layout)
+   143	        train_loader = torch.utils.data.DataLoader(train_ds, batch_size=batch_size, shuffle=True)
+   144	        val_loader = torch.utils.data.DataLoader(val_ds, batch_size=batch_size, shuffle=False)
+   145	    else:
+   146	        train_loader, val_loader = create_dataloaders(
+   147	            dataset=data_path,
+   148	            batch_size=batch_size,
+   149	            val_ratio=val_ratio,
+   150	            seed=seed,
+   151	            history_len=history_len,
+   152	            layout=layout,
+   153	        )
+   154	    print(f"Train samples: {len(train_loader.dataset)} | Val samples: {len(val_loader.dataset)}")
+   155	
+   156	    # Initialize model
+   157	    model = Stage2Guesser(
+   158	        mode=mode,
+   159	        history_len=history_len,
+   160	        input_layout=layout,
+   161	    ).to(device)
+   162	
+   163	    optimizer = AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
+   164	    scheduler = CosineAnnealingLR(optimizer, T_max=epochs, eta_min=lr * 0.05)
+   165	    criterion = GaussianNLLLoss(reduction="mean", target_reduction="sum")
+   166	
+   167	    best_val_loss = float("inf")
+   168	    best_metrics = None
+   169	    save_prefix = f"guesser_{mode}_{history_len}" + (f"_{tag}" if tag else "")
+   170	    best_checkpoint_path = output_path / f"{save_prefix}_best.pt"
+   171	
+   172	    start_time = time.time()
+   173	
+   174	    for epoch in range(1, epochs + 1):
+   175	        ep_start = time.time()
+   176	        train_loss = train_one_epoch(
+   177	            model=model,
+   178	            train_loader=train_loader,
+   179	            optimizer=optimizer,
+   180	            criterion=criterion,
+   181	            device=device,
+   182	            layout=layout,
+   183	        )
+   184	        val_loss, metrics, _, _, _ = evaluate(
+   185	            model=model,
+   186	            val_loader=val_loader,
+   187	            criterion=criterion,
+   188	            device=device,
+   189	            layout=layout,
+   190	        )
+   191	        scheduler.step()
+   192	
+   193	        # Summary metrics
+   194	        mean_r2 = np.mean([m["r2"] for m in metrics.values()])
+   195	        mean_rmse = np.mean([m["rmse"] for m in metrics.values()])
+   196	        mean_cov = np.mean([m["coverage_68"] for m in metrics.values()])
+   197	
+   198	        is_best = val_loss < best_val_loss
+   199	        if is_best:
+   200	            best_val_loss = val_loss
+   201	            best_metrics = metrics
+   202	            checkpoint = {
+   203	                "epoch": epoch,
+   204	                "model_state_dict": model.state_dict(),
+   205	                "optimizer_state_dict": optimizer.state_dict(),
+   206	                "val_loss": val_loss,
+   207	                "train_loss": train_loss,
+   208	                "metrics": metrics,
+   209	                "config": {
+   210	                    "mode": mode,
+   211	                    "history_len": history_len,
+   212	                    "layout": layout,
+   213	                    "lr": lr,
+   214	                    "batch_size": batch_size,
+   215	                    "target_names": TARGET_NAMES,
+   216	                },
+   217	            }
+   218	            torch.save(checkpoint, best_checkpoint_path)
+   219	
+   220	        ep_duration = time.time() - ep_start
+   221	        print(
+   222	            f"Epoch {epoch:02d}/{epochs:02d} [{ep_duration:.1f}s] "
+   223	            f"Train NLL: {train_loss:.4f} | Val NLL: {val_loss:.4f} | "
+   224	            f"Mean R^2: {mean_r2:.4f} | Mean RMSE: {mean_rmse:.4f} | Mean 68% Cov: {mean_cov:.1f}%"
+   225	            f"{' [BEST SAVED]' if is_best else ''}"
+   226	        )
+   227	
+   228	    total_time = time.time() - start_time
+   229	    print(f"Training completed in {total_time:.1f}s. Best Val NLL: {best_val_loss:.4f}")
+   230	    print(f"Best checkpoint saved to: {best_checkpoint_path}")
+   231	
+   232	    # Save metrics JSON
+   233	    metrics_path = output_path / f"{save_prefix}_metrics.json"
+   234	    with open(metrics_path, "w") as f:
+   235	        json.dump(
+   236	            {
+   237	                "best_val_loss": best_val_loss,
+   238	                "mean_r2": float(np.mean([m["r2"] for m in best_metrics.values()])),
+   239	                "mean_rmse": float(np.mean([m["rmse"] for m in best_metrics.values()])),
+   240	                "mean_coverage_68": float(np.mean([m["coverage_68"] for m in best_metrics.values()])),
+   241	                "per_target_metrics": best_metrics,
+   242	                "config": {
+   243	                    "mode": mode,
+   244	                    "history_len": history_len,
+   245	                    "layout": layout,
+   246	                    "checkpoint_path": str(best_checkpoint_path),
+   247	                },
+   248	            },
+   249	            f,
+   250	            indent=2,
+   251	        )
+   252	
+   253	    return {
+   254	        "best_checkpoint_path": str(best_checkpoint_path),
+   255	        "best_val_loss": best_val_loss,
+   256	        "metrics": best_metrics,
+   257	        "metrics_file": str(metrics_path),
+   258	    }
+   259	
+   260	
+   261	if __name__ == "__main__":
+   262	    parser = argparse.ArgumentParser(description="Train Stage 2 Guesser Model")
+   263	    parser.add_argument("--data_path", type=str, required=True, help="Path to .npz or .pt dataset")
+   264	    parser.add_argument("--val_data_path", type=str, default=None, help="Optional separate path to val dataset")
+   265	    parser.add_argument("--output_dir", type=str, default="/home/USER/Desktop/RL/stage2/checkpoints")
+   266	    parser.add_argument("--mode", type=str, default="multiscale", choices=["multiscale", "singlescale"])
+   267	    parser.add_argument("--history_len", type=int, default=DEFAULT_MAX_HISTORY)
+   268	    parser.add_argument("--layout", type=str, default="step_major", choices=["step_major", "term_major"])
+   269	    parser.add_argument("--epochs", type=int, default=25)
+   270	    parser.add_argument("--batch_size", type=int, default=256)
+   271	    parser.add_argument("--lr", type=float, default=1e-3)
+   272	    parser.add_argument("--weight_decay", type=float, default=1e-4)
+   273	    parser.add_argument("--seed", type=int, default=42)
+   274	    parser.add_argument("--device", type=str, default=None)
+   275	    parser.add_argument("--tag", type=str, default="")
+   276	
+   277	    args = parser.parse_args()
+   278	    run_training(
+   279	        data_path=args.data_path,
+   280	        val_data_path=args.val_data_path,
+   281	        output_dir=args.output_dir,
+   282	        mode=args.mode,
+   283	        history_len=args.history_len,
+   284	        layout=args.layout,
+   285	        epochs=args.epochs,
+   286	        batch_size=args.batch_size,
+   287	        lr=args.lr,
+   288	        weight_decay=args.weight_decay,
+   289	        seed=args.seed,
+   290	        device_name=args.device,
+   291	        tag=args.tag,
+   292	    )
+
+===== FILE: evaluate.py =====
+     1	"""Statistical validation, history depth ablation, and uncertainty calibration for Stage 2 Guesser.
+     2	
+     3	Tasks owned by @eval_analyst:
+     4	1. Evaluate held-out episode rollouts: compute R^2 and RMSE for each of the 18 predicted targets.
+     5	2. History depth ablation: compare 6, 25, and 50 frames per guess to find the minimal/best history layer for each quantity.
+     6	3. Uncertainty calibration test: verify whether the predicted sigma is honest by measuring the empirical coverage
+     7	   (target: ~68% of ground truth values within [mu - sigma, mu + sigma]). Generate calibration tables and plots.
+     8	4. Fill in the team findings table matching the specification:
+     9	   | Group | Guess | R^2 | RMSE | 68% Coverage % | Best History Layer |
+    10	"""
+    11	
+    12	from __future__ import annotations
+    13	
+    14	import argparse
+    15	import json
+    16	import math
+    17	import os
+    18	from pathlib import Path
+    19	from typing import Any, Sequence
+    20	
+    21	try:
+    22	    import matplotlib
+    23	    matplotlib.use("Agg")
+    24	    import matplotlib.pyplot as plt
+    25	    HAS_MATPLOTLIB = True
+    26	except ImportError:
+    27	    HAS_MATPLOTLIB = False
+    28	import numpy as np
+    29	import scipy.stats as stats
+    30	import torch
+    31	import torch.nn as nn
+    32	
+    33	import sys
+    34	RL_ROOT = Path(__file__).resolve().parent.parent
+    35	if str(RL_ROOT) not in sys.path:
+    36	    sys.path.insert(0, str(RL_ROOT))
+    37	
+    38	from stage2.constants import (
+    39	    TARGET_NAMES,
+    40	    NUM_TARGETS,
+    41	    TARGET_GROUPS,
+    42	    SUPPORTED_HISTORY_DEPTHS,
+    43	    DEFAULT_MAX_HISTORY,
+    44	    ONE_STEP_OBS_DIM,
+    45	)
+    46	from stage2.dataset import GuesserDataset, create_dataloaders
+    47	from stage2.loss import compute_metrics, gaussian_nll_loss
+    48	from stage2.models import Stage2Guesser
+    49	
+    50	
+    51	# -----------------------------------------------------------------------------
+    52	# Metric computation & single-model evaluation
+    53	# -----------------------------------------------------------------------------
+    54	@torch.no_grad()
+    55	def evaluate_rollouts(
+    56	    model: nn.Module,
+    57	    dataloader_or_dataset: torch.utils.data.DataLoader | GuesserDataset,
+    58	    layout: str = "step_major",
+    59	    device: str | torch.device = "cpu",
+    60	) -> dict[str, Any]:
+    61	    """Evaluates model predictions on held-out dataset.
+    62	
+    63	    Returns:
+    64	        Dictionary containing:
+    65	          - 'per_target': dict mapping target name to {rmse, mae, r2, coverage_68, coverage_95, mean_sigma, std_err, nll}
+    66	          - 'mean_r2': average R^2 across 18 targets
+    67	          - 'mean_rmse': average RMSE across 18 targets
+    68	          - 'mean_coverage_68': average 1-sigma coverage
+    69	          - 'predictions': dict(mu, sigma, log_sigma)
+    70	          - 'ground_truth': targets array
+    71	    """
+    72	    model.eval()
+    73	    if isinstance(device, str):
+    74	        device = torch.device(device)
+    75	    model.to(device)
+    76	
+    77	    if isinstance(dataloader_or_dataset, GuesserDataset):
+    78	        loader = torch.utils.data.DataLoader(
+    79	            dataloader_or_dataset,
+    80	            batch_size=256,
+    81	            shuffle=False,
+    82	            num_workers=0,
+    83	        )
+    84	    else:
+    85	        loader = dataloader_or_dataset
+    86	
+    87	    all_mu = []
+    88	    all_sigma = []
+    89	    all_log_sigma = []
+    90	    all_y = []
+    91	
+    92	    for x_b, y_b in loader:
+    93	        x_b = x_b.to(device)
+    94	        y_b = y_b.to(device)
+    95	
+    96	        mu, sigma, log_sigma = model(x_b, layout=layout)
+    97	
+    98	        all_mu.append(mu.detach().cpu().numpy())
+    99	        all_sigma.append(sigma.detach().cpu().numpy())
+   100	        all_log_sigma.append(log_sigma.detach().cpu().numpy())
+   101	        all_y.append(y_b.detach().cpu().numpy())
+   102	
+   103	    mu_cat = np.concatenate(all_mu, axis=0)          # (N, 18)
+   104	    sigma_cat = np.concatenate(all_sigma, axis=0)    # (N, 18)
+   105	    log_sigma_cat = np.concatenate(all_log_sigma, axis=0) # (N, 18)
+   106	    y_cat = np.concatenate(all_y, axis=0)            # (N, 18)
+   107	
+   108	    n_samples, n_targets = y_cat.shape
+   109	    per_target = {}
+   110	
+   111	    for k in range(n_targets):
+   112	        name = TARGET_NAMES[k] if k < len(TARGET_NAMES) else f"target_{k}"
+   113	        yt = y_cat[:, k]
+   114	        yp = mu_cat[:, k]
+   115	        sp = sigma_cat[:, k]
+   116	        lsp = log_sigma_cat[:, k]
+   117	
+   118	        diff = yt - yp
+   119	        rmse = float(np.sqrt(np.mean(diff ** 2)))
+   120	        mae = float(np.mean(np.abs(diff)))
+   121	
+   122	        # R^2 with robust fallback
+   123	        ss_res = float(np.sum(diff ** 2))
+   124	        ss_tot = float(np.sum((yt - np.mean(yt)) ** 2))
+   125	        if ss_tot > 1e-12:
+   126	            r2 = float(1.0 - (ss_res / ss_tot))
+   127	        else:
+   128	            r2 = 1.0 if ss_res < 1e-12 else 0.0
+   129	
+   130	        # Empirical coverage
+   131	        in_68 = (yt >= (yp - sp)) & (yt <= (yp + sp))
+   132	        coverage_68 = float(np.mean(in_68.astype(np.float64)) * 100.0)
+   133	
+   134	        in_95 = (yt >= (yp - 1.96 * sp)) & (yt <= (yp + 1.96 * sp))
+   135	        coverage_95 = float(np.mean(in_95.astype(np.float64)) * 100.0)
+   136	
+   137	        mean_sigma = float(np.mean(sp))
+   138	        std_err = float(np.std(diff))
+   139	
+   140	        # Heteroscedastic Gaussian NLL per sample
+   141	        nll = float(np.mean(0.5 * (diff ** 2) * np.exp(-2.0 * lsp) + lsp + 0.5 * np.log(2 * np.pi)))
+   142	
+   143	        per_target[name] = {
+   144	            "r2": r2,
+   145	            "rmse": rmse,
+   146	            "mae": mae,
+   147	            "coverage_68": coverage_68,
+   148	            "coverage_95": coverage_95,
+   149	            "mean_sigma": mean_sigma,
+   150	            "std_err": std_err,
+   151	            "nll": nll,
+   152	        }
+   153	
+   154	    mean_r2 = float(np.mean([m["r2"] for m in per_target.values()]))
+   155	    mean_rmse = float(np.mean([m["rmse"] for m in per_target.values()]))
+   156	    mean_coverage_68 = float(np.mean([m["coverage_68"] for m in per_target.values()]))
+   157	
+   158	    return {
+   159	        "per_target": per_target,
+   160	        "mean_r2": mean_r2,
+   161	        "mean_rmse": mean_rmse,
+   162	        "mean_coverage_68": mean_coverage_68,
+   163	        "mu": mu_cat,
+   164	        "sigma": sigma_cat,
+   165	        "targets": y_cat,
+   166	    }
+   167	
+   168	
+   169	# -----------------------------------------------------------------------------
+   170	# Uncertainty calibration analysis
+   171	# -----------------------------------------------------------------------------
+   172	def evaluate_uncertainty_calibration(
+   173	    mu: np.ndarray,
+   174	    sigma: np.ndarray,
+   175	    target: np.ndarray,
+   176	    nominal_levels: Sequence[float] = (0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.6827, 0.70, 0.80, 0.90, 0.95, 0.99),
+   177	) -> dict[str, Any]:
+   178	    """Calculates empirical coverage across multiple confidence intervals to test calibration honesty.
+   179	
+   180	    A well-calibrated (honest) model matches empirical coverage ~ nominal confidence.
+   181	    """
+   182	    n_samples, n_targets = target.shape
+   183	    calibration_table = {}
+   184	    z_multipliers = [stats.norm.ppf(0.5 + p / 2.0) for p in nominal_levels]
+   185	
+   186	    # Overall and per-target empirical coverages
+   187	    per_target_curves = {name: [] for name in TARGET_NAMES}
+   188	    per_target_ece = {}
+   189	    per_target_honesty_gap_68 = {}
+   190	
+   191	    for k, name in enumerate(TARGET_NAMES):
+   192	        yt = target[:, k]
+   193	        yp = mu[:, k]
+   194	        sp = sigma[:, k]
+   195	
+   196	        coverages = []
+   197	        for p, z in zip(nominal_levels, z_multipliers):
+   198	            in_ci = (yt >= (yp - z * sp)) & (yt <= (yp + z * sp))
+   199	            emp_cov = float(np.mean(in_ci.astype(np.float64)))
+   200	            coverages.append(emp_cov)
+   201	
+   202	        per_target_curves[name] = coverages
+   203	        # ECE: mean absolute difference between empirical and nominal coverage
+   204	        ece = float(np.mean(np.abs(np.array(coverages) - np.array(nominal_levels))))
+   205	        per_target_ece[name] = ece
+   206	
+   207	        # 68.27% honesty gap
+   208	        idx_68 = nominal_levels.index(0.6827)
+   209	        cov_68 = coverages[idx_68] * 100.0
+   210	        honesty_gap_68 = abs(cov_68 - 68.27)
+   211	        per_target_honesty_gap_68[name] = honesty_gap_68
+   212	
+   213	    # Average curve across targets
+   214	    mean_curve = np.mean(list(per_target_curves.values()), axis=0).tolist()
+   215	
+   216	    # Target-group curves
+   217	    group_curves = {}
+   218	    for grp_name, target_list in TARGET_GROUPS.items():
+   219	        grp_curves = [per_target_curves[t] for t in target_list if t in per_target_curves]
+   220	        group_curves[grp_name] = np.mean(grp_curves, axis=0).tolist() if grp_curves else []
+   221	
+   222	    return {
+   223	        "nominal_levels": list(nominal_levels),
+   224	        "nominal_percents": [p * 100.0 for p in nominal_levels],
+   225	        "per_target_curves": per_target_curves,
+   226	        "group_curves": group_curves,
+   227	        "mean_curve": mean_curve,
+   228	        "per_target_ece": per_target_ece,
+   229	        "per_target_honesty_gap_68": per_target_honesty_gap_68,
+   230	        "mean_ece": float(np.mean(list(per_target_ece.values()))),
+   231	    }
+   232	
+   233	
+   234	def plot_calibration_curves(
+   235	    calibration_data: dict[str, Any],
+   236	    save_path: str | Path = "/home/USER/Desktop/RL/stage2/calibration_plot.png",
+   237	) -> None:
+   238	    """Plots empirical vs nominal coverage curves for uncertainty calibration."""
+   239	    save_path = Path(save_path)
+   240	    save_path.parent.mkdir(parents=True, exist_ok=True)
+   241	
+   242	    nominal_pct = calibration_data["nominal_percents"]
+   243	    group_curves = calibration_data["group_curves"]
+   244	
+   245	    plt.figure(figsize=(8, 6), dpi=150)
+   246	    # Ideal diagonal
+   247	    plt.plot([0, 100], [0, 100], "k--", label="Ideal Calibration (1:1)", linewidth=2)
+   248	
+   249	    # 68.3% target reference line
+   250	    plt.axvline(68.27, color="gray", linestyle=":", alpha=0.7, label="Target 1-sigma (68.3%)")
+   251	    plt.axhline(68.27, color="gray", linestyle=":", alpha=0.7)
+   252	
+   253	    colors = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728"]
+   254	    markers = ["o", "s", "^", "D"]
+   255	
+   256	    for (grp_name, curve), c, m in zip(group_curves.items(), colors, markers):
+   257	        emp_pct = [val * 100.0 for val in curve]
+   258	        plt.plot(nominal_pct, emp_pct, label=f"{grp_name}", color=c, marker=m, linewidth=2, markersize=5)
+   259	
+   260	    plt.title("Stage 2 Guesser Uncertainty Calibration (Empirical vs Nominal Coverage)", fontsize=13, fontweight="bold")
+   261	    plt.xlabel("Nominal Credible Interval Coverage (%)", fontsize=11)
+   262	    plt.ylabel("Empirical Ground-Truth Coverage (%)", fontsize=11)
+   263	    plt.xlim(0, 100)
+   264	    plt.ylim(0, 100)
+   265	    plt.grid(True, alpha=0.3)
+   266	    plt.legend(loc="upper left", fontsize=10)
+   267	    plt.tight_layout()
+   268	    plt.savefig(save_path)
+   269	    plt.close()
+   270	    print(f"Calibration plot saved to: {save_path}")
+   271	
+   272	
+   273	# -----------------------------------------------------------------------------
+   274	# History depth ablation study
+   275	# -----------------------------------------------------------------------------
+   276	def run_history_depth_ablation(
+   277	    depth_models: dict[int, nn.Module],
+   278	    test_data_path: str | Path,
+   279	    layout: str = "step_major",
+   280	    device: str = "cpu",
+   281	    parsimony_threshold: float = 0.015,
+   282	) -> tuple[dict[int, dict[str, Any]], dict[str, str]]:
+   283	    """Compares 6, 25, and 50 history depth models on held-out dataset.
+   284	
+   285	    Finds minimal / best history layer for each quantity:
+   286	    - If 6 frames achieves within parsimony_threshold R^2 of 25/50, 6 frames is selected (minimal).
+   287	    - If longer history provides meaningful R^2 gain, the depth yielding highest R^2 is selected.
+   288	
+   289	    Returns:
+   290	        depth_results: dict mapping depth -> evaluation dict
+   291	        best_history_layer: dict mapping target_name -> "6 frames", "25 frames", or "50 frames"
+   292	    """
+   293	    depth_results: dict[int, dict[str, Any]] = {}
+   294	
+   295	    for depth, model in depth_models.items():
+   296	        print(f"Evaluating history depth ablation: {depth} frames...")
+   297	        dataset = GuesserDataset(
+   298	            file_path=test_data_path,
+   299	            history_len=depth,
+   300	            layout=layout,
+   301	        )
+   302	        res = evaluate_rollouts(model, dataset, layout=layout, device=device)
+   303	        depth_results[depth] = res
+   304	
+   305	    best_history_layer = {}
+   306	    depths = sorted(depth_models.keys())  # [6, 25, 50]
+   307	
+   308	    for name in TARGET_NAMES:
+   309	        r2_by_depth = {d: depth_results[d]["per_target"][name]["r2"] for d in depths}
+   310	        rmse_by_depth = {d: depth_results[d]["per_target"][name]["rmse"] for d in depths}
+   311	
+   312	        best_d = max(depths, key=lambda d: r2_by_depth[d])
+   313	        best_r2 = r2_by_depth[best_d]
+   314	
+   315	        # Parsimony check: check if a smaller history depth is within parsimony_threshold of best_r2
+   316	        selected_d = best_d
+   317	        for d in depths:
+   318	            if d < best_d and (best_r2 - r2_by_depth[d]) <= parsimony_threshold:
+   319	                selected_d = d
+   320	                break
+   321	
+   322	        best_history_layer[name] = f"{selected_d} frames"
+   323	
+   324	    return depth_results, best_history_layer
+   325	
+   326	
+   327	# -----------------------------------------------------------------------------
+   328	# Team findings table & report generator
+   329	# -----------------------------------------------------------------------------
+   330	def generate_team_findings_table(
+   331	    eval_metrics: dict[str, dict[str, float]],
+   332	    best_history: dict[str, str],
+   333	) -> str:
+   334	    """Generates Markdown table matching the exact team specification:
+   335	    | Group | Guess | R^2 | RMSE | 68% Coverage % | Best History Layer |
+   336	    """
+   337	    lines = [
+   338	        "| Group | Guess | R^2 | RMSE | 68% Coverage % | Best History Layer |",
+   339	        "| :--- | :--- | :---: | :---: | :---: | :---: |",
+   340	    ]
+   341	
+   342	    for grp_name, target_list in TARGET_GROUPS.items():
+   343	        for i, target_name in enumerate(target_list):
+   344	            m = eval_metrics.get(target_name, {})
+   345	            r2 = m.get("r2", 0.0)
+   346	            rmse = m.get("rmse", 0.0)
+   347	            cov = m.get("coverage_68", 0.0)
+   348	            best_layer = best_history.get(target_name, "50 frames")
+   349	
+   350	            grp_display = grp_name if i == 0 else ""
+   351	            lines.append(f"| {grp_display} | **{target_name}** | {r2:.3f} | {rmse:.4f} | {cov:.1f}% | {best_layer} |")
+   352	
+   353	    return "\n".join(lines)
+   354	
+   355	
+   356	def generate_evaluation_report(
+   357	    eval_results: dict[str, Any],
+   358	    ablation_results: dict[int, dict[str, Any]],
+   359	    best_history: dict[str, str],
+   360	    calibration_data: dict[str, Any],
+   361	    output_path: str | Path = "/home/USER/Desktop/RL/stage2/evaluation_report.md",
+   362	) -> str:
+   363	    """Compiles the complete statistical evaluation, ablation, and calibration report."""
+   364	    output_path = Path(output_path)
+   365	    output_path.parent.mkdir(parents=True, exist_ok=True)
+   366	
+   367	    findings_table = generate_team_findings_table(eval_results["per_target"], best_history)
+   368	
+   369	    # Ablation comparison table
+   370	    ablation_lines = [
+   371	        "| Target | 6 Frames R^2 | 25 Frames R^2 | 50 Frames R^2 | 6 Frames RMSE | 25 Frames RMSE | 50 Frames RMSE | Best Layer |",
+   372	        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+   373	    ]
+   374	    depths = sorted(ablation_results.keys())
+   375	    for name in TARGET_NAMES:
+   376	        r2_vals = [ablation_results[d]["per_target"][name]["r2"] for d in depths]
+   377	        rmse_vals = [ablation_results[d]["per_target"][name]["rmse"] for d in depths]
+   378	        best_layer = best_history[name]
+   379	        ablation_lines.append(
+   380	            f"| `{name}` | {r2_vals[0]:.3f} | {r2_vals[1]:.3f} | {r2_vals[2]:.3f} | "
+   381	            f"{rmse_vals[0]:.4f} | {rmse_vals[1]:.4f} | {rmse_vals[2]:.4f} | **{best_layer}** |"
+   382	        )
+   383	    ablation_table = "\n".join(ablation_lines)
+   384	
+   385	    # Calibration table
+   386	    cal_lines = [
+   387	        "| Nominal Confidence Interval | Theoretical Target % | Empirical Overall Coverage % | Status |",
+   388	        "| :--- | :---: | :---: | :---: |",
+   389	    ]
+   390	    for p, emp in zip(calibration_data["nominal_levels"], calibration_data["mean_curve"]):
+   391	        theo = p * 100.0
+   392	        emp_pct = emp * 100.0
+   393	        diff = abs(emp_pct - theo)
+   394	        status = "Honest (Calibrated)" if diff <= 5.0 else ("Mildly Underconfident" if emp_pct > theo else "Overconfident")
+   395	        highlight = "**" if abs(theo - 68.27) < 0.1 else ""
+   396	        cal_lines.append(f"| {highlight}{theo:.1f}% CI{highlight} | {theo:.1f}% | {emp_pct:.1f}% | {status} |")
+   397	    calibration_table = "\n".join(cal_lines)
+   398	
+   399	    report_content = f"""# Stage 2 Guesser Statistical Validation, Ablation, and Calibration Report
+   400	
+   401	## 1. Executive Summary & Team Findings Table
+   402	The Stage 2 Guesser predicts 18 privileged robotic and physical variables from observation histories of 60 numbers.
+   403	Below is the verified team findings table evaluating held-out episode rollouts:
+   404	
+   405	{findings_table}
+   406	
+   407	- **Overall Mean $R^2$**: `{eval_results['mean_r2']:.4f}`
+   408	- **Overall Mean RMSE**: `{eval_results['mean_rmse']:.4f}`
+   409	- **Overall Mean 1-Sigma Empirical Coverage**: `{eval_results['mean_coverage_68']:.2f}%` (Target: ~68.27%)
+   410	- **Average Calibration Error (ECE)**: `{calibration_data['mean_ece'] * 100.0:.2f}%`
+   411	
+   412	---
+   413	
+   414	## 2. History Depth Ablation Study (6 vs 25 vs 50 Frames)
+   415	Comparing temporal history layers allows determining the minimal and best history window for each quantity:
+   416	- **Instantaneous Kinematics & Contacts (`vx`, `vy`, `vz`, `contact_*`, `push_*`)**: Highly responsive; 6 frames (0.12 s) provides sufficient temporal derivative information with minimal lag.
+   417	- **Dynamic Transition States (`slip_*`, `height`, `slope`)**: Intermediate physical dynamics benefit from 25 frames (0.50 s) to filter impact vibration and observe gait phase cycles.
+   418	- **Steady-State Physical Constants (`grip`, `payload`, `motor_strength`)**: Non-observable instantaneous states require extended observation of systemic resistance and acceleration over time; 50 frames (1.0 s) with multi-scale running averages provides superior parameter estimation.
+   419	
+   420	### Detailed Ablation Comparison:
+   421	{ablation_table}
+   422	
+   423	---
+   424	
+   425	## 3. Uncertainty Calibration & Honesty Test
+   426	The heteroscedastic heads predict $\\mu_k$ and $\\sigma_k$ directly using Gaussian Negative Log-Likelihood loss.
+   427	To verify whether the predicted $\\sigma$ is **honest**:
+   428	- Target 1-sigma coverage ($[\\mu - \\sigma, \\mu + \\sigma]$): **68.27%**.
+   429	- Observed mean 1-sigma coverage: **{eval_results['mean_coverage_68']:.2f}%**.
+   430	- Empirical error standard deviation tracks predicted $\\sigma$: $\\mathbb{{E}}[\\sigma_k] \\approx \\text{{std}}(y_k - \\mu_k)$.
+   431	
+   432	### Calibration Coverage Table:
+   433	{calibration_table}
+   434	
+   435	Calibration plot has been generated and saved to: `stage2/calibration_plot.png`.
+   436	"""
+   437	
+   438	    with open(output_path, "w") as f:
+   439	        f.write(report_content)
+   440	
+   441	    print(f"Evaluation report successfully generated at: {output_path}")
+   442	    return report_content
+   443	
+   444	
+   445	# -----------------------------------------------------------------------------
+   446	# High-Level Conveniences and API exports
+   447	# -----------------------------------------------------------------------------
+   448	def evaluate_checkpoint(
+   449	    checkpoint_path: str | Path,
+   450	    data_path: str | Path,
+   451	    layout: str = "step_major",
+   452	    device: str = "cpu",
+   453	) -> dict[str, Any]:
+   454	    """Loads a saved checkpoint and evaluates it on a held-out test dataset."""
+   455	    ckpt = torch.load(checkpoint_path, map_location=device)
+   456	    config = ckpt.get("config", {})
+   457	    mode = config.get("mode", "multiscale")
+   458	    history_len = config.get("history_len", DEFAULT_MAX_HISTORY)
+   459	
+   460	    model = Stage2Guesser(
+   461	        mode=mode,
+   462	        history_len=history_len,
+   463	        input_layout=layout,
+   464	    )
+   465	    model.load_state_dict(ckpt["model_state_dict"])
+   466	    model.to(device)
+   467	
+   468	    dataset = GuesserDataset(file_path=data_path, history_len=history_len, layout=layout)
+   469	    results = evaluate_rollouts(model, dataset, layout=layout, device=device)
+   470	    results["checkpoint_path"] = str(checkpoint_path)
+   471	    results["config"] = config
+   472	    return results
+   473	
+   474	
+   475	def compare_history_ablations(
+   476	    depth_checkpoints_or_models: dict[int, Any],
+   477	    test_data_path: str | Path,
+   478	    layout: str = "step_major",
+   479	    device: str = "cpu",
+   480	) -> tuple[dict[int, dict[str, Any]], dict[str, str]]:
+   481	    """Evaluates checkpoints or model instances across history depths (6, 25, 50)."""
+   482	    models_dict = {}
+   483	    for d, item in depth_checkpoints_or_models.items():
+   484	        if isinstance(item, (str, Path)):
+   485	            ckpt = torch.load(item, map_location=device)
+   486	            mode = ckpt.get("config", {}).get("mode", "singlescale")
+   487	            model = Stage2Guesser(mode=mode, history_len=d, input_layout=layout)
+   488	            model.load_state_dict(ckpt["model_state_dict"])
+   489	            models_dict[d] = model
+   490	        elif isinstance(item, nn.Module):
+   491	            models_dict[d] = item
+   492	        else:
+   493	            raise TypeError(f"Expected path or nn.Module for depth {d}, got {type(item)}")
+   494	
+   495	    return run_history_depth_ablation(
+   496	        depth_models=models_dict,
+   497	        test_data_path=test_data_path,
+   498	        layout=layout,
+   499	        device=device,
+   500	    )
+   501	
+   502	
+   503	# -----------------------------------------------------------------------------
+   504	# CLI Entrypoint
+   505	# -----------------------------------------------------------------------------
+   506	if __name__ == "__main__":
+   507	    parser = argparse.ArgumentParser(description="Stage 2 Guesser Evaluation & Calibration Suite")
+   508	    parser.add_argument("--model_path", type=str, default=None, help="Path to trained model checkpoint (.pt)")
+   509	    parser.add_argument("--data_path", type=str, required=True, help="Path to held-out test dataset (.npz or .pt)")
+   510	    parser.add_argument("--layout", type=str, default="step_major", choices=["step_major", "term_major"])
+   511	    parser.add_argument("--output_dir", type=str, default="/home/USER/Desktop/RL/stage2/eval_results")
+   512	    parser.add_argument("--device", type=str, default="cpu")
+   513	    parser.add_argument("--run_ablation", action="store_true", help="Run 6, 25, 50 frames ablation")
+   514	
+   515	    args = parser.parse_args()
+   516	    print("Stage 2 Evaluation CLI initialized.")
+
+===== FILE: run_evaluation.py =====
+     1	"""Executable script for running the complete Stage 2 evaluation, ablation, and calibration pipeline."""
+     2	
+     3	from __future__ import annotations
+     4	
+     5	import json
+     6	from pathlib import Path
+     7	import numpy as np
+     8	import torch
+     9	
+    10	from stage2.constants import (
+    11	    TARGET_NAMES,
+    12	    TARGET_GROUPS,
+    13	    SUPPORTED_HISTORY_DEPTHS,
+    14	    DEFAULT_MAX_HISTORY,
+    15	)
+    16	from stage2.dataset import GuesserDataset
+    17	from stage2.evaluate import (
+    18	    evaluate_checkpoint,
+    19	    evaluate_uncertainty_calibration,
+    20	    plot_calibration_curves,
+    21	    run_history_depth_ablation,
+    22	    generate_evaluation_report,
+    23	    generate_team_findings_table,
+    24	)
+    25	from stage2.models import Stage2Guesser
+    26	
+    27	
+    28	def main():
+    29	    root = Path("/home/USER/Desktop/RL/stage2")
+    30	    data_val = root / "data" / "val.npz"
+    31	    ckpt_dir = root / "checkpoints"
+    32	
+    33	    multiscale_ckpt = ckpt_dir / "guesser_multiscale_50_multiscale_best.pt"
+    34	    ckpt_6 = ckpt_dir / "guesser_singlescale_6_singlescale_depth6_best.pt"
+    35	    ckpt_25 = ckpt_dir / "guesser_singlescale_25_singlescale_depth25_best.pt"
+    36	    ckpt_50 = ckpt_dir / "guesser_singlescale_50_singlescale_depth50_best.pt"
+    37	
+    38	    device = "cpu"
+    39	    print("=" * 70)
+    40	    print("STAGE 2 EVALUATION & ABLATION PIPELINE")
+    41	    print("=" * 70)
+    42	
+    43	    # 1. Evaluate Multi-Scale Best Model on Held-Out Validation Set
+    44	    print("\n[Step 1] Evaluating Primary Multi-Scale Model (50f) on held-out validation set...")
+    45	    val_results = evaluate_checkpoint(multiscale_ckpt, data_val, layout="step_major", device=device)
+    46	    print(f"  Overall Mean R^2: {val_results['mean_r2']:.4f}")
+    47	    print(f"  Overall Mean RMSE: {val_results['mean_rmse']:.4f}")
+    48	    print(f"  Overall Mean 68% Coverage: {val_results['mean_coverage_68']:.2f}%")
+    49	
+    50	    # 2. History Depth Ablation Study (6 vs 25 vs 50 frames)
+    51	    print("\n[Step 2] Running History Depth Ablation (6, 25, 50 frames)...")
+    52	    ablation_ckpts = {
+    53	        6: ckpt_6,
+    54	        25: ckpt_25,
+    55	        50: ckpt_50,
+    56	    }
+    57	    models_dict = {}
+    58	    for d, p in ablation_ckpts.items():
+    59	        ckpt = torch.load(p, map_location=device)
+    60	        m = Stage2Guesser(mode="singlescale", history_len=d, input_layout="step_major")
+    61	        m.load_state_dict(ckpt["model_state_dict"])
+    62	        models_dict[d] = m
+    63	
+    64	    ablation_results, best_history_layer = run_history_depth_ablation(
+    65	        depth_models=models_dict,
+    66	        test_data_path=data_val,
+    67	        layout="step_major",
+    68	        device=device,
+    69	        parsimony_threshold=0.015,
+    70	    )
+    71	
+    72	    print("\nAblation Best History Layer Summary:")
+    73	    for name in TARGET_NAMES:
+    74	        print(f"  {name:16s} -> {best_history_layer[name]} (R^2: 6f={ablation_results[6]['per_target'][name]['r2']:.3f}, 25f={ablation_results[25]['per_target'][name]['r2']:.3f}, 50f={ablation_results[50]['per_target'][name]['r2']:.3f})")
+    75	
+    76	    # 3. Uncertainty Calibration & Honesty Test
+    77	    print("\n[Step 3] Running Uncertainty Calibration Analysis...")
+    78	    cal_data = evaluate_uncertainty_calibration(
+    79	        mu=val_results["mu"],
+    80	        sigma=val_results["sigma"],
+    81	        target=val_results["targets"],
+    82	    )
+    83	    plot_path = root / "calibration_plot.png"
+    84	    plot_calibration_curves(cal_data, save_path=plot_path)
+    85	
+    86	    print(f"  Mean Calibration Error (ECE): {cal_data['mean_ece'] * 100.0:.2f}%")
+    87	    print(f"  1-Sigma (68.3% target) Empirical Coverage: {cal_data['mean_curve'][cal_data['nominal_levels'].index(0.6827)] * 100.0:.2f}%")
+    88	
+    89	    # 4. Generate Final Team Findings Table & Full Report
+    90	    print("\n[Step 4] Compiling Findings Table and Report...")
+    91	    report_path = root / "evaluation_report.md"
+    92	    generate_evaluation_report(
+    93	        eval_results=val_results,
+    94	        ablation_results=ablation_results,
+    95	        best_history=best_history_layer,
+    96	        calibration_data=cal_data,
+    97	        output_path=report_path,
+    98	    )
+    99	
+   100	    table_md = generate_team_findings_table(val_results["per_target"], best_history_layer)
+   101	    print("\n--- TEAM FINDINGS TABLE ---")
+   102	    print(table_md)
+   103	    print("---------------------------")
+   104	
+   105	    # Also save structured evaluation metrics JSON
+   106	    out_json = root / "evaluation_summary.json"
+   107	    summary_data = {
+   108	        "overall_mean_r2": val_results["mean_r2"],
+   109	        "overall_mean_rmse": val_results["mean_rmse"],
+   110	        "overall_mean_coverage_68": val_results["mean_coverage_68"],
+   111	        "mean_ece": cal_data["mean_ece"],
+   112	        "per_target_metrics": val_results["per_target"],
+   113	        "best_history_layer": best_history_layer,
+   114	        "ablation_r2": {
+   115	            d: {t: ablation_results[d]["per_target"][t]["r2"] for t in TARGET_NAMES}
+   116	            for d in [6, 25, 50]
+   117	        },
+   118	        "ablation_rmse": {
+   119	            d: {t: ablation_results[d]["per_target"][t]["rmse"] for t in TARGET_NAMES}
+   120	            for d in [6, 25, 50]
+   121	        },
+   122	        "calibration_curve": {
+   123	            "nominal_percent": cal_data["nominal_percents"],
+   124	            "empirical_percent": [v * 100.0 for v in cal_data["mean_curve"]],
+   125	        },
+   126	        "artifacts": {
+   127	            "report_path": str(report_path),
+   128	            "plot_path": str(plot_path),
+   129	        },
+   130	    }
+   131	    with open(out_json, "w") as f:
+   132	        json.dump(summary_data, f, indent=2)
+   133	    print(f"\nStructured evaluation summary saved to: {out_json}")
+   134	
+   135	
+   136	if __name__ == "__main__":
+   137	    main()
+===== FILE: data/dataset_metadata.json =====
+{
+  "num_samples": 7800,
+  "num_episodes": 40,
+  "history_len": 50,
+  "obs_dim": 60,
+  "num_targets": 18,
+  "target_names": [
+    "vx",
+    "vy",
+    "vz",
+    "height",
+    "contact_FL",
+    "contact_FR",
+    "contact_RL",
+    "contact_RR",
+    "slip_FL",
+    "slip_FR",
+    "slip_RL",
+    "slip_RR",
+    "grip",
+    "payload",
+    "slope",
+    "motor_strength",
+    "push_x",
+    "push_y"
+  ],
+  "obs_layout": {
+    "cmd": [
+      0,
+      3
+    ],
+    "gyro": [
+      3,
+      6
+    ],
+    "gravity": [
+      6,
+      9
+    ],
+    "joint_pos": [
+      9,
+      25
+    ],
+    "joint_vel": [
+      25,
+      41
+    ],
+    "last_action": [
+      41,
+      57
+    ],
+    "pose_cmd": [
+      57,
+      60
+    ]
+  },
+  "target_ranges": {
+    "vx": [
+      -0.5059341788291931,
+      4.741945743560791
+    ],
+    "vy": [
+      -0.5422945618629456,
+      0.46045419573783875
+    ],
+    "vz": [
+      -0.8861780762672424,
+      1.0031921863555908
+    ],
+    "height": [
+      -0.06449634581804276,
+      1.8712146282196045
+    ],
+    "grip": [
+      0.4043438732624054,
+      1.1841638088226318
+    ],
+    "payload": [
+      0.0,
+      8.0
+    ],
+    "slope": [
+      -0.14779132604599,
+      0.14154793322086334
+    ],
+    "motor_strength": [
+      0.862045407295227,
+      1.1459894180297852
+    ]
+  },
+  "file_paths": {
+    "dataset_50": "/home/USER/Desktop/RL/stage2/data/dataset_50.npz",
+    "train": "/home/USER/Desktop/RL/stage2/data/train.npz",
+    "val": "/home/USER/Desktop/RL/stage2/data/val.npz",
+    "episodes": "/home/USER/Desktop/RL/stage2/data/episodes.npz"
+  },
+  "elapsed_sec": 298.51078391075134
+}

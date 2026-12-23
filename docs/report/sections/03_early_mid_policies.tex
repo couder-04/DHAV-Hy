@@ -1,0 +1,71 @@
+% =============================================================================
+% SECTION 3: Early-to-Mid Policy Generations (Gen 0 - Gen 2)
+% =============================================================================
+\section{Early-to-Mid Policy Lineages: Pure PPO, HIMLoco, Aux-PPO \& DAgger}
+\label{sec:early_mid}
+
+Before arriving at hybrid CPG-RL and multi-specialist architectures, our contingent systematically built and benchmarked three foundational policy generations across MuJoCo, JAX/MJX, and \texttt{mjlab}-Warp.
+
+\subsection{Generation 0: Pre-Starter Wheeled Slip PPO \& Starter Audit (Oct 29 -- Nov 1)}
+
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Go1 Velocity RL \& Unified Slip PPO (\texttt{go1\_velocity\_rl}, \texttt{kaggle\_xterra\_unified\_slip\_ppo}):} Prior to DHAV-Hy asset release, we built a Concurrent Teacher--Student (CTS) wheeled-quadruped pipeline ($56$-D blind student + $10$-D privileged teacher) optimizing $R = 2.0 R_{\text{vel}} + 1.0 R_{\text{stab}} + 1.2 R_{\text{traction}} - 0.4 R_{\text{energy}} - 0.3 R_{\text{smooth}} + 0.35 R_{\text{dash}}$ with a progress-gated $v_x$ curriculum ($0.10 \to 2.00\text{ m/s}$) and yaw rate clamped by $|v_x|/0.8$.
+  \item \textbf{Forensic Review of Organiser \texttt{dark} Smoke Baseline (\texttt{dark\_model\_review.md}, Nov 1):} Auditing the starter kit revealed an asymmetric PPO setup ($360$-D 6-frame actor with a $19$-D latent estimator $\to 79$-D actor MLP \texttt{[512, 256, 128]} ELU; $414$-D privileged critic with height scan, foot contacts, and terrain history). Critically, we identified two structural traps early: (1) forward velocity command caps were coupled to the \emph{fleet-mean terrain level}, causing rough/stair sub-terrains to bottleneck flat-ground top speed, and (2) \texttt{mjlab}'s default collision filter set \texttt{conaffinity=0} on robot collision geoms, silently disabling physical self-collision impulses during training!
+\end{itemize}
+
+\subsection{Generation 1: Contrastive Estimators, CaT \& \texttt{Aux-PPO} Gate \#1 (Nov 2 -- Nov 7)}
+
+\subsubsection{HIMLoco Contrastive Internal Models (\texttt{HIM-PPO}, \texttt{him-policies}, \texttt{himloco-train}, \texttt{deepak\_HIM-PPO})}
+Following Long et al.\ (ICLR 2024), we implemented a Hybrid Internal Model encoder mapping $x_t \in \mathbb{R}^{360} \to [256, 128] \to (\hat{\mathbf{v}}_t \in \mathbb{R}^3, \mathbf{z}_t \in \mathbb{R}^{16})$, trained jointly via velocity MSE and SwAV sinkhorn prototype contrastive alignment against privileged next-state dynamics:
+\begin{equation}
+  \mathcal{L}_{\text{HIM}} = \|\hat{\mathbf{v}}_t - \mathbf{v}_t\|_2^2 - \sum_{m} \mathbf{q}_t^{(m)} \log \mathbf{p}_t^{(m)},
+  \qquad
+  \mathbf{p}_t = \operatorname{softmax}\!\left(\frac{C^\top \mathbf{z}_t}{\tau_{\text{temp}}}\right),
+  \quad \|\mathbf{z}_t\|_2 = 1,
+  \label{eq:himloco}
+\end{equation}
+feeding $[\mathbf{o}_t \in \mathbb{R}^{60}, \hat{\mathbf{v}}_t, \mathbf{z}_t] \in \mathbb{R}^{79}$ into the actor. On Kaggle ($4096\text{ envs} \times 2000\text{ iters}$, seed 3 + bilateral mirror wrapper), \texttt{him\_s3\_mirror} scored \textbf{53.2} on \texttt{envsuite v1.0} ($3.5\text{ m/s}$ grid curriculum, $-1..12\text{ kg}$ payload), but dropped to \textbf{37.6} on \texttt{v1.1}; scratch runs without careful critic warmup suffered posture collapse after iteration 400 (\texttt{himloco-train} stalled at $0.5\text{ m/s}$). Furthermore, license review flagged upstream \texttt{InternRobotics/HIMLoco} as \texttt{CC BY-NC-SA 4.0}, motivating clean-room replacement in later stacks.
+
+\subsubsection{\texttt{DRACO-X} \& \texttt{draco-multi-teacher} (Constraints-as-Terminations + Hardware Governors)}
+\texttt{DRACO-X} (\texttt{draco/}) paired a pure \texttt{[512, 256, 128]} PPO actor with Constraints-as-Terminations (CaT, Chane-Sane et al.\ 2024), converting joint/posture violations into stochastic termination probabilities $p_{\text{term}}(s_t) = \operatorname{clip}(c(s_t)/c_{\max}, 0, p_{\max})$, alongside a velocity-scaled tracking kernel $r_{vx} = \exp(-\|v_x - v_x^*\|^2 / [0.25(1 + |v_x^*|)])$ keeping positive tracking at $60\text{--}80\%$ of reward mass. Distilling specialized flat, payload ($81.43$ sub-score), and ice ($51.07$ sub-score) teachers into \texttt{draco-multi-teacher} with an explicit command slew limiter and a \textbf{36.4\,rad/s wheel back-EMF clamp} achieved **64.18 aggregate score** ($35.48\text{ s}$ 100\,m, \badgepass{Gate PASS}).
+
+\subsubsection{\texttt{Aux-PPO}: Rank \#1 on \texttt{envsuite v1.2.2} (\texttt{Aux-PPO/})}
+\texttt{Aux-PPO} trained a 1D-CNN temporal estimator + bilateral mirror-averaged actor in MJX across friction $\mu \in [0.3, 1.0]$, motor strength $[0.80, 1.05]$, $K_p/K_d \in [0.85, 1.15]$, payload $0\text{--}10\text{ kg}$, $100\text{--}250\text{ N}$ pushes, bus voltage $[0.90, 1.02]$, and $0\text{--}60\text{ ms}$ command lag. Two key engineering choices secured \textbf{Rank \#1 on Suite v1.2.2 (60.341 pts, MRS 3.2\,m/s, 0.0\,s self-collision, \badgepass{Gate PASS})}:
+\begin{enumerate}[leftmargin=*,itemsep=1pt,topsep=1pt]
+  \item \textbf{Wheel Target Clipping (\texttt{WHEEL\_TARGET\_CLIP = 38.0\,rad/s}):} Kept wheel velocity commands safely inside the unsaturated motoring zone below the $80\%$ available-torque gate (\texttt{torque\_sat = -2.5} above $72\%$ peak).
+  \item \textbf{Cross-Leg Clearance + Tile-Centering Bias:} Explicit sagittal/coronal clearance barrier (\texttt{cross\_leg\_clearance}) plus \texttt{LAT\_ZERO\_PROB} / \texttt{YAW\_ZERO\_PROB} prevented lateral drift off narrow $10\text{ m}$ training tiles.
+\end{enumerate}
+
+\subsection{Generation 2: Multi-Teacher DAgger, \texttt{1106} \& \texttt{saipipeline1} (Nov 8 -- Nov 16)}
+
+To break past the $3.2\text{--}3.4\text{ m/s}$ rolling barrier, Generation 2 introduced stepping/striding teachers and online imitation:
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Conv+GRU Multi-Teacher DAgger (\texttt{fast\_aux}, \texttt{dark-alt}, PARAM \texttt{dag4C\_r8}):} Distilled a high-speed hybrid sprint teacher and a rough-terrain bump teacher into a stateful $1.55\text{M}$-parameter Conv1D + GRU + MLP student ($600$-D 10-frame obs). On PARAM Rudra (Nov 8), \texttt{dag4C\_r8} and \texttt{submitted} achieved \textbf{6.89--6.99\,m/s} top speed and \textbf{15.28--15.74\,s} 100\,m dashes (\badgepass{Gate PASS} on early v1.2), smoothly eliminating hard-router switching falls ($7/8 \to 0/8$). \emph{Crucial failure discovery:} Because the sprint teachers were never trained with $10\text{ kg}$ payloads or active heading hold, DAgger students faithfully imitated their blind spots---falling on \textbf{5--6 of 6 payload runs} and drifting \textbf{$-22.5\text{ m}$ laterally} ($\approx 12.4^\circ$ uncorrected heading error) over 100\,m! Evolutionary Strategies (ES) tuning on \texttt{fast\_aux} reached $7.13\text{ m/s}$ but caused $4/8$ braking falls.
+  \item \textbf{3-Stage PPO + Dual Distillation (\texttt{saipipeline1}):} Combined a 1D-CNN estimator with blended rolling/stride actors, mirror symmetry, and a wheel brake limiter (\texttt{a100\_it1839}). Achieved \textbf{6.07\,m/s peak}, \textbf{17.9\,s} flat 100\,m, and \textbf{65.1} on \texttt{farm\_base}, but turning/lateral commands at sprint speed collapsed near zero, crossing only $1/8$ driver-steered suite dashes.
+  \item \textbf{MJX Job \texttt{1106} Submission (\texttt{quadruped-1106-submission}, Nov 12):} Continued from job \texttt{1103} to iteration $1250$ ($600$-D 10-frame obs, stride hidden \texttt{[256, 128]} + main \texttt{[512, 256, 128]}, deploy cap $3.4$, wheel $K_d=0.6$), achieving $\sim 5.1\text{ m/s}$ mean 100\,m speed and $8/8$ obstacle-course survival, but exhibiting severe inability to turn ($0.08\text{ rad/s}$ for $0.5\text{ rad/s}$ command).
+\end{itemize}
+
+\begingroup
+\footnotesize
+\rowcolors{2}{xRowAlt}{white}
+\begin{table}[H]
+\centering
+\caption{\textbf{Quantitative Summary of Early-to-Mid Policy Generations (Gen 0 -- Gen 2).}}
+\label{tab:gen0_gen2}
+\begin{tabularx}{\textwidth}{@{}L{3.1cm}L{2.8cm}C{1.5cm}C{1.6cm}C{1.7cm}Y@{}}
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Policy / Checkpoint}} & {\color{white}\textbf{Architecture}} & {\color{white}\textbf{Obs$\to$Act}} & {\color{white}\textbf{Peak $v_x$}} & {\color{white}\textbf{100\,m / Score}} & {\color{white}\textbf{Key Strength \& Diagnosed Limitation}} \\
+\midrule
+\texttt{dark} smoke (\texttt{b9a62dc}) & MLP + 19-D HIM est. & $360\to 16$ & $1.0\text{ m/s}$ & Smoke only & Verified I/O contract; terrain-coupled speed cap \\
+\texttt{him\_s3\_mirror} & SwAV HIM + Mirror & $360\to 16$ & $3.5\text{ m/s}$ & $53.2$ (v1.0) & Contrastive latent; sensitive to critic collapse \\
+\texttt{DRACO-X} / \texttt{Combine} & MLP + CaT / DAgger & $360\to 16$ & $3.1\text{ m/s}$ & $42.1$ / $41.2$ & Strong payload ($81.4$) \& ice ($51.1$) sub-scores \\
+\texttt{draco-multi-teacher} & Student + $36.4$ clamp & $360\to 16$ & $3.3\text{ m/s}$ & $35.5\text{ s}$ / \textbf{64.2} & \badgepass{Gate PASS}; pure rolling speed ceiling \\
+\texttt{Aux-PPO} (\texttt{it1600}) & 1D-CNN + Mirror MLP & $360\to 16$ & $3.2\text{ m/s}$ & \textbf{60.34} (\#1) & \badgepass{Gate PASS}, 0\,s SC; capped by $38\text{ rad/s}$ clip \\
+\texttt{dag4C\_r8} / \texttt{submitted} & Conv1D + GRU DAgger & $600\to 16$ & \textbf{6.99\,m/s} & \textbf{15.28\,s} & Smooth transitions; 5/6 payload falls, $-22\text{ m}$ drift \\
+\texttt{quadruped-1106} & Dual-branch MJX MLP & $600\to 16$ & $5.1\text{ m/s}$ & $\sim 19.6\text{ s}$ & 8/8 obstacles; penalty-choked yaw ($0.08\text{ rad/s}$) \\
+\texttt{saipipeline1} (\texttt{it1839}) & CNN + Roll/Stride MLP & $600\to 16$ & $6.07\text{ m/s}$ & $17.9\text{ s}$ / \textbf{65.1} & Fast flat dash; weak sprint steering ($1/8$ suite dash) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\endgroup

@@ -1,0 +1,24 @@
+[project]
+name = "xfarm-cli"
+version = "0.1.0"
+description = "One command for testing, training, simulating and shipping DHAV-Hy locomotion policies"
+requires-python = ">=3.12,<3.14"
+dependencies = ["pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# Only `xterra train terrains` needs this, and it is large. The version is the one dark pins.
+terrains = ["mjlab==1.5.3"]
+
+[project.scripts]
+xterra = "xfarm_cli.cli:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["xfarm_cli", "xfarm_cli.modules"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

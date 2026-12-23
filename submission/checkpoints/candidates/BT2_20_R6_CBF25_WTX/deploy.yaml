@@ -1,0 +1,611 @@
+schema_version: 2
+joint_names:
+- FL_hip_joint
+- FL_thigh_joint
+- FL_calf_joint
+- FL_wheel_joint
+- FR_hip_joint
+- FR_thigh_joint
+- FR_calf_joint
+- FR_wheel_joint
+- RL_hip_joint
+- RL_thigh_joint
+- RL_calf_joint
+- RL_wheel_joint
+- RR_hip_joint
+- RR_thigh_joint
+- RR_calf_joint
+- RR_wheel_joint
+action_joint_order:
+- FL_hip_joint
+- FL_thigh_joint
+- FL_calf_joint
+- FL_wheel_joint
+- FR_hip_joint
+- FR_thigh_joint
+- FR_calf_joint
+- FR_wheel_joint
+- RL_hip_joint
+- RL_thigh_joint
+- RL_calf_joint
+- RL_wheel_joint
+- RR_hip_joint
+- RR_thigh_joint
+- RR_calf_joint
+- RR_wheel_joint
+actions:
+  Pos_FL:
+    kind: position
+    joint_names:
+    - FL_hip_joint
+    - FL_thigh_joint
+    - FL_calf_joint
+    scale:
+    - 0.125
+    - 0.25
+    - 0.25
+    use_default_offset: true
+  Vel_FL:
+    kind: velocity
+    joint_names:
+    - FL_wheel_joint
+    scale:
+    - 5.0
+    use_default_offset: true
+    clip:
+      FL_wheel_joint:
+      - -45.0
+      - 45.0
+  Pos_FR:
+    kind: position
+    joint_names:
+    - FR_hip_joint
+    - FR_thigh_joint
+    - FR_calf_joint
+    scale:
+    - 0.125
+    - 0.25
+    - 0.25
+    use_default_offset: true
+  Vel_FR:
+    kind: velocity
+    joint_names:
+    - FR_wheel_joint
+    scale:
+    - 5.0
+    use_default_offset: true
+    clip:
+      FR_wheel_joint:
+      - -45.0
+      - 45.0
+  Pos_RL:
+    kind: position
+    joint_names:
+    - RL_hip_joint
+    - RL_thigh_joint
+    - RL_calf_joint
+    scale:
+    - 0.125
+    - 0.25
+    - 0.25
+    use_default_offset: true
+  Vel_RL:
+    kind: velocity
+    joint_names:
+    - RL_wheel_joint
+    scale:
+    - 5.0
+    use_default_offset: true
+    clip:
+      RL_wheel_joint:
+      - -45.0
+      - 45.0
+  Pos_RR:
+    kind: position
+    joint_names:
+    - RR_hip_joint
+    - RR_thigh_joint
+    - RR_calf_joint
+    scale:
+    - 0.125
+    - 0.25
+    - 0.25
+    use_default_offset: true
+  Vel_RR:
+    kind: velocity
+    joint_names:
+    - RR_wheel_joint
+    scale:
+    - 5.0
+    use_default_offset: true
+    clip:
+      RR_wheel_joint:
+      - -45.0
+      - 45.0
+default_joint_pos:
+- 0.0
+- 0.6499999761581421
+- -1.440000057220459
+- 0.0
+- 0.0
+- 0.6499999761581421
+- -1.440000057220459
+- 0.0
+- 0.0
+- 0.8700000047683716
+- -1.3752800226211548
+- 0.0
+- 0.0
+- 0.8700000047683716
+- -1.3752800226211548
+- 0.0
+init_pos_z: 0.45
+stiffness:
+- 40.0
+- 40.0
+- 40.0
+- 0.0
+- 40.0
+- 40.0
+- 40.0
+- 0.0
+- 40.0
+- 40.0
+- 40.0
+- 0.0
+- 40.0
+- 40.0
+- 40.0
+- 0.0
+damping:
+- 1.15
+- 0.2
+- 0.05
+- 0.9
+- 1.15
+- 0.2
+- 0.05
+- 0.9
+- 1.15
+- 0.2
+- 0.05
+- 0.9
+- 1.15
+- 0.2
+- 0.05
+- 0.9
+effort_limit:
+- 40.0
+- 40.0
+- 80.0
+- 14.0
+- 40.0
+- 40.0
+- 80.0
+- 14.0
+- 40.0
+- 40.0
+- 80.0
+- 14.0
+- 40.0
+- 40.0
+- 80.0
+- 14.0
+actuator:
+  kind:
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  - dc_motor
+  saturation_effort:
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  - 40.0
+  - 40.0
+  - 80.0
+  - 14.0
+  velocity_limit:
+  - 19.0315
+  - 19.0315
+  - 9.51575
+  - 45.0
+  - 19.0315
+  - 19.0315
+  - 9.51575
+  - 45.0
+  - 19.0315
+  - 19.0315
+  - 9.51575
+  - 45.0
+  - 19.0315
+  - 19.0315
+  - 9.51575
+  - 45.0
+observations:
+- name: velocity_commands
+  func: generated_commands
+  clip:
+  - -100.0
+  - 100.0
+  params:
+    command_name: twist
+- name: base_ang_vel
+  func: builtin_sensor
+  scale: 0.25
+  clip:
+  - -100.0
+  - 100.0
+  noise:
+    type: GyroNoiseModelCfg
+  params:
+    sensor_name: robot/imu_ang_vel
+- name: projected_gravity
+  func: projected_gravity
+  clip:
+  - -100.0
+  - 100.0
+  noise:
+    type: UniformNoiseCfg
+    n_min: -0.05
+    n_max: 0.05
+- name: joint_pos_rel
+  func: joint_pos_rel_without_wheel
+  clip:
+  - -100.0
+  - 100.0
+  noise:
+    type: UniformNoiseCfg
+    n_min: -0.01
+    n_max: 0.01
+  params:
+    biased: true
+- name: joint_vel_rel
+  func: joint_vel_rel
+  scale: 0.05
+  clip:
+  - -100.0
+  - 100.0
+  noise:
+    type: UniformNoiseCfg
+    n_min: -0.5
+    n_max: 0.5
+- name: last_action
+  func: last_action
+  clip:
+  - -100.0
+  - 100.0
+- name: pose_commands
+  func: generated_commands
+  clip:
+  - -100.0
+  - 100.0
+  params:
+    command_name: base_pose
+policy_dt: 0.02
+decimation: 20
+sim_dt: 0.001
+history_size: 6
+history_length: 5
+history_layout: term_major_oldest_first
+history_backfill_first_frame: true
+num_one_step_obs: 60
+raw_action_clip: 100.0
+pose_command:
+  nominal_height: 0.44049
+  height_range:
+  - 0.0
+  - 0.0
+  pitch_range:
+  - 0.0
+  - 0.0
+  roll_range:
+  - 0.0
+  - 0.0
+twist_command:
+  lin_vel_x:
+  - -1.5
+  - 11.0
+  lin_vel_y:
+  - -0.5
+  - 0.5
+  ang_vel_z:
+  - -0.5
+  - 0.5
+policy_state:
+  stateful: true
+  kind: v4_supervisor_4net_composite
+  num_buffers: 100
+  state_size: 836648
+  reset_method: reset
+  num_tensors: 162
+  supervisor:
+    a_dn_gallop: 0.12
+    a_dn_roll: 0.08
+    a_up: 0.12
+    aw_margin: 0.3
+    bailout_cnt: 0.0
+    blend_beta: 6.0
+    blend_mode: 0.0
+    brake_t: 0.0
+    c_out: 0.0
+    c_ref: 0.0
+    cl_blk: 0.0
+    cl_flat: 0.0
+    cl_steep: 0.0
+    cl_t: 0.0
+    cl_up: 0.0
+    climb_d_fr: 0.07
+    climb_v_max: 1.0
+    cmd_vx_cap: 0.0
+    dc_active: false
+    dc_cap: 99.0
+    dc_latch: 0.0
+    dc_w_prev: 0.0
+    dn_lead: 2.0
+    down_gx_alpha: 0.08
+    down_gx_ema: 0.0
+    down_gx_on: 0.0
+    dwell: 0.0
+    dwell_min: 25.0
+    esc_gain: 0.0
+    esc_rate: 2.5
+    g2_gslew: 0.0
+    g2_hold_cnt: 0.0
+    g2_idle_cnt: 0.0
+    g2_launch_cnt: 0.0
+    g2_lock: false
+    g2_lock_t: 0.0
+    g2_prev: 0.0
+    g2_primed: false
+    g2_r: 0.0
+    g2_v_cap: 11.0
+    gallop_lock: false
+    gr_cnt: 0.0
+    gr_dwell_cnt: 0.0
+    gr_gear_tgt: false
+    gr_gx_ema: 0.0
+    gr_gy_ema: 0.0
+    gr_primed: false
+    gr_r_ema: 0.0
+    gr_r_emerg: 1.65
+    gr_r_inst: 0.0
+    gr_r_on: 0.95
+    gr_rough_latched: false
+    gr_smooth_cnt: 0.0
+    gr_step_w: 0.08333333333333333
+    gr_stop_cnt: 0.0
+    gr_v_dn: 6.5
+    gr_v_up: 7.5
+    gr_vh_up_min: 6.0
+    gr_vh_up_rough: 5.5
+    gr_w: 0.0
+    gsw_b_done: false
+    gsw_b_hold: 0.0
+    gsw_b_quiet: 0.0
+    gsw_cnt: 0.0
+    gsw_primed: false
+    gsw_step_w: 0.1
+    gsw_v_dn: 2.1
+    gsw_v_up: 2.5
+    gsw_vh_dn_max: 2.5
+    gsw_w: 0.0
+    gx_slope_ema: 0.0
+    hand_cnt: 0.0
+    hand_quiet: 5.0
+    hand_timeout: 200.0
+    heavy: false
+    hh_fast_max: 2.0
+    hh_ramp_cnt: 0.0
+    hh_rate: 0.0
+    hh_rec_cnt: 0.0
+    hh_rec_n: 0.0
+    hh_rec_ramp: 50.0
+    hh_rec_rate: 2.0
+    hh_rec_ticks: 0.0
+    high_cap_heavy: 0.0
+    high_floor: 5.5
+    high_timeout: 5.0
+    high_timeout_fast: 30.0
+    hip_cap: 0.0
+    hold_cnt: 0.0
+    hold_idle: 0.0
+    hold_in_climb: 0.0
+    hold_on: false
+    hold_ticks: 10.0
+    hold_v: 0.2
+    hold_w: 0.0
+    is_reset: true
+    launch_db: 0.05
+    launch_k: 0.0
+    launch_max: 0.6
+    launch_on: false
+    launch_v: 4.0
+    low_spin_v_thresh: 0.1
+    low_wz_gain: 1.35
+    lp_c_prev: 0.0
+    lp_e_load: 0.0
+    lp_fast_cnt: 0.0
+    lp_heavy: false
+    lp_n_valid: 0.0
+    lp_primed: false
+    lp_rearm: 1000000000.0
+    lp_run_t: 0.0
+    lp_sp_f: 0.0
+    lp_sp_primed: false
+    lp_sr_f: 0.0
+    lp_steady: 0.0
+    lp_t: 1000000000.0
+    lp_tilt_f: 0.0
+    lp_tilt_n: false
+    lp_vh: 0.0
+    lp_vh_ptr: 0
+    mh_tilt_max: 0.22
+    mid_cap: 7.5
+    mid_vx_cap: 7.5
+    mode: 0
+    p_gr: 0
+    p_gsw: 0
+    p_sd_cmd: 0
+    p_sd_own: 0
+    p_sr: 0
+    p_st: 0
+    p_tcn: 0
+    p_x: 0
+    pc_e: 0.0
+    pc_heavy: false
+    pc_still: 0.0
+    permit_heavy: 1.0
+    permit_heavy_high: 1.0
+    pl_e: 0.0
+    pl_n: 0.0
+    pl_r: 0.0
+    pl_r_thr: 0.0
+    pl_rn: 0.0
+    pl_still: 0.0
+    pl_thr: 0.21
+    prev: 0
+    pt_gain: 2.0
+    pt_min: 0.35
+    pt_tilt: 0.0
+    pt_vmin: 3.5
+    q_cnt: 0.0
+    r_emerg: 1.6
+    r_on: 0.95
+    rc_damp: 0.0
+    rc_guard: 0.0
+    rc_hard_q: -0.9
+    rc_kv: 0.02
+    rc_soft_q: -0.98
+    roll_pb_full: 0.25
+    roll_pb_on: 0.0
+    roll_was_active: false
+    sc_barrier: true
+    sc_cap: 2.5
+    sc_cbf_tau: 1.4
+    sc_d_hi: 0.21
+    sc_d_lo: 0.192
+    sc_k_hi: 0.8
+    sc_k_lo: 5.5
+    sd_cnt: 0.0
+    sd_primed: false
+    sd_vs: 0.0
+    sd_w: 0.0
+    sh_aborted: false
+    sh_g_lp_x: 0.0
+    sh_g_lp_y: 0.0
+    sh_hi_t: 0.0
+    sh_idle: 0.0
+    sh_is_steep: false
+    sh_on: false
+    slope_cap: 0.14
+    slope_climb: 0.21
+    slope_entry: 0.0
+    slope_gallop: 0.14
+    slope_gallop_dn: 0.1
+    slope_gallop_run: 0.3
+    slope_lp: 0.0
+    slope_primed: false
+    slope_steep: 0.3
+    slope_steep_v: 0.6
+    slope_v: 1.3
+    slow_lock: 0.0
+    smooth_cnt: 0.0
+    smoothstep_blend: true
+    sr_blk: 0.0
+    sr_c_flat: 0.0
+    sr_c_up: 0.0
+    sr_head_bad: 0.0
+    sr_move_t: 0.0
+    sr_primed: false
+    sr_psi: 0.0
+    sr_psi_i: 0.0
+    sr_since_exit: 1000000.0
+    sr_since_fast: 1000000.0
+    sr_st_mode: false
+    sr_st_t: 0.0
+    sr_v_f: 0.0
+    sr_vx_prev: 0.0
+    sr_vx_steady: 0.0
+    sr_w_st: 0.0
+    sr_walk_t: 0.0
+    st_primed: false
+    st_v_max: 2.2
+    stall_cnt: 0.0
+    stall_gap: 2.0
+    stall_ticks: 100.0
+    stall_v: 3.2
+    sup_primed: false
+    tau_dwell_ticks: 0.0
+    tau_frac: 0.0
+    tcn_valid: false
+    training: false
+    trip_cnt: 0.0
+    trip_hold: 45.0
+    up_high_cnt: 0.0
+    up_mid_cnt: 0.0
+    use_high2: 0.0
+    use_hold: 1.0
+    use_sc: 1.0
+    v_dn_high: 6.5
+    v_dn_mid: 2.3
+    v_hand_roll: 2.4
+    v_hat: 0.0
+    v_mid_entry: 1.8
+    v_rev_max: 1.5
+    v_roll_max: 2.4
+    v_up_high: 7.5
+    v_up_mid: 2.8
+    v_w: 0.0
+    vest_primed: false
+    vh_exit_high: 0.0
+    vh_f: 0.0
+    vh_hand_mid: 6.3
+    vh_up_high: 4.6
+    xf_abort_lock: 100.0
+    xf_abort_r: 0.0
+    xf_climb: 10.0
+    xf_mid_high: 40.0
+    xf_roll_mid: 10.0
+    xf_step: 0.1
+    xf_w: 1.0
+    yk_bias_primed: false
+    yk_ki: 2.0
+    yk_kp: 5.0
+    yk_primed: false
+    yk_psi: 0.0
+    yk_psi_i: 0.0
+    yk_r00: 1.0
+    yk_r01: 0.0
+    yk_r02: 0.0
+    yk_r10: 0.0
+    yk_r11: 1.0
+    yk_r12: 0.0
+    yk_r20: 0.0
+    yk_r21: 0.0
+    yk_r22: 1.0
+    yk_still_steps: 0.0
+    yk_tilt_primed: false
+    yk_v_ref: 0.0
+    yk_wz_prev: 0.0

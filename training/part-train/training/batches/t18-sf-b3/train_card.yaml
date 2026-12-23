@@ -1,0 +1,19 @@
+policy_name: t18-sf-b3
+summary: Stage 3 speed/drift A/B batch t18-sf-b3 (A3 + A123, seeds 0..2). Several
+  warm-started PPO fine-tunes of one gait-reference locomotion teacher, run side by
+  side on one node. Each run is one arm of a controlled ablation (braking, turning,
+  left-right wheel balance, mirror loss) or a replicate seed; arms differ only in
+  the settings in arms/<arm>.json. Evaluation happens elsewhere.
+papers: none
+architecture: MLP actor-critic (stock PPO), actor on proprioception + gait-reference
+  phase, privileged critic; residual on a speed-scheduled CPG joint reference.
+rewards: The teacher task's reward set (velocity tracking, gait-reference terms, lane
+  keeping, wheel/torque terms); per-arm weights in arms/<arm>.json.
+losses: PPO surrogate 1.0, value 1.0, entropy 0.01; optional left-right mirror loss
+  (arm M1) and wheel-balance penalties (arms E1, E2).
+hyperparameters: 500 iterations, 4096 envs per run, 24 steps per env, gamma 0.995,
+  warm start from one checkpoint (warm.pt); plan.json lists runs per GPU.
+simulator: mjlab
+entry: run.py
+bots: 4096
+iterations: 1500

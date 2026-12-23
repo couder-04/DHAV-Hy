@@ -1,0 +1,21 @@
+# Known-good versions from the development machine. Install the CUDA build of
+# torch that matches your GPU first, then install the rest.
+#
+#   python -m venv .venv
+#   source .venv/bin/activate
+#   pip install --upgrade pip
+#   pip install "torch>=2.7" --index-url https://download.pytorch.org/whl/cu128
+#   pip install -e .
+#   pip install -r requirements.txt
+mujoco==3.10.0
+mujoco-warp==3.10.0.3
+warp-lang==1.15.0
+mjlab==1.5.3
+rsl-rl-lib==5.4.0
+numpy>=1.26,<3
+scipy>=1.11
+tensorboard>=2.18
+tyro>=0.9
+PyYAML>=6.0
+matplotlib>=3.8
+imageio>=2.34

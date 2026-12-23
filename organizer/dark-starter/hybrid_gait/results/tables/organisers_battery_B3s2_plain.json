@@ -1,0 +1,18 @@
+{
+  "org_status": "ok",
+  "org_vx_max_cmd": 7.0,
+  "org_vx_max_achieved": 5.9294,
+  "org_vx_err_rms": 0.2283,
+  "org_vy_err_rms": 0.1937,
+  "org_yaw_err_rms": 0.3733,
+  "org_track_lin_exp": 0.6844,
+  "org_cot": 1.207,
+  "org_alive_frac": 0.9781,
+  "org_falls": 1,
+  "org_runs": 39,
+  "gl": "egl",
+  "vx_max_source": "orgcheck.vx_max",
+  "terrain": false,
+  "seconds": 170.0,
+  "dir": "<WORK>/runs/t19/orgcheck/B3s2_plain"
+}

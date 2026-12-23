@@ -1,0 +1,40 @@
+# Copy to ~/.xterra/servers.yaml on the bridge machine only. NEVER commit the filled copy.
+# speed is against one idle A100. These figures are rough estimates until runs are measured.
+servers:
+  a100:
+    kind: direct                 # no scheduler: the runner checks free VRAM itself
+    gpu: A100 40GB
+    ssh: {host: <host>, user: <account>, auth: password, password_file: ~/.xterra/a100.pw}
+    speed: 1.0
+    margin_gib: 3
+  h100:
+    kind: slurm
+    gpu: H100 MIG
+    ssh: {host: <host>, user: <account>, auth: password, password_file: ~/.xterra/h100.pw}
+    partition: gpu
+    max_hours: 36
+    mem: 64G
+    cpus_per_gpu: 8
+    slices:                      # the MIG sizes this server offers
+      10gb: {vram_gib: 10, speed: 0.2}
+      20gb: {vram_gib: 20, speed: 0.4}
+      40gb: {vram_gib: 40, speed: 0.6}
+  rudra:
+    kind: slurm
+    gpu: A100 80GB
+    ssh: {alias: rudra, auth: agent}   # a person approves the fingerprint: gpu-runner connect rudra
+    private_words: [<account>, <host>] # kept out of everything published, as the alias hides them from the runner
+    quota_path: /scratch               # check this account's quota, not the shared disk's size
+    max_jobs: 10                       # jobs this account may have at once; more wait in the queue
+    partition: gpu
+    vram_gib: 80
+    max_hours: 96
+    mem: "0"
+    cpus_per_gpu: 22
+    speed: 1.0
+  kaggle:
+    kind: estimate               # shown in estimates only; xfarm runs Kaggle jobs
+    gpu: T4
+    vram_gib: 15
+    speed: 0.2
+    max_hours: 1

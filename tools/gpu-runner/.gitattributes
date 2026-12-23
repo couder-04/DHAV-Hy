@@ -1,0 +1,4 @@
+# One line ending for everyone (Windows, WSL, Linux, macOS), so no file ever looks changed for no reason
+* text=auto eol=lf
+*.json text eol=lf
+*.sh text eol=lf

@@ -1,0 +1,62 @@
+% =============================================================================
+% SECTION 8: Pulsar S1-S4 World-Feeling, Conformal Safety & Sim2Real Suite
+% =============================================================================
+\section{Pulsar S1--S4 World-Estimator, Conformal Safety Shield \& Sim-to-Real Bench}
+\label{sec:pulsar}
+
+In parallel with \texttt{sf28\_full}, our team architected and implemented \textbf{Pulsar} (\texttt{pulsar-design/} ledger D1--D59 + \texttt{deep/} modular codebase passing \textbf{426 unit tests}, evaluated on A100 runs \texttt{xterra\_1316..1329} on Nov 30): a principled five-stage decomposition (\textbf{S1 Sense $\to$ S2 Feel the World $\to$ S3 Set Safe Limits $\to$ S4 Move $\to$ S5 Guard}) designed to replace heuristic thresholds with calibrated epistemic/aleatoric beliefs and formal physics-plus-risk envelopes.
+
+\subsection{Stage 2 (\texttt{deep/s2} \& \texttt{stage2-policy}): Heteroscedastic Privileged World Estimation}
+
+Building on our Nov 20 18-target prototype \texttt{stage2-policy} (multi-scale 6/25/50-frame Conv1D+MLP achieving mean $R^2=0.548$, $v_x$ $R^2=0.979$, slope $R^2=0.907$, friction $\mu$ $R^2=0.667$, 68\% coverage $=74.3\%$), \texttt{deep/s2} expanded world estimation to \textbf{53 simultaneous physical targets} across 9 groups:
+\begin{itemize}[leftmargin=*,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{42 Continuous Heads ($\mu_k, \sigma_k \ge \sigma_{\text{floor},k}$):} Body/CoM velocities $(v_x,v_y,v_z,v_{x,\text{com}},v_{y,\text{com}})$, terrain ray height, 4-wheel slip speeds, surface grip $\mu$, rolling resistance $c_r$, total drag resistance, Bekker sinkage $z_{\text{sink}}$, soil stickiness, pitch/side slope, payload mass \& $z$-offset, motor $k_t V$, bus sag, battery resistance, aerodynamic $C_d A$, command/obs delays, loop period \texttt{tick\_s}, and 16 per-joint normalized torque utilizations $|\tau_j|/\tau_{\max,j}$.
+  \item \textbf{11 Binary Event Heads ($p_k \in (0,1)$):} 4-wheel \texttt{slip\_flag}, 4-wheel \texttt{contact}, \texttt{push\_recent} ($0.6\text{ s}$), \texttt{drop\_recent} ($1.0\text{ s}$), and motor \texttt{saturated} (plus horizon danger labels \texttt{fall\_h05} / \texttt{fall\_h10}).
+\end{itemize}
+To prevent high-variance heads (such as zero-inflated payload or noisy slip) from corrupting shared trunk representations via $1/\sigma_k^2$ precision explosion, Nov 30 A100 suite \texttt{xterra\_1329} (\texttt{s2\_s3\_report.json}, 360 train / 90 val / 90 OOD episodes) compared Gaussian NLL against variance-weighted \textbf{$\beta$-NLL} (Seitzer et al.), Error-State Invariant Kalman Filtering (\textbf{ESIKF}), and \textbf{SwAV} auxiliary clustering:
+\begin{equation}
+  \mathcal{L}_{\beta\text{-NLL}} = \sum_{k=1}^{42} \operatorname{sg}\!\big(\sigma_k^{2\beta}\big)\!\left[\frac{(y_k - \mu_k)^2}{2\sigma_k^2} + \log \sigma_k\right] - \sum_{b=1}^{11}\Big[y_b \log p_b + (1-y_b)\log(1-p_b)\Big].
+  \label{eq:beta_nll}
+\end{equation}
+\textbf{A100 Ablation Findings (\texttt{xterra\_1329} \& \texttt{xterra\_1318/1319}):} \texttt{s2\_best\_swav} achieved the highest key-head $R^2$ ($\mathbf{0.2355}$ vs.\ $0.2340$ \texttt{baseline\_tcn\_nll} and $0.2065$ \texttt{s2\_esikf\_nll}), while \texttt{s2\_esikf\_betanll} delivered the best $1\sigma$ calibration (\textbf{68.62\%} vs.\ ideal $68.27\%$). Dedicated Pacejka tire-force (\texttt{xterra\_1318}, 6 architectures $\times$ 9 held-out drivers) and Mixture-of-Experts grip (\texttt{xterra\_1319}, \texttt{gx\_gru}) runs achieved \textbf{0.676 unseen-driver correlation} ($\text{RMSE}=0.224$, $q_{10}$ coverage $0.93$) on surface friction.
+
+\subsection{Stage 3 (\texttt{deep/s3}): Conformal Physics Envelope \& Reference Governor}
+
+At 50\,Hz, S3 maps S2's split-conformal lower/upper bounds (e.g., conservative grip $\mu_{\text{lb}} = (1-\Delta)(\hat{\mu} - k_\alpha \hat{\sigma})$ with blind-patch discount $\Delta=0.5$, Lindemann et al.\ 2023) into dynamically admissible command caps (\texttt{deep/s3/formulas.py}):
+\begin{align}
+  a_{\text{brake,max}} &= \min\!\Big(g(\mu_{\text{lb}}\cos\theta - \sin\theta),\; g\frac{l_f\cos\theta}{h},\; \frac{F_{\text{leg/wheel}}^{\text{P50,mirror}}(v)}{M + \hat{m}_{\text{pay}}}\Big),
+  \qquad
+  |v\,\omega_z| \le \min\!\Big(\mu_{\text{lb}}\,g,\; \frac{g\,w_{\text{track}}}{2\,h}\Big), \label{eq:s3_caps}\\
+  d_{\text{stop}}(v) &= v\,\hat{\tau}_{\text{delay}} + \int_0^v \frac{u}{\min\!\big(a_{\text{brake,max}},\, F_{\text{mirror}}(u)/M\big)}\,\mathrm{d}u,
+  \qquad
+  \Delta v_{\text{capture}} = \frac{w_{\text{track}}}{2}\sqrt{\frac{g}{h}} \approx 1.04\text{ m/s}, \label{eq:s3_stop}
+\end{align}
+combined with mandatory safe rule \textbf{R-a} ($\mathbb{P}(\text{fall or leg hit within } 1\text{ s} \mid \text{belief}, \mathbf{u}) \le \varepsilon_{1\text{s}}$) and a Gilbert reference governor $\mathbf{u}_t = \mathbf{u}_{t-1} + \kappa(\mathbf{c}_t - \mathbf{u}_{t-1})$. In \texttt{xterra\_1329}, full S3 conformal CVaR + banking wrappers totaled only \textbf{479,097 parameters} with **3.21--3.36\,ms p99 latency** ($<17\%$ of the $20\text{ ms}$ Pi budget) and exact \texttt{no\_reset\_max\_diff = 0.0}. In \texttt{xterra\_1328}, preliminary offline BC distillation of S4 from \texttt{hybrid\_638384} (\texttt{240} eps, action MSE $0.0022$) underscored the classical imitation covariate-shift gap ($24.80$ vs.\ teacher $40.51$ on \texttt{envsuite v1.2.2}), confirming that S4 requires online RL/DAgger fine-tuning behind S3 rather than offline cloning.
+
+\subsection{\texttt{sim2real\_bench} \& \texttt{sim2real-bench}: Multi-Tier Hardware Perturbation Suites}
+
+To prevent overfitting to clean MuJoCo physics, we built two complementary sim-to-real verification frameworks: (1) \texttt{sim2real-bench} (\texttt{envsuite real}, 30 physical factors $\times$ 4 levels + Halton space-filling stress + adversarial search), and (2) \texttt{sim2real\_bench} (\texttt{s2r.py} + 21-case \texttt{gate\_s2r.py}), injecting per-episode boundary and plant imperfections summarized in Table~\ref{tab:s2r_profiles}.
+
+\begingroup
+\footnotesize
+\rowcolors{2}{xRowAlt}{white}
+\begin{table}[H]
+\centering
+\caption{\textbf{Boundary \& Physics Perturbation Profiles in \texttt{sim2real\_bench/s2r.py} Used for Gate \& Training DR.}}
+\label{tab:s2r_profiles}
+\begin{tabularx}{\textwidth}{@{}L{3.6cm}C{2.7cm}C{2.7cm}C{2.7cm}Y@{}}
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Perturbation Channel}} & {\color{white}\textbf{\texttt{realistic}}} & {\color{white}\textbf{\texttt{standard}}} & {\color{white}\textbf{\texttt{nominal} (Gate)}} & {\color{white}\textbf{\texttt{hard} (Stress)}} \\
+\midrule
+Action transport delay + jitter & $2\text{--}10\text{ ms}$ ($\pm 1$) & $4\text{--}14\text{ ms}$ ($\pm 2$) & $0\text{--}20\text{ ms}$ ($\pm 2$) & $0\text{--}30\text{ ms}$ ($\pm 4\text{ ms}$) \\
+Observation snapshot delay & $1\text{--}6\text{ ms}$ & $2\text{--}8\text{ ms}$ & $0\text{--}10\text{ ms}$ & $0\text{--}20\text{ ms}$ \\
+Frame dropout / loop jitter & $0.2\%$ / $\pm 1\text{ ms}$ & $1.0\%$ (b2) / $\pm 2\text{ ms}$ & $1.0\%$ / $\pm 2\text{ ms}$ & $3.0\%$ / $\pm 4\text{ ms}$ \\
+MEMS gyro bias / random walk & $\pm 0.006$ / $2\text{e-}5$ & $\pm 0.006$ / $2\text{e-}5$ & $\pm 0.02\text{ rad/s}$ / $2\text{e-}5$ & $\pm 0.04\text{ rad/s}$ / $1\text{e-}3$ \\
+Per-joint $K_p$ / $K_d$ scale spread & $[0.95, 1.05]$ & $[0.95, 1.05]$ & $[0.90, 1.10]$ & $[0.80, 1.20]$ \\
+Extra passive leg damping & $0\text{--}0.03\text{ Nms/rad}$ & $0\text{--}0.03\text{ Nms/rad}$ & $0\text{--}0.30\text{ Nms/rad}$ & $0\text{--}0.60\text{ Nms/rad}$ \\
+Unmodeled trunk mass $\Delta M$ & $\pm 1.0\text{ kg}$ & $\pm 1.0\text{ kg}$ & $\pm 1.5\text{ kg}$ & $\pm 2.5\text{ kg}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\endgroup

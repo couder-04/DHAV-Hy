@@ -1,0 +1,11 @@
+goal: Train DHAV-Hy round 9b stair crawl
+submitter: team
+code: release-src/train-dhav-r10-crawl-20261110-233736
+command: python train_job.py dhav-r10-crawl
+est_hours: 4.04
+bots: 16000
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

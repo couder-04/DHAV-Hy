@@ -1,0 +1,103 @@
+"""Define Stage 2 targets in the column order written by collect."""
+
+from dataclasses import dataclass
+from typing import Literal
+
+HeadKind = Literal["gauss", "bern", "aux"]
+
+
+@dataclass(frozen=True)
+class Head:
+    """Describe a named target, its output distribution, and its reader stages.
+
+    Gaussian heads predict a mean and spread. Bernoulli heads predict a
+    probability. Auxiliary columns supply labels, slices, or checks.
+    """
+
+    name: str
+    kind: HeadKind
+    read_by: tuple[str, ...]
+
+
+# Keep this order aligned with the truth row written by collect.
+RECORDED_HEADS = (
+    Head("vx", "gauss", ("S3", "S4")),
+    Head("vy", "gauss", ("S3", "S4")),
+    Head("vz", "gauss", ("S4",)),
+    Head("height", "gauss", ("S3", "S4")),
+    Head("vx_com", "gauss", ("S3", "S4")),
+    Head("vy_com", "gauss", ("S3", "S4")),
+    Head("contact_FL", "bern", ("S4",)),
+    Head("contact_FR", "bern", ("S4",)),
+    Head("contact_RL", "bern", ("S4",)),
+    Head("contact_RR", "bern", ("S4",)),
+    Head("slip_FL", "gauss", ("S3",)),
+    Head("slip_FR", "gauss", ("S3",)),
+    Head("slip_RL", "gauss", ("S3",)),
+    Head("slip_RR", "gauss", ("S3",)),
+    Head("slip_flag_FL", "bern", ("S3",)),
+    Head("slip_flag_FR", "bern", ("S3",)),
+    Head("slip_flag_RL", "bern", ("S3",)),
+    Head("slip_flag_RR", "bern", ("S3",)),
+    Head("grip", "gauss", ("S3",)),
+    Head("payload", "gauss", ("S3", "S4")),
+    Head("payload_z", "gauss", ("S4",)),
+    Head("slope", "gauss", ("S3", "S4")),
+    Head("side_slope", "gauss", ("S3", "S4")),
+    Head("motor", "gauss", ("S3",)),
+    Head("rolling", "gauss", ("S3",)),
+    Head("sinkage", "gauss", ("S3", "S4")),
+    Head("stickiness", "gauss", ("S4",)),
+    Head("air_drag", "gauss", ("S3",)),
+    Head("resistance", "gauss", ("S3",)),
+    Head("cmd_delay_ms", "gauss", ("S4",)),
+    Head("obs_delay_ms", "gauss", ("S4",)),
+    Head("tick_s", "gauss", ("S4",)),
+    Head("bus_sag", "gauss", ("S3",)),
+    Head("battery_r", "gauss", ("S3",)),
+    Head("push_recent", "bern", ("S4", "S5")),
+    Head("drop_recent", "bern", ("S4", "S5")),
+    Head("saturated", "bern", ("S3", "S5")),
+    Head("use_FL_hip", "gauss", ("S3", "S5")),
+    Head("use_FL_thigh", "gauss", ("S3", "S5")),
+    Head("use_FL_calf", "gauss", ("S3", "S5")),
+    Head("use_FL_wheel", "gauss", ("S3", "S5")),
+    Head("use_FR_hip", "gauss", ("S3", "S5")),
+    Head("use_FR_thigh", "gauss", ("S3", "S5")),
+    Head("use_FR_calf", "gauss", ("S3", "S5")),
+    Head("use_FR_wheel", "gauss", ("S3", "S5")),
+    Head("use_RL_hip", "gauss", ("S3", "S5")),
+    Head("use_RL_thigh", "gauss", ("S3", "S5")),
+    Head("use_RL_calf", "gauss", ("S3", "S5")),
+    Head("use_RL_wheel", "gauss", ("S3", "S5")),
+    Head("use_RR_hip", "gauss", ("S3", "S5")),
+    Head("use_RR_thigh", "gauss", ("S3", "S5")),
+    Head("use_RR_calf", "gauss", ("S3", "S5")),
+    Head("use_RR_wheel", "gauss", ("S3", "S5")),
+    Head("mu_used_FL", "aux", ()),
+    Head("mu_used_FR", "aux", ()),
+    Head("mu_used_RL", "aux", ()),
+    Head("mu_used_RR", "aux", ()),
+    Head("grip_bound", "aux", ()),
+    Head("motor_bound", "aux", ()),
+    Head("grip_margin", "aux", ()),
+    Head("torque_headroom", "aux", ()),
+    Head("fall", "aux", ()),
+    Head("leg_hit", "aux", ()),
+    Head("probe_active", "aux", ()),
+    Head("event_slip", "aux", ()),
+    Head("event_saturation", "aux", ()),
+    Head("event_action_step", "aux", ()),
+)
+
+# Dataset labels derive these from the episode clock. An unfinished
+# horizon or a blow-up leaves the label missing.
+DERIVED_HEADS = (
+    Head("fall_h05", "bern", ("S5",)),
+    Head("fall_h10", "bern", ("S5",)),
+)
+
+RECORDED_HEAD_NAMES = [head.name for head in RECORDED_HEADS]
+RECORDED_COLUMN_BY_NAME = {head.name: index for index, head in enumerate(RECORDED_HEADS)}
+HEAD_BY_NAME = {head.name: head for head in (*RECORDED_HEADS, *DERIVED_HEADS)}
+FALL_HEAD_NAMES = [head.name for head in DERIVED_HEADS]

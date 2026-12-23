@@ -1,0 +1,75 @@
+#!/bin/bash
+# Round 4 data part on one mech_cpu (garuda) node inside the udocker container of
+# udocker_collect.pbs: the old-data split + pack of the round-3 folders, then the chain's
+# collection plan (C4 / S2-1 / S2-6 cohorts, one plan line after another), then split + clean +
+# pack of each cohort: `python -m deep.jobs.round4_chain --data-only` (no training). Sized by the
+# cores booked (NCPUS; garuda has 28 free cores per node now, never assume 128). The collection
+# stops 30 min before the walltime; resubmit with the same RUN_NAME to resume (finished steps
+# are skipped). No pinning: PBS on garuda has no cpusets, so workers = NCPUS bounds the load.
+#   qsub -l select=1:ncpus=28:mem=100gb -l walltime=24:00:00 \
+#        -v RUN_NAME=r4_collect,ROUND4_VALUES='{...}',ROUND3_DATA=/work/...,COLLECT_PLAN=/work/... \
+#        pulsar_design/garuda/round4_collect.pbs
+# Required (paths as seen inside the container, $ROOT = /work): ROUND4_VALUES (JSON),
+#   ROUND3_DATA (comma list of round-3 collect folders), COLLECT_PLAN (plan file: lines
+#   "<name> <target episodes> <collector args>", names C4 / S2-1 / S2-6), GAIT_FAMILY
+# Optional: RUN_NAME, ROUND3_SPLIT (round-3 split, D53 exclusions), ROUND3_LABEL_FIX,
+#   NEVER_HELDOUT (space list), S3_SOURCE (code folder under $ROOT, default pulsar_design)
+#PBS -N r4_collect
+#PBS -q workq
+#PBS -l select=1:ncpus=28:mem=100gb
+#PBS -l walltime=24:00:00
+#PBS -j oe
+set -uo pipefail
+: "${ROUND4_VALUES:?}" "${ROUND3_DATA:?}" "${COLLECT_PLAN:?}" "${GAIT_FAMILY:?}"
+ROOT="${PULSAR_ROOT:-$HOME/robot_interIIT}"
+SOURCE_NAME="${S3_SOURCE:-pulsar_design}"
+export UDOCKER_DIR="$ROOT/.udocker"
+U="$ROOT/udocker-1.3.17/udocker/udocker"
+[ -x "$U" ] || { echo "udocker not found at $U: run udocker_setup.sh first"; exit 1; }
+JOB="${PBS_JOBID%%.*}"
+RUN="${RUN_NAME:-r4_collect_$JOB}"
+[[ "$RUN" =~ ^[[:alnum:]_][[:alnum:]_.-]*$ ]] || { echo "invalid RUN_NAME"; exit 2; }
+WORKERS="${NCPUS:?NCPUS (cores booked) is set by PBS}"
+WALLTIME=$(qstat -f "$PBS_JOBID" | awk -F' = ' '/Resource_List.walltime/ {print $2}')
+IFS=: read -r hours minutes seconds <<< "$WALLTIME"
+END_S=$(( $(date +%s) + 10#$hours * 3600 + 10#$minutes * 60 + 10#$seconds ))
+echo "host $(hostname)  cores booked $WORKERS  walltime $WALLTIME  commit $(cat "$ROOT/$SOURCE_NAME/COMMIT" 2>/dev/null)  start $(date +%T)"
+# node4 (24 Nov): PRoot's seccomp mode silently runs commands on the HOST; retry without it.
+if ! "$U" run --nobanner s2py test -f /etc/debian_version; then
+    export PROOT_NO_SECCOMP=1
+    "$U" run --nobanner s2py test -f /etc/debian_version || { echo "not inside the image on $(hostname)"; exit 3; }
+    echo "PROOT_NO_SECCOMP=1 on $(hostname)"
+fi
+"$U" run --nobanner -v "$ROOT:/work" -e RUN="$RUN" -e WORKERS="$WORKERS" -e END_S="$END_S" \
+    -e SOURCE_NAME="$SOURCE_NAME" -e ROUND4_VALUES="$ROUND4_VALUES" -e ROUND3_DATA="$ROUND3_DATA" \
+    -e COLLECT_PLAN="$COLLECT_PLAN" -e GAIT_FAMILY="$GAIT_FAMILY" -e ROUND3_SPLIT="${ROUND3_SPLIT:-}" \
+    -e ROUND3_LABEL_FIX="${ROUND3_LABEL_FIX:-}" -e NEVER_HELDOUT="${NEVER_HELDOUT:-}" s2py bash -s <<'IN'
+set -uo pipefail
+PY=/work/venv312/bin/python
+$PY -c "import torch, mujoco, numpy, scipy" || { echo "venv import FAILED on $(hostname)"; exit 2; }
+OUT=/work/runs/$RUN
+mkdir -p "$OUT"
+cd "/work/$SOURCE_NAME" || exit 2
+export PYTHONPATH="/work/$SOURCE_NAME${PYTHONPATH:+:$PYTHONPATH}"
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONUNBUFFERED=1
+export MUJOCO_GL=glfw XFARM_GL=glfw
+IFS=, read -ra OLD_DIRS <<< "$ROUND3_DATA"
+CHAIN=(--out "$OUT" --gait-family "$GAIT_FAMILY" --round4-values "$ROUND4_VALUES"
+       --old-dirs "${OLD_DIRS[@]}" --walltime-end-s "$END_S" --data-only
+       --controlled-collection --collect-plan "$COLLECT_PLAN" --collect-workers "$WORKERS")
+[ -n "$ROUND3_SPLIT" ] && CHAIN+=(--source-split "$ROUND3_SPLIT")
+[ -n "$ROUND3_LABEL_FIX" ] && CHAIN+=(--old-label-fix "$ROUND3_LABEL_FIX")
+# shellcheck disable=SC2206
+[ -n "$NEVER_HELDOUT" ] && CHAIN+=(--never-heldout $NEVER_HELDOUT)
+{
+    echo "time $(date -u +%FT%TZ) host $(hostname) workers $WORKERS end_s $END_S"
+    echo "commit $(cat COMMIT 2>/dev/null)"
+    printf '%q ' "$PY" -m deep.jobs.round4_chain "${CHAIN[@]}"
+    echo
+} >> "$OUT/launch.txt"
+cp "$COLLECT_PLAN" "$OUT/" 2>/dev/null
+$PY -m deep.jobs.round4_chain "${CHAIN[@]}"
+IN
+rc=$?
+echo "end $(date +%T)  rc $rc"
+exit $rc

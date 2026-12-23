@@ -1,0 +1,7 @@
+- `design/pipeline/collect.py:569` — A joint producing torque above a near-zero limit gets `use=NaN`, so both saturation flags can stay false. `torque_headroom` can also report spare capacity by skipping that joint. Compute saturation from torque and limit directly, and preserve the violation in the aggregate headroom.
+- `design/pipeline/collect.py:608` — `bus_sag` now records the sag already in effect. Existing datasets recorded the sag computed from that row’s torque and velocity. Preserve the existing column and record applied sag separately if needed.
+- `design/pipeline/collect.py:718` — A worker killed between the JSON and NPZ renames leaves metadata for an unpublished chunk. If the output directory is reused, that metadata can pair with an older NPZ. Publish through a commit marker and scope part files to a single run.
+- `design/pipeline/collect.py:801` — Worker failures are swallowed. Raw jobs return success even after a broken pool, and regular jobs can publish a partial dataset as successful. Keep the checkpoints and exit nonzero after any worker failure.
+- `design/pipeline/mech/falls_summary.py:42` — Mixed old and new part files can raise `KeyError` or suppress the cause summary, depending on which episode comes first. Check diagnostic fields per episode and report how many episodes have them.
+
+The supplied hunks omit the definition of `n_ter`, so its initialization before the new use at `collect.py:516` is unverified.

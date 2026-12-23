@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Project verification. Exit 0 means green.
+#
+# The Stop hook runs this whenever a session changed files, and the verifier
+# agent runs it and reports the output. Edit it BY HAND to match this
+# project: Claude Code is blocked from changing it.
+#
+# The defaults below only run what the project clearly has. If nothing
+# matches, the script passes and says so.
+set -u
+# The Stop hook sets VERIFY_ROOT to check a worktree under .claude/worktrees/.
+cd "${VERIFY_ROOT:-$(dirname "$0")/..}" || exit 1
+
+fail=0
+ran=0
+run() {
+  ran=1
+  echo "== $*"
+  "$@" || fail=1
+}
+has_script() {
+  [ -f package.json ] && command -v jq >/dev/null 2>&1 &&
+    jq -e --arg s "$1" '.scripts[$s] // empty | test("no test specified") | not' package.json >/dev/null 2>&1
+}
+
+if [ -f package.json ]; then
+  has_script lint && run npm run --silent lint
+  has_script typecheck && run npm run --silent typecheck
+  has_script test && run npm test --silent
+fi
+
+if [ -f pyproject.toml ] || [ -f pytest.ini ] || [ -f setup.cfg ]; then
+  if command -v pytest >/dev/null 2>&1; then
+    run pytest -q
+  fi
+fi
+
+[ -f Cargo.toml ] && command -v cargo >/dev/null 2>&1 && run cargo test --quiet
+[ -f go.mod ] && command -v go >/dev/null 2>&1 && run go test ./...
+
+# Plain Python test files with no runner configured: use the standard library.
+if [ "$ran" -eq 0 ] && find . -path ./.claude -prune -o -name 'test_*.py' -print -quit | grep -q .; then
+  if command -v pytest >/dev/null 2>&1; then
+    run pytest -q
+  else
+    run python3 -m unittest discover -q
+  fi
+fi
+
+if [ "$ran" -eq 0 ]; then
+  echo "verify.sh: nothing to run for this project. Edit .claude/verify.sh."
+fi
+exit "$fail"

@@ -1,0 +1,16 @@
+submitter: team
+code: release-src/test-1106-20261113-000546
+est_hours: 1.5
+est_vram_gib: 40
+gpus: 2
+gpu_mode: pair
+cpus: 8
+server: rudra
+bots: 8192
+goal: GPU screen on farm_speed, all scenarios, node c of 3
+command: python -m envsuite screen --policy final.pt --deploy deploy.yaml --farm farm_speed
+  --scenarios course_marble,stress_cmd_delay,stress_obstacle,stress_stairs,turn_at_speed
+  --bots 8192 --out $XTERRA_OUT/screen
+command2: python -m envsuite screen --policy final.pt --deploy deploy.yaml --farm
+  farm_speed --scenarios stress_drop,stress_payload_com,stress_voltage --bots 8192
+  --out $XTERRA_OUT/screen

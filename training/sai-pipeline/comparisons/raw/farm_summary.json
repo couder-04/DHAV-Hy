@@ -1,0 +1,2222 @@
+{
+ "d2_1500": {
+  "farm_base": {
+   "aggregate": 60.624,
+   "falls": 13,
+   "farm": {
+    "name": "farm_base",
+    "release": 1,
+    "scoring": "scoring_v1.md",
+    "score": 60.623619047619044,
+    "lower_is_better": false,
+    "parts": {
+     "score": 60.623619047619044
+    },
+    "missing": [],
+    "note": ""
+   },
+   "scenarios": {
+    "cmd_sweep_flat": {
+     "score": 58.586,
+     "falls": 0,
+     "trials": 123,
+     "mean_vx": 1.5254,
+     "progress": 0.8913,
+     "termination": "timeout"
+    },
+    "composite_60s": {
+     "score": 84.743,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.0603,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "dash_standing": {
+     "score": 3.081,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.9534,
+     "progress": 0.4951,
+     "termination": "lane_exit"
+    },
+    "dash_standing_payload": {
+     "score": 3.399,
+     "falls": 1,
+     "trials": 3,
+     "mean_vx": 5.2301,
+     "progress": 0.6326,
+     "termination": "lane_exit"
+    },
+    "stress_cmd_delay": {
+     "score": 87.227,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8419,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_drop": {
+     "score": 65.72,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.6694,
+     "progress": 0.8426,
+     "termination": "tilt"
+    },
+    "stress_friction": {
+     "score": 84.257,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8314,
+     "progress": 0.9978,
+     "termination": "timeout"
+    },
+    "stress_kp": {
+     "score": 87.428,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8326,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_kt": {
+     "score": 87.911,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8423,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obs_delay": {
+     "score": 87.807,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8447,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obstacle": {
+     "score": 42.76,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.3917,
+     "progress": 0.7863,
+     "termination": "timeout"
+    },
+    "stress_payload_com": {
+     "score": 87.358,
+     "falls": 0,
+     "trials": 24,
+     "mean_vx": 1.8905,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_payload_mass": {
+     "score": 84.916,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8822,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_push": {
+     "score": 42.71,
+     "falls": 6,
+     "trials": 15,
+     "mean_vx": 1.4977,
+     "progress": 0.6632,
+     "termination": "tilt"
+    },
+    "stress_rolling": {
+     "score": 87.941,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.842,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_slope": {
+     "score": 69.678,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 2.0659,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_stairs": {
+     "score": 9.735,
+     "falls": 1,
+     "trials": 12,
+     "mean_vx": 0.6144,
+     "progress": 0.3525,
+     "termination": "timeout"
+    },
+    "stress_voltage": {
+     "score": 87.93,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8423,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_flat": {
+     "score": 45.309,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 2.7753,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_stairs": {
+     "score": 27.875,
+     "falls": 6,
+     "trials": 51,
+     "mean_vx": 1.8714,
+     "progress": 0.7725,
+     "termination": "tilt"
+    },
+    "terrain_sweep_uneven": {
+     "score": 39.282,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 1.9442,
+     "progress": 0.8358,
+     "termination": "timeout"
+    },
+    "top_speed_fine": {
+     "score": 40.334,
+     "falls": 0,
+     "trials": 63,
+     "mean_vx": 3.4383,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "turn_at_speed": {
+     "score": 32.564,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 5.817,
+     "progress": 1.0,
+     "termination": "timeout"
+    }
+   }
+  },
+  "farm_speed": {
+   "aggregate": 49.253,
+   "falls": 13,
+   "farm": {
+    "name": "farm_speed",
+    "release": 1,
+    "scoring": "scoring_v1.md",
+    "score": null,
+    "lower_is_better": true,
+    "parts": {},
+    "missing": [],
+    "note": "did not finish course_flat"
+   },
+   "scenarios": {
+    "cmd_sweep_flat": {
+     "score": 58.586,
+     "falls": 0,
+     "trials": 123,
+     "mean_vx": 1.5254,
+     "progress": 0.8913,
+     "termination": "timeout"
+    },
+    "composite_60s": {
+     "score": 84.743,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.0603,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "course_bumps_10cm": {
+     "score": 1.403,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.6729,
+     "progress": 0.4708,
+     "termination": "lane_exit"
+    },
+    "course_bumps_5cm": {
+     "score": 1.482,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.0952,
+     "progress": 0.5317,
+     "termination": "lane_exit"
+    },
+    "course_flat": {
+     "score": 0.87,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.6054,
+     "progress": 0.2161,
+     "termination": "lane_exit"
+    },
+    "course_grass": {
+     "score": 1.126,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.5993,
+     "progress": 0.6223,
+     "termination": "lane_exit"
+    },
+    "course_marble": {
+     "score": 2.614,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.8949,
+     "progress": 0.5077,
+     "termination": "lane_exit"
+    },
+    "dash_standing": {
+     "score": 3.081,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.9534,
+     "progress": 0.4951,
+     "termination": "lane_exit"
+    },
+    "dash_standing_payload": {
+     "score": 3.399,
+     "falls": 1,
+     "trials": 3,
+     "mean_vx": 5.2301,
+     "progress": 0.6326,
+     "termination": "lane_exit"
+    },
+    "stress_cmd_delay": {
+     "score": 87.227,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8419,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_drop": {
+     "score": 65.72,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.6694,
+     "progress": 0.8426,
+     "termination": "tilt"
+    },
+    "stress_friction": {
+     "score": 84.257,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8314,
+     "progress": 0.9978,
+     "termination": "timeout"
+    },
+    "stress_kp": {
+     "score": 87.428,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8326,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_kt": {
+     "score": 87.911,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8423,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obs_delay": {
+     "score": 87.807,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8447,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obstacle": {
+     "score": 42.76,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.3917,
+     "progress": 0.7863,
+     "termination": "timeout"
+    },
+    "stress_payload_com": {
+     "score": 87.358,
+     "falls": 0,
+     "trials": 24,
+     "mean_vx": 1.8905,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_payload_mass": {
+     "score": 84.916,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8822,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_push": {
+     "score": 42.71,
+     "falls": 6,
+     "trials": 15,
+     "mean_vx": 1.4977,
+     "progress": 0.6632,
+     "termination": "tilt"
+    },
+    "stress_rolling": {
+     "score": 87.941,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.842,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_slope": {
+     "score": 69.678,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 2.0659,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_stairs": {
+     "score": 9.735,
+     "falls": 1,
+     "trials": 12,
+     "mean_vx": 0.6144,
+     "progress": 0.3525,
+     "termination": "timeout"
+    },
+    "stress_voltage": {
+     "score": 87.93,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8423,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_flat": {
+     "score": 45.309,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 2.7753,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_stairs": {
+     "score": 27.875,
+     "falls": 6,
+     "trials": 51,
+     "mean_vx": 1.8714,
+     "progress": 0.7725,
+     "termination": "tilt"
+    },
+    "terrain_sweep_uneven": {
+     "score": 39.282,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 1.9442,
+     "progress": 0.8358,
+     "termination": "timeout"
+    },
+    "top_speed_fine": {
+     "score": 40.334,
+     "falls": 0,
+     "trials": 63,
+     "mean_vx": 3.4383,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "turn_at_speed": {
+     "score": 32.564,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 5.817,
+     "progress": 1.0,
+     "termination": "timeout"
+    }
+   }
+  }
+ },
+ "d2m_1500": {
+  "farm_base": {
+   "aggregate": 63.276,
+   "falls": 19,
+   "farm": {
+    "name": "farm_base",
+    "release": 1,
+    "scoring": "scoring_v1.md",
+    "score": 63.27552380952381,
+    "lower_is_better": false,
+    "parts": {
+     "score": 63.27552380952381
+    },
+    "missing": [],
+    "note": ""
+   },
+   "scenarios": {
+    "cmd_sweep_flat": {
+     "score": 57.767,
+     "falls": 0,
+     "trials": 123,
+     "mean_vx": 1.5073,
+     "progress": 0.8746,
+     "termination": "timeout"
+    },
+    "composite_60s": {
+     "score": 84.352,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.0685,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "dash_standing": {
+     "score": 9.572,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.1586,
+     "progress": 0.926,
+     "termination": "completed"
+    },
+    "dash_standing_payload": {
+     "score": 65.126,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.1343,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "stress_cmd_delay": {
+     "score": 87.788,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8289,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_drop": {
+     "score": 65.584,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.6552,
+     "progress": 0.8351,
+     "termination": "tilt"
+    },
+    "stress_friction": {
+     "score": 84.34,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8213,
+     "progress": 0.9905,
+     "termination": "timeout"
+    },
+    "stress_kp": {
+     "score": 87.276,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8335,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_kt": {
+     "score": 88.471,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8293,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obs_delay": {
+     "score": 88.421,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8315,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obstacle": {
+     "score": 44.688,
+     "falls": 3,
+     "trials": 12,
+     "mean_vx": 1.5429,
+     "progress": 0.8084,
+     "termination": "tilt"
+    },
+    "stress_payload_com": {
+     "score": 86.831,
+     "falls": 0,
+     "trials": 24,
+     "mean_vx": 1.902,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_payload_mass": {
+     "score": 30.633,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.5145,
+     "progress": 0.8313,
+     "termination": "tilt"
+    },
+    "stress_push": {
+     "score": 32.454,
+     "falls": 8,
+     "trials": 15,
+     "mean_vx": 1.4544,
+     "progress": 0.5876,
+     "termination": "tilt"
+    },
+    "stress_rolling": {
+     "score": 88.496,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8289,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_slope": {
+     "score": 77.157,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.9377,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_stairs": {
+     "score": 9.22,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 0.5475,
+     "progress": 0.3336,
+     "termination": "timeout"
+    },
+    "stress_voltage": {
+     "score": 88.487,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8293,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_flat": {
+     "score": 45.81,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 2.7798,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_stairs": {
+     "score": 27.152,
+     "falls": 5,
+     "trials": 51,
+     "mean_vx": 1.7761,
+     "progress": 0.7471,
+     "termination": "trunk_contact"
+    },
+    "terrain_sweep_uneven": {
+     "score": 41.37,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 1.9598,
+     "progress": 0.8452,
+     "termination": "timeout"
+    },
+    "top_speed_fine": {
+     "score": 41.077,
+     "falls": 0,
+     "trials": 63,
+     "mean_vx": 3.4267,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "turn_at_speed": {
+     "score": 71.518,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 2.2808,
+     "progress": 1.0,
+     "termination": "timeout"
+    }
+   }
+  },
+  "farm_speed": {
+   "aggregate": 51.325,
+   "falls": 22,
+   "farm": {
+    "name": "farm_speed",
+    "release": 1,
+    "scoring": "scoring_v1.md",
+    "score": null,
+    "lower_is_better": true,
+    "parts": {},
+    "missing": [],
+    "note": "did not finish course_flat"
+   },
+   "scenarios": {
+    "cmd_sweep_flat": {
+     "score": 57.767,
+     "falls": 0,
+     "trials": 123,
+     "mean_vx": 1.5073,
+     "progress": 0.8746,
+     "termination": "timeout"
+    },
+    "composite_60s": {
+     "score": 84.352,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.0685,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "course_bumps_10cm": {
+     "score": 0.374,
+     "falls": 3,
+     "trials": 3,
+     "mean_vx": 2.6596,
+     "progress": 0.5437,
+     "termination": "tilt"
+    },
+    "course_bumps_5cm": {
+     "score": 1.085,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.2273,
+     "progress": 0.6685,
+     "termination": "completed"
+    },
+    "course_flat": {
+     "score": 0.949,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 6.0967,
+     "progress": 0.367,
+     "termination": "lane_exit"
+    },
+    "course_grass": {
+     "score": 1.44,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 4.0044,
+     "progress": 0.5499,
+     "termination": "lane_exit"
+    },
+    "course_marble": {
+     "score": 1.805,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.858,
+     "progress": 0.2776,
+     "termination": "lane_exit"
+    },
+    "dash_standing": {
+     "score": 9.572,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.1586,
+     "progress": 0.926,
+     "termination": "completed"
+    },
+    "dash_standing_payload": {
+     "score": 65.126,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.1343,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "stress_cmd_delay": {
+     "score": 87.788,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8289,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_drop": {
+     "score": 65.584,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.6552,
+     "progress": 0.8351,
+     "termination": "tilt"
+    },
+    "stress_friction": {
+     "score": 84.34,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8213,
+     "progress": 0.9905,
+     "termination": "timeout"
+    },
+    "stress_kp": {
+     "score": 87.276,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8335,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_kt": {
+     "score": 88.471,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8293,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obs_delay": {
+     "score": 88.421,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8315,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obstacle": {
+     "score": 44.688,
+     "falls": 3,
+     "trials": 12,
+     "mean_vx": 1.5429,
+     "progress": 0.8084,
+     "termination": "tilt"
+    },
+    "stress_payload_com": {
+     "score": 86.831,
+     "falls": 0,
+     "trials": 24,
+     "mean_vx": 1.902,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_payload_mass": {
+     "score": 30.633,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.5145,
+     "progress": 0.8313,
+     "termination": "tilt"
+    },
+    "stress_push": {
+     "score": 32.454,
+     "falls": 8,
+     "trials": 15,
+     "mean_vx": 1.4544,
+     "progress": 0.5876,
+     "termination": "tilt"
+    },
+    "stress_rolling": {
+     "score": 88.496,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8289,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_slope": {
+     "score": 77.157,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.9377,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_stairs": {
+     "score": 9.22,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 0.5475,
+     "progress": 0.3336,
+     "termination": "timeout"
+    },
+    "stress_voltage": {
+     "score": 88.487,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8293,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_flat": {
+     "score": 45.81,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 2.7798,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_stairs": {
+     "score": 27.152,
+     "falls": 5,
+     "trials": 51,
+     "mean_vx": 1.7761,
+     "progress": 0.7471,
+     "termination": "trunk_contact"
+    },
+    "terrain_sweep_uneven": {
+     "score": 41.37,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 1.9598,
+     "progress": 0.8452,
+     "termination": "timeout"
+    },
+    "top_speed_fine": {
+     "score": 41.077,
+     "falls": 0,
+     "trials": 63,
+     "mean_vx": 3.4267,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "turn_at_speed": {
+     "score": 71.518,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 2.2808,
+     "progress": 1.0,
+     "termination": "timeout"
+    }
+   }
+  }
+ },
+ "h100_it1142": {
+  "farm_base": {
+   "aggregate": 59.671,
+   "falls": 14,
+   "farm": {
+    "name": "farm_base",
+    "release": 1,
+    "scoring": "scoring_v1.md",
+    "score": 59.671190476190475,
+    "lower_is_better": false,
+    "parts": {
+     "score": 59.671190476190475
+    },
+    "missing": [],
+    "note": ""
+   },
+   "scenarios": {
+    "cmd_sweep_flat": {
+     "score": 58.278,
+     "falls": 0,
+     "trials": 123,
+     "mean_vx": 1.51,
+     "progress": 0.8827,
+     "termination": "timeout"
+    },
+    "composite_60s": {
+     "score": 84.668,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.0659,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "dash_standing": {
+     "score": 3.032,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.9862,
+     "progress": 0.4587,
+     "termination": "lane_exit"
+    },
+    "dash_standing_payload": {
+     "score": 4.533,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.6375,
+     "progress": 0.8017,
+     "termination": "lane_exit"
+    },
+    "stress_cmd_delay": {
+     "score": 87.464,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8346,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_drop": {
+     "score": 65.592,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.6605,
+     "progress": 0.8396,
+     "termination": "tilt"
+    },
+    "stress_friction": {
+     "score": 84.458,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8304,
+     "progress": 0.9956,
+     "termination": "timeout"
+    },
+    "stress_kp": {
+     "score": 86.959,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8261,
+     "progress": 0.9984,
+     "termination": "timeout"
+    },
+    "stress_kt": {
+     "score": 88.098,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8346,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obs_delay": {
+     "score": 88.071,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8369,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obstacle": {
+     "score": 49.136,
+     "falls": 2,
+     "trials": 12,
+     "mean_vx": 1.588,
+     "progress": 0.8502,
+     "termination": "tilt"
+    },
+    "stress_payload_com": {
+     "score": 86.873,
+     "falls": 0,
+     "trials": 24,
+     "mean_vx": 1.8857,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_payload_mass": {
+     "score": 47.107,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.4328,
+     "progress": 0.8244,
+     "termination": "tilt"
+    },
+    "stress_push": {
+     "score": 42.875,
+     "falls": 6,
+     "trials": 15,
+     "mean_vx": 1.4905,
+     "progress": 0.6625,
+     "termination": "tilt"
+    },
+    "stress_rolling": {
+     "score": 88.104,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8344,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_slope": {
+     "score": 73.56,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.9909,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_stairs": {
+     "score": 8.573,
+     "falls": 1,
+     "trials": 12,
+     "mean_vx": 0.6019,
+     "progress": 0.3603,
+     "termination": "tilt"
+    },
+    "stress_voltage": {
+     "score": 88.098,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8347,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_flat": {
+     "score": 46.262,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 2.768,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_stairs": {
+     "score": 30.491,
+     "falls": 2,
+     "trials": 51,
+     "mean_vx": 1.7834,
+     "progress": 0.7556,
+     "termination": "trunk_contact"
+    },
+    "terrain_sweep_uneven": {
+     "score": 37.941,
+     "falls": 1,
+     "trials": 51,
+     "mean_vx": 1.8697,
+     "progress": 0.8006,
+     "termination": "timeout"
+    },
+    "top_speed_fine": {
+     "score": 41.657,
+     "falls": 0,
+     "trials": 63,
+     "mean_vx": 3.4,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "turn_at_speed": {
+     "score": 35.43,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 5.7178,
+     "progress": 1.0,
+     "termination": "timeout"
+    }
+   }
+  },
+  "farm_speed": {
+   "aggregate": 53.688,
+   "falls": 18,
+   "farm": {
+    "name": "farm_speed",
+    "release": 1,
+    "scoring": "scoring_v1.md",
+    "score": null,
+    "lower_is_better": true,
+    "parts": {},
+    "missing": [],
+    "note": "fell on course_flat"
+   },
+   "scenarios": {
+    "cmd_sweep_flat": {
+     "score": 58.278,
+     "falls": 0,
+     "trials": 123,
+     "mean_vx": 1.51,
+     "progress": 0.8827,
+     "termination": "timeout"
+    },
+    "composite_60s": {
+     "score": 84.668,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.0659,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "course_bumps_10cm": {
+     "score": 0.418,
+     "falls": 3,
+     "trials": 3,
+     "mean_vx": 2.374,
+     "progress": 0.1754,
+     "termination": "trunk_contact"
+    },
+    "course_bumps_5cm": {
+     "score": 3.827,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.1471,
+     "progress": 0.98,
+     "termination": "lane_exit"
+    },
+    "course_flat": {
+     "score": 66.212,
+     "falls": 1,
+     "trials": 3,
+     "mean_vx": 6.1164,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "course_grass": {
+     "score": 65.951,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.8381,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "course_marble": {
+     "score": 6.375,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 6.1603,
+     "progress": 0.8683,
+     "termination": "lane_exit"
+    },
+    "dash_standing": {
+     "score": 3.032,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.9862,
+     "progress": 0.4587,
+     "termination": "lane_exit"
+    },
+    "dash_standing_payload": {
+     "score": 4.533,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.6375,
+     "progress": 0.8017,
+     "termination": "lane_exit"
+    },
+    "stress_cmd_delay": {
+     "score": 87.464,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8346,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_drop": {
+     "score": 65.592,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.6605,
+     "progress": 0.8396,
+     "termination": "tilt"
+    },
+    "stress_friction": {
+     "score": 84.458,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8304,
+     "progress": 0.9956,
+     "termination": "timeout"
+    },
+    "stress_kp": {
+     "score": 86.959,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8261,
+     "progress": 0.9984,
+     "termination": "timeout"
+    },
+    "stress_kt": {
+     "score": 88.098,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8346,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obs_delay": {
+     "score": 88.071,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8369,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_obstacle": {
+     "score": 49.136,
+     "falls": 2,
+     "trials": 12,
+     "mean_vx": 1.588,
+     "progress": 0.8502,
+     "termination": "tilt"
+    },
+    "stress_payload_com": {
+     "score": 86.873,
+     "falls": 0,
+     "trials": 24,
+     "mean_vx": 1.8857,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_payload_mass": {
+     "score": 47.107,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.4328,
+     "progress": 0.8244,
+     "termination": "tilt"
+    },
+    "stress_push": {
+     "score": 42.875,
+     "falls": 6,
+     "trials": 15,
+     "mean_vx": 1.4905,
+     "progress": 0.6625,
+     "termination": "tilt"
+    },
+    "stress_rolling": {
+     "score": 88.104,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8344,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_slope": {
+     "score": 73.56,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.9909,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_stairs": {
+     "score": 8.573,
+     "falls": 1,
+     "trials": 12,
+     "mean_vx": 0.6019,
+     "progress": 0.3603,
+     "termination": "tilt"
+    },
+    "stress_voltage": {
+     "score": 88.098,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8347,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_flat": {
+     "score": 46.262,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 2.768,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_stairs": {
+     "score": 30.491,
+     "falls": 2,
+     "trials": 51,
+     "mean_vx": 1.7834,
+     "progress": 0.7556,
+     "termination": "trunk_contact"
+    },
+    "terrain_sweep_uneven": {
+     "score": 37.941,
+     "falls": 1,
+     "trials": 51,
+     "mean_vx": 1.8697,
+     "progress": 0.8006,
+     "termination": "timeout"
+    },
+    "top_speed_fine": {
+     "score": 41.657,
+     "falls": 0,
+     "trials": 63,
+     "mean_vx": 3.4,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "turn_at_speed": {
+     "score": 35.43,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 5.7178,
+     "progress": 1.0,
+     "termination": "timeout"
+    }
+   }
+  }
+ },
+ "h100_it1677": {
+  "farm_base": {
+   "aggregate": 59.438,
+   "falls": 17,
+   "farm": {
+    "name": "farm_base",
+    "release": 1,
+    "scoring": "scoring_v1.md",
+    "score": 59.43804761904762,
+    "lower_is_better": false,
+    "parts": {
+     "score": 59.43804761904762
+    },
+    "missing": [],
+    "note": ""
+   },
+   "scenarios": {
+    "cmd_sweep_flat": {
+     "score": 57.821,
+     "falls": 0,
+     "trials": 123,
+     "mean_vx": 1.5056,
+     "progress": 0.8849,
+     "termination": "timeout"
+    },
+    "composite_60s": {
+     "score": 86.174,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.0368,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "dash_standing": {
+     "score": 3.676,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.7174,
+     "progress": 0.6121,
+     "termination": "lane_exit"
+    },
+    "dash_standing_payload": {
+     "score": 4.564,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.4817,
+     "progress": 0.9758,
+     "termination": "completed"
+    },
+    "stress_cmd_delay": {
+     "score": 85.944,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.7948,
+     "progress": 0.9831,
+     "termination": "timeout"
+    },
+    "stress_drop": {
+     "score": 63.189,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.6279,
+     "progress": 0.8237,
+     "termination": "tilt"
+    },
+    "stress_friction": {
+     "score": 82.559,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.7883,
+     "progress": 0.973,
+     "termination": "timeout"
+    },
+    "stress_kp": {
+     "score": 84.221,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.777,
+     "progress": 0.9722,
+     "termination": "timeout"
+    },
+    "stress_kt": {
+     "score": 86.544,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.7946,
+     "progress": 0.9829,
+     "termination": "timeout"
+    },
+    "stress_obs_delay": {
+     "score": 86.81,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.7972,
+     "progress": 0.9861,
+     "termination": "timeout"
+    },
+    "stress_obstacle": {
+     "score": 62.4,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.7083,
+     "progress": 0.9408,
+     "termination": "timeout"
+    },
+    "stress_payload_com": {
+     "score": 87.5,
+     "falls": 0,
+     "trials": 24,
+     "mean_vx": 1.8382,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_payload_mass": {
+     "score": 45.378,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.3914,
+     "progress": 0.8046,
+     "termination": "tilt"
+    },
+    "stress_push": {
+     "score": 31.529,
+     "falls": 8,
+     "trials": 15,
+     "mean_vx": 1.3698,
+     "progress": 0.5494,
+     "termination": "tilt"
+    },
+    "stress_rolling": {
+     "score": 86.525,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.7941,
+     "progress": 0.9826,
+     "termination": "timeout"
+    },
+    "stress_slope": {
+     "score": 69.808,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 2.0225,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_stairs": {
+     "score": 11.854,
+     "falls": 1,
+     "trials": 12,
+     "mean_vx": 0.7629,
+     "progress": 0.44,
+     "termination": "timeout"
+    },
+    "stress_voltage": {
+     "score": 86.518,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.7942,
+     "progress": 0.9827,
+     "termination": "timeout"
+    },
+    "terrain_sweep_flat": {
+     "score": 47.53,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 2.7154,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_stairs": {
+     "score": 31.694,
+     "falls": 6,
+     "trials": 51,
+     "mean_vx": 1.9128,
+     "progress": 0.8047,
+     "termination": "tilt"
+    },
+    "terrain_sweep_uneven": {
+     "score": 40.26,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 1.9188,
+     "progress": 0.833,
+     "termination": "timeout"
+    },
+    "top_speed_fine": {
+     "score": 43.166,
+     "falls": 0,
+     "trials": 63,
+     "mean_vx": 3.3457,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "turn_at_speed": {
+     "score": 37.578,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 5.4595,
+     "progress": 1.0,
+     "termination": "timeout"
+    }
+   }
+  },
+  "farm_speed": {
+   "aggregate": 56.353,
+   "falls": 18,
+   "farm": {
+    "name": "farm_speed",
+    "release": 1,
+    "scoring": "scoring_v1.md",
+    "score": null,
+    "lower_is_better": true,
+    "parts": {},
+    "missing": [],
+    "note": "did not finish course_flat"
+   },
+   "scenarios": {
+    "cmd_sweep_flat": {
+     "score": 57.821,
+     "falls": 0,
+     "trials": 123,
+     "mean_vx": 1.5056,
+     "progress": 0.8849,
+     "termination": "timeout"
+    },
+    "composite_60s": {
+     "score": 86.174,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.0368,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "course_bumps_10cm": {
+     "score": 3.868,
+     "falls": 1,
+     "trials": 3,
+     "mean_vx": 2.5326,
+     "progress": 0.8081,
+     "termination": "tilt"
+    },
+    "course_bumps_5cm": {
+     "score": 60.092,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.0329,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "course_flat": {
+     "score": 1.965,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.7833,
+     "progress": 0.7933,
+     "termination": "lane_exit"
+    },
+    "course_grass": {
+     "score": 66.433,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.7801,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "course_marble": {
+     "score": 84.614,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.9438,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "dash_standing": {
+     "score": 3.676,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.7174,
+     "progress": 0.6121,
+     "termination": "lane_exit"
+    },
+    "dash_standing_payload": {
+     "score": 4.564,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 5.4817,
+     "progress": 0.9758,
+     "termination": "completed"
+    },
+    "stress_cmd_delay": {
+     "score": 85.944,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.7948,
+     "progress": 0.9831,
+     "termination": "timeout"
+    },
+    "stress_drop": {
+     "score": 63.189,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.6279,
+     "progress": 0.8237,
+     "termination": "tilt"
+    },
+    "stress_friction": {
+     "score": 82.559,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.7883,
+     "progress": 0.973,
+     "termination": "timeout"
+    },
+    "stress_kp": {
+     "score": 84.221,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.777,
+     "progress": 0.9722,
+     "termination": "timeout"
+    },
+    "stress_kt": {
+     "score": 86.544,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.7946,
+     "progress": 0.9829,
+     "termination": "timeout"
+    },
+    "stress_obs_delay": {
+     "score": 86.81,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.7972,
+     "progress": 0.9861,
+     "termination": "timeout"
+    },
+    "stress_obstacle": {
+     "score": 62.4,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.7083,
+     "progress": 0.9408,
+     "termination": "timeout"
+    },
+    "stress_payload_com": {
+     "score": 87.5,
+     "falls": 0,
+     "trials": 24,
+     "mean_vx": 1.8382,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_payload_mass": {
+     "score": 45.378,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.3914,
+     "progress": 0.8046,
+     "termination": "tilt"
+    },
+    "stress_push": {
+     "score": 31.529,
+     "falls": 8,
+     "trials": 15,
+     "mean_vx": 1.3698,
+     "progress": 0.5494,
+     "termination": "tilt"
+    },
+    "stress_rolling": {
+     "score": 86.525,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.7941,
+     "progress": 0.9826,
+     "termination": "timeout"
+    },
+    "stress_slope": {
+     "score": 69.808,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 2.0225,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_stairs": {
+     "score": 11.854,
+     "falls": 1,
+     "trials": 12,
+     "mean_vx": 0.7629,
+     "progress": 0.44,
+     "termination": "timeout"
+    },
+    "stress_voltage": {
+     "score": 86.518,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.7942,
+     "progress": 0.9827,
+     "termination": "timeout"
+    },
+    "terrain_sweep_flat": {
+     "score": 47.53,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 2.7154,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_stairs": {
+     "score": 31.694,
+     "falls": 6,
+     "trials": 51,
+     "mean_vx": 1.9128,
+     "progress": 0.8047,
+     "termination": "tilt"
+    },
+    "terrain_sweep_uneven": {
+     "score": 40.26,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 1.9188,
+     "progress": 0.833,
+     "termination": "timeout"
+    },
+    "top_speed_fine": {
+     "score": 43.166,
+     "falls": 0,
+     "trials": 63,
+     "mean_vx": 3.3457,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "turn_at_speed": {
+     "score": 37.578,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 5.4595,
+     "progress": 1.0,
+     "termination": "timeout"
+    }
+   }
+  }
+ },
+ "a100_it1839": {
+  "farm_base": {
+   "aggregate": 65.118,
+   "falls": 11,
+   "farm": {
+    "name": "farm_base",
+    "release": 1,
+    "scoring": "scoring_v1.md",
+    "score": 65.11757142857144,
+    "lower_is_better": false,
+    "parts": {
+     "score": 65.11757142857144
+    },
+    "missing": [],
+    "note": ""
+   },
+   "scenarios": {
+    "cmd_sweep_flat": {
+     "score": 57.986,
+     "falls": 0,
+     "trials": 123,
+     "mean_vx": 1.5025,
+     "progress": 0.8757,
+     "termination": "timeout"
+    },
+    "composite_60s": {
+     "score": 85.821,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.042,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "dash_standing": {
+     "score": 8.391,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.1187,
+     "progress": 0.8961,
+     "termination": "completed"
+    },
+    "dash_standing_payload": {
+     "score": 63.102,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.0263,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "stress_cmd_delay": {
+     "score": 87.424,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8196,
+     "progress": 0.9951,
+     "termination": "timeout"
+    },
+    "stress_drop": {
+     "score": 65.291,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.6528,
+     "progress": 0.8323,
+     "termination": "tilt"
+    },
+    "stress_friction": {
+     "score": 84.415,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8217,
+     "progress": 0.9916,
+     "termination": "timeout"
+    },
+    "stress_kp": {
+     "score": 87.008,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8157,
+     "progress": 0.993,
+     "termination": "timeout"
+    },
+    "stress_kt": {
+     "score": 88.1,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8192,
+     "progress": 0.9954,
+     "termination": "timeout"
+    },
+    "stress_obs_delay": {
+     "score": 88.292,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8218,
+     "progress": 0.9976,
+     "termination": "timeout"
+    },
+    "stress_obstacle": {
+     "score": 57.119,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.6311,
+     "progress": 0.9072,
+     "termination": "timeout"
+    },
+    "stress_payload_com": {
+     "score": 87.781,
+     "falls": 0,
+     "trials": 24,
+     "mean_vx": 1.8713,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_payload_mass": {
+     "score": 47.457,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.4194,
+     "progress": 0.82,
+     "termination": "tilt"
+    },
+    "stress_push": {
+     "score": 42.325,
+     "falls": 6,
+     "trials": 15,
+     "mean_vx": 1.4891,
+     "progress": 0.6586,
+     "termination": "tilt"
+    },
+    "stress_rolling": {
+     "score": 88.114,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8194,
+     "progress": 0.9955,
+     "termination": "timeout"
+    },
+    "stress_slope": {
+     "score": 76.091,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.943,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_stairs": {
+     "score": 9.9,
+     "falls": 3,
+     "trials": 12,
+     "mean_vx": 0.7315,
+     "progress": 0.4107,
+     "termination": "tilt"
+    },
+    "stress_voltage": {
+     "score": 88.115,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8197,
+     "progress": 0.9956,
+     "termination": "timeout"
+    },
+    "terrain_sweep_flat": {
+     "score": 46.591,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 2.7482,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_stairs": {
+     "score": 29.591,
+     "falls": 2,
+     "trials": 51,
+     "mean_vx": 1.785,
+     "progress": 0.7752,
+     "termination": "tilt"
+    },
+    "terrain_sweep_uneven": {
+     "score": 40.541,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 1.9096,
+     "progress": 0.8245,
+     "termination": "timeout"
+    },
+    "top_speed_fine": {
+     "score": 41.79,
+     "falls": 0,
+     "trials": 63,
+     "mean_vx": 3.3706,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "turn_at_speed": {
+     "score": 71.415,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 2.2629,
+     "progress": 1.0,
+     "termination": "timeout"
+    }
+   }
+  },
+  "farm_speed": {
+   "aggregate": 55.626,
+   "falls": 14,
+   "farm": {
+    "name": "farm_speed",
+    "release": 1,
+    "scoring": "scoring_v1.md",
+    "score": null,
+    "lower_is_better": true,
+    "parts": {},
+    "missing": [],
+    "note": "did not finish course_flat"
+   },
+   "scenarios": {
+    "cmd_sweep_flat": {
+     "score": 57.986,
+     "falls": 0,
+     "trials": 123,
+     "mean_vx": 1.5025,
+     "progress": 0.8757,
+     "termination": "timeout"
+    },
+    "composite_60s": {
+     "score": 85.821,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 2.042,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "course_bumps_10cm": {
+     "score": 0.123,
+     "falls": 3,
+     "trials": 3,
+     "mean_vx": 2.3639,
+     "progress": 0.1692,
+     "termination": "tilt"
+    },
+    "course_bumps_5cm": {
+     "score": 4.838,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.1868,
+     "progress": 0.7449,
+     "termination": "completed"
+    },
+    "course_flat": {
+     "score": 4.029,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 6.0253,
+     "progress": 0.5952,
+     "termination": "lane_exit"
+    },
+    "course_grass": {
+     "score": 67.938,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.9986,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "course_marble": {
+     "score": 1.891,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 6.0804,
+     "progress": 0.5881,
+     "termination": "lane_exit"
+    },
+    "dash_standing": {
+     "score": 8.391,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.1187,
+     "progress": 0.8961,
+     "termination": "completed"
+    },
+    "dash_standing_payload": {
+     "score": 63.102,
+     "falls": 0,
+     "trials": 3,
+     "mean_vx": 3.0263,
+     "progress": 1.0,
+     "termination": "completed"
+    },
+    "stress_cmd_delay": {
+     "score": 87.424,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8196,
+     "progress": 0.9951,
+     "termination": "timeout"
+    },
+    "stress_drop": {
+     "score": 65.291,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.6528,
+     "progress": 0.8323,
+     "termination": "tilt"
+    },
+    "stress_friction": {
+     "score": 84.415,
+     "falls": 0,
+     "trials": 15,
+     "mean_vx": 1.8217,
+     "progress": 0.9916,
+     "termination": "timeout"
+    },
+    "stress_kp": {
+     "score": 87.008,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8157,
+     "progress": 0.993,
+     "termination": "timeout"
+    },
+    "stress_kt": {
+     "score": 88.1,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8192,
+     "progress": 0.9954,
+     "termination": "timeout"
+    },
+    "stress_obs_delay": {
+     "score": 88.292,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 1.8218,
+     "progress": 0.9976,
+     "termination": "timeout"
+    },
+    "stress_obstacle": {
+     "score": 57.119,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.6311,
+     "progress": 0.9072,
+     "termination": "timeout"
+    },
+    "stress_payload_com": {
+     "score": 87.781,
+     "falls": 0,
+     "trials": 24,
+     "mean_vx": 1.8713,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_payload_mass": {
+     "score": 47.457,
+     "falls": 3,
+     "trials": 15,
+     "mean_vx": 1.4194,
+     "progress": 0.82,
+     "termination": "tilt"
+    },
+    "stress_push": {
+     "score": 42.325,
+     "falls": 6,
+     "trials": 15,
+     "mean_vx": 1.4891,
+     "progress": 0.6586,
+     "termination": "tilt"
+    },
+    "stress_rolling": {
+     "score": 88.114,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8194,
+     "progress": 0.9955,
+     "termination": "timeout"
+    },
+    "stress_slope": {
+     "score": 76.091,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.943,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "stress_stairs": {
+     "score": 9.9,
+     "falls": 3,
+     "trials": 12,
+     "mean_vx": 0.7315,
+     "progress": 0.4107,
+     "termination": "tilt"
+    },
+    "stress_voltage": {
+     "score": 88.115,
+     "falls": 0,
+     "trials": 12,
+     "mean_vx": 1.8197,
+     "progress": 0.9956,
+     "termination": "timeout"
+    },
+    "terrain_sweep_flat": {
+     "score": 46.591,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 2.7482,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "terrain_sweep_stairs": {
+     "score": 29.591,
+     "falls": 2,
+     "trials": 51,
+     "mean_vx": 1.785,
+     "progress": 0.7752,
+     "termination": "tilt"
+    },
+    "terrain_sweep_uneven": {
+     "score": 40.541,
+     "falls": 0,
+     "trials": 51,
+     "mean_vx": 1.9096,
+     "progress": 0.8245,
+     "termination": "timeout"
+    },
+    "top_speed_fine": {
+     "score": 41.79,
+     "falls": 0,
+     "trials": 63,
+     "mean_vx": 3.3706,
+     "progress": 1.0,
+     "termination": "timeout"
+    },
+    "turn_at_speed": {
+     "score": 71.415,
+     "falls": 0,
+     "trials": 9,
+     "mean_vx": 2.2629,
+     "progress": 1.0,
+     "termination": "timeout"
+    }
+   }
+  }
+ }
+}

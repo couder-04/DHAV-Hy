@@ -1,0 +1,78 @@
+\section{Validation: transfer, robustness and embedded timing}
+\label{sec:transfer-validation}
+A policy can still fail by not transferring to the organisers' simulator, by breaking when real motors, delays or ground differ from the model, or by missing the 20~ms deadline on the Raspberry Pi. We test each in simulation or on a Pi driving a simulated robot; a physical DHAV-Hy dash and real motor-bus latency are pending. Details: Appendix~\ref{sec:app-validation}; policy names: Table~\ref{tab:policy-names}.
+\subsection{How candidates are tested}
+\paragraph{Scenario replay.} The common test replays the organisers' 33 scenarios in their MuJoCo simulator, two seeds each (66 runs per policy). Falls, self-contact and leg strikes are counted separately (Appendix~\ref{sec:replay}).
+
+\paragraph{Release gate.} A candidate is promoted only if it passes on several plausible hardware versions. Every test runs on six settings, from nominal to 60\% leg torque or 60~ms extra delay. Nominal and measured-hardware settings must pass safety and speed, the weaker ones safety only. Nine families of fixed edge cases (delays, 250~N pushes, slopes, emergency stops, spins, rough ground, a 90~s mission, kicks) and 100 randomised worlds are added; out-of-specification worlds are dropped, leaving 84 cases (Appendix~\ref{sec:release-gate}).
+
+\paragraph{Harness differences.} Five harnesses produced the results here, with different fall definitions and motor models. Three count falls below the hardware's $70^\circ$ cut-off and over-report them; the Isaac Sim bench (PhysX, Appendix~\ref{sec:isaac-sim-pipeline}) uses a 45~rad/s wheel limit instead of the measured 33--35~rad/s, so its speeds are optimistic. Each result names its harness (Table~\ref{tab:harness-parity}).
+
+\subsection{Robustness to plant and contact mismatch}
+\paragraph{84 cases.} Combined V2 and the single network pass most (Table~\ref{tab:robustness-84}); the faster gear composite falls in 20 \cite{reward-audit}.
+
+\begin{table}[htbp]
+\centering
+\caption{84-case local robustness comparison (release-gate suite). ``Hard safety'': no fall, no self-contact.}
+\label{tab:robustness-84}
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\toprule
+Policy & Full pass & Hard safety & Falls & Self-contact \\
+\midrule
+Combined V2 & \textbf{75/84} & \textbf{77/84} & \textbf{4} & \textbf{1} \\
+Single network & 64/84 & 72/84 & 5 & 3 \\
+Gear composite & 49/84 & 55/84 & 20 & 12 \\
+MK-line v23 & 41/84 & 50/84 & 27 & 16 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Ground contact decides speed.} A MuJoCo wheel contact can include rolling and twisting friction (\texttt{condim}~6, the organisers' setting) or sliding friction only (\texttt{condim}~3). At a 5~m/s command the hybrid gait peaked at 5.90~m/s with the first and 2.26~m/s with the second \cite{adaptation-notes}, so speeds always carry their contact model.
+
+\paragraph{Motor and damping settings.} With the starter-kit joint damping instead of the uploaded values, Combined V2 dropped from 3.52--4.62~m/s to 2.40~m/s across commands of 4--7.9~m/s \cite{gain-review}. No leg-motor braking curve is published, so our plant uses the most pessimistic model (braking equals driving); plausible models differ by a factor of 2.3 in torque at 19~rad/s, bounding any stopping result (Appendix~\ref{sec:actuator-envelope-p50}).
+
+\paragraph{Delay.} Builds F7e and F13f had no falls in 12 runs of the hard delay profile (up to 30~ms), but fell in 8 and 9 of 12 at 20--45~ms command delay \cite{composite-census}, outside training.
+
+\paragraph{Hand-written rules.} The V3 composite passed 46 of 86 cases; removing its two hand-written router rules raised passes to 59--61 but cut median top speed to about 2.2~m/s, and successor V4 passed 56--59 \cite{plant-re-audit}; neither met the gate.
+
+\subsection{Real-time execution on the Raspberry Pi}
+\paragraph{Rig.} In the hardware-in-the-loop (HIL) rig the policy runs on a real Raspberry Pi~4B and the robot in MuJoCo on a host. The host sends sensors every 5~ms; the Pi runs the policy on a 20~ms clock and returns 16 targets. Each delay is booked as measured, modelled (2~ms motor-bus write plus the wait for the next 5~ms motor frame, about 4.5~ms) or rig-only, and rig-only time never reaches the simulated robot (Appendix~\ref{sec:pi-deadline}).
+
+\paragraph{Deadline misses.} Two causes of misses were fixed (one thread suits a small network):
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Nested wrappers.} Build F13f wrapped its networks in 13 nested modules. Flattening them (outputs equal within $3.7\times10^{-6}$) cut misses from 847 to 21 of 6,000 calls (Figure~\ref{fig:pi-flatten}) \cite{pi-timing}.
+  \item \textbf{Weight layout.} The V3 and V4 composites took 32--34~ms per call, missing every deadline, because their weight storage order sent the Pi's matrix library down a slow path; the other order gave identical outputs and cut the rolling network from 37.3 to 7.7~ms \cite{pi-timing,hil-notes}.
+\end{itemize}
+Figure~\ref{fig:pi-compute} shows every timed policy against our release rule (99th-percentile time $\times1.40\leq12$~ms,for the slower stock clock and robot processes); Table~\ref{tab:pi-budget} breaks down the 20~ms step.
+
+\paragraph{HIL test ladder.} Full HIL evaluation is a seven-stage ladder. The only scored Pi run (two adversary-trained policies) cleared the motor-and-plant stage in 58 of 62 cases but failed every unseen track through self-collision, at 12--14~ms applied latency (Appendix~\ref{sec:hil-ladder}).
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{report/pi-flatten-bench.pdf}
+  \caption{Build F13f on the Pi~4B, 6,000 calls at 50~Hz, before and after flattening. Left: mean, p99 and maximum compute. Right: calls over the 20~ms deadline \cite{pi-timing}.}
+  \label{fig:pi-flatten}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*} 
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{report/pi-compute-by-policy.pdf}
+  \caption{Policy compute on the Pi~4B for every timed export: median (solid), p99 (pale), maximum (tick). Dotted: release gate; dashed: 20~ms period. Pi I/O and drive path come on top.}
+  \label{fig:pi-compute}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+\begin{table}[htbp]
+\centering\small
+\caption{Test board and 20~ms control budget. \textsc{real}: measured on the board; \textsc{model}: assumed until measured on the robot (Equation~\ref{eq:latency-split}).}\label{tab:pi-budget}
+\begin{tabularx}{\linewidth}{@{}L{0.36\linewidth}Y@{}}
+\toprule
+Item & Value \\
+\midrule
+Board & Raspberry Pi~4B, 1.8~GHz, one thread, PyTorch CPU \\
+Policy forward (\textsc{real}) & 3.4--37~ms depending on the network \\
+Rest of step (\textsc{real}) & 0.94~ms median \\
+CAN write (\textsc{model}) & 2.0~ms \\
+Motor-frame wait (\textsc{model}) & 2.5~ms mean \\
+\bottomrule
+\end{tabularx}
+\end{table}

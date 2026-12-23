@@ -1,0 +1,298 @@
+[
+  {
+    "tag": "up25_v0",
+    "category": "slope",
+    "severity": "hard",
+    "terrain": "flat",
+    "fell": false,
+    "fell_at_s": null,
+    "alive_frac": 1.0,
+    "x_end_m": -7.62,
+    "t_100m_s": null,
+    "peak_1s_m_s": -0.3,
+    "speed_mean_m_s": 0.66,
+    "vx_ratio": 1.0,
+    "yaw_ratio": 1.0,
+    "track_lin_exp": 0.181,
+    "track_yaw_exp": 0.993,
+    "self_contact_steps": 0,
+    "self_pairs": {},
+    "min_clearance_m": 0.0821,
+    "knee_min_m": 0.244,
+    "same_side_min_m": 0.528,
+    "hip_abs_max": 0.134,
+    "hip_abs_max_rolling": 0.134,
+    "roll_maxabs_deg": 2.1,
+    "pitch_maxabs_deg": 30.4,
+    "lane_max_m": 0.06,
+    "standstill_creep_m": 6.579,
+    "contact_all_frac": 0.613,
+    "grf_foot_peak_bw": 1.16,
+    "cot": 18.883,
+    "world": {
+      "cmd_delay_ms": 0.0,
+      "obs_noise_mult": 1.0,
+      "seed": 7,
+      "wheel_wmax": 34.0,
+      "slope_deg": 25.0
+    },
+    "safety_passed": false,
+    "passed": false,
+    "fail_reasons": [
+      "pitch(30.4deg)"
+    ],
+    "pushes": [],
+    "cmd_sched": [
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "t_end": 11.98,
+    "min_knee_m": 0.2441266032277384,
+    "vx_mean": -0.6526824235916138
+  },
+  {
+    "tag": "up25_v6",
+    "category": "slope",
+    "severity": "hard",
+    "terrain": "flat",
+    "fell": false,
+    "fell_at_s": null,
+    "alive_frac": 1.0,
+    "x_end_m": 6.29,
+    "t_100m_s": null,
+    "peak_1s_m_s": 0.8,
+    "speed_mean_m_s": 0.71,
+    "vx_ratio": 0.113,
+    "yaw_ratio": 1.0,
+    "track_lin_exp": 0.0,
+    "track_yaw_exp": 0.909,
+    "self_contact_steps": 0,
+    "self_pairs": {},
+    "min_clearance_m": 0.0467,
+    "knee_min_m": 0.249,
+    "same_side_min_m": 0.35,
+    "hip_abs_max": 0.143,
+    "hip_abs_max_rolling": 0.0,
+    "roll_maxabs_deg": 8.4,
+    "pitch_maxabs_deg": 32.8,
+    "lane_max_m": 1.68,
+    "standstill_creep_m": 0.0,
+    "contact_all_frac": 0.104,
+    "grf_foot_peak_bw": 1.26,
+    "cot": 1.631,
+    "world": {
+      "cmd_delay_ms": 0.0,
+      "obs_noise_mult": 1.0,
+      "seed": 7,
+      "wheel_wmax": 34.0,
+      "slope_deg": 25.0
+    },
+    "safety_passed": false,
+    "passed": false,
+    "fail_reasons": [
+      "pitch(32.8deg)"
+    ],
+    "pushes": [],
+    "cmd_sched": [
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.5,
+        6.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "t_end": 11.98,
+    "min_knee_m": 0.2493793018523391,
+    "vx_mean": 0.7502403855323792
+  },
+  {
+    "tag": "up25_vm1",
+    "category": "slope",
+    "severity": "hard",
+    "terrain": "flat",
+    "fell": false,
+    "fell_at_s": null,
+    "alive_frac": 1.0,
+    "x_end_m": -11.95,
+    "t_100m_s": null,
+    "peak_1s_m_s": -0.3,
+    "speed_mean_m_s": 1.07,
+    "vx_ratio": 1.0,
+    "yaw_ratio": 1.0,
+    "track_lin_exp": 0.966,
+    "track_yaw_exp": 0.993,
+    "self_contact_steps": 0,
+    "self_pairs": {},
+    "min_clearance_m": 0.085,
+    "knee_min_m": 0.223,
+    "same_side_min_m": 0.528,
+    "hip_abs_max": 0.135,
+    "hip_abs_max_rolling": 0.135,
+    "roll_maxabs_deg": 2.5,
+    "pitch_maxabs_deg": 30.8,
+    "lane_max_m": 0.1,
+    "standstill_creep_m": 0.0,
+    "contact_all_frac": 0.114,
+    "grf_foot_peak_bw": 1.16,
+    "cot": 24.709,
+    "world": {
+      "cmd_delay_ms": 0.0,
+      "obs_noise_mult": 1.0,
+      "seed": 7,
+      "wheel_wmax": 34.0,
+      "slope_deg": 25.0
+    },
+    "safety_passed": false,
+    "passed": false,
+    "fail_reasons": [
+      "pitch(30.8deg)"
+    ],
+    "pushes": [],
+    "cmd_sched": [
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.5,
+        -1.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "t_end": 11.98,
+    "min_knee_m": 0.22321698363296366,
+    "vx_mean": -1.0793575048446655
+  },
+  {
+    "tag": "up15_vm1",
+    "category": "slope",
+    "severity": "hard",
+    "terrain": "flat",
+    "fell": false,
+    "fell_at_s": null,
+    "alive_frac": 1.0,
+    "x_end_m": -4.54,
+    "t_100m_s": null,
+    "peak_1s_m_s": 0.12,
+    "speed_mean_m_s": 0.45,
+    "vx_ratio": 1.0,
+    "yaw_ratio": 1.0,
+    "track_lin_exp": 0.296,
+    "track_yaw_exp": 0.988,
+    "self_contact_steps": 0,
+    "self_pairs": {},
+    "min_clearance_m": 0.0899,
+    "knee_min_m": 0.254,
+    "same_side_min_m": 0.48,
+    "hip_abs_max": 0.11,
+    "hip_abs_max_rolling": 0.11,
+    "roll_maxabs_deg": 3.4,
+    "pitch_maxabs_deg": 16.4,
+    "lane_max_m": 0.23,
+    "standstill_creep_m": 0.0,
+    "contact_all_frac": 0.99,
+    "grf_foot_peak_bw": 1.01,
+    "cot": 8.005,
+    "world": {
+      "cmd_delay_ms": 0.0,
+      "obs_noise_mult": 1.0,
+      "seed": 7,
+      "wheel_wmax": 34.0,
+      "slope_deg": 15.0
+    },
+    "safety_passed": true,
+    "passed": true,
+    "fail_reasons": [],
+    "pushes": [],
+    "cmd_sched": [
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.5,
+        -1.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "t_end": 11.98,
+    "min_knee_m": 0.2539372695827494,
+    "vx_mean": -0.44846776127815247
+  },
+  {
+    "tag": "stairs_v1p5",
+    "category": "slope",
+    "severity": "hard",
+    "terrain": "stairs",
+    "fell": false,
+    "fell_at_s": null,
+    "alive_frac": 1.0,
+    "x_end_m": 5.61,
+    "t_100m_s": null,
+    "peak_1s_m_s": 1.0,
+    "speed_mean_m_s": 0.52,
+    "vx_ratio": 0.292,
+    "yaw_ratio": 1.0,
+    "track_lin_exp": 0.049,
+    "track_yaw_exp": 0.931,
+    "self_contact_steps": 0,
+    "self_pairs": {},
+    "min_clearance_m": 0.0404,
+    "knee_min_m": 0.205,
+    "same_side_min_m": 0.217,
+    "hip_abs_max": 0.146,
+    "hip_abs_max_rolling": 0.146,
+    "roll_maxabs_deg": 4.9,
+    "pitch_maxabs_deg": 40.8,
+    "lane_max_m": 0.32,
+    "standstill_creep_m": 0.0,
+    "contact_all_frac": 0.152,
+    "grf_foot_peak_bw": 8.09,
+    "cot": 2.435,
+    "world": {
+      "cmd_delay_ms": 0.0,
+      "obs_noise_mult": 1.0,
+      "seed": 7,
+      "wheel_wmax": 34.0
+    },
+    "safety_passed": false,
+    "passed": false,
+    "fail_reasons": [
+      "pitch(40.8deg)"
+    ],
+    "pushes": [],
+    "cmd_sched": [
+      [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        1.5,
+        1.5,
+        0.0,
+        0.0
+      ]
+    ],
+    "t_end": 14.98,
+    "min_knee_m": 0.2054110291185307,
+    "vx_mean": 0.3984348773956299
+  }
+]

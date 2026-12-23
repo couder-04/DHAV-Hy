@@ -1,0 +1,17 @@
+# robot description: separate license (xTerra Robotics), must not be redistributed from this repository
+assets/*
+!assets/README.md
+# generated per policy
+assets/policies/
+configs/robot.yaml
+# results and caches
+results/
+*.mp4
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+MUJOCO_LOG.TXT
+# never commit secrets
+.env
+*.key

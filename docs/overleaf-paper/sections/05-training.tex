@@ -1,0 +1,221 @@
+\section{Policy training}\label{sec:training}
+\label{sec:methods}
+Policies are trained in simulation with \emph{rewards} for good and \emph{costs} for unsafe behaviour. \emph{B0} is the baseline training configuration of the staged controller (Section~\ref{sec:method}). Implementation details and side studies are in Appendix~\ref{sec:app-training}.
+
+\subsection{Training the submitted experts}\label{sec:training-experts}
+The MID and HIGH experts of the submitted policy (Section~\ref{sec:submitted}) were trained with PPO in mjlab on MuJoCo-Warp, using the organisers' measured leg torque--speed curve as motor model and randomising plant, sensors and commands (Section~\ref{sec:training-dr}). ROLL and CLIMB were taken unchanged from our earlier V5 composite.
+
+Each expert was trained in warm-started \emph{stages} (Table~\ref{tab:expert-chain}). Two stages are the safety changes of Section~\ref{sec:verified-finalists}: in TERM\_SC any self-collision ends the episode, and KXB adds the rear-knee end-stop barrier. BT2 is shipped. The final MID stage ran 6,144 environments at learning rate $1.5\times10^{-4}$ for 80 iterations, with forward commands of 2.2--7.5~m/s; its checkpoint at 20 iterations is used. Stage configurations are in the submission repository \cite{implementation}.
+
+\begin{table}[t]
+\centering
+\caption{Training chains of the two trained experts, oldest stage first. ``$n$'' is the PPO iteration of the checkpoint carried forward.}
+\label{tab:expert-chain}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Expert & Stages (checkpoint iteration $n$) \\
+\midrule
+MID & MID\_XC ($n=50$) $\to$ KXB (60) $\to$ \textbf{BT2 (20)} \\
+HIGH & earlier fast HIGH policy $\to$ KEXT3 (100) $\to$ KEXT4 (300) $\to$ KEXT5, hardened (100) $\to$ TERM\_SC (50) $\to$ KXB (60) $\to$ \textbf{BT2 (20)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Domain randomisation and command sampling}\label{sec:training-dr}
+
+Six training lines plus the S0 sampler of the staged controller each randomised friction, payload and pushes; figures show each line's widest config setting. We lack P1's training config, so this is what we trained on, not what P1 saw.
+
+\paragraph{Grip, payload and pushes.}
+Every line randomises friction (Figure~\ref{fig:dr-friction}): 0.3 to 1.2 in the early rounds, a near-ice 0.04 at the low end in the recurrent speed runs, 0.04 to 1.6 in S0, and 0.45 to 1.0 in the sprint curriculum, a band around the farm courses' grass (0.6) and marble (0.4). The organisers ask for at least 10~kg with the centre of mass moved $\pm7$~cm and up to 14~cm up, and a 250~N push for 0.1~s, which changes the 22.9~kg robot's speed by 1.09~m/s. All lines but the sprint curriculum used $-1$ to $+10$~kg on the 7.312~kg trunk, up to $\pm7$~cm sideways and $-3$ to $+14$~cm in height; the sprint curriculum used 0 to 8~kg (Figure~\ref{fig:dr-disturbances}). Pushes grew from 0.6~m/s kicks in early lines to 50 to 220~N in the sprint curriculum and 1.2~m/s plus 150 to 300~N in the robust runs. The final fine-tune used 200 to 280~N, mostly at the hips, where our held-out pushes still toppled the robot.
+
+\paragraph{Commands.}
+Top command speed rose from 6~m/s in the early rounds to 8 in the measured-motor fine-tunes and 11 in the robust runs (Figure~\ref{fig:dr-commands}). S0 uses 75\% forward, 10\% reverse and 15\% standstill commands.
+
+\paragraph{Coverage of the organiser conditions.}
+S0 covers every condition the organisers name (Figure~\ref{fig:training-coverage}) \cite{guidelines}: payload $-1$ to 20~kg (at least 10~kg required), centre-of-mass shifts $\pm10$~cm and up to 21~cm, pushes up to 2.2~m/s against 1.09~m/s, bumps to 10~cm and slopes to $25^\circ$; friction has no stated value. Not every line trained over this range, so we claim robustness only within each line's own range (test randomisation: Appendix~\ref{sec:app-test-dr}, Table~\ref{tab:test-dr}).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{training-coverage.pdf}
+\caption{Training ranges of the pipeline sampler (bars) against the organisers' stated conditions (diamonds). }
+\label{fig:training-coverage}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\subsection{Learning algorithm: actor, critic and PPO}\label{sec:training-ppo}\label{sec:ppo-foundation}
+All lines use Proximal Policy Optimisation (PPO) \cite{ppo}. In B0, each update follows 24 control steps from 4,096 simulated robots.
+
+\paragraph{The actor} runs on the robot. In B0 it is an ELU MLP (512, 256, 128 units), outputting a mean $\mu_i$ for each of 16 joint actions. Training explores with $z_i\sim\mathcal{N}(\mu_i,\sigma_{z,i}^{2})$, $\sigma_{z,i}$ learned, and $a_i=B_i\tanh z_i$ keeps the action within the joint bound $B_i$; the robot uses the mean \cite{implementation}.
+
+\paragraph{The critic} is used only in training and may see \emph{privileged} simulator facts such as true friction and payload. The B0 critic (1024, 512, 256 units) has 27 \emph{heads}: 13 reward terms and 14 cost terms (Table~\ref{tab:b0-costs}). PopArt \cite{popart} rescales each head's targets. 
+
+\paragraph{Advantage of an action.} B0 computes the \emph{advantage} separately for each term $k$ with generalised advantage estimation (GAE) \cite{gae}:
+\begin{align}
+  \delta_{k,t} &= y_{k,t}+\gamma_k m_t V_k(s_{t+1})-V_k(s_t),\\
+  \widehat A_{k,t} &= \delta_{k,t}+\gamma_k\lambda_{\mathrm{GAE}}m_t\widehat A_{k,t+1},\\
+  A_t &= \sum_k w_k\widehat A^{R}_{k,t}-\sum_j\nu_j\widehat A^{C}_{j,t}.
+  \label{eq:term-advantages}
+\end{align}
+Here $y_{k,t}$ is term $k$ at step $t$, $V_k$ its critic head, $s_t$ the critic input, $m_t$ is 0 if the episode ended at step $t$ and 1 otherwise, $\gamma_k$ the discount and $\lambda_{\mathrm{GAE}}$ the GAE parameter. $A_t$ adds reward advantages $\widehat A^{R}$ (weights $w_k$) and subtracts cost advantages $\widehat A^{C}$ (weights $\nu_j$).
+
+\paragraph{The update.} PPO standardises $A_t$ over the batch to $\widetilde A_t$. With probability ratio $\rho_t=\pi_\theta(a_t\mid x_t)/\pi_{\theta_{\mathrm{old}}}(a_t\mid x_t)$ between the new and data-collecting policies, the actor maximises
+\begin{equation}
+  \widehat{\mathbb{E}}_t\!\left[
+    \min\!\left(\rho_t\widetilde A_t,
+    \operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)\widetilde A_t\right)
+  \right],
+\end{equation}
+where the clip limits each update's change of an action's probability to a factor $1\pm\epsilon$. B0 uses 5 passes over each batch in 4 minibatches, $\epsilon=0.2$, a base discount of $0.99$ ($0.998$ for C1, $0.995$ for C2, C3 and C12), $\lambda_{\mathrm{GAE}}=0.95$, a learning rate of $10^{-3}$ with a target KL divergence of $0.01$, 5,000 updates, and mirrored copies of each sample \cite{implementation}. MK8 differs (Appendix~\ref{sec:mk8-ppo}).
+
+\subsection{Rewards and safety costs}
+\subsubsection{Reward functions across the team's policy lines}\label{sec:team-rewards}
+Before the final design we trained four families of policies (\emph{lines}), each with its own reward.
+
+\paragraph{Common form.} Every line computes its reward every $\Delta t=0.02$~s as a weighted sum,
+\begin{equation}
+  r_t=\Delta t\sum_i w_i\,r_i(s_t,a_t),
+  \label{eq:team-step}
+\end{equation}
+where $w_i$ is the weight of term $r_i$ (positive pays, negative charges). $v_x$ and $c_x$ are the measured and commanded forward speeds and $e$ their error.
+
+\paragraph{The MK line.} MK6 paid heavily for speed (weight 6) and charged heavily for heading drift (weight 16): it reached about 5.9~m/s at full command but would not turn. MK7's forward-speed term peaks at zero error and keeps a small slope far from it, with the reference speed limited to within 1.2~m/s of the current speed so a large command does not make every action look equally bad. MK7 still reached only 3.73 and 4.26~m/s for 4 and 5~m/s commands, with legs above 80\% of maximum torque 93\% of the time. MK8 narrowed the tracking kernel to $3[e^{-e^2/0.04}+0.5\max(0,1-|e|/2)]$ and charged more for falls and tilt, a fall costing 10. Its wheel commands became erratic and it drove backwards when asked to go forward. MK9 split the policy into base and sprint networks; it had no falls in 50 of 50 runs with up to 30~ms delay, but a 40~ms delay broke the gallop. From MK8 on, turning is split between wheels and legs: a capped skid-steer law turns the robot while it rolls, and a stepping pattern turns it in place, because skid-steering in place rolled the body by up to $49^\circ$ (Appendix~\ref{sec:app-turning}).
+
+\paragraph{The sprint stack.} Two networks (a middle and a sprint gear, used in P3 and Combined V2) were each paid a bonus quadratic in speed above a threshold:
+\begin{equation}
+  r_{\mathrm{mid}} = 2.5\,(v_x-4)^2,\qquad r_{\mathrm{sprint}} = 4.5\,(v_x-5.5)^2 .
+  \label{eq:sf28-bonus}
+\end{equation}
+At 8~m/s the bonuses are 40 and 28.1 per step against a self-contact cost of 1, so speed outweighed contact; the organisers' evaluation showed self-contact and near misses at 8 to 11~m/s.
+
+\paragraph{The hybrid-gait line.} A rhythm generator times the steps. A fall cost of 15 cut falls at command changes from 12 to 1 in 30 runs, and charging true-heading drift cut sideways drift fourfold. It ran 100~m in 16.04~s (top speed 7.51~m/s) with no falls in 357 test runs.
+
+\paragraph{The constraint-as-termination line.} Each limit raises a probability $p$ that the episode ends and scales the positive reward, $r=r^{+}(1-p)$. Two failures: an alive bonus taught the robot to lie on its back, so it is paid only when upright; and when per-step costs outweighed rewards the robot fell at once to stop paying, so the alive bonus rose from 7.5 to 15 and a fall was charged 400.
+
+\subsubsection{What the MK6 study taught us}\label{sec:mk6-summary}
+The final reward came from a study of MK6, whose 32-term reward stalled: top speed stayed near 2.95~m/s for most of training and a quarter of runs ended in a fall. MK6-b, without its two landing terms, learned only to roll. Three findings shaped it (see Appendix~\ref{sec:app-mk6}) \cite{reward-audit}:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Penalties drowned out the goal.} In MK6-b, two penalties (unequal wheel commands, any turning) carried 74.77\% of the training signal and all speed-tracking terms 3.41\%; in MK6 tracking had 0.61\%.
+  \item \textbf{Terms pulled against each other.} Speed tracking opposed the equal-wheel penalty while accelerating (gradient cosine down to $-0.98$) and the no-turning penalty at high speed ($-0.99$).
+  \item \textbf{No change could improve every term.} The multiple-gradient descent algorithm (MGDA) \cite{mgda} found no weight change improving all MK6-b terms at once, hence the plateau.
+\end{itemize}
+
+\subsubsection{Final reward and costs of the staged controller (B0)}
+
+\paragraph{Principle.}
+The B0 reward holds only tracking terms (speed, sideways and turn commands, heading, level body at the right height). Falls, contacts and torque overload are separate \emph{costs} (Table~\ref{tab:b0-costs}), each with its own budget and critic head, so a large penalty cannot swamp tracking as in MK6.
+
+\paragraph{Reward terms.}
+With $c_x$ the reward's forward command, $v_x$ the measured forward velocity and $[x]_+=\max(x,0)$, the longitudinal reward uses a shared kernel.
+\begin{align}
+ e&=v_x-c_x,\\
+ K(e)&=\exp\!\big[-(e/0.2)^2\big]+0.5[1-|e|/2]_+,\\
+ R_1&=\mathbf{1}[c_x\geq 0]K(e),\\
+ R_2&=\mathbf{1}[c_x\geq 1]\operatorname{clip}(v_x,-1,c_x)/\max(c_x,1),\\
+ R_3&=\big[\min(v_x,c_x,v_{\max}(w))-5.5\big]_+^2,\\
+ R_4&=\mathbf{1}[c_x<0]K(e).
+\end{align}
+R1 is split into six speed-band heads; R2--R4 are weighted $3,0.5,2$. Sideways (R5) and turn (R6) tracking use the same exponential-plus-progress kernel on their own axis, R7 penalises heading error when no turn is commanded, and R8 sums exponential kernels for height (from $0.440\,\mathrm{m}$ plus the commanded offset), pitch and roll with widths $0.03\,\mathrm{m}$, $0.10\,\mathrm{rad}$ and $0.14\,\mathrm{rad}$. \cite{implementation}.
+
+\paragraph{Keeping costs within budget.}
+Training maximises expected reward $J_R$ subject to each expected cost $J_{C_j}\leq d_j$, via the Lagrangian $J_R-\sum_j\nu_j(J_{C_j}-d_j)$. B0 fixes the prices $\nu_j\geq0$ (the weights in Table~\ref{tab:b0-costs}, Equation~\ref{eq:term-advantages}). The most serious costs also end the episode, following \emph{constraints as terminations} (CaT) \cite{cat}: each cost $C_j$ above its per-step threshold $\kappa_j$ sets a stop probability
+\begin{equation}
+  p_{\mathrm{stop}}=\max_j p_j^{\max}
+  \operatorname{clip}\big((C_j-\kappa_j)/s_j,0,1\big),
+\end{equation}
+with scale $s_j$ and ceiling $p_j^{\max}$. In B0 only C1 (fall) and C2 (contact) stop an episode, and at once. The budget $d_j$ (an allowed average) differs from the threshold $\kappa_j$ (a per-step trigger), so a B0 near-clearance event is not a test-harness physical-contact count \cite{implementation}.
+
+\begin{table}[htbp]
+      \centering\small
+  \caption{B0 cost heads, configured budgets and fixed PPO penalty weights. These are training quantities in each head's own units.}
+  \label{tab:b0-costs}
+  \begin{tabularx}{\linewidth}{@{}lXrr@{}}
+    \toprule
+    Head & Cost quantity & Budget & Weight \\
+    \midrule
+    C1 & Fall: tilt $>1.0\,\mathrm{rad}$ or base height $<0.12\,\mathrm{m}$. & 0 & 20 \\
+    C2 & Leg-floor or self-contact, or clearance breach. & 0 & 10 \\
+    C3 & Torque above $0.8\tau_{\mathrm{avail}}$ for $>0.1\,\mathrm{s}$. & 0.05 & 2.5 \\
+    C4 & RMS leg-joint acceleration. & 130 & $10^{-5}$ \\
+    C5a & Leg-action differences, squared. & 1.0 & 0.01 \\
+    C5b & C5a scaled by $(2/\max(2,\|c_{xy}\|))^2$. & 0.25 & 0.02 \\
+    C6 & Vertical acceleration $>1.5g$ plus jerk. & 1.5 & 0.2 \\
+    C7 & Roll error $>8^\circ$, pitch error $>5^\circ$ ($10^\circ$ on ramps). & 0.02 & 2.5 \\
+    C8 & Height outside band; hips beyond limits. & 0.02 & 4.0 \\
+    C9 & Wheel slip and overspeed above $44\,\mathrm{rad\,s^{-1}}$. & 0.5 & 0.5 \\
+    C10 & Wheel lift after stance $<60\,\mathrm{ms}$. & 0 & 2.0 \\
+    C11 & $\sum_i|\tau_i\dot{q}_i|/(mg\max(\|c_{xy}\|,1))$. & 1.0 & 0.2 \\
+    C12 & Planar base speed under a zero velocity command. & 0.05 & 1.0 \\
+    C13 & Per-action spread above 0.3. & 0.3 & 0.5 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Distillation and the teacher-copy experiment}\label{sec:training-distill}
+In \emph{distillation} (DAgger \cite{dagger}), a \emph{teacher}, possibly using helpers that cannot run on the robot, labels each state a \emph{student} reaches, and the student copies the labels; B0 runs six rounds before PPO fine-tuning. We also tested copying a teacher with a hand-written gait generator into one plain network. The best student reached 6.57~m/s at a 7~m/s command with no falls in 150 runs, but none was submitted. Three rules carried over to every later line \cite{copy-programme}:
+\begin{itemize}[leftmargin=*,nosep]
+  \item select checkpoints by testing in the organisers' physics, not by training loss;
+  \item penalise falls explicitly;
+  \item test with every training-only helper switched off (a training heading controller hid a drift that appears on the robot).
+\end{itemize}
+Details are in Appendix~\ref{sec:app-distill}.
+
+
+\begin{figure*}[!t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+  box/.style={draw,align=center,minimum height=2.0cm,text width=5.4cm,inner sep=3pt},
+  arr/.style={->,thick}]
+% row 1: DAgger+
+\node[box,text width=5.0cm] (teach) at (0,0) {\textbf{Five specialist teachers}\\[1pt] low-speed robust; sideways;\\stairs and steep slopes;\\mid speed ($\le$8.5 m/s); sprint};
+\node[box] (router) at (6.4,0) {\textbf{(1) Regime router}\\[1pt] each state labelled by\\exactly one competent teacher};
+\node[box] (burst) at (12.8,0) {\textbf{(2) Burst mixing}\\[1pt] teacher or student drives\\whole bursts, probability $\beta_r$};
+\node[box] (filt) at (19.2,0) {\textbf{(3) Safety filter}\\[1pt] keep only episodes with no\\fall and no self-contact};
+\node[box,fill=gray!8] (fit) at (25.6,0) {\textbf{(4)+(5) Student fit}\\[1pt] bounded action loss;\\exact left--right mirror copies};
+\draw[arr] (teach)--(router); \draw[arr] (router)--(burst); \draw[arr] (burst)--(filt); \draw[arr] (filt)--(fit);
+\draw[arr,dashed] (fit.north) -- ++(0,0.45) -| node[pos=0.25,above,font=\footnotesize]{next DAgger round: the student drives more ($\beta_r$ falls)} (burst.north);
+% row 2: smooth anchored PPO
+\node[box,dashed] (smooth) at (6.4,-3.4) {\textbf{Smooth PPO terms}\\[1pt] symmetry loss; roll-rate and\\lateral penalties; command slew};
+\node[box,fill=gray!8] (ppoa) at (12.8,-3.4) {\textbf{PPO phase A: speed}\\[1pt] KL anchor on slow, slope,\\stair, push states; free fast};
+\node[box,fill=gray!8] (ppob) at (19.2,-3.4) {\textbf{PPO phase B: safety}\\[1pt] anchor moved onto the sprint;\\replay weighted to hard cases};
+\node[box,text width=4.0cm] (out) at (25.6,-3.4) {\textbf{One network}\\[1pt] 50~Hz, no switching};
+\draw[arr] (fit.south) -- ++(0,-0.55) -| node[pos=0.25,below,font=\footnotesize]{student initialises PPO} (ppoa.north);
+\draw[arr] (ppoa)--(ppob); \draw[arr] (ppob)--(out);
+\draw[arr,dashed] (smooth)--(ppoa);
+\draw[arr,dashed] (smooth.south) -- ++(0,-0.4) -| (ppob.south);
+\end{tikzpicture}}
+\caption{DAgger+ followed by smooth, anchored PPO. Numbered boxes are the five changes to plain DAgger \cite{dagger}. Each DAgger round collects data with the teacher-or-student mixture, keeps only clean episodes, and refits the student; the student then becomes the starting point of a two-phase PPO fine-tune whose KL anchor to the teachers is applied by regime.}
+\label{fig:dagger-plus}
+\end{figure*}
+
+\subsection{DAgger+ and smooth PPO: from several specialists to one network}\label{sec:dagger-plus}
+Plain DAgger \cite{dagger} and policy distillation \cite{rusu2015policy,hinton2015distilling} assume one teacher that is good everywhere. We had the opposite: five specialists, each reliable only in its own regime (low-speed robust rolling, sideways motion, stairs and steep slopes, mid-speed gallop up to 8.5~m/s, flat sprint). Our first student, trained by plain multi-teacher DAgger on three composites, failed 28 of the 66 organiser-list runs and never exceeded 2.81~m/s: where teachers disagree, the student averages their actions and gets a gait that none of them would use \cite{implementation}. We therefore changed the recipe in five places, which we call \emph{DAgger+} (Figure~\ref{fig:dagger-plus}), and follow it with a two-phase PPO fine-tune \cite{ppo}.
+
+
+\paragraph{The five changes.}
+\begin{enumerate}[leftmargin=*,nosep]
+\item \emph{Competence-mapped router.} Each state's command and world (speed, sideways and turn command, slope, stairs, payload, grip) maps to exactly one teacher, chosen from where each teacher was measured to be safe. This removes the averaging between disagreeing teachers; mixture-of-experts locomotion keeps the experts at run time instead \cite{huang2025moe}, we keep them only as labellers.
+\item \emph{Burst mixing.} DAgger executes the teacher with probability $\beta_r=\max(\beta_{\min},\beta_0-\delta r)$ in round $r$ \cite{dagger}. Drawing teacher or student per 20~ms tick produces gait mixtures that neither would produce; we hold each draw for a burst of steps, starting from a pure-teacher round ($\beta_0=1$).
+\item \emph{Safety filter.} Only episodes with no fall and no self-contact are kept, so the student never copies an unsafe label; this is the imitation counterpart of the constraint terminations used in PPO \cite{cat}.
+\item \emph{Bounded action loss.} Fitting the squashed actions directly with a Huber loss replaces the usual loss on pre-squash values, whose inverse ($\operatorname{atanh}$) diverges near the joint limits.
+\item \emph{Mirror augmentation.} Every sample is added with its exact left--right mirror, so the student has no left or right bias.
+\end{enumerate}
+
+\paragraph{Smooth, anchored PPO.} The student is then fine-tuned by PPO with a KL anchor to the teachers, as in kickstarting \cite{schmitt2018kickstarting}, but weighted by regime: in phase A the anchor holds on slow, slope, stair and push states and is released on flat ground above 5~m/s, so speed can improve without losing the low-speed skills; phase B reverses it and spends most rollouts on the hard cases. In both phases the reward carries smoothness terms in the spirit of smooth-policy work \cite{chen2024smooth}: a left--right symmetry loss, penalties on body roll rate and on lateral velocity and acceleration, and a slew limit on commands during training.
+
+\begin{table}[t]
+\centering\small
+\caption{Plain multi-teacher DAgger, DAgger+ and smooth PPO on the team's benchmarks \cite{implementation,release-1f,single-net-sprint}. ``SC'' is self-contact.}
+\label{tab:dagger-plus}
+\begin{tabularx}{\linewidth}{@{}L{0.30\linewidth}Y@{}}
+\toprule
+Method & Result \\
+\midrule
+Plain DAgger, three composite teachers & 28 of 66 organiser-list runs failed; top speed 2.81~m/s \\
+DAgger+ (Stage 1F), five teachers & against Stage 1E: SC ticks 591$\to$76 and leg hits 296$\to$24 on the 216-run battery; both five-minute runs completed; 8 of 8 dash cells passed; 1.10~ms per call \\
+Smooth PPO, single-network sprint (smooth9) & 60 of 60 gate cases passed; 100~m in 12.72~s; peak 9.32~m/s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{What it gave, and what remains.} Table~\ref{tab:dagger-plus} compares the three. DAgger+ turned five specialists into one switch-free network that is far cleaner than its predecessor and fast enough for the Pi (Section~\ref{sec:stage1f}); smooth PPO gave the fastest single network we trained, though only on its own gate. The Stage 1F student still rolls at about 2.4~m/s where it should gallop and drifts left: the stair teacher supplied about 39\% of its training steps and mirror augmentation was off in that run, which is why changes (1) and (5) were tightened for the next round \cite{release-1f}. The two PPO phases are implemented and tested on the CPU, but their full GPU run has not yet been reported.

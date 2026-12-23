@@ -1,0 +1,11 @@
+goal: Train sf_mid_smoke
+submitter: team
+code: release-src/train-sf_mid_smoke-20261128-210517
+command: python train_job.py sf_mid_smoke
+est_hours: 0.01
+bots: 2048
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

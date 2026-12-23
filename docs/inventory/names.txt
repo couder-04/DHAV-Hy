@@ -1,0 +1,773 @@
+# final_report — non-policy-training inventory, arranged by CONTENT DIVISION
+#
+# Filter: exclude training code, trained policies, training runs/results,
+# and design that only exists to produce policies.
+# Include: env/sim/hardware/bench/eval/docs/ops (incl. nested carve-outs).
+#
+# Divisions are by what the content IS, not where it lives.
+# Lines marked "# conv" are files or named contents taken from
+# xTerra_full_conversation_log.pdf (export 6 Dec 2026). Secrets,
+# tokens, and pool passwords that appear in that log are not listed.
+# D01 Robot hardware, actuators & physical specs
+# D02 Robot models & simulation assets
+# D03 Simulation environments, terrain & plant
+# D04 Benchmark & evaluation harness code
+# D05 Benchmark/eval results, metrics & leaderboard data
+# D06 HIL stack & run outputs
+# D07 Raspberry Pi / onboard runtime & timing
+# D08 Deploy & runtime contracts
+# D09 Ops, farm & compute infrastructure
+# D10 Version patch packs & archives
+# D11 Reports, papers & writeups
+# D12 Design records, docs & project notes
+# D13 Organizer material, licenses & submission packaging
+# D14 Media: figures, videos, photos
+# D15 Research notes & literature survey
+# D16 Tests (non-training)
+# D17 Communication captures & extract bundles
+# D18 Project setup & dependency manifests
+# D19 Excluded: policy-training-only (reference)
+# D20 Borderline / dual-use
+
+
+================================================================================
+D01 — ROBOT HARDWARE, ACTUATORS & PHYSICAL SPECS
+================================================================================
+# Writeup: D01_hardware_actuators_writeup.md
+# TLDR:     D01_tldr.md
+dark/sf28_full/training/unified_p50/actuator_p50.py      # organiser quadratic P50, mirrored 4-quadrant
+isaac-policy-bench/core/actuator.py                      # default p50 mirror; --actuator-law deploy puts legs on the DC law (pulled 6 Dec)
+**/scripts/_actuator.py                                  # recorder torque clip: P50 legs, DC wheels
+**/xterra_loco/mjlab/assets/dhav1w/dhav1w_constants.py   # 22.914 kg, gear 10, 40/80/14 N.m
+ops_kit/hil/hardware_limits.py                           # kp derate, torque duration, self-collision
+ops_kit/hil/physical_limits.py                           # what the real robot can meet on the day
+ops_kit/hil/hwload.py                                    # onboard CAN/IMU/RC load sharing the Pi
+ops_kit/hil/envelope.py                                  # brake models: mirror / plateau / brk60
+_aerofreak_extract/KEY_FACTS.md                          # torque curve, kp/kd, wheel speed, joint limits
+
+
+# —— xTerra_full_conversation_log.pdf ——
+dhav1w_rl.urdf                                           # conv: shipped robot description
+MAX_SPEED_PROOF.md                                       # conv: SUPERSEDED — built on 40/45 rad/s wheels
+MAX_SPEED_PROOF.pdf                                      # conv: SUPERSEDED — same bounds as the .md
+fig_curve.png                                            # conv: leg torque-speed curve, 21 Nov P50 — still current
+fig_wheel.png                                            # conv: SUPERSEDED — wheel limit drawn at 40/45 rad/s
+#
+# Organiser values now in force (_aerofreak_extract/KEY_FACTS.md, Discord capture 5 Dec 2026):
+#   3 Dec  max wheel speed 33-35 rad/s, "actual, not no-load"   (replaces 40 actual / 45 no-load)
+#   29 Nov the P50 leg curve is what the evaluation uses; braking side = flipped motoring side
+#   2 Dec  no wheel motor model published
+#   30 Nov actuators cannot hold peak torque continuously (no time constant given)
+#   unchanged: R 0.086 m, hip/thigh 19.03 rad/s, knee 9.52 rad/s, 22.914 kg, kp 40 / kd 1
+#
+# Bounds restated on those values (R = 0.086 m; the wheel term enters v <= w_w*R + |x_a| linearly):
+#   wheels only, no stepping   2.84-3.01 m/s     was 3.44 (40 rad/s), 3.87 no-load
+#   hard ceiling, any gait     15.37-15.54 m/s   was 16.40
+#   same, newer URDF knee range  16.30-16.47 m/s was 17.33
+#   simplified-model 13.22 m/s and the 8.617 m/s constructed gait: rerun needed, not a linear offset
+#
+# Conflict to settle before the rebuild: KEY_FACTS.md reads 33-35 rad/s as actual (loaded) speed,
+#   while ops_kit/hil/physical_limits.py stores it as wheel no-load (wheel_no_load_lo/hi).
+#   The two readings bound the wheel term differently, so they change the ceiling above.
+# conv topic: 21 Nov P50 leg curve; knee = 2x torque, half speed
+# conv topic: 18 Nov URDF correction — legs ~19 rad/s; wheels 45 rad/s, now 33-35 (3 Dec)
+# conv topic: mass 22.91 kg; baseline kp 40, kd 1; vx_max default 3.0 m/s unless deploy.yaml
+# conv topic: hardware-ceiling proof (wheel torque curve unpublished; no real-robot measurement)
+
+================================================================================
+D02 — ROBOT MODELS & SIMULATION ASSETS
+================================================================================
+# Writeup: D02_robot_models_writeup.md
+# TLDR:     D02_tldr.md
+# Robot description is mjlab/assets/dhav1w/ inside each xterra_loco.
+# Two generations: dark is current (22.914 kg). RMA / sim2real-policy /
+# thou_shall_move_laterally are the older URDF (20.746 kg). draco mixes them.
+dark/xterra_loco/
+dark-horse/xterra_loco/
+RMA/xterra_loco/
+himloco-train/xterra_loco/
+draco-multi-teacher/train/xterra_loco/
+emin_job-/experiments/*/dark/xterra_loco/
+saipipeline1/xterra_loco/
+sim2real-policy/xterra_loco/
+thou_shall_move_laterally/xterra_loco/
+light-matter/*/official_bench_package/vendor_dark_main/xterra_loco/
+_whatsapp_xterra_extract/organizer_kit/
+go1_velocity_rl/models/
+go1_velocity_rl/mujoco_menagerie/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+energy-dust/dark                                         # conv: organiser robot repo
+starter.zip                                              # conv: dark zipped for Kaggle and Drive
+parth04pt/xfarm-starter                                  # conv: private Kaggle dataset of starter.zip
+# conv topic: MuJoCo + mjlab DHAV assets; Go1 models do not load
+# conv topic: organiser XML/URDF fixes pulled into dark, then starter.zip rebuilt
+
+================================================================================
+D03 — SIMULATION ENVIRONMENTS, TERRAIN & PLANT
+================================================================================
+# Writeup: D03_sim_environments_writeup.md
+# TLDR:     D03_tldr.md
+environments/
+sim2real_env/
+saipipeline1/farm_suite/
+deep/envs/
+deep_arch/envs/                                          # 6 Dec archive; byte-identical to deep/envs/
+dark/sf28_full/sim/
+dark/hybrid_gait/sim/
+dark/hybrid_gait/superspeed/sim/
+hybrid_gait/sim/
+part_train/sim/
+hybrid_gait_broken_lego_bricks/sim/
+go1_velocity_rl/go1rl/env.py
+go1_velocity_rl/go1rl/wheeled_env.py
+Aux-PPO/train/env.py
+Aux-PPO/train/terrain.py
+
+
+# —— xTerra_full_conversation_log.pdf ——
+energy-dust/environments                                 # conv: envsuite repo
+envsuite/api.py                                          # conv
+envsuite/contract.py                                     # conv
+terrain.py                                               # conv
+terrain_hf.py                                            # conv
+xfarm/terrain_set.py                                     # conv
+unified_slip_env.py                                      # conv
+suites.py                                                # conv
+scenarios_v12.py                                         # conv
+# conv envs v1 (10): flat_speed_sweep, flat_tracking, rough_5cm, rough_10cm, steps_10cm, slopes_15deg, push_recovery, payload_shift, low_friction, mixed_course
+# conv suite v1.1 adds: dash_100m, dash_100m grass, dash_100m marble, stand_push_250n, slopes_25deg, lateral_shuffle
+# conv later suite: 21 scenarios x 3 seeds; stress_stairs / stress_drop kept unscored
+# conv tags: environments v1.0.0, v1.1.0, v1.2.0, v1.2.1, v1.2.2 (v1.2.2 includes the wheel curve and parallel eval)
+# conv topic: domain randomisation — grass / soft / loosened ground; stairs domain later deprioritised
+# conv topic: history filled with the standing state at reset; 50 Hz; leg-collision penalty
+
+================================================================================
+D04 — BENCHMARK & EVALUATION HARNESS CODE
+================================================================================
+# Writeup: D04_bench_harness_writeup.md
+# TLDR:     D04_tldr.md
+official_bench_package/
+isaac-policy-bench/                                      # 6 Dec pull: --actuator-law p50|deploy, rpi4 and rpi4+nominal profiles, indoor_marble, deformable soil, DeployWrapper
+sim2real-bench/
+sim2real_bench/
+ops_kit/bench/
+ops_kit/official_bench_package/
+dark/sf28_full/bench/
+Aux-PPO/tester/
+draco-multi-teacher/tester/
+Extreme-S2-S3/verify.py
+fast_aux/tools/
+him-policies/tools/
+him-policies/code/script/policy_eval.py
+hybrid_gait_broken_lego_bricks/scripts/bench/
+hybrid_gait_broken_lego_bricks/scripts/terra/
+light-matter/FINAL_V3_*/official_bench_package/
+light-matter/FINAL_V3_*/s2r_bench/
+light-matter/FINAL_V3_*/diag/
+sim2real-policy/tools/
+stage2-policy/evaluate.py
+stage2-policy/run_evaluation.py
+final_benchmark_bundle/INSTRUCTIONS.md
+_whatsapp_xterra_extract/final_v3_nontrain/
+**/scripts/eval_policy_dhav1w.py
+**/scripts/sim2sim_mujoco_dhav1w.py
+
+
+# —— xTerra_full_conversation_log.pdf ——
+energy-dust/benchmarks                                   # conv: results repo and leaderboard site source
+xfarm/evaluate.py                                        # conv
+xfarm/safe_eval.py                                       # conv
+xfarm/orgcheck.py                                        # conv
+xfarm/kaggle_logs.py                                     # conv
+xfarm/nan_guard.py                                       # conv: stops a bad eval from being scored
+scripts/eval_hs_dhav1w.sh                                # conv
+eval_hs_dhav1w.sh                                        # conv
+score.py                                                 # conv
+selection.py                                             # conv
+sim2real-bench                                           # conv: named in the benchmarking review
+xfarm-cli                                                # conv: named in the benchmarking review
+R/eval/scenarios.csv                                     # conv
+# conv topic: xfarm check — one network, 16 outputs, 50 Hz, no recurrent state in the export
+# conv topic: CPU latency warning vs a 5 ms laptop budget (Pi ~4x a laptop core is an assumption)
+# conv topic: action-std warning above 0.5; eval split from training into its own job
+# conv topic: xfarm render — videos on demand, chosen scenarios only, saved to Drive
+# conv topic: published board had been 1 seed; target is 3 seeds, 21 scenarios
+
+================================================================================
+D05 — BENCHMARK/EVAL RESULTS, METRICS & LEADERBOARD DATA
+================================================================================
+# Writeup: D05_bench_results_writeup.md
+# TLDR:     D05_tldr.md
+benchmarks/
+ops_kit/runs/
+Extreme-S2-S3/benchmarks/
+fast_aux/results/official_eval/
+dark-horse/analysis/
+sim2real-policy/analysis/
+light-matter/V4_B1_*/review/
+thou-shall-climb/xfarm_eval/
+thou-shall-not-drift/xfarm_eval/
+thou-shall-not-fall/xfarm_eval/
+thou-shall-*/metrics/
+h100_results/eval_g4_clock.txt
+h100_results/rudra_download/
+_whatsapp_xterra_extract/eval_analysis/
+_whatsapp_xterra_extract/eval_runs_pulsar/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+benchmarks/LEADERBOARD.csv                               # conv: 30 v1.2.2 rows reported
+benchmarks/LEADERBOARD.md                                # conv
+benchmarks/runs/<policy>/<run-id>/metrics.json           # conv: speed, lateral/yaw error, COT, falls
+benchmarks/runs/<policy>/<run-id>/summary.md             # conv
+benchmarks/runs/<policy>/<run-id>/videos.txt             # conv: Drive links
+results.json                                             # conv
+job_result.json                                          # conv
+metrics.json                                             # conv
+combined_table.json                                      # conv
+combined_cfields0/combined_table.json                    # conv
+B3s2_cap70/results.json                                  # conv
+B3s2_cap75/results.json                                  # conv
+B3s2_cap75_bmax50/results.json                           # conv
+stage1_summary.json                                      # conv
+stage1_clamp_ablation/eval_v122/F3v7_shipped/results.json  # conv
+hybrid_gait/results/RESULT_phase0.md                     # conv
+hybrid_gait/runs/round_c/round_c_summary.json            # conv
+hybrid_gait/runs/stage3_speed_fixes/stage3_summary.json  # conv
+dark/analysis/hs_dhav1w/submission/final/flat/           # conv: effort, grf, tracking, torque, wheels, survival
+dark/analysis/official_sim_20261101_165733/flat/         # conv
+R/eval/results.csv                                       # conv
+GPU_Runner/results/xterra_5031/out/reference/            # conv: farm_base, 23 envs
+GPU_Runner/results/xterra_5038/out/reference/            # conv: farm_real
+# conv sites: xterra-leaderboard.vercel.app, then renamed dark-leaderboard.vercel.app
+# conv runs: baseline kernels; 20261103-182909-him-ppo-a3ba; 20261104-062856-him-ppo-b04c
+# conv topic: leaderboard formula vs a per-metric sum; per-scenario scores logged beside the aggregate
+# conv topic: 4 Dec finalist bench — candidate A 31/105, B 27/105; both 0/5 on the dash and 0/10 on the 25 deg ramp
+# conv topic: team 5709 reported 6th, 6.54 m/s, in the 15 Nov review update
+
+================================================================================
+D06 — HIL STACK & RUN OUTPUTS
+================================================================================
+# Writeup: D06_hil_stack_writeup.md
+# TLDR:     D06_tldr.md
+ops_kit/hil/
+runs/
+runs/hil/
+runs/hil_bench/
+runs/hil_farm/
+runs/hil_runtime/
+_whatsapp_xterra_extract/hil_bench_results/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+# conv topic: HIL on a real Pi 4B, 2-5 Dec only; Mac is the physics body, Pi is onboard, link is Ethernet
+# conv topic: quiet-board policy compute vs the same run with the xterra-live viewer (viewer time is rig-only)
+# conv topic: 3 Dec full-HIL hold; 4 Dec finalist bench (dash and 25 deg ramp both failed)
+# conv topic: 2501-job ladder and the 30-minute soak were plans, not a finished result set
+# conv topic: 22 Nov "Pi unreachable, estimate only" is called stale in the 5 Dec knowledge file
+
+================================================================================
+D07 — RASPBERRY PI / ONBOARD RUNTIME & TIMING
+================================================================================
+# Writeup: D07_pi_runtime_writeup.md
+# TLDR:     D07_tldr.md
+ops_kit/rpi4/
+isaac-policy-bench/core/perturb.py                       # rpi4 profile: action delay uniform 5.5-8.5 ms, jitter 1.5 ms; cites PI_OS_BUDGET_REPORT.md (5 Dec)
+policy_pi_bench2/
+policy_pi_bench2_launch.sh
+policy_pi_bench2_probe.log
+policy_pi_bench2_probe2.log
+policy_pi_bench2_probe3.log
+policy_pi_bench2_run.log
+rpi4_questions.txt
+sim2real-or-real2sim/rpi_bench.py
+light-matter/**/diag/pi_bench.py
+light-matter/**/review/pi/
+xfarm-cli/rpi.txt
+xfarm-cli/xfarm_cli/modules/pi_agent.py
+xfarm-cli/xfarm_cli/modules/pi_client.py
+_whatsapp_xterra_extract/pi_bench/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+# conv topic: inference must finish in 20 ms on a Raspberry Pi 4B
+# conv topic: Pi stack named in the knowledge file — Python 3.14.8, torch 2.15.0, 1800 MHz
+# conv topic: laptop check uses a 5 ms budget; "Pi about 4x a laptop core" is an assumption, not a Pi measurement
+# conv topic: Dec model card "~3-5 ms on Pi 4" is contradicted by the measured Pi computes
+# conv topic: not found in the log — Pi RAM, policy size cap
+# conv topic: RARL MODEL_A used as the policy under the live viewer
+
+================================================================================
+D08 — DEPLOY & RUNTIME CONTRACTS
+================================================================================
+# Writeup: D08_deploy_contracts_writeup.md
+# TLDR:     D08_tldr.md
+**/deploy.yaml
+**/agent.yaml
+**/env.yaml
+final_benchmark_bundle/*/deploy.yaml
+final_benchmark_bundle/*/agent.yaml
+swarming_bots/MODEL_CARD.md
+submit/config/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+deploy.yaml                                              # conv: also written deploy.yml in early notes
+agent.yaml                                               # conv
+env.yaml                                                 # conv
+MODEL_CARD.md                                            # conv: model.card in the submission pack
+SHIP.json                                                # conv
+params/deploy.yaml                                       # conv
+hybrid_gait/submission/deploy.yaml                       # conv
+hybrid_gait/submission/final.pt                          # conv: weights; contract files stay in this division
+submission/final.pt                                      # conv
+# conv topic: export is one TorchScript actor, 16 joint targets, 50 Hz; privileged encoders stay out of the export
+# conv topic: submission pack — .pt, runner, architecture files, model card
+# conv topic: command input 0 to 1, scaled by vx_max from deploy.yaml
+# conv topic: gating / MoE allowed only if the whole switch is inside the TorchScript (16 Nov)
+
+================================================================================
+D09 — OPS, FARM & COMPUTE INFRASTRUCTURE
+================================================================================
+# Writeup: D09_ops_infra_writeup.md
+# TLDR:     D09_tldr.md
+ops_kit/
+ops_kit/isaac/
+claude-supervisor-router/
+deep/param/
+deep_arch/param/                                         # 6 Dec archive. Extra scripts not in deep/param: s2_floor_diagnostic, s2_grip_compare, s2_heldout_choice, s2_round4, s2_round4_collect, s2_streaming_export, s4_physics_profile, s4_smoke_steps, s4_train. Several shared sbatch files also differ.
+PARAM_Rudra_User's_Manual-IIT-Patna copy.pdf             # C-DAC PARAM Rudra HPC cluster manual (IIT Patna)
+GPU_Runner/gpu_runner/
+GPU_Runner/gpu_runner/deploy.py
+GPU_Runner/gpu_runner/bench.py
+GPU_Runner/paramfarm/
+GPU_Runner/templates/
+GPU_Runner/examples/
+xfarm/xfarm/
+xfarm/xfarm/evaluate.py
+xfarm/xfarm/evaljob.py
+xfarm/xfarm/orgcheck.py
+xfarm/xfarm/realism.py
+xfarm/xfarm/randomisation.py
+xfarm/xfarm/render.py
+xfarm/xfarm/deploy_wrap.py
+xfarm/xfarm/doctor.py
+xfarm/config/
+xfarm-cli/xfarm_cli/
+xfarm-cli/xfarm_cli/modules/simulate.py
+xfarm-cli/xfarm_cli/modules/test.py
+xfarm-cli/xfarm_cli/modules/ship.py
+xfarm-cli/xfarm_cli/modules/ship_check.py
+xfarm-cli/xfarm_cli/modules/collisions.py
+
+
+# —— xTerra_full_conversation_log.pdf ——
+energy-dust/xfarm                                        # conv: farm repo (sketched first as "framework")
+energy-dust/benchmarks                                   # conv: where results are pushed
+energy-dust/environments                                 # conv: pulled by the farm
+config/xfarm.yaml                                        # conv
+config/xfarm.example.yaml                                # conv
+config/param.yaml                                        # conv
+config/param.example.yaml                                # conv
+yourconfig/xfarm.yaml                                    # conv: teammate-local copy
+docs/TEAM.md                                             # conv
+docs/ADMIN.md                                            # conv
+INSTR.md                                                 # conv: pinned next to the xfarm README
+TEAM.md                                                  # conv
+GPU_Runner/MASTER.md                                     # conv
+GPU_Runner/jobs/train-t18-sf-b1.yaml                     # conv
+GPU_Runner/jobs/train-t18-sf-b2.yaml                     # conv
+GPU_Runner/jobs/train-t18-sf-b3.yaml                     # conv
+jobs/test-final-20261122-021225-screen.yaml              # conv
+xfarm/cli.py                                             # conv
+xfarm/runjob.py                                          # conv
+site/vercel.json                                         # conv
+site/scripts/xterra-update.sh                            # conv
+.github/workflows/ci.yml                                 # conv
+secrets/pool.enc                                         # conv: name only; password not copied
+kaggle.json                                              # conv: name only; token not copied
+pool.example.json                                        # conv
+# conv targets: Kaggle pool acc01-acc14, Colab via Drive folder "xfarm", PARAM Rudra (a100/h100)
+# conv topic: xfarm doctor, smoke, submit, worker, status, results, promote, logs --live, render, ship
+# conv topic: code shipped as wheels so Kaggle/Colab/PARAM jobs need no GitHub token
+# conv topic: macOS, Windows, and Linux; local train gated by a spec check
+# conv topic: campus-network lock on the leaderboard; blocked page "Not Authorised to use this"
+# conv machines named: cm-rudra, cm-a100, cm-h100
+
+================================================================================
+D10 — VERSION PATCH PACKS & ARCHIVES
+================================================================================
+# Writeup: D10_patch_packs_writeup.md
+# TLDR:     D10_tldr.md
+xterra_v11/
+xterra_v12/
+xterra_v121/
+xterra_v11.tgz
+xterra_v12.tgz
+xterra_v121.tgz
+bench.tgz
+lb_patches.tgz
+benchmarks-0002-network.patch
+benchmarks-0003-logs-panel.patch
+pool-check-fix.patch
+
+
+# —— xTerra_full_conversation_log.pdf ——
+xterra_v11.tgz                                           # conv
+xterra_v12.tgz                                           # conv
+xterra_v121.tgz                                          # conv: org check, unscored stairs/drop, custom train() hook
+xterra_fixes.tgz                                         # conv
+xfarm-v0.2.1-patches.tgz                                 # conv
+xterra_v11/APPLY.md                                      # conv
+xterra_v121/APPLY.md                                     # conv
+APPLY.md                                                 # conv
+APPLY_OS.md                                              # conv
+benchmarks-0001-site.patch                               # conv
+benchmarks-0002-network.patch                            # conv
+benchmarks-0003-logs-panel.patch                         # conv
+lbp3/0001-site-per-run-logs-files-panel.patch            # conv
+environments/0001-envsuite-1.2.1-suite-v1.2.1-vx_max-5.0-dash-speed-re.patch  # conv
+patches/environments/0001-Suite-v1.1-dash_100m-default-grass-marble-standing-2.patch  # conv
+patches/xfarm/0001-xfarm-0.2.0-envsuite-v1.1.0-suite-v1.1-deployability.patch  # conv
+patches/xfarm-prereq/0001-Use-xfarm_repo-config-key-instead-of-framework_repo.patch  # conv
+xfarm/0001-xfarm-0.3.1-pin-envsuite-v1.2.1-suite-v1.2.1-vx_max-.patch  # conv
+# conv branches: fix/eval-speed, fix/pipeline, fix/os-agnostic, fix/nan-guard, feat/logs-live, feat/ship, feat/split-train-eval, speed-fixes
+# conv tags: xfarm v0.2.0, v0.2.1, v0.3.0, v0.3.1, later 2.0.0; environments v1.2.1-1
+
+================================================================================
+D11 — REPORTS, PAPERS & WRITEUPS
+================================================================================
+# Writeup: D11_reports_papers_writeup.md
+# TLDR:     D11_tldr.md
+overleaf_paper/
+report/
+figma-report-templates/
+Report_DHAV_Hy_Speed_Fixes_RoundC_XFarm.pdf
+Report_DHAV_Hy_Speed_Fixes_RoundC_XFarm.tex
+XTerra Robotics Review Meet.pdf
+hybrid_gait/Report_DHAV_Hy_Speed_Fixes_RoundC_XFarm.pdf
+part_train/Report_DHAV_Hy_Speed_Fixes_RoundC_XFarm.pdf
+part_train/Report_DHAV_Hy_Speed_Fixes_RoundC_XFarm.tex
+sim2real-policy/report/
+Aux-PPO/aux_ppo_v2_estimator_report.md
+Aux-PPO/aux_ppo_v2_estimator_report.pdf
+draco/BENCHMARKS.md
+draco/POLICY_BENCHMARK_ANSWERS.md
+draco/POLICY_BENCHMARK_ANSWERS.txt
+submit/report.pdf
+submit/Handwritten.pdf
+_whatsapp_xterra_extract/docs/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+/workspace/project_docs/DHAV-Hy_project_knowledge.md     # conv: 15 sections plus appendices A-W
+REWARD_TERMS.md                                          # conv
+REWARD_TERMS.pdf                                         # conv
+/workspace/reward_audit/REWARD_TERMS.md                  # conv
+/workspace/reward_audit/doc_fill.md                      # conv
+MAX_SPEED_PROOF.md                                       # conv: proof writeup; curve itself is D01
+MAX_SPEED_PROOF.pdf                                      # conv
+deep/WHAT_WE_DID.md                                      # conv
+hybrid_gait/results/RESULT_phase0.md                     # conv
+docs/v0_3.md                                             # conv
+docs/v1_2.md                                             # conv
+Meet.pdf                                                 # conv: behaviour and stability review, 22 Nov
+# conv doc: Google Doc reward-term audit (velocity, command, drift, smoothness tables)
+# conv doc: team-checklist Google Doc (Kaggle, Colab, GitHub, phone verification)
+# conv report: DHAV-Hy speed-fixes, Round-C, and full xfarm testing summary (22 Nov)
+# conv knowledge-file sections: timeline; reward breakdown; checks and correlation; assumptions; gaps
+
+================================================================================
+D12 — DESIGN RECORDS, DOCS & PROJECT NOTES
+================================================================================
+# Writeup: D12_design_docs_writeup.md
+# TLDR:     D12_tldr.md
+DHAV-Hy_project_knowledge.md
+dark_model_review.md
+ideas.txt
+imp.txt
+notes.md
+run.md
+story.md
+summary.md
+ops_kit/docs/
+dark/docs/
+dark/sf28_full/SIM2REAL_ASSUMPTIONS.md
+dark-horse/docs/
+himloco-train/docs/
+fast_aux/docs/
+stage2-policy/docs/
+hybrid_gait_broken_lego_bricks/SIM2REAL_ASSUMPTIONS.md
+draco/PIPELINE.md
+pulsar-design/stages/
+pulsar-design/reference/
+pulsar-design/reports/
+pulsar-design/PIPELINE.md
+pulsar-design/LEDGER.md
+pulsar-design/HANDOFF.md
+pulsar-design/DISCUSSION_LOG.md
+pulsar-design/EXPERIMENT_LOG.md
+pulsar-design/REWARDS.md
+pulsar-design/VALUES.md
+pulsar-design/LARGE_FILES.md
+GPU_Runner/docs/
+xfarm/docs/
+xfarm-cli/docs/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+ARCHITECTURE.md                                          # conv
+AGENTS.md                                                # conv
+CLAUDE.md                                                # conv
+summary.md                                               # conv
+xterra_discord_compiled_2026-11-30.md                    # conv
+xterra_pipeline.png                                      # conv: full pipeline diagram
+xterra_pipeline_simple.png                               # conv: landscape diagram
+# conv topic: pipeline — read paper, write policy, smoke, Kaggle/Colab pool, log, promote to PARAM
+# conv topic: subteams collapsed to val/results plus infra (you + 1)
+# conv topic: assumptions live in the max-speed proof and in knowledge-file section 11
+# conv topic: Isaac Sim / Isaac Lab considered and set aside; training stays in mjlab
+# conv topic: resume line used in chat — DHAV-Hy: RL Locomotion for a 16-Joint Wheeled Quadruped
+
+================================================================================
+D13 — ORGANIZER MATERIAL, LICENSES & SUBMISSION PACKAGING
+================================================================================
+# Writeup: D13_organizer_submission_writeup.md
+# TLDR:     D13_tldr.md
+xTerra.pdf
+dark/organizer_material/
+dark/xTerra Robotics.pdf
+himloco-train/xTerra Robotics.pdf
+dark/licenses/
+dark-horse/licenses/
+himloco-train/licenses/
+_whatsapp_xterra_extract/organizer_kit/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+xTerra.pdf                                               # conv: standing start; no numeric vx_max in the PDF
+starter.zip                                              # conv: asset pack shared with the team
+# conv topic: 16 Nov — gating and hand-written MoE allowed inside TorchScript
+# conv topic: stairs dropped from the real test; sprint plus light uneven terrain
+# conv topic: 18 Nov URDF limit correction
+# conv topic: one fall or self-collision fails; evaluator does not clip the policy output
+# conv topic: ship target is the energy-dust/dark layout plus the organiser PDF
+# conv topic: organiser timeline is section 13 of DHAV-Hy_project_knowledge.md
+
+================================================================================
+D14 — MEDIA: FIGURES, VIDEOS, PHOTOS
+================================================================================
+# Writeup: D14_media_writeup.md
+# TLDR:     D14_tldr.md
+Claude outputs/
+parth-2-summary.png
+Aux-PPO/figures/
+draco/assets/
+draco/videos/
+hybrid_gait_broken_lego_bricks/videos/
+thou-shall-*/video/
+submit/videos/
+_whatsapp_xterra_extract/media/
+_whatsapp_xterra_extract/media/videos/
+_whatsapp_xterra_extract/media/photos/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+xterra_pipeline.png                                      # conv
+xterra_pipeline_simple.png                               # conv
+logs_panel.png                                           # conv: leaderboard logs panel
+login.png                                                # conv
+env_collage.png                                          # conv
+screenshot.png                                           # conv
+fig_curve.png                                            # conv
+fig_dash.png                                             # conv
+fig_ladder.png                                           # conv
+fig_reduced.png                                          # conv
+fig_T2.png                                               # conv
+fig_wheel.png                                            # conv
+videos.txt                                               # conv: Drive video index per run
+# conv plots under dark/analysis/.../flat/: effort, grf, pose_tracking, progress, smoothness, stability, survival, timeseries, torque, tracking, wheels
+# conv topic: videos for scored runs; later, render only the scenarios you name, onto Drive
+
+================================================================================
+D15 — RESEARCH NOTES & LITERATURE SURVEY
+================================================================================
+# Writeup: D15_research_notes_writeup.md
+# TLDR:     D15_tldr.md
+reports/
+research_notes/
+go1_velocity_rl/devices/                                 # mock-PS resource extracts: RL curricula, sims, papers
+go1_velocity_rl/devices/mock_resources_digest.md
+go1_velocity_rl/devices/mock_resources_combined.md
+go1_velocity_rl/devices/mock_resources_extract.json
+
+
+# —— xTerra_full_conversation_log.pdf ——
+REWARD_TERMS.md                                          # conv: reward-term audit
+/workspace/reward_audit/doc_fill.md                      # conv
+# conv topic: reward vs speed — divergence, IoU, correlation, covariance, gradient cosine
+# conv topic: five drift terms merged (lane, off-direction, sideways speed, heading, yaw rate with no turn)
+# conv topic: action-rate and smoothness penalties normalised by speed
+# conv topic: "done" for the reward job — filled doc, every reward used so far, all metrics
+# conv topic: paper-to-policy is the front of the pipeline; the log has no separate literature folder
+
+================================================================================
+D16 — TESTS (NON-TRAINING)
+================================================================================
+# Writeup: D16_tests_writeup.md
+# TLDR:     D16_tldr.md
+stage2-policy/tests/
+GPU_Runner/tests/
+xfarm/tests/
+xfarm-cli/tests/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+tests/test_v11.py                                        # conv
+tests/test_v12.py                                        # conv
+tests/test_v121.py                                       # conv
+tests/test_smoke.py                                      # conv
+tests/test_api.py                                        # conv
+tests/test_ship.py                                       # conv
+tests/test_nan_guard.py                                  # conv
+tests/test_speed_fixes.py                                # conv
+tests/test_eval_isolation.py                             # conv
+tests/test_logs.py                                       # conv
+tests/test_local_specs.py                                # conv
+tests/test_instr.py                                      # conv
+tests/test_codepack.py                                   # conv
+tests/test_mjlab_adapter.py                              # conv
+xfarm/tests/test_speed_fixes.py                          # conv
+hybrid_gait/tests/test_handwritten_layer.py              # conv
+hybrid_gait/tests/test_module_guards.py                  # conv
+conftest.py                                              # conv
+# conv counts cited in chat: environments 64 / 84 / 116 / 165; xfarm 97, then 115, then 218 on macOS
+
+================================================================================
+D17 — COMMUNICATION CAPTURES & EXTRACT BUNDLES
+================================================================================
+# Writeup: D17_comm_captures_writeup.md
+# TLDR:     D17_tldr.md
+aerofreak_all_2026-12-05.pdf
+xTerra_Discord_Summary.pdf
+_aerofreak_extract/
+_aerofreak_extract/README.md
+_aerofreak_extract/KEY_FACTS.md
+_aerofreak_extract/AEROFREAK_FILTERED.md
+_aerofreak_extract/messages_by_category.json
+_aerofreak_extract/raw_full_text.txt
+_whatsapp_xterra_extract/
+_whatsapp_xterra_extract/README.md
+_whatsapp_xterra_extract/MANIFEST.json
+
+
+# —— xTerra_full_conversation_log.pdf ——
+xTerra_full_conversation_log.pdf                         # conv: this export, 3 Nov-6 Dec 2026
+xterra_discord_compiled_2026-11-30.md                    # conv
+DHAV-Hy_project_knowledge.md                             # conv: chat plus Mac files plus Discord; sections 1-15
+# conv topic: team DMs (pool password, task id, Drive link, dataset slug) — secrets not copied here
+# conv topic: agent prompts — fresh setup, train, test, ship, sync to suite v1.2.2
+# conv topic: Discord analyzer notes folded into the 15 Nov review (gating, stairs, URDF, 20 ms)
+
+================================================================================
+D18 — PROJECT SETUP & DEPENDENCY MANIFESTS
+================================================================================
+# Writeup: D18_project_setup_writeup.md
+# TLDR:     D18_tldr.md
+requirements.txt
+
+
+# —— xTerra_full_conversation_log.pdf ——
+pyproject.toml                                           # conv
+uv.lock                                                  # conv: relocked when the envsuite pin changes
+package.json                                             # conv: leaderboard site
+vercel.json                                              # conv
+config/xfarm.example.yaml                                # conv
+config/param.example.yaml                                # conv
+config.example.yaml                                      # conv
+pool.example.json                                        # conv
+# conv topic: uv sync --extra train --extra kaggle --extra dev
+
+================================================================================
+D19 — EXCLUDED: POLICY-TRAINING-ONLY (reference only, not included content)
+================================================================================
+# Writeup: D19_excluded_training_writeup.md
+# TLDR:     D19_tldr.md
+HIM-PPO/
+deep_arch/policies/                                      # exported policies in the 6 Dec archive
+deep_arch/deep/training/
+deepak_HIM-PPO/
+dark-alt/
+policies/
+swarming_bots/                                           # weights; MODEL_CARD.md kept in D08
+quadruped-1106-submission/training_code/
+train_fast/training/
+train_bench/
+training-runs/
+walkthrough/dummy-policy/
+kaggle_xterra_unified_slip_ppo/                          # keep eval_summary.json only if desired
+*/train/
+*/training/
+*/checkpoints/
+*/weights/
+*/submission/*.pt
+*/policies/*.pt
+emin_job-/experiments/
+pulsar-design/policies/
+pulsar-design/experiments/
+light-matter/**/training_envs/train_*.py
+TRAINING_PLAYBOOK.md
+FINAL_V3_*.zip
+V1.zip
+xfarm-*.patch
+xfarm-v0.2.1-patches.tgz
+xfarm-v0.2.1/
+
+
+# —— xTerra_full_conversation_log.pdf ——
+HIM-PPO                                                  # conv: first policy run through xfarm
+xfarm/him_ppo.py                                         # conv
+policy.py                                                # conv: per-experiment training hook
+experiments/my-idea/config.yaml                          # conv
+experiments/him-ppo/config.yaml                          # conv
+rewards.py                                               # conv
+_rewards.py                                              # conv
+xfarm/rewards_map.py                                     # conv
+examples/zero_policy.py                                  # conv
+final.pt                                                 # conv
+policy.pt                                                # conv
+warm.pt                                                  # conv
+final_weights.pt                                         # conv
+model_0.pt through model_499.pt                          # conv: training checkpoints
+runs/him-ppo/20261103-182909-him-ppo-a3ba/               # conv: train log, MUJOCO_LOG.TXT, export
+train/health.json                                        # conv
+hybrid_gait/candidates/F3v7/final.pt                     # conv
+dark/hybrid_gait/tactics/handwritten_layer.py            # conv: training-time gait switch
+# conv topic: custom train() hook added in v1.2.1; rsl_rl on-policy runner is the default
+# conv topic: budgets named in chat — 15 min, 30 min, 50-iter smoke, 2000 iter x 4096 envs
+# conv repos named as training-only: him-policies, deepak_him-ppo, rma, himloco-train
+
+================================================================================
+D20 — BORDERLINE / DUAL-USE
+================================================================================
+# Writeup: D20_borderline_writeup.md
+# TLDR:     D20_tldr.md
+ops_kit/rewards/                                         # reward analysis for training
+policy_pi_bench2/*.pt                                    # trained nets used as bench inputs
+GPU_Runner/                                              # dual-use farm; non-train modules in D09
+deep_arch/                                               # 6 Dec deep archive; envs in D03, param in D09, policies and training in D19
+xfarm/                                                   # dual-use; eval/realism modules in D09
+xfarm-cli/                                               # dual-use; non-train modules in D09/D07
+pulsar-design/                                           # docs in D12; experiments/policies in D19
+
+
+# —— xTerra_full_conversation_log.pdf ——
+xfarm                                                    # conv: farm plus the training runner
+GPU_Runner                                               # conv: Rudra jobs; eval outputs are in D05
+hybrid_gait                                              # conv: speed-fix branch; results split out above
+REWARD_TERMS.md                                          # conv: audit of training rewards; the analysis is D15
+sim2real-policy                                          # conv: named beside training repos in the 18 Nov notes
+sim2real-bench                                           # conv: bench review; harness side is D04
+

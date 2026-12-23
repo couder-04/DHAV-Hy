@@ -1,0 +1,11 @@
+goal: Train sf_brake_sprint
+submitter: team
+code: release-src/train-sf_brake_sprint-20261129-074102
+command: python train_job.py sf_brake_sprint
+est_hours: 0.21
+bots: 4096
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

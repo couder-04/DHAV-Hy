@@ -1,0 +1,92 @@
+{
+  "case": {
+    "id": "om/ps_pay10_commm14_vx+6",
+    "catalog": "om",
+    "backend": "drive",
+    "scorer": "om",
+    "spec": {
+      "secs": 12.0,
+      "cmd": "0:6,0",
+      "steer": false,
+      "kind": "run",
+      "v": 6.0,
+      "track": 6,
+      "payload": [
+        10.0,
+        -7.000000000000001,
+        -7.000000000000001,
+        14.000000000000002
+      ]
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 5,
+  "set_id": 49,
+  "set_name": "edge_all_plant",
+  "factors": {
+    "motor_strength_global": 0.8,
+    "backlash": 0.01,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "motor_strength_global": 0.8,
+      "wheel_vnl": 34.0
+    },
+    "s2r": {},
+    "rz": {
+      "backlash_rad": 0.01
+    },
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {
+    "joint_friction": "om/ps_pay10_commm14_vx+6 defines its own joint_friction; the case keeps it",
+    "payload": "om/ps_pay10_commm14_vx+6 defines its own payload; the case keeps it",
+    "push": "om/ps_pay10_commm14_vx+6 defines its own push; the case keeps it"
+  },
+  "pinned": [
+    "backlash",
+    "joint_friction",
+    "load_sim",
+    "motor_strength_global",
+    "payload",
+    "push",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

@@ -1,0 +1,864 @@
+Do not use any tools or run any commands. Everything you need is in this message. Answer directly.
+
+TASK D - TRAINING DESIGN, DATA PROCESSING AND EXPERIMENT PLAN for the Stage 2 estimator below.
+Cover: (1) data processing of the 32k set: nominal piles (77-98 % rows at nominal) and reweighting/balanced sampling, fall data (cut at first bad step, tag time-to-fall, 'fall within H' head), episode vs window sampling, per-world splits and held-out driver, label noise (push_recent bug: 2/3 of push labels have no push), normalising targets. (2) losses: heteroscedastic Gaussian NLL pitfalls and fixes (beta-NLL Seitzer 2022, variance warm-up, sigma floor), mixture heads, multi-task weighting (uncertainty weighting Kendall 2018, GradNorm, PCGrad), class imbalance, calibration (temperature, isotonic), auxiliary next-frame prediction, posterior-collapse-to-prior for constants and how to measure Bayes-optimal shrinkage. (3) optimisation: AdamW, LR schedules, dropout/weight decay, sequence length, batch, early stopping per head, seeds. (4) evaluation that separates 'no evidence yet' from 'failed to learn' (score vs time since start and vs evidence). (5) a factorial experiment plan (permutations of input design x memory architecture x loss) small enough for A100 GPU-hours, with the fewest runs that answer the main questions (fractional factorial, seeds, stopping rules). Review guesser.py and train.py below for these points.
+Write as an engineering report: equations with every symbol named, units, worked numbers for OUR robot (50 Hz, 12 s episodes, ~0.4M-weight budget, Pi-class CPU), the paper/source behind each claim (authors, year, venue) and say when you are unsure. No marketing words. For each idea give: what it is, how it works (maths), why it should work for our problem, when it fails, cost per 20 ms step, and a concrete testable hypothesis (prediction + the experiment that settles it). End with a ranked shortlist and the open questions.
+
+=== PROBLEM ===
+# S2 problem definition (draft T1, 24 Nov 2026) - Pulsar, blind 16-joint wheeled quadruped (4 legs x hip/thigh/calf/wheel)
+
+JOB. A causal network g reads the robot's own frames x_1..x_t (60 numbers every 20 ms, 50 Hz, evaluator-fixed) and
+outputs, every tick, a belief about hidden truths z_t: for each amount a mean mu and spread sigma (Gaussian), for each
+yes/no a probability p. Ideal output = the posterior p(z_t | x_1..x_t). Readers: S3 (safe speed limits), S4 (the
+policy, actor ~1M weights per organiser guidance), S5 (guard).
+
+FRAME x_t (60): cmd vx,vy,wz (3) | gyro x0.25 (3) | gravity unit vector in body (3) | 16 joint angles minus stand pose
+(wheel angles zeroed) | 16 joint speeds x0.05 | last action (16) | pose cmd height,pitch,roll (3).
+Real-robot errors present in data: cmd delay 0-60 ms, obs delay 0-40 ms, jitter, frame drop, loop-rate jitter,
+bias, noise, rounding, gear play.
+
+TARGETS (targets.py; 67 recorded, 53 guessed by default: 42 Gaussian, 11 yes/no):
+- fast state (tau 0.02-2 s, ICC 0.05-0.65): vx vy vz height vx_com vy_com, contact x4 (yes/no), slip x4, slip_flag x4
+- world constants (fixed per episode, ICC 1): grip, payload, payload_z, slope, side_slope, motor, rolling, sinkage,
+  stickiness, air_drag, resistance, cmd_delay_ms, obs_delay_ms, tick_s, bus_sag, battery_r
+- events: push_recent, drop_recent, saturated (yes/no); new (decided 24 Nov): fall within H (H 0.5 or 1 s open)
+- effort: use_j = |tau|/limit for 16 joints
+Some constants are visible only after an event (grip after slip, motor after saturation); label modes M1 true /
+M2 lower bound until the event / M3 always-visible margin are open.
+
+LOSS. Gaussian NLL log sigma + (y-mu)^2/(2 sigma^2); weighted BCE for yes/no (p corrected by logit - log w).
+Model selection per guess: gain over the train-mean prior, mean over heads (decided 23 Nov).
+
+DATA (32k collection, 24 Nov): 29,022 episodes x 12 s, 8 driver policies (4 gait families), max-entropy world draws,
+96.7 h recorded, 74.3 h before the fall cut, 38.5 % of episodes fall (median 4.0 s; driven by delays).
+Each slow constant is off-nominal in 2,976-6,808 episodes; 19-25 % of those have < 4 s before the cut.
+Piles at nominal 77-98 % of rows for many constants. Split 64/16/20 by episode.
+
+WHAT WENT WRONG BEFORE (round 1c, 1,309 worlds, H1 = age-layered history (10 raw frames + 8 thinned every 5th +
+2 running averages T=1,3 s) -> MLP ~0.41M): fast states learn (vx R2 0.81); constants stay at the mean
+(pred spread 7-37 % of true), no gain after 6 s -> no memory over seconds. Causes found: too few worlds, no dropout,
+pooled early stop, biased BCE, sequence path drops the mask.
+
+CANDIDATES BUILT (nets.py, all ~0.4M weights, causal on the per-step channel stream): A TCN + slow EMA bank,
+B fast+slow GRU, C gated linear recurrence (LRU, tau 0.2-20 s), D token transformer over age-gathered rows.
+Inputs today: sense.py layered history, fills (random N(mean,std) + mask at start), EMA fades a=exp(-dt/T),
+fade bank 0.1..6.4 s, theory T* = (sigma^2 dt / 4 r^2)^(1/3).
+
+CONSTRAINTS. Causal, streaming at 50 Hz, same code in sim and on a Pi-class robot (latency not measured), start with
+no past (fill + mask), blind (60 numbers only), official actuator config, no training on the laptop.
+
+MEASURES. Per guess on held-out episodes: NLL gain over prior, R2, calibration (|y-mu|<sigma ~ 68 %), AUC/Brier for
+yes/no; split by time since start, by evidence (before/after first slip or saturation), near/far from a fall,
+held-out driver.
+
+=== guesser.py ===
+"""The Stage 2 guesser (D20): H1 core with switches, plus the rivals of page s2-h1v.
+
+H1 core   features (F1 | F2 | F3 | count) -> scale -> MLP -> heads       (s2-h1m)
+H2 switch time filters (Conv1d over F1's newest frames) feed the MLP
+H3 switch a GRU over the frames replaces F3                               (SequenceGuesser, temporal="gru")
+fade C    learned fades a = sigmoid(theta) per channel replace F3         (SequenceGuesser, temporal="ema")
+H4 switch physics channels in the frames (sense.physics_channels; a data option, not a model part)
+H5 switch a summary m; a decoder f(newest frame, action, mu, m) predicts the next frame (training loss)
+heads     amounts: mean + log spread (Gaussian NLL) or a mixture (MDN); yes/no: a logit (cross-entropy)
+rival     cross-attention: one learned query per guess over frame tokens
+
+Every model keeps its scalers as buffers, so a checkpoint is usable on its own.
+"""
+from dataclasses import dataclass, field, asdict
+import math
+
+import numpy as np
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+ACTS = {"elu": nn.ELU, "relu": nn.ReLU, "silu": nn.SiLU, "tanh": nn.Tanh}
+LOG_SIG = (-7.0, 5.0)
+
+
+@dataclass
+class Cfg:
+    n_in: int                       # feature width (after layer ablation)
+    n_ch: int                       # channels per frame
+    kinds: list                     # per guess: "gauss" or "bern"
+    slices: dict                    # layer -> (start, end) in the feature vector
+    n_raw: int = 10
+    n_thin: int = 8
+    hidden: tuple = (256, 128)
+    act: str = "elu"
+    arch: str = "mlp"               # "mlp" | "attention"
+    h2_filters: int = 0             # 0 = H2 off; else filters per kernel
+    h2_kernels: tuple = (2, 3, 5)   # 2 ~ a derivative, longer ~ lags
+    h5_summary: int = 0             # 0 = H5 off; else size of the summary m
+    h5_hidden: int = 128
+    h5_weight: float = 0.5
+    mdn: int = 0                    # 0 = one Gaussian; else mixture components
+    learned_fill: bool = False      # fake F1/F2 rows (mask = 0) replaced by a learned row each (needs use_mask)
+    attn_d: int = 64
+    attn_head_hidden: int = 64
+    temporal: str = ""              # "" | "gru" | "ema"  (sequence models only)
+    gru_hidden: int = 64
+    ema_fades: tuple = (1.0, 3.0)   # start values of the learned fades (s)
+    n_next: int = 38
+    n_act: int = 16
+    extra: dict = field(default_factory=dict)
+
+    def todict(self):
+        return asdict(self)
+
+
+def mlp(sizes, act, last_act=False):
+    layers = []
+    for i in range(len(sizes) - 1):
+        layers.append(nn.Linear(sizes[i], sizes[i + 1]))
+        if i < len(sizes) - 2 or last_act:
+            layers.append(ACTS[act]())
+    return nn.Sequential(*layers)
+
+
+class Heads(nn.Module):
+    """Gaussian (or mixture) heads for amounts, logits for yes/no, in one linear layer."""
+
+    def __init__(self, n_h, kinds, mdn):
+        super().__init__()
+        self.g = [i for i, k in enumerate(kinds) if k == "gauss"]
+        self.b = [i for i, k in enumerate(kinds) if k == "bern"]
+        self.mdn = mdn
+        per = 3 * mdn if mdn else 2
+        self.lin = nn.Linear(n_h, per * len(self.g) + len(self.b))
+
+    def forward(self, h):
+        o = self.lin(h)
+        ng = len(self.g)
+        out = {}
+        if self.mdn:
+            M = self.mdn
+            gm = o[..., : 3 * M * ng].reshape(*o.shape[:-1], ng, 3, M)
+            out["logit_pi"], out["mu_m"] = gm[..., 0, :], gm[..., 1, :]
+            out["logsig_m"] = gm[..., 2, :].clamp(*LOG_SIG)
+            pi = out["logit_pi"].softmax(-1)
+            mu = (pi * out["mu_m"]).sum(-1)
+            var = (pi * (out["logsig_m"].exp() ** 2 + out["mu_m"] ** 2)).sum(-1) - mu ** 2
+            out["mu"], out["logsig"] = mu, 0.5 * var.clamp_min(1e-12).log()
+            rest = o[..., 3 * M * ng:]
+        else:
+            out["mu"], out["logsig"] = o[..., :ng], o[..., ng:2 * ng].clamp(*LOG_SIG)
+            rest = o[..., 2 * ng:]
+        out["logit"] = rest
+        return out
+
+
+class Core(nn.Module):
+    """Normalised features -> trunk -> heads (+ H2 filters, + H5 summary and decoder)."""
+
+    def __init__(self, c: Cfg):
+        super().__init__()
+        self.c = c
+        n_in = c.n_in
+        f1 = c.slices.get("F1")
+        self.f1 = f1
+        if c.h2_filters and f1:
+            self.convs = nn.ModuleList(nn.Conv1d(c.n_ch, c.h2_filters, k) for k in c.h2_kernels)
+            n_conv = sum(c.h2_filters * (c.n_raw - k + 1) for k in c.h2_kernels)
+            n_in = n_in + n_conv
+        else:
+            self.convs = None
+        self.trunk = mlp((n_in,) + tuple(c.hidden), c.act, last_act=True)
+        self.heads = Heads(c.hidden[-1], c.kinds, c.mdn)
+        if c.h5_summary:
+            self.summary = nn.Linear(c.hidden[-1], c.h5_summary)
+            n_g = sum(k == "gauss" for k in c.kinds)
+            n_dec = (c.n_ch if f1 else 0) + c.n_act + n_g + c.h5_summary
+            self.decoder = mlp((n_dec, c.h5_hidden, c.n_next), c.act)
+        else:
+            self.summary = None
+
+    def forward(self, xn, act_n=None):
+        parts = [xn]
+        if self.convs is not None:
+            a, b = self.f1
+            f1 = xn[..., a:b].reshape(-1, self.c.n_raw, self.c.n_ch).transpose(1, 2)   # (B, C, time)
+            parts += [F.elu(conv(f1)).flatten(1) for conv in self.convs]
+            parts = [parts[0].reshape(-1, parts[0].shape[-1])] + parts[1:]
+        h = self.trunk(torch.cat(parts, -1))
+        out = self.heads(h)
+        if self.summary is not None:
+            m = self.summary(h)
+            out["summary"] = m
+            dec = [m, out["mu"]]
+            if self.f1:
+                a, b = self.f1
+                dec.insert(0, xn.reshape(-1, xn.shape[-1])[:, b - self.c.n_ch:b])   # the newest frame
+            if act_n is None:
+                act_n = torch.zeros(h.shape[0], self.c.n_act, device=h.device)
+            dec.insert(1, act_n.reshape(h.shape[0], -1))
+            out["next"] = self.decoder(torch.cat(dec, -1))
+        return out
+
+
+class Scalers(nn.Module):
+    def __init__(self, n_in, n_y, n_next, n_act):
+        super().__init__()
+        for name, n in (("x", n_in), ("y", n_y), ("nx", n_next), ("a", n_act)):
+            self.register_buffer(f"{name}_m", torch.zeros(n))
+            self.register_buffer(f"{name}_s", torch.ones(n))
+        self.register_buffer("calib", torch.ones(n_y))      # c_k, set after training (gauss only)
+
+    def fit(self, X, Y, NX, A, kinds):
+        import numpy as np
+        for name, v in (("x", X), ("nx", NX), ("a", A)):
+            getattr(self, f"{name}_m").copy_(torch.tensor(np.nanmean(v, 0)))
+            getattr(self, f"{name}_s").copy_(torch.tensor(np.nanstd(v, 0)).clamp_min(1e-6))
+        g = [i for i, k in enumerate(kinds) if k == "gauss"]
+        ym, ys = np.zeros(Y.shape[1]), np.ones(Y.shape[1])
+        ym[g], ys[g] = np.nanmean(Y[:, g], 0), np.maximum(np.nanstd(Y[:, g], 0), 1e-6)
+        self.y_m.copy_(torch.tensor(ym))
+        self.y_s.copy_(torch.tensor(ys))
+
+
+class Guesser(nn.Module):
+    """Feature-path model: H1 core (mlp) or the cross-attention rival."""
+
+    def __init__(self, c: Cfg):
+        super().__init__()
+        self.c = c
+        self.sc = Scalers(c.n_in, len(c.kinds), c.n_next, c.n_act)
+        self.g = [i for i, k in enumerate(c.kinds) if k == "gauss"]
+        self.b = [i for i, k in enumerate(c.kinds) if k == "bern"]
+        if c.learned_fill:
+            if not ("mask" in c.slices and "F1" in c.slices and "F2" in c.slices):
+                raise ValueError("learned_fill needs use_mask and both F1 and F2")
+            m = c.slices["mask"]
+            self.fill_param = nn.Parameter(torch.zeros(m[1] - m[0], c.n_ch))
+        if c.arch == "mlp":
+            self.core = Core(c)
+        elif c.arch == "attention":
+            self.core = Attention(c)
+        else:
+            raise ValueError(c.arch)
+
+    def norm_x(self, x):
+        xn = ((x - self.sc.x_m) / self.sc.x_s).clamp(-10, 10)
+        m = self.c.slices.get("mask")
+        if m is not None:
+            xn = torch.cat([xn[:, :m[0]], x[:, m[0]:m[1]], xn[:, m[1]:]], -1)   # the mask stays 0/1
+            if self.c.learned_fill:
+                xn = self._learned_fill(xn, x[:, m[0]:m[1]])
+        return xn
+
+    def _learned_fill(self, xn, mask):
+        """Masked rows (fill) -> a learned row per slot: xn_row = m * xn_row + (1 - m) * p_row."""
+        a = self.c.slices["F1"][0]
+        n_rows = mask.shape[1]
+        rows = xn[:, a:a + n_rows * self.c.n_ch].reshape(-1, n_rows, self.c.n_ch)
+        m = mask.unsqueeze(-1)
+        rows = m * rows + (1 - m) * self.fill_param
+        return torch.cat([xn[:, :a], rows.flatten(1), xn[:, a + n_rows * self.c.n_ch:]], -1)
+
+    def forward(self, x, act=None):
+        act_n = None if act is None else (act - self.sc.a_m) / self.sc.a_s
+        return self.core(self.norm_x(x), act_n)
+
+    @torch.no_grad()
+    def predict(self, x, act=None):
+        """Real units: mu and sigma for amounts (sigma calibrated by c_k), p for yes/no."""
+        o = self.forward(x, act)
+        return to_units(self, o)
+
+
+def to_units(model, o):
+    sc, g, b = model.sc, model.g, model.b
+    mu = o["mu"] * sc.y_s[g] + sc.y_m[g]
+    sig = o["logsig"].exp() * sc.y_s[g] * sc.calib[g]
+    return {"mu": mu, "sigma": sig, "p": torch.sigmoid(o["logit"]), "summary": o.get("summary")}
+
+
+class Attention(nn.Module):
+    """One learned query per guess over frame tokens (F1 rows, F2 rows, F3 rows): alpha_k(age) is readable."""
+
+    def __init__(self, c: Cfg):
+        super().__init__()
+        self.c = c
+        d = c.attn_d
+        self.rows = []
+        for name in ("F1", "F2", "F3"):
+            if name in c.slices:
+                a, b = c.slices[name]
+                self.rows += [(a + i * c.n_ch, a + (i + 1) * c.n_ch) for i in range((b - a) // c.n_ch)]
+        self.count = c.slices.get("count")
+        both = "F1" in c.slices and "F2" in c.slices
+        self.mask = c.slices.get("mask") if both else None                   # fake tokens get logit -inf
+        self.key, self.val = nn.Linear(c.n_ch, d), nn.Linear(c.n_ch, d)
+        self.pos = nn.Parameter(torch.zeros(len(self.rows), d))
+        K = len(c.kinds)
+        self.q = nn.Parameter(torch.randn(K, d) / math.sqrt(d))
+        self.guess_emb = nn.Parameter(torch.zeros(K, d))
+        n_in = d + (1 if self.count else 0)
+        self.head = mlp((n_in, c.attn_head_hidden, 2), c.act)
+        self.kinds = c.kinds
+
+    def forward(self, xn, act_n=None):
+        tok = torch.stack([xn[:, a:b] for a, b in self.rows], 1)             # (B, n_tok, C)
+        k, v = self.key(tok) + self.pos, self.val(tok) + self.pos
+        att = torch.einsum("kd,btd->bkt", self.q, k) / math.sqrt(self.c.attn_d)
+        if self.mask is not None:
+            real = xn[:, self.mask[0]:self.mask[1]] > 0.5                     # F1/F2 tokens; F3 tokens always real
+            real = torch.cat([real, torch.ones(real.shape[0], len(self.rows) - real.shape[1], dtype=torch.bool,
+                                               device=real.device)], 1)
+            att = att.masked_fill(~real.unsqueeze(1), float("-inf"))
+        alpha = att.softmax(-1)                                               # (B, K, n_tok)
+        z = torch.einsum("bkt,btd->bkd", alpha, v) + self.guess_emb
+        if self.count:
+            z = torch.cat([z, xn[:, self.count[0]:self.count[1]].unsqueeze(1).expand(-1, z.shape[1], -1)], -1)
+        o = self.head(z)                                                      # (B, K, 2)
+        g = [i for i, kk in enumerate(self.kinds) if kk == "gauss"]
+        b = [i for i, kk in enumerate(self.kinds) if kk == "bern"]
+        return {"mu": o[:, g, 0], "logsig": o[:, g, 1].clamp(*LOG_SIG), "logit": o[:, b, 0], "alpha": alpha}
+
+
+class LearnedEMA(nn.Module):
+    """Fade method C: a = sigmoid(theta) per fade and channel, bias-corrected like option C."""
+
+    def __init__(self, n_ch, fades_s, dt=0.02):
+        super().__init__()
+        a = torch.tensor([math.exp(-dt / T) for T in fades_s]).unsqueeze(1).repeat(1, n_ch)
+        self.theta = nn.Parameter(torch.log(a / (1 - a)))
+
+    def fades_s(self, dt=0.02):
+        a = torch.sigmoid(self.theta)
+        return -dt / torch.log(a)
+
+    def forward(self, x):                                                      # x (B, T, C) -> (B, T, n_fade * C)
+        a = torch.sigmoid(self.theta)                                         # (n_fade, C)
+        s = torch.zeros(x.shape[0], *a.shape, device=x.device)
+        out = []
+        apow = torch.ones_like(a)
+        for t in range(x.shape[1]):
+            s = a * s + (1 - a) * x[:, t].unsqueeze(1)
+            apow = apow * a
+            out.append((s / (1 - apow)).flatten(1))
+        return torch.stack(out, 1)
+
+
+class SequenceGuesser(nn.Module):
+    """Whole-episode model for H3 (GRU in place of F3) and fade method C (learned fades in place of F3)."""
+
+    def __init__(self, c: Cfg, n_f12):
+        super().__init__()
+        self.c = c
+        if c.temporal == "gru":
+            self.temporal, n_t = nn.GRU(c.n_ch, c.gru_hidden, batch_first=True), c.gru_hidden
+        elif c.temporal == "ema":
+            self.temporal, n_t = LearnedEMA(c.n_ch, c.ema_fades), c.n_ch * len(c.ema_fades)
+        else:
+            raise ValueError(c.temporal)
+        slices = dict(c.slices)
+        slices["F3"] = (n_f12, n_f12 + n_t)
+        slices.pop("count", None)
+        c2 = Cfg(**{**c.todict(), "n_in": n_f12 + n_t, "slices": slices})
+        self.core = Core(c2)
+        self.sc = Scalers(n_f12, len(c.kinds), c.n_next, c.n_act)
+        self.register_buffer("ch_m", torch.zeros(c.n_ch))
+        self.register_buffer("ch_s", torch.ones(c.n_ch))
+        self.g = [i for i, k in enumerate(c.kinds) if k == "gauss"]
+        self.b = [i for i, k in enumerate(c.kinds) if k == "bern"]
+
+    def forward(self, f12, ch, act=None):
+        B, T = f12.shape[:2]
+        x1 = ((f12 - self.sc.x_m) / self.sc.x_s).clamp(-10, 10)
+        chn = (ch - self.ch_m) / self.ch_s
+        if self.c.temporal == "gru":
+            tf, _ = self.temporal(chn)
+        else:
+            tf = self.temporal(chn).clamp(-10, 10)
+        xn = torch.cat([x1, tf], -1).reshape(B * T, -1)
+        act_n = None if act is None else ((act - self.sc.a_m) / self.sc.a_s).reshape(B * T, -1)
+        o = self.core(xn, act_n)
+        return {k: (v.reshape(B, T, *v.shape[1:]) if torch.is_tensor(v) else v) for k, v in o.items()}
+
+    @torch.no_grad()
+    def predict(self, f12, ch, act=None):
+        return to_units(self, self.forward(f12, ch, act))
+
+
+# ----------------------------------------------------------------------------- losses
+def loss(model, o, y, nxt=None, has_nxt=None, pos_weight=None):
+    """Gaussian (or mixture) NLL for amounts, class-weighted cross-entropy for yes/no, + H5 next-frame MSE.
+
+    Labels may hold NaN (e.g. height when the ground ray misses): those entries are left out.
+    """
+    sc, g, b, c = model.sc, model.g, model.b, model.c
+    parts = {}
+    if g:
+        yg = (y[..., g] - sc.y_m[g]) / sc.y_s[g]
+        ok = torch.isfinite(yg)
+        yg = torch.where(ok, yg, torch.zeros_like(yg))
+        if c.mdn:
+            lp = o["logit_pi"].log_softmax(-1)
+            z = (yg.unsqueeze(-1) - o["mu_m"]) / o["logsig_m"].exp()
+            nll = -torch.logsumexp(lp - 0.5 * z ** 2 - o["logsig_m"] - 0.5 * math.log(2 * math.pi), -1)
+        else:
+            z = (yg - o["mu"]) / o["logsig"].exp()
+            nll = 0.5 * z ** 2 + o["logsig"] + 0.5 * math.log(2 * math.pi)
+        parts["nll"] = torch.where(ok, nll, torch.zeros_like(nll)).sum() / ok.sum().clamp_min(1)   # NaN * 0 = NaN
+    if b:
+        yb = y[..., b]
+        ok = torch.isfinite(yb)
+        yb = torch.where(ok, yb, torch.zeros_like(yb))
+        pw = pos_weight if pos_weight is not None else torch.ones(len(b), device=y.device)
+        ce = F.binary_cross_entropy_with_logits(o["logit"], yb, pos_weight=pw, reduction="none")
+        parts["ce"] = torch.where(ok, ce, torch.zeros_like(ce)).sum() / ok.sum().clamp_min(1)
+    if c.h5_summary and nxt is not None and "next" in o:
+        tgt = (nxt - sc.nx_m) / sc.nx_s
+        pred = o["next"].reshape(tgt.shape)
+        m = has_nxt.float().unsqueeze(-1)
+        parts["next"] = c.h5_weight * (((pred - tgt) ** 2) * m).sum() / (m.sum() * tgt.shape[-1]).clamp_min(1)
+    return sum(parts.values()), {k: float(v.detach()) for k, v in parts.items()}
+
+
+def head_losses(model, o, y, logit_shift=None):
+    """Per-head summed loss and count, for model selection: Gaussian/mixture NLL per amount (standardised units) and
+    UNWEIGHTED log loss per yes/no head. Returns (sums, counts), one entry per guess in model order (g then b)."""
+    sc, g, b, c = model.sc, model.g, model.b, model.c
+    sums, cnts = [], []
+    if g:
+        yg = (y[..., g] - sc.y_m[g]) / sc.y_s[g]
+        ok = torch.isfinite(yg)
+        yg = torch.where(ok, yg, torch.zeros_like(yg))
+        if c.mdn:
+            lp = o["logit_pi"].log_softmax(-1)
+            z = (yg.unsqueeze(-1) - o["mu_m"]) / o["logsig_m"].exp()
+            nll = -torch.logsumexp(lp - 0.5 * z ** 2 - o["logsig_m"] - 0.5 * math.log(2 * math.pi), -1)
+        else:
+            z = (yg - o["mu"]) / o["logsig"].exp()
+            nll = 0.5 * z ** 2 + o["logsig"] + 0.5 * math.log(2 * math.pi)
+        dims = tuple(range(nll.dim() - 1))
+        sums.append(torch.where(ok, nll, torch.zeros_like(nll)).sum(dims)), cnts.append(ok.sum(dims))
+    if b:
+        yb = y[..., b]
+        ok = torch.isfinite(yb)
+        lg = o["logit"] if logit_shift is None else o["logit"] + logit_shift   # weighted BCE: shift = -log w
+        ce = F.binary_cross_entropy_with_logits(lg, torch.where(ok, yb, torch.zeros_like(yb)), reduction="none")
+        dims = tuple(range(ce.dim() - 1))
+        sums.append(torch.where(ok, ce, torch.zeros_like(ce)).sum(dims)), cnts.append(ok.sum(dims))
+    return torch.cat(sums), torch.cat(cnts)
+
+
+def prior_losses(model, y):
+    """The same per-head losses for the train-mean predictor (mu = 0, sigma = 1 standardised; p = train base rate)."""
+    sc, g, b = model.sc, model.g, model.b
+    out = []
+    if g:
+        yg = (y[:, g] - sc.y_m[g].cpu().numpy()) / sc.y_s[g].cpu().numpy()
+        out.append(np.nanmean(0.5 * yg ** 2 + 0.5 * math.log(2 * math.pi), 0))
+    if b:
+        yb = y[:, b]
+        p = np.clip(model.base_rate, 1e-4, 1 - 1e-4)
+        out.append(np.nanmean(-(yb * np.log(p) + (1 - yb) * np.log(1 - p)), 0))
+    return np.concatenate(out)
+
+
+def n_params(model):
+    return sum(p.numel() for p in model.parameters())
+=== train.py ===
+"""Phase 2 of Stage 2: one run = one config -> a checkpoint, test predictions and the full report.
+
+Never run on the laptop: training runs where the user has OK'd it (Kaggle / PARAM).
+
+usage: python train.py --data <collect dir>[,<dir>...] --config <run.json> --out <run dir> [--device cpu]
+
+The checkpoint holds everything needed to reuse it (s2-h1c):
+  weights, input and target scalers, c_k, feature config, guesses, label modes, split seed, data digest, git commit
+"""
+import argparse
+import fcntl
+import hashlib
+import json
+import logging
+import os
+import pickle
+import subprocess
+import time
+from dataclasses import asdict
+from pathlib import Path
+
+import numpy as np
+
+import dataset as DS
+import evaluate as EV
+import fades as FD
+import sense
+import targets as TG
+
+LOG = logging.getLogger("s2.train")
+DEFAULT_TRAIN = dict(epochs=100, batch=1024, lr=1e-3, wd=1e-4, patience=10, seed=0, seq_batch=8, max_len=600,
+                     select="per_guess")   # per_guess (DECIDED 23 Nov): mean over heads of loss - prior loss; pooled: old total
+
+
+def resolve(cfg, data, sp):
+    """Fill in what a config leaves to the data: guesses, and the fades for methods A, B and C."""
+    fc = DS.FeatureConfig(**cfg.get("features", {}))
+    guesses = TG.DEFAULT_GUESSES if cfg.get("guesses", "default") == "default" else cfg["guesses"]
+    method, info = cfg.get("fade_method", "fixed"), {}
+    if method == "A":
+        table = FD.tstar(data, sp["train"], guesses, fc, cfg.get("modes"))
+        fc.fades_s = FD.fade_set(table, cfg.get("fade_count", 2))
+        info = {"tstar": table, "fades_s": fc.fades_s}
+    elif method == "B":
+        fc.fades_s = sense.FADE_BANK_S
+    elif method == "C":
+        cfg.setdefault("net", {})["temporal"] = "ema"
+    tr = np.isin(data.epi, list(sp["train"]))             # a guess with no label in training (older data) is dropped
+    labelled = np.isfinite(DS.labels(data.truth[tr], list(guesses), cfg.get("modes"))).any(0)
+    if not labelled.all():
+        LOG.warning("guesses without labels in the training episodes, dropped: %s",
+                    [g for g, ok in zip(guesses, labelled) if not ok])
+        guesses = [g for g, ok in zip(guesses, labelled) if ok]
+    return fc, list(guesses), info
+
+
+def features(data, fc, guesses, ids, modes, stats):
+    """DS.features, shared through a disk cache when S2_FEATURE_CACHE is set: runs that differ only in seed
+    (or model) build each split once; the first run builds under a lock, the others wait and load it."""
+    root = os.environ.get("S2_FEATURE_CACHE")
+    if not root:
+        return DS.features(data, fc, guesses, ids, modes, stats=stats)
+    h = hashlib.sha256(json.dumps({"data": data.digest, "fc": asdict(fc), "guesses": list(guesses), "modes": modes,
+                                   "use": [DS.USE_UNDEFINED, DS.USE_CLIP]}, sort_keys=True, default=str).encode())
+    h.update(np.array(sorted(ids), dtype=np.int64).tobytes())
+    if stats is not None:
+        h.update(np.asarray(stats[0], np.float64).tobytes() + np.asarray(stats[1], np.float64).tobytes())
+    path = Path(root) / f"{h.hexdigest()[:24]}.pkl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(f"{path}.lock", "w") as lk:
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        if path.exists():
+            LOG.info("features from cache %s", path.name)
+            return pickle.load(open(path, "rb"))
+        b = DS.features(data, fc, guesses, ids, modes, stats=stats)
+        tmp = path.with_suffix(".tmp")
+        pickle.dump(b, open(tmp, "wb"), protocol=pickle.HIGHEST_PROTOCOL)
+        tmp.rename(path)
+        LOG.info("features built and cached %s", path.name)
+        return b
+
+
+def train_nn(cfg, fc, guesses, data, sp, out, device):
+    import torch
+    import guesser as GS
+    tr = {**DEFAULT_TRAIN, **cfg.get("train", {})}
+    torch.manual_seed(tr["seed"])
+    shuffle = np.random.default_rng(tr["seed"])        # sequence batches follow the run's seed
+    modes, net = cfg.get("modes"), cfg.get("net", {})
+    kinds = [TG.KIND[g] for g in guesses]
+    seq_arch = net.get("seq_arch")                       # "tcn" | "mtgru" | "lru" | "tok": nets.py candidates A-D
+    net = {k: v for k, v in net.items() if k != "seq_arch"}
+    seq = bool(net.get("temporal") or seq_arch)
+    stats = DS.fill_stats(data, fc, sp["train"]) if fc.fill == "random" else None
+    if not seq:
+        bt, bv, bte = (features(data, fc, guesses, sp[s], modes, stats) for s in ("train", "val", "test"))
+        c = GS.Cfg(n_in=bt.X.shape[1], n_ch=fc.n_ch(), kinds=kinds,
+                   slices={k: (int(v[0]), int(v[-1]) + 1) for k, v in bt.layer_cols.items()},
+                   n_raw=fc.n_raw, n_thin=fc.n_thin, **net)
+        model = GS.Guesser(c).to(device)
+        model.sc.fit(bt.X, bt.Y, bt.nxt, bt.act, kinds)
+        tensors = lambda bb: [torch.tensor(a).to(device) for a in (bb.X, bb.Y, bb.nxt, bb.has_nxt, bb.act)]
+        T, V = tensors(bt), tensors(bv)
+        Yb = bt.Y[:, [i for i, k in enumerate(kinds) if k == "bern"]]
+    else:
+        st, sv, ste = (DS.sequences(data, fc, guesses, sp[s], modes, max_len=tr["max_len"], stats=stats,
+                                    with_f12=not seq_arch, score_stride=0 if s == "train" else fc.stride)
+                       for s in ("train", "val", "test"))   # val/test scored on the feature path's steps
+        n_f12 = st[0]["f12"].shape[1]
+        c = GS.Cfg(n_in=n_f12, n_ch=fc.n_ch(), kinds=kinds,
+                   slices={"F1": (0, fc.n_ch() * fc.n_raw), "F2": (fc.n_ch() * fc.n_raw, n_f12)},
+                   n_raw=fc.n_raw, n_thin=fc.n_thin, **net)
+        if seq_arch:
+            import nets
+            c.extra = {**c.extra, "arch": seq_arch, "thin_every": fc.thin_every}
+            model = nets.build(c, n_f12).to(device)
+        else:
+            model = GS.SequenceGuesser(c, n_f12).to(device)
+        cat = lambda k: np.concatenate([s[k][s["valid"]] for s in st])
+        model.sc.fit(cat("f12"), cat("y"), cat("nxt"), cat("act"), kinds)
+        ch = cat("ch")
+        model.ch_m.copy_(torch.tensor(ch.mean(0)))
+        model.ch_s.copy_(torch.tensor(ch.std(0)).clamp_min(1e-6))
+        Yb = cat("y")[:, [i for i, k in enumerate(kinds) if k == "bern"]]
+    base = np.nan_to_num(np.nanmean(Yb, 0), nan=0.5) if Yb.size else np.zeros(0)   # a head without train labels
+    pos_weight = torch.tensor(np.clip((1 - base) / np.maximum(base, 1e-3), 1, 50), dtype=torch.float32).to(device)
+    model.base_rate = base
+    yv_all = bv.Y if not seq else np.concatenate([s["y"][s["valid"]] for s in sv])
+    prior = GS.prior_losses(model, yv_all)              # per-head loss of the train-mean predictor on validation
+    opt = torch.optim.AdamW(model.parameters(), lr=tr["lr"], weight_decay=tr["wd"])
+    # absolute threshold: the per-guess score is negative once heads beat the prior (a relative one would misjudge it)
+    sched = torch.optim.lr_scheduler.ReduceLROnPlateau(opt, factor=0.5, patience=4, threshold=1e-4, threshold_mode="abs")
+    best, best_state, wait, hist = np.inf, None, 0, []
+    if seq:                                             # pad every episode once and keep it on the GPU
+        PT = (_pad(st, device), np.array([len(e["ch"]) for e in st]))
+        PV = (_pad(sv, device), np.array([len(e["ch"]) for e in sv]))
+
+    def run_batches(train):
+        model.train(train)
+        total, count = 0.0, 0
+        hs = hc = None                                  # per-head loss sums and counts (validation only)
+
+        def heads(o, y):
+            nonlocal hs, hc
+            if not train:
+                s, n = GS.head_losses(model, o, y, -torch.log(pos_weight))
+                hs, hc = (s, n) if hs is None else (hs + s, hc + n)
+        if not seq:
+            X, Y, NX, HN, A = T if train else V
+            order = torch.randperm(len(X), device=device) if train else torch.arange(len(X), device=device)
+            total = torch.zeros((), device=device)      # summed on the GPU: float(l) per batch would stall it
+            for i in range(0, len(X), tr["batch"]):
+                j = order[i:i + tr["batch"]]
+                with torch.set_grad_enabled(train):
+                    o = model(X[j], A[j])
+                    l, _ = GS.loss(model, o, Y[j], NX[j], HN[j], pos_weight)
+                    heads(o, Y[j])
+                if train:
+                    opt.zero_grad()
+                    l.backward()
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                    opt.step()
+                total, count = total + l.detach() * len(j), count + len(j)
+            total = float(total)
+        else:
+            eps, (P, lens) = (st, PT) if train else (sv, PV)
+            order = shuffle.permutation(len(eps)) if train else np.arange(len(eps))
+            for i in range(0, len(eps), tr["seq_batch"]):
+                k = order[i:i + tr["seq_batch"]]
+                kt, L = torch.as_tensor(k, device=device), int(lens[k].max())   # same batch as padding it here
+                f12, chs, y, nx, hn, act = (p[kt, :L] for p in P)
+                with torch.set_grad_enabled(train):
+                    o = model(f12, chs, act)
+                    l, _ = GS.loss(model, o, y, nx, hn, pos_weight)
+                    heads(o, y)
+                if train:
+                    opt.zero_grad()
+                    l.backward()
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                    opt.step()
+                total, count = total + l.detach(), count + 1
+            total = float(total)
+        per_head = None if hs is None else (hs / hc.clamp_min(1)).cpu().numpy()
+        return total / max(count, 1), per_head
+
+    t0 = time.time()
+    for ep in range(tr["epochs"]):
+        lt, _ = run_batches(True)
+        lv, per_head = run_batches(False)
+        gain = per_head - prior                         # < 0: the head beats the train mean on validation
+        labelled = np.isfinite(prior)                     # heads with validation labels must give a finite loss
+        if tr["select"] != "per_guess":
+            score = lv
+        elif not np.isfinite(gain[labelled]).all():
+            score = np.inf                                # a head failed this epoch: never keep it
+        else:
+            score = float(np.mean(gain[labelled]))
+        sched.step(score if np.isfinite(score) else 1e9)
+        hist.append({"epoch": ep, "train": lt, "val": lv, "score": score, "lr": opt.param_groups[0]["lr"],
+                     "s": time.time() - t0, "head_gain": [round(float(x), 4) for x in gain]})
+        with open(out / "train_log.jsonl", "a") as f:
+            f.write(json.dumps(hist[-1]) + "\n")
+        LOG.info("epoch %d train %.4f val %.4f score %.4f lr %.2e", ep, lt, lv, score, opt.param_groups[0]["lr"])
+        if np.isfinite(score) and score < best - 1e-4:
+            best, wait = score, 0
+            best_state = {k: v.detach().clone() for k, v in model.state_dict().items()}
+        else:
+            wait += 1
+            if wait >= tr["patience"]:
+                break
+    if best_state is None:
+        raise RuntimeError("no finite validation score in any epoch: nothing to keep")
+    model.load_state_dict(best_state)
+    model.eval()
+    # c_k = sqrt(mean z^2) on validation episodes, then sigma <- c_k sigma (s2-h1m step 4)
+    if not seq:
+        pv = _predict_nn(model, bv.X, bv.act, device)
+        yv = bv.Y
+    else:
+        pv, yv = _predict_seq(model, sv, device)
+    g = [i for i, k in enumerate(kinds) if k == "gauss"]
+    z = (yv[:, g] - pv["mu"]) / np.maximum(pv["sigma"], 1e-9)
+    ck = np.nan_to_num(np.sqrt(np.nanmean(z ** 2, 0)), nan=1.0)   # no finite validation residual: leave sigma
+    calib = np.ones(len(kinds))
+    calib[g] = ck
+    model.sc.calib.copy_(torch.tensor(calib, dtype=torch.float32))
+    if not seq:
+        pte = _predict_nn(model, bte.X, bte.act, device)
+        bundle = bte
+    else:
+        pte, _ = _predict_seq(model, ste, device)
+        bundle = _seq_bundle(ste, guesses, kinds, fc)
+    if "p" in pte and len(base):                         # weighted BCE trains logit + log w: undo it for honest p
+        lw = np.log(pos_weight.cpu().numpy())
+        lg = np.log(np.clip(pte["p"], 1e-7, 1 - 1e-7)) - np.log(np.clip(1 - pte["p"], 1e-7, 1))
+        pte["p"] = 1 / (1 + np.exp(-(lg - lw)))
+    ckpt = {"state_dict": model.state_dict(), "cfg": c.todict(), "features": asdict(fc), "guesses": guesses,
+            "fill_stats": None if stats is None else [stats[0].tolist(), stats[1].tolist()],   # for sense.set_fill_stats
+            "modes": modes, "n_params": GS.n_params(model), "history": hist, "calib": ck.tolist(),
+            "logit_shift": (-np.log(pos_weight.cpu().numpy())).tolist(), "select": tr["select"]}
+    torch.save(ckpt, out / "checkpoint.pt")
+    extra = {}
+    if not seq:
+        model.cpu()
+        fn = lambda X: _predict_nn(model, X, bte.act, "cpu")
+        extra["permutation"] = EV.permutation(fn, bte)
+        if c.arch == "mlp":
+            extra["memory"] = EV.memory(model, bte, fc.n_ch(), fc.n_raw, fc.n_thin, fc.fades_s)
+            if cfg.get("fade_method") == "B":
+                W1 = model.core.trunk[0].weight.detach().numpy()
+                extra["t_eff"] = FD.t_eff_from_bank(W1, fc.n_ch(), fc.n_raw, fc.n_thin)
+    elif c.temporal == "ema":
+        extra["learned_fades_s"] = model.temporal.fades_s().detach().cpu().numpy().tolist()
+    extra["history"] = hist
+    return pte, bundle, GS.n_params(model), extra
+
+
+def _predict_nn(model, X, A, device, batch=8192):
+    import torch
+    outs = []
+    for i in range(0, len(X), batch):
+        o = model.predict(torch.tensor(X[i:i + batch]).to(device), torch.tensor(A[i:i + batch]).to(device))
+        outs.append({k: v.cpu().numpy() for k, v in o.items() if v is not None})
+    return {k: np.concatenate([o[k] for o in outs]) for k in outs[0]}
+
+
+def _pad(eps, device):
+    import torch
+    L = max(len(e["ch"]) for e in eps)
+    def p(k, fill=0.0):
+        arr = np.full((len(eps), L) + eps[0][k].shape[1:], fill, np.float32)
+        for i, e in enumerate(eps):
+            arr[i, :len(e[k])] = e[k]
+        return torch.tensor(arr).to(device)
+    y = p("y", np.nan)
+    for i, e in enumerate(eps):
+        y[i, :len(e["valid"])][~torch.tensor(e["valid"])] = float("nan")
+    has = np.zeros((len(eps), L), bool)
+    for i, e in enumerate(eps):
+        has[i, :len(e["has_nxt"])] = e["has_nxt"]
+    return p("f12"), p("ch"), y, p("nxt"), torch.tensor(has).to(device), p("act")
+
+
+def _predict_seq(model, eps, device):
+    import torch
+    mus, sgs, ps, ys = [], [], [], []
+    for e in eps:
+        o = model.predict(torch.tensor(e["f12"])[None].to(device), torch.tensor(e["ch"])[None].to(device),
+                          torch.tensor(e["act"])[None].to(device))
+        v = e["valid"]
+        mus.append(o["mu"][0].cpu().numpy()[v]); sgs.append(o["sigma"][0].cpu().numpy()[v])
+        ps.append(o["p"][0].cpu().numpy()[v]); ys.append(e["y"][v])
+    return {"mu": np.concatenate(mus), "sigma": np.concatenate(sgs), "p": np.concatenate(ps)}, np.concatenate(ys)
+
+
+def _seq_bundle(eps, guesses, kinds, fc):
+    v = lambda k: np.concatenate([e[k][e["valid"]] for e in eps])
+    ep = np.concatenate([np.full(e["valid"].sum(), e["epi"]) for e in eps])
+    t = np.concatenate([e["t"][e["valid"]] for e in eps])
+    return DS.Bundle(X=np.zeros((len(ep), 0), np.float32), Y=v("y"), nxt=v("nxt"), act=v("act"),
+                     has_nxt=v("has_nxt"), epi=ep, t=t, events=np.zeros((len(ep), 3), np.float32),
+                     guesses=guesses, kinds=kinds, layer_cols={})
+
+
+def guard(data, sp, cfg, limit=50.0):
+    """Log what the use_* rules touched, and warn on any amount label far outside the training spread."""
+    for j in TG.JOINTS:
+        u = data.truth[:, TG.INDEX[f"use_{j}"]]
+        f = np.isfinite(u)
+        LOG.info("use_%s: %d labels, > %g -> NaN %.3f %%, clipped to %g %.3f %%, raw max %.3g", j, f.sum(),
+                 DS.USE_UNDEFINED, 100 * np.mean(u[f] > DS.USE_UNDEFINED), DS.USE_CLIP,
+                 100 * np.mean((u[f] > DS.USE_CLIP) & (u[f] <= DS.USE_UNDEFINED)), u[f].max())
+    gs = [g for g in TG.DEFAULT_GUESSES if TG.KIND[g] == "gauss"]
+    tr = np.isin(data.epi, list(sp["train"]))
+    Y = DS.labels(data.truth, gs, cfg.get("modes"))        # all rows at once: M2 may cross episodes, fine for a check
+    m, s = np.nanmean(Y[tr], 0), np.maximum(np.nanstd(Y[tr], 0), 1e-6)
+    for split in ("train", "val", "test"):
+        z = np.abs((Y[np.isin(data.epi, list(sp[split]))] - m) / s)
+        bad = [(g, int(np.sum(z[:, k] > limit)), float(np.nanmax(z[:, k]))) for k, g in enumerate(gs)
+               if np.nanmax(z[:, k]) > limit]
+        if bad:
+            LOG.warning("guard %s: labels beyond %g train sd: %s", split, limit,
+                        ", ".join(f"{g} n={n} max={x:.3g}" for g, n, x in bad))
+        else:
+            LOG.info("guard %s: no amount label beyond %g train sd", split, limit)
+
+
+def train_rival(cfg, fc, guesses, data, sp):
+    import rivals as RV
+    modes = cfg.get("modes")
+    stats = DS.fill_stats(data, fc, sp["train"]) if fc.fill == "random" else None
+    bt, bv, bte = (features(data, fc, guesses, sp[s], modes, stats) for s in ("train", "val", "test"))
+    kinds = [TG.KIND[g] for g in guesses]
+    model = (RV.Ridge() if cfg["model"] == "ridge" else RV.Trees()).fit(bt.X, bt.Y, bv.X, bv.Y, kinds)
+    pte = model.predict(bte.X)
+    extra = {"permutation": EV.permutation(model.predict, bte)}
+    return pte, bte, model.n_params(), extra
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--device", default="cpu")
+    a = ap.parse_args()
+    cfg = json.load(open(a.config))
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s",
+                        handlers=[logging.FileHandler(out / "run.log"), logging.StreamHandler()])
+    LOG.info("run %s config %s", cfg.get("name"), json.dumps(cfg))
+    data = DS.load(a.data.split(","))
+    sp = DS.split(data.epi, seed=cfg.get("split_seed", 0))
+    if cfg.get("train_frac", 1.0) < 1.0:              # learning curve: nested subsets (25 % inside 50 %), same val/test
+        ids = np.array(sorted(sp["train"]))
+        np.random.default_rng(cfg.get("split_seed", 0) + 1000).shuffle(ids)
+        sp["train"] = set(ids[:max(1, int(cfg["train_frac"] * len(ids)))].tolist())
+    LOG.info("data %s: %d steps, %d episodes (train %d / val %d / test %d)", data.digest, len(data.epi),
+             len(np.unique(data.epi)), len(sp["train"]), len(sp["val"]), len(sp["test"]))
+    guard(data, sp, cfg)
+    fc, guesses, info = resolve(cfg, data, sp)
+    LOG.info("features %s; %d guesses; fades %s", asdict(fc), len(guesses), info.get("fades_s", fc.fades_s))
+    t0 = time.time()
+    if cfg.get("model", "nn") == "nn":
+        pred, bundle, n_params, extra = train_nn(cfg, fc, guesses, data, sp, out, a.device)
+    else:
+        pred, bundle, n_params, extra = train_rival(cfg, fc, guesses, data, sp)
+    tr_rows = np.isin(data.epi, list(sp["train"]))
+    prior = {}
+    for g in guesses:
+        if TG.KIND[g] == "gauss":
+            col = DS.labels(data.truth[tr_rows], [g], cfg.get("modes"))[:, 0]
+            prior[g] = (float(np.nanmean(col)), float(np.nanstd(col)))
+    rep = EV.report(pred, bundle, data, prior)
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                                cwd=Path(__file__).parent).stdout.strip()
+    except OSError:
+        commit = ""
+    stamp = Path(__file__).resolve().parents[2] / "COMMIT"   # code copied without .git (git archive) carries it here
+    if not commit and stamp.exists():
+        commit = stamp.read_text().strip()
+    rep["run"] = {"name": cfg.get("name"), "config": cfg, "features": asdict(fc), "fades": info,
+                  "n_params": n_params, "data_digest": data.digest, "git_commit": commit,
+                  "split_seed": cfg.get("split_seed", 0), "train_s": time.time() - t0}
+    history = extra.pop("history", [])
+    rep["layer_tests"] = extra
+    EV.save(rep, out / "report.json")
+    np.savez_compressed(out / "test_pred.npz", epi=bundle.epi, t=bundle.t, Y=bundle.Y,
+                        **{k: v for k, v in pred.items() if isinstance(v, np.ndarray)})
+    import plots
+    figs = plots.run(rep, history, out)
+    LOG.info("report %s; %d figures; %.0f s", out / "report.json", len(figs), time.time() - t0)
+    print(json.dumps({"run": cfg.get("name"), "n_params": n_params, "out": str(out)}))
+
+
+if __name__ == "__main__":
+    main()

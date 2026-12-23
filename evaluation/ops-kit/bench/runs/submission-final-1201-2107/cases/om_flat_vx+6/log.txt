@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/opt/homebrew/Cellar/python@3.12/3.12.13_4/Frameworks/Python.framework/Versions/3.12/lib/python3.12/pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileNotFoundError: [Errno 2] No such file or directory: '/Users/par_04/.cache/xterra_orgm/assets/dhav1w/xmls'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/par_04/code_playground/interiit_26/xTerra/ops_kit/bench/run_case.py", line 257, in <module>
+    main()
+  File "/Users/par_04/code_playground/interiit_26/xTerra/ops_kit/bench/run_case.py", line 228, in main
+    scene = build_scene(dark, work, ours.scene, ours.ramp_deg, ours.friction)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/par_04/code_playground/interiit_26/xTerra/ops_kit/bench/run_case.py", line 98, in build_scene
+    xml = _assets(dark, work)
+          ^^^^^^^^^^^^^^^^^^^
+  File "/Users/par_04/code_playground/interiit_26/xTerra/ops_kit/bench/run_case.py", line 72, in _assets
+    (dst / "xmls").mkdir(parents=True)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.13_4/Frameworks/Python.framework/Versions/3.12/lib/python3.12/pathlib.py", line 1316, in mkdir
+    self.mkdir(mode, parents=False, exist_ok=exist_ok)
+  File "/opt/homebrew/Cellar/python@3.12/3.12.13_4/Frameworks/Python.framework/Versions/3.12/lib/python3.12/pathlib.py", line 1311, in mkdir
+    os.mkdir(self, mode)
+FileExistsError: [Errno 17] File exists: '/Users/par_04/.cache/xterra_orgm/assets/dhav1w/xmls'

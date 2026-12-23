@@ -1,0 +1,170 @@
+rpi3 bench and the rest of the Pi setup
+========================================
+
+Physics stays on the laptops. Each Pi is only the brain: onboard.py, one Torch
+thread, UDP in and 16 motor targets out.
+
+
+rpi3 bench
+----------
+
+Three Pi 4 boards, two laptops, one verdict. The same file
+lanes/rpi45/rpi45.yaml (308 jobs) runs on every machine; only --lane differs.
+hil.py merge accepts the three reports only when the experiment id, jobs file,
+policy sha, and xTerra commit match.
+
+                         rpi45  =  214 ladder cases once (stage baseline set)
+                                  + 94 edge jobs (stages 6-7 and terra @ set 50)
+                                  = 308 jobs, longest-first into three lanes
+
+  LAPTOP 1  (run_local_ab.sh)                         LAPTOP 2  (laneC/)
+  MuJoCo physics, two lanes at once                   MuJoCo physics, one lane
+  +---------------------------+                       +---------------------------+
+  | lane A   103 jobs         |                       | lane C   102 jobs         |
+  | hil.py bench              |                       | hil.py bench              |
+  | listens :47011            |                       | listens :47031            |
+  +-------------+-------------+                       +-------------+-------------+
+                | UDP                                                   | UDP
+                v                                                       v
+  +---------------------------+                       +---------------------------+
+  | Pi A   192.168.2.12       |                       | Pi C                      |
+  | onboard.py                |                       | START_BRAIN.sh            |
+  | sensors :47010            |                       | sensors :47010            |
+  | targets -> :47011         |                       | targets -> :47031         |
+  +---------------------------+                       +-------------+-------------+
+  +---------------------------+                                     |
+  | lane B   103 jobs         |                                     | laneC.tgz
+  | listens :47021            |                                     v
+  +-------------+-------------+                       back onto laptop 1
+                |                                       run_local_ab.sh merge
+                v                                                       |
+  +---------------------------+                                         v
+  | Pi B   192.168.2.13       |                       runs/rpi3/<experiment>/
+  | onboard.py                |                       laneA + laneB + laneC
+  | sensors :47010            |                       merged/report.md
+  | targets -> :47021         |                       PASS / FAIL / PARTIAL
+  +---------------------------+
+
+A and B without C still merge, and the report is labelled PARTIAL. That is a
+diagnostic. The bench has a verdict only after lane C is in the same experiment
+directory.
+
+Before any timed pass, the Mac emulator screens policies. emu/ replays a board
+timing card on 127.0.0.1 with the same A/B/C split. Those reports say SCREENING
+and readiness: false. They are not merged with a board lane.
+
+  Mac shortlist (required)          both laptops                 three Pis
+  emu brain + timing card    ->     bringup, brains,      ->     308 jobs in parallel
+  SCREENING, not a verdict          preflight (refuses           ~45-75 min wall
+                                    bad policy / threads         (45 min is the
+                                    / missing thread sweep)      1.6x estimate)
+                                          |
+                                          v
+                                    copy lane C back, merge
+                                    FAIL -> fix policy, shortlist again
+
+The full ladder (214 cases x 10 factor sets = 2140 jobs, ~4.1 h on three
+boards) is listed under lanes/full/ and is not started by this package.
+
+
+One tick (same on A, B, and C)
+------------------------------
+
+The laptop is the body. The Pi is the onboard computer. Packets are UDP,
+little-endian, fixed size (ops_kit/hil/wire.py). Lost packets are not resent;
+each side keeps the newest.
+
+  LAPTOP  body.py / s2r_hil.py                 PI  onboard.py
+  MuJoCo world, 5 ms sensor frames             own 50 Hz clock, never waits
+  ---------------------------------            ---------------------------------
+
+   every 5 ms                                  listen 0.0.0.0:47010
+   SENSORS ----------------------------->      newest packet only
+     q, dq, quat, gyro, t_sim, flags           no sensors for 0.1 s -> send nothing
+                                               (motors keep the last targets)
+
+   every 20 ms                                 command:
+   RADIO  (vx, vy, wz) ------------------>       USB stick on the Pi, else this radio
+                                               no command for 0.5 s -> 0 0 0
+
+                                               1 Torch thread, pinned to cpu 3
+                                               spare cores: kernel + --load-sim hw
+                                               (stand-in for the robot's other
+                                                200 Hz daemons, not a second policy)
+
+   TARGETS <-----------------------------       16 motor targets + command used
+   laptop listens                              + echoed time + compute_ms
+     A :47011   B :47021   C :47031            + dwell_ms when the sensor asked
+
+   apply the NEWEST targets
+   motors hold the last ones if the Pi is late
+
+On the timed bench the sim clock asks for one policy step per sensor packet
+(FLAG_SIM_CLOCK + FLAG_TICK_REQ) and waits, because a Pi 4 is about 33 ms of
+policy compute against a 20 ms sim tick. Wall-clock body.py (viewer or stick)
+does not wait: it keeps sending and applies whatever target arrived.
+
+Delay the simulated robot actually feels:
+
+  applied  =  REAL   Pi sensor-arrival -> reply
+                     (policy compute + Pi wake and I/O)
+           +  MODEL  CAN write 2 ms  +  wait for the next 5 ms motor frame
+                     + sensor age (obs_delay, default 4 ms)
+                     these are assumptions until measured on the robot
+
+  RIG Ethernet + Mac scheduling is measured and reported.
+  With dwell_ms present it is not applied to the robot.
+
+
+What is on one Pi
+-----------------
+
+ops_kit/rpi4/push_to_pi.sh puts the tree at ~/xterra (harness, policy, venv).
+Lane C also has ~/xterra/rpi3/START_BRAIN.sh. Lanes A and B are started over
+SSH by hil_farm.sh with the same flags.
+
+  ~/xterra
+  +-- ops_kit/hil/onboard.py     the brain
+  +-- ops_kit/hil/wire.py        packet codec
+  +-- policies/.../final.pt      + deploy.yaml beside it
+  +-- .xterra_env                venv, MUJOCO_GL
+  +-- rpi3/START_BRAIN.sh        lane C only
+
+  process:  python onboard.py
+              --policy <final.pt>
+              --threads 1 --cpu 3
+              --js none
+              --load-sim hw
+              --listen 0.0.0.0
+              --sensor-port 47010
+              --target-port 47011 | 47021 | 47031
+
+  also:     HealthMonitor 1 Hz  (temp, clock, undervolt)
+            handshake v4        (policy sha, threads, load_sim, arch, torch, rig=pi)
+
+One thread is required. The +cu wheel SIGILLs at two threads on a Pi 4, and
+the robot's board runs one. Preflight refuses a different policy, a missing
+thread-sweep report, a runtime verdict of over, or an xTerra commit that is
+not the one in manifest.json.
+
+
+The other Pi mode (not the bench)
+---------------------------------
+
+ops_kit/rpi4 is a single board that runs physics and the policy itself. The
+Mac only watches. START_BRAIN.sh stops the xterra-live service before a HIL
+brain, so that board is not also simulating.
+
+  USB stick --> Pi 4
+                pi_live.py :8080
+                MuJoCo + Torch policy + render
+                systemd xterra-live
+                      |
+                      |  ssh -L 8080
+                      v
+                Mac browser  http://localhost:8080
+                picture, scenarios, latency button
+
+That path measures whether the policy loads on ARM and how slow physics-on-the-Pi
+is (about 0.2-0.5x real time). It is not a lane of rpi45. The readiness run is
+the three-brain loop above: laptops own the world, Pis own the policy.

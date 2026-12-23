@@ -1,0 +1,69 @@
+{
+ "_why": "H100 max speed: gentle residual on the fast gait, with the same clock as deployment, flat ground, frontier 6.2",
+ "WHEEL_SAT_LIMIT": 0.95,
+ "LEG_SAT_LEVEL": 0.85,
+ "PAYLOAD_RANGE": [
+  0.0,
+  1.0
+ ],
+ "NOMINAL_ENV_PROB": 0.6,
+ "PUSH_FORCE_Y": [
+  0.0,
+  1.0
+ ],
+ "PUSH_FORCE_X": 1.0,
+ "RSI_V_LO": 3.0,
+ "RSI_PROB": 0.6,
+ "SPRINT_CMD_PROB": 0.9,
+ "SPRINT_AT_FRONTIER_PROB": 0.9,
+ "CURRICULUM_STEP": 0.0,
+ "FRICTION_RANGE": [
+  0.7,
+  1.0
+ ],
+ "LAG_PROBS": [
+  1.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "INIT_STD_LEGS": 0.06,
+ "INIT_STD_WHEELS": 0.04,
+ "GAIT": {
+  "S": 0.2023910134762134,
+  "f": 4.8570097821983405,
+  "D": 0.22487180232256948,
+  "h": 0.23011944665999245,
+  "z0": -0.36420017601865073,
+  "dx_f": -0.03925396557533306,
+  "dx_r": -0.11026324605129093,
+  "delta": 0.26162396647092023,
+  "wheel_margin": 33.12505987422071,
+  "kp_pitch": 1.1798387562920858,
+  "kd_pitch": 0.07801698433304786,
+  "kp_roll": 0.2668660249666175,
+  "kd_roll": 0.0067931886137785205,
+  "dyn": -0.13591225157205994,
+  "lead": 0.380328016950246,
+  "kap": -0.3844675086644759,
+  "arc": 0.05929842147079967
+ },
+ "LR_INIT": 3e-05,
+ "LR_MIN": 1e-05,
+ "LR_MAX": 6e-05,
+ "CRR_ZERO_PROB": 0.5,
+ "SPRINT_YAW": 0.25,
+ "RELAX_DRIFT": 0.25,
+ "RELAX_BODY": 0.5,
+ "RELAX_SMOOTH": 0.8,
+ "REWARD_WEIGHTS": {
+  "sat_run": -0.01,
+  "track_wz": 2.0,
+  "abad_mirror": -1.0,
+  "speed": 10.0
+ },
+ "SPRINT_YAW_PROB": 0.25,
+ "SPRINT_FLAT_PROB": 1.0,
+ "SPRINT_CURB_PROB": 0.0,
+ "CURB_LEVEL_MAX": 6
+}

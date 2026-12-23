@@ -1,0 +1,531 @@
+Policy architectures in dark/
+==============================
+Sources: dark/our_policies/README.md, dark/submission/MODEL_CARD.md,
+         dark/README_SUBMISSION.md, dark/hybrid_gait/, dark/sf28_full/,
+         dark/gear_composite/, dark/combined_v2/, dark/aux_ppo/,
+         dark/sprint_router/, dark/distill/, dark/Single_Network/,
+         dark/Single_Network_R7d/, dark/checkpoints/
+
+Eleven graphs. The 45 folders in dark/checkpoints/candidates/ are graph 1
+with different supervisor constants. The committed file is
+BT2_20_R6_CBF_WIN35_WTX (dark/final.pt = dark/submission/final.pt,
+sha256 b66ab628…).
+
+Boxes flow downward. A row of boxes is one layer.
+
+
+--------------------------------------------------------------------------------
+1. Four-expert supervisor — submitted  BT2_20_R6_CBF_WIN35_WTX
+   360 -> 16, 50 Hz.  submission/MODEL_CARD.md
+   Gait edges and the tick graph: dark_submission_gait_policy.txt
+--------------------------------------------------------------------------------
+
+  obs: 6 frames x 60
+  command, gyro, gravity, joints, last action, pose
+        |
+        v
+  +---------------------------------------------------------------+
+  | supervisor                                                    |
+  | speed cross-fade 0.2-0.8 s                                    |
+  | gyro-bias heading hold                                        |
+  | heavy payload stays on MID                                    |
+  | wheel-wheel barrier, 30 ms look-ahead (WIN35)                 |
+  +-------+---------------+---------------+-----------------------+
+          |               |               |               |
+          v               v               v               v
+  +-------------+ +-------------+ +----------------+ +------------------+
+  | ROLL        | | CLIMB       | | MID            | | HIGH             |
+  | 0-2.4 m/s   | | steps,      | | gallop         | | sprint           |
+  | V5_MID100   | | slopes      | | 2.2-7.5 m/s    | | >= 5.5 m/s       |
+  |             | | same weights| | ULTRA_MID_BT2  | | ULTRA_HIGH_BT2   |
+  |             | |             | | model 20       | | model 20         |
+  +------+------+ +------+------+ +-------+--------+ +--------+---------+
+         |               |                |                   |
+         +---------------+----------------+-------------------+
+                                 |
+                                 v
+                    12 leg positions + 4 wheel velocities
+                    mean action only
+
+  The 45 candidate exports are this graph. H15 adds 0.0085 rad/s to the
+  heading-hold rate after 50 HIGH ticks. It does not add a network.
+
+  Weight order (configs/lineage.json), not a calendar:
+    MID:  MID_XC/50 -> ULTRA_MID_KXB/60 -> ULTRA_MID_BT2/20
+    HIGH: warm_high_v4_fast -> KEXT3/100 -> KEXT4/300 -> KEXT5/100
+          -> TERM_SC/50 -> ULTRA_HIGH_KXB/60 -> ULTRA_HIGH_BT2/20
+    ROLL and CLIMB: V5_MID100_WTX
+
+
+--------------------------------------------------------------------------------
+2. Hybrid gait, three networks
+   360 -> 16, 50 Hz.  hybrid_gait/README.md
+--------------------------------------------------------------------------------
+
+  obs 360. All three networks run every tick.
+        |
+        +------------------------+------------------------+
+        |                        |                        |
+        v                        v                        v
+  +----------------+   +-------------------+   +------------------+
+  | Fast           |   | Lateral           |   | Stair            |
+  | MLP 512-256-128|   | 25-frame CNN      |   | MLP 360 -> 16    |
+  | + CPG          |   | -> 16 estimates   |   | climbs, descents |
+  | heading hold   |   | + latest frame    |   | vx cap 1.2 m/s   |
+  | stiffness,     |   | MLP 512-256-128-16|   |                  |
+  | cruise lunge   |   | strafe, spin      |   |                  |
+  | default + dash |   |                   |   |                  |
+  +-------+--------+   +---------+---------+   +--------+---------+
+          |                      |                      |
+          +----------------------+----------------------+
+                                 |
+                                 v
+  +---------------------------------------------------------------+
+  | blind switch: wheel-height kinematics                         |
+  | cross-fade 0.1 s stair, 0.2 s lateral                         |
+  | stair and lateral outputs corrected for their trained damping |
+  +---------------------------------------------------------------+
+                                 |
+                                 v
+                           16 targets
+            stair off => bit-identical to fast + lateral
+
+  Builds: F3v7, F3v7_cap5, F3v9_lat, F3v9_vkp_w09,
+          F3v11_lat, F3v11_lat_stair, F3v11_lat_stair_desc
+
+
+--------------------------------------------------------------------------------
+3. Superspeed, four networks
+   360 -> 16, command to 11 m/s.  hybrid_gait/superspeed/README.md
+--------------------------------------------------------------------------------
+
+  obs 360. All four run every tick.
+        |
+        +-------------+-------------+-------------+
+        |             |             |             |
+        v             v             v             v
+  +-----------+ +-----------+ +-----------+ +-----------+
+  | Fast      | | Sprint    | | Lateral   | | Stair     |
+  | F3v13     | | t27 s5    | | strafe    | | blocked   |
+  | to 7.5    | | model_999 | | < 2 m/s   | | step or   |
+  | m/s       | | cmd > 7.5 | | or spin   | | descent   |
+  | payload,  | | flat, no  | | < 0.5 m/s | | cap 1.2   |
+  | rough,    | | payload,  | |           | |           |
+  | pushes    | | already   | |           | |           |
+  |           | | > 5 m/s   | |           | |           |
+  +-----+-----+ +-----+-----+ +-----+-----+ +-----+-----+
+        |             |             |             |
+        +-------------+-------------+-------------+
+                              |
+                              v
+                    hand-written switch
+                    -> 16 targets
+
+  Sprint stages: t27_gallop s1, s2, s3_upright, s4_9ms, s5_9plus.
+  Notes: 9.09 m/s, 100 m in 13.5-13.6 s from standing.
+
+
+--------------------------------------------------------------------------------
+4. sf28 full stack
+   360 -> 16, 50 Hz.  sf28_full/ARCHITECTURE_AND_TRAINING.md
+   Outer module first.
+--------------------------------------------------------------------------------
+
+  obs 360
+        |
+        v
+  +---------------------------------------------------------------+
+  | Stair router   low_max 2.4 m/s, fast_recent 3.5 s             |
+  | stair s8 (exp_s8_3698), damping rewritten, cross-fade 0.1 s  |
+  +---------------------------------------------------------------+
+        |
+        v
+  +---------------------------------------------------------------+
+  | PushStep2 sidestep                                            |
+  | PitchFF leg-length offset below 6 m/s                         |
+  | PayloadCap: calf error 0.210 rad latches, cap 7.0 m/s         |
+  | YawKit2: gyro + gravity calibration, PI heading hold          |
+  +---------------------------------------------------------------+
+        |
+        v
+  +---------------------------------------------------------------+
+  | Guard2: roughness speed cap + brake slew                      |
+  | Lateral lowb8 below 2.5 m/s                                   |
+  | roll, mid, and lateral are mirror-averaged                    |
+  +---------------------------+-------------------+---------------+
+                              |                   |
+              +---------------+                   |
+              |               |                   |
+              v               v                   v
+        +-----------+   +-----------+     +------------------+
+        | Roll R7   |   | Mid L23   |     | Sprint H15b      |
+        | < 3.2 m/s |   | trot      |     | up at 8.0 m/s    |
+        | up 3.2    |   | ~3-8 m/s  |     | if roughness low |
+        | down 2.8  |   | MLP       |     | 25-frame TCN     |
+        |           |   | 512-256-  |     | left unmirrored  |
+        |           |   | 128       |     |                  |
+        +-----------+   +-----------+     +------------------+
+
+  Gear order in the notes:
+    roll R1 -> R5 -> R6b -> R7
+    mid  L13b -> L22 -> L23
+    sprint H15b from a five-stage curriculum
+
+
+--------------------------------------------------------------------------------
+5. Gear composite
+   231 tensors.  gear_composite/README.md
+   sha256 1158f90c…  (not the committed BT2 file b66ab628…)
+--------------------------------------------------------------------------------
+
+  +---------------------------------------------------------------+
+  | launch pulse: cap 6.2 m/s when cmd < 7                        |
+  | slope hold at zero command                                    |
+  | 1.5 s speed cap after a rough downshift                       |
+  | learned speed vh fed inward                                   |
+  +---------------------------------------------------------------+
+        |
+        v
+  +---------------------------------------------------------------+
+  | stairs if |v_est| < 2.2 m/s, immediate on slopes >= 9 deg     |
+  | payload cap, pitch feed-forward, push step only < 0.8 m/s    |
+  | heading hold                                                  |
+  | brake decel 6 m/s^2                                           |
+  +---------------------------------------------------------------+
+        |
+        v
+  +---------------------------------------------------------------+
+  | roll <-> mid, braking downshift gated at 3.2 m/s              |
+  | mid <-> gallop via high-pass lateral disturbance              |
+  | 2.5 s lockout after rough ground                              |
+  +------+--------------+--------------+--------------+-----------+
+         |              |              |              |
+         v              v              v              v
+   +----------+  +----------+  +-----------+  +----------+  +--------+
+   | Rolling  |  | Mid      |  | Gallop    |  | Lateral  |  | Stairs |
+   | < ~3 m/s |  | ~3-8 m/s |  | > ~8 m/s  |  | strafe,  |  | own    |
+   |          |  |          |  | TCN       |  | turn     |  | net    |
+   |          |  |          |  | std 0.230 |  | gate     |  |        |
+   |          |  |          |  |           |  | <= 1.2   |  |        |
+   +----------+  +----------+  +-----------+  +----------+  +--------+
+
+
+--------------------------------------------------------------------------------
+6. Combined v2
+   600 -> 16, 50 Hz.  combined_v2/submission/MODEL_CARD.md
+--------------------------------------------------------------------------------
+
+  obs: 10 frames x 60 = 600
+        |
+        v
+  +---------------------------------------------------------------+
+  | router                                                        |
+  | stand 2-3 s so the fast branch calibrates gyro and tilt       |
+  | payload estimate >= 3 kg stays on the base branch             |
+  +-----------------------------+---------------------------------+
+                                |
+                 +--------------+--------------+
+                 |                             |
+                 v                             v
+        +------------------+         +------------------+
+        | Base             |         | Trot             |
+        | below ~3 m/s     |         | above ~3 m/s     |
+        | stand, roll,     |         | roll / mid /     |
+        | turn, strafe,    |         | gallop governors |
+        | push, 0-10 kg    |         | internal cap 7.9 |
+        | kd corrected     |         |                  |
+        | online           |         |                  |
+        +--------+---------+         +--------+---------+
+                 |                            |
+                 +-------------+--------------+
+                               |
+                               v
+                         16 targets
+              leg kp 40, kd 1.15 / 0.2 / 0.05, wheel kd 0.9
+
+  Logs (deploy.yaml only): adapt1-4, adapt6-8, distill3,
+  sprint_h1, sprint_h2, sprint_s2a.
+
+
+--------------------------------------------------------------------------------
+7. Aux-PPO
+   600 -> 16.  aux_ppo/model.py
+--------------------------------------------------------------------------------
+
+  obs 10 x 60 = 600          own MJX environment
+        |
+        v
+  +---------------------------------------------------------------+
+  | estimator                                                     |
+  | Conv1d 60 -> 64 -> 32, then 128                               |
+  | speed head (3) + unit latent z (16)                           |
+  | training-only heads: slip, contact, friction, payload,        |
+  | terrain height. Those heads are not on the deployed actor.    |
+  +---------------------------------------------------------------+
+        |
+        v
+  +---------------------------------------------------------------+
+  | actor: latest frame 60 + speed 3 + z 16 = 79                  |
+  | MLP 512-256-128-16, ELU                                       |
+  | inference averages the action with its left-right mirror      |
+  +---------------------------------------------------------------+
+        |
+        v
+  16 targets
+
+  Critic is training only: 98 inputs (one frame + privileged state).
+  Checkpoints: model_1600.pt -> slope ft_a_700.pt -> stairs iter 1700.
+
+
+--------------------------------------------------------------------------------
+8. Sprint router
+   600 -> 16.  sprint_router/conv_gru_policy.py
+--------------------------------------------------------------------------------
+
+  obs 600, unpacked to chronological frames
+        |
+        v
+  +---------------------------------------------------------------+
+  | SprintRouter: both networks run every step                    |
+  | the command selects which action is returned                  |
+  +-----------------------------+---------------------------------+
+                                |
+                 +--------------+--------------+
+                 |                             |
+                 v                             v
+        +------------------+         +------------------+
+        | Sprint           |         | Low-speed        |
+        | Conv1d 60->128   |         | Aux-PPO          |
+        | ->128 over 10 fr |         | iteration 1700   |
+        | GRU cell 256     |         |                  |
+        | MLP 512-512-256  |         |                  |
+        | -16              |         |                  |
+        | optional         |         |                  |
+        | integrator +     |         |                  |
+        | hip/wheel steer  |         |                  |
+        +------------------+         +------------------+
+
+  es_speed.py tunes the sprint net's last layers in the CPU evaluator.
+  The distill notes keep generation 375.
+
+
+--------------------------------------------------------------------------------
+9. Distill student
+   600 -> 16, one network.  distill/README.md
+--------------------------------------------------------------------------------
+
+  +---------------------------------------------------------------+
+  | teacher: sprint router                                        |
+  | ES sprint (generation 375) + Aux-PPO iteration 1700           |
+  | teacher labels every step                                     |
+  +---------------------------------------------------------------+
+        |
+        v
+  +---------------------------------------------------------------+
+  | DAgger                                                        |
+  | student and teacher alternate in short bursts                 |
+  | streams of 1,200 steps, truncated backprop through the GRU    |
+  | loss: action error + torque barrier (80% / 0.1 s rule)        |
+  +---------------------------------------------------------------+
+        |
+        v
+  +---------------------------------------------------------------+
+  | student DeployPolicy                                          |
+  | same conv + GRU + MLP as the sprint net                       |
+  | cited command sets integrator width to 0                      |
+  | no mode switch, no CPG                                        |
+  +---------------------------------------------------------------+
+
+  Notes name the submission as runs/candidates/r1/final.pt.
+  That path is not in the tree.
+
+
+--------------------------------------------------------------------------------
+10. Single network
+    600 -> 16, stateless.  Single_Network/submission/MODEL_CARD.md
+    sha256 43eb9758…
+--------------------------------------------------------------------------------
+
+  obs 10 x 60 = 600
+  pose slots [570:600] masked to zero
+  observation norm folded into the first layer
+        |
+        v
+  +---------------------------------------------------------------+
+  | MLP  600 -> 768 -> 512 -> 256 -> 16                           |
+  | ELU. No hidden state, no mode switch, no reset().             |
+  +---------------------------------------------------------------+
+        |
+        v
+  16 targets
+  model card: ~0.13 ms / step, one x86 thread
+              ~3-5 ms on a Raspberry Pi 4
+  final_weights.pt: 8 tensors
+
+
+--------------------------------------------------------------------------------
+11. Single network R7d
+    600 -> 16, one buffer.  Single_Network_R7d/submission/MODEL_CARD.md
+    sha256 271feb8d…
+--------------------------------------------------------------------------------
+
+  obs 600, same masking and folded norm as the plain MLP
+        |
+        v
+  +---------------------------------------------------------------+
+  | MLP  600 -> 768 -> 512 -> 256 -> 16, ELU                      |
+  +---------------------------------------------------------------+
+        |
+        v
+  +---------------------------------------------------------------+
+  | command guard, ~120 scalar ops on the 200 ms gravity window   |
+  | scales vx down on gy wobble or a steep |gx|                   |
+  | one wob_ema buffer                                            |
+  | clears when last action is 0 or vx < 2.5 m/s                  |
+  +---------------------------------------------------------------+
+        |
+        v
+  16 targets
+  model card: 0.165 ms on one x86 thread, ~3.5-5.8 ms on a Pi 4
+  9 tensors. deploy.yaml matches the plain single network.
+
+
+================================================================================
+Advantages and disadvantages
+================================================================================
+Speeds and limits are the ones written in the model cards and result notes.
+
+Policy                    Advantage                                      Disadvantage
+------------------------  ---------------------------------------------  ----------------------------------------------
+Four-expert BT2 WIN35     One file for the whole run. Heavy payload      Rear-left hip, 250 N: 6 of 6 fell.
+                          stays on the payload-trained MID expert.       Hands-off drift averages 11.9 m over 100 m.
+                          Wheel-wheel barrier looks 30 ms ahead.         Bench 215 of 258 passed, 15 falls.
+                          MuJoCo 100 m: 18 runs, no fall. Isaac dry,      ~1.2 ms median, one x86 thread.
+                          wet, and marble dashes 18.6-19.0 s, no fall.
+
+45 candidate exports      Same four experts; supervisor knobs searched.  H15 made medium-world drift worse,
+                          H15 cut nominal cmd-11 offset at 100 m         8.4 m to 11.1 m. A new constant is
+                          from 5.1 m to 1.6 m. Bench events match R9.     the whole change. No new gait.
+
+Hybrid, three networks    Fast, lateral, and stair each run every tick,  Blind. At 7.5 m/s a riser of 10 cm or
+                          so a takeover is already warm. Stair off,      more flips the robot before the switch.
+                          the file matches fast + lateral. Lateral       Hands-off drift. Descent trigger also
+                          strafes; the fast net alone does not.           takes steep down-ramps at 1.2 m/s.
+
+Superspeed, four nets     Sprint engages above 7.5 m/s. Notes record     Sprint needs clean flat ground, no
+                          9.09 m/s and 100 m in 13.5-13.6 s.              payload, and body speed already above
+                                                                         5 m/s. Obstacle course still falls.
+
+sf28 full stack           A specialist per band, roughness cap, payload  Many handwritten gates. Sprint is left
+                          cap at 7 m/s. Mirror-averaging roll, mid, and   unmirrored; notes say mirroring that
+                          lateral cut ideal-sim heading drift from        bound costs ~0.5 m/s. The 29 Nov
+                          ~29 deg to under 1 deg.                          hands-off gate still fails some
+                                                                         7 and 9 m/s seeds.
+
+Gear composite            Launch assist from a standstill, slope hold    Deeper wrapper stack. Inner layers
+                          at zero command, 1.5 s cap after a rough        depend on a learned speed vh.
+                          downshift. Stairs open immediately on slopes    Hash 1158f90c… is a different archive
+                          >= 9 deg. High-speed action std 0.230.           from the committed BT2 file.
+
+Combined v2               Two branches. Base covers stand, roll, turn,   No stair network: steps of 8 cm or
+                          strafe, push, and 0-10 kg. Trot takes over      more are specified at <= 3 m/s.
+                          above ~3 m/s, capped at 7.9.                    Payload estimate >= 3 kg locks the
+                                                                         slow branch (~2.7 m/s). Base branch
+                                                                         is kd-corrected online.
+
+Aux-PPO                   Conv over 10 frames estimates speed and a      Critic sees privileged state the robot
+                          16-d latent the actor uses. Inference          does not have. Training clips the wheel
+                          mirror-averages the action. Stairs stage       at 38 rad/s; deploy.yaml declares 40.
+                          warm-starts from the slope policy.
+
+Sprint router             Sprint and low-speed both stay warm. ES       Selection follows the command. Terrain
+                          scored the sprint net's last layers in the     does not pick the network. Two full
+                          CPU evaluator. Generation 375 is the one       forwards run every tick.
+                          the notes keep.
+
+Distill student           One conv-GRU. No mode switch, no CPG.         The student only sees the bursts the
+                          Trained on the evaluator's CPU MuJoCo          teacher drove. The cited command sets
+                          physics, with a torque-barrier term.           integrator width to 0.
+
+Single network            Stateless MLP. ~0.13 ms on one x86 thread,    Memory is the 10-frame window only.
+                          ~3-5 ms on a Pi 4. No reset(), no switch.      No separate stair or sprint network.
+
+Single network R7d        Same MLP, plus a guard that scales vx down     0.165 ms on x86. The guard is a
+                          on gravity wobble or a steep slope.            handwritten rule on the command.
+                          The one buffer clears itself.
+
+
+================================================================================
+Timeline
+================================================================================
+Only days a note in dark/ states.
+
+  7 Nov 2026    Learned-estimator thresholds dropped.
+                hybrid_gait/results/PLAN.md: they had already failed, so the
+                16 Nov plan uses a kinematic stair probe.
+
+  16 Nov 2026   Hybrid plan, F3, and F3v7.
+                T19 phase 0 skills matrix, phase 1 sprint plus heading hold,
+                then F3 (B3s2 + heading hold + a hand-written input layer).
+                RECORD dates the F3v7 work to this day.
+
+  20 Nov 2026   F3v9_vkp_w09 becomes the hybrid submission.
+                T22 frontier scan and the speed-scheduled stiffness export.
+
+  22 Nov 2026   Fast net, 30 more PPO iterations.
+                t26_j checkpoint 90, flat plane, 1 ms step.
+                Lunge schedule also changes this day.
+
+  29 Nov 2026   sf28 hands-off drift gate, run again.
+                full_nom_s0..s2.txt. Some 7 and 9 m/s seeds fail.
+
+  6 Dec 2026    Leaderboard snapshot in dark/README.md.
+                Team 5709, commit 07f8a6f. The policy that README calls the
+                submission is BT2_20_R6_CBF_WIN35_WTX.
+
+
+--------------------------------------------------------------------------------
+Build order where the notes give no day
+--------------------------------------------------------------------------------
+Each line is the sequence that family's own README or lineage file writes.
+It is an order of warm-starts, not a claim the families happened in this order.
+
+Hybrid candidates     F3 -> F3v7 -> F3v9_vkp_w09 -> F3v11_lat
+                      -> F3v11_lat_stair -> F3v11_lat_stair_desc
+                      Dates: 16 Nov, 20 Nov. F3v11 undated.
+
+Superspeed            Fast F3v13, then t27 s1 -> s2 -> s3_upright
+                      -> s4_9ms -> s5 model_999, plus lateral and stair.
+                      Fast-net fine-tune 22 Nov. Sprint stages undated.
+
+sf28 gears            Roll R1 -> R5 -> R6b -> R7.
+                      Mid L13b -> L22 -> L23.
+                      Sprint H15b. Lateral lowb8. Stair s8.
+                      Then the outer wrapper stack.
+                      Drift-gate text says 29 Nov.
+
+Aux-PPO               model_1600 -> slope ft_a_700 -> stairs iteration 1700.
+                      No date in the notes.
+
+Sprint + distill      ES generation 375, then a router with Aux-PPO 1700
+                      as teacher, then DAgger to student round 1.
+                      No date in the notes.
+
+Gear composite        Five PPO nets, then launch pulse, slope hold, and the
+                      rough-downshift cap wrapped outside.
+                      No date in the notes.
+
+Combined v2           Base branch plus the trot branch.
+                      Logs: adapt1-8, distill3, sprint_h1, sprint_h2, sprint_s2a.
+                      No date in the notes.
+
+Single network        Plain MLP, then R7d adds the gravity-window guard.
+                      No date in the notes.
+
+Ultra chain -> BT2    MID: MID_XC/50 -> KXB/60 -> BT2/20.
+                      HIGH: warm_high_v4_fast -> KEXT3/100 -> KEXT4/300
+                      -> KEXT5/100 -> TERM_SC/50 -> KXB/60 -> BT2/20.
+                      ROLL and CLIMB from V5_MID100.
+                      Then H13, H14, H15 and the WIN/CBF knob set.
+                      Committed file: WIN35.
+                      Leaderboard page is 6 Dec. Training dates are not in the notes.

@@ -1,0 +1,31 @@
+# Dummy walkthrough card. Complete enough for `xterra train card` and `xterra train run --plan-only`.
+# This is not a real training run. Do not drop --plan-only.
+
+policy_name: dummy-walk
+summary: Walkthrough card only. Not a policy to train or submit.
+papers: none
+
+architecture: "MLP [64, 64], elu. Dummy, not the real actor."
+rewards: "track_lin_vel 1.0. Dummy weights, not the task rewards."
+losses: "surrogate 1.0, value 1.0. Dummy."
+hyperparameters: config.yaml
+
+simulator: mjlab
+entry: ""
+
+bots: 64
+iterations: 100
+
+bot_distribution: {}
+
+target_speed_mps: 1.0
+gpu: auto
+
+checkpoints:
+  every_iterations: 100
+  on_saturation: true
+
+saturation:
+  window: 100
+  tol: 0.01
+  min_iterations: 300

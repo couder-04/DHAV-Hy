@@ -1,0 +1,38 @@
+# PARAM experiment card. Fill every field, then: farm-param check queue/CARD_ID.yaml
+# Guide: docs/USER_GUIDE.md. Settings the fine-tuning release understands: release-src/ft/recipe.py (R0).
+id: CARD_ID
+family: ""              # idea family, e.g. lora-finetune, backbone, aggregation, data-mix
+parent_id: null         # card whose result this builds on (a card in queue/, or kaggle:<id> for a Kaggle farm card), or null
+target: coarse_retrieval
+goal: ""                # one plain sentence: why this matters for the submission
+hypothesis: ""          # one sentence: what we expect and why
+gain_pts: 0.0           # expected test R@1 gain over the baseline, e.g. 0.03
+gain_source: ""         # where that number comes from (a run id, a Kaggle screen, a paper)
+pass_rule:              # written before the run, never changed after
+  metric: R@1           # R@1, R@5, R@10 or R@20
+  threshold: 0.024      # gain over the baseline needed to pass
+  seeds: 3              # seeds needed to confirm (1 = no confirm stage)
+  eval_set: test        # test, heldout or judge (scoring photo sets of eval/coarse_retrieval_v1.json)
+  # dev: {metric: R@1, threshold: 0.0}   # also gate on the organisers' development frames (needs datasets week1_d1 and
+  #                                       # devcomp_map and a release that writes dev_topk.json; docs/USER_GUIDE.md)
+config: {}              # settings passed to run.py; the release fills in the rest (R0)
+# arms:                 # optional named variants: name -> settings that change
+#   rank8: {train: {r: 8}}
+#   six_bands: {map_bands: six}
+# sweep:                # optional grid; dotted names reach nested settings. arms x sweep all run.
+#   lr: [1.0e-4, 3.0e-4]
+#   train.r: [8, 16]
+seeds: [0, 1, 2]
+est_gpu_h: 2.0          # A100-hours per job (the SLURM limit is 3 x this + 15 min); at most 24
+est_vram_gib: null      # optional: GPU memory per job in GiB on an A100 80GB (the farm predicts it from earlier runs when blank)
+gpus: 1                 # 1 or 2 (the fine-tuning release uses one GPU)
+code_release: r5-ft     # a name from releases.yaml
+datasets: [thermal_pack, v3_index, v3_frames, v3_maps, eval_images]   # names from datasets.yaml
+priority: 0             # higher runs first
+submitter: ""           # your alias (worker-NN), never your name
+approved_by: null       # alias of whoever approves full runs; smoke runs without it
+status: proposed        # proposed -> approved (full runs may start) ; killed stops the card
+# skip_smoke: false     # true only for code that already passed a smoke test with the same release
+# stop_after: confirm   # smoke, screen or confirm
+# auto_confirm: true    # queue confirm seeds automatically for arms whose screen passed
+# notes: ""

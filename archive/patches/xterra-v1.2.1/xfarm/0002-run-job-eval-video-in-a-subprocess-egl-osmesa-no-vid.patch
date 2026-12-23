@@ -1,0 +1,1072 @@
+From 5484a567e2cd5a4f3ac8a22dd8895c525d7dc64f Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Wed, 4 Nov 2026 01:20:42 +0530
+Subject: [PATCH 2/3] run-job: eval/video in a subprocess (egl -> osmesa -> no
+ video), always write job_result.json; worker collects policy-only runs
+
+- xfarm/safe_eval.py: child-process eval with MUJOCO_GL per attempt; a render crash
+  retries with osmesa, then without videos; a timed-out video attempt goes straight to
+  no video (eval.timeout_min, template 120)
+- run-job writes job_result.json right after training (eval_status pending) and at the end
+  (status done|failed, eval_status ok|no_video|failed|skipped, artifacts, warnings, local_eval)
+- bootstrap: writes a stub job_result.json if run-job dies before writing one; exits 0 when
+  the policy trained
+- worker/collect: a run with a policy but no usable eval is done with warnings and prints
+  'uv run xfarm eval runs/<exp>/<id> --suite ...'; failed -> done allowed for re-collection;
+  nested out/ is moved up, not copied
+- xfarm eval accepts a run folder (or <run>/out), writes <run>/eval and updates job_result.json
+- status shows an eval column; teleop --history-init offers standing
+- tests/test_eval_isolation.py (20 tests)
+---
+ README.md                    |  30 +++
+ docs/v0_3.md                 |  10 +
+ tests/test_eval_isolation.py | 344 +++++++++++++++++++++++++++++++++++
+ xfarm/cli.py                 |  21 ++-
+ xfarm/evaluate.py            |  42 ++++-
+ xfarm/queue.py               |   2 +-
+ xfarm/runjob.py              | 109 +++++++++--
+ xfarm/safe_eval.py           | 152 ++++++++++++++++
+ xfarm/templates/bootstrap.py |  18 +-
+ xfarm/templates/config.yaml  |   1 +
+ xfarm/worker.py              | 117 +++++++++++-
+ 11 files changed, 807 insertions(+), 39 deletions(-)
+ create mode 100644 tests/test_eval_isolation.py
+ create mode 100644 xfarm/safe_eval.py
+
+diff --git a/README.md b/README.md
+index 9035b48..739d2ee 100644
+--- a/README.md
++++ b/README.md
+@@ -186,6 +186,34 @@ The worker finds envsuite in `XFARM_ENVSUITE_REPO`, `paths.envsuite_repo` (defau
+ | `xfarm collect <id> --from DIR` | finish a job from a folder you downloaded |
+ | `xfarm pool usage` | GPU hours per account this week |
+ 
++## Remote eval and `job_result.json`
++
++`xfarm run-job` (what a Kaggle/Colab kernel runs) trains and exports in-process, then evaluates in a
++**child process** (`python -m xfarm.safe_eval`), so a crash in MuJoCo rendering can't take the job down:
++
++1. `MUJOCO_GL=egl` with videos; 2. if that crashed with a render error, `MUJOCO_GL=osmesa` with videos;
++3. if both failed (or a video attempt hit `eval.timeout_min`), the eval again **without videos**.
++
++`job_result.json` is written right after training (`eval_status: pending`) and again at the end:
++
++| field | values |
++|---|---|
++| `status` | `done` (policy trained and exported) / `failed` (training or export failed) |
++| `eval_status` | `ok` / `no_video` (scored, videos failed) / `failed` (not scored) / `skipped` (`--no-eval`) |
++| `artifacts` | `policy_files`, `train_summary`, `checkpoints`, ... |
++| `warnings`, `eval_attempts`, `local_eval` | what went wrong per attempt; the command to score it locally |
++
++The worker marks any `status: done` job **done**, with `done with warnings: eval <status>` when the eval
++was not `ok`. A run whose result is missing or failed but which has a policy and `train_summary.json` is
++collected the same way (`recovered: true`). For an unscored run it prints the local command:
++
++```bash
++uv run xfarm eval runs/<exp>/<run> --suite v1.2.1      # writes runs/<exp>/<run>/eval/, updates job_result.json
++```
++
++`xfarm eval` accepts a policy file, a `policy/` folder, a run folder (`runs/<exp>/<run>`) or its `out/`.
++After that, `xfarm results`, `publish` and `promote` treat the run like any other.
++
+ ## Results & leaderboard
+ 
+ - Each run ends with `runs/<exp>/<job>/eval/results.json` from envsuite. Score is 0–100, higher is better, and falls are counted. Suites v1.2 and v1.2.1 add a `selection` block (gate, robust speed, …, domain subscores, `simple_sum`, per-scenario scores). `xfarm leaderboard` also writes `LEADERBOARD.csv`.
+@@ -219,6 +247,8 @@ The worker finds envsuite in `XFARM_ENVSUITE_REPO`, `paths.envsuite_repo` (defau
+ | `cannot find envsuite <tag>` / `does not match uv.lock` | point `paths.envsuite_repo` / `XFARM_ENVSUITE_REPO` at an environments clone that has the pinned tag, run `git fetch --tags`, or run `uv lock` after changing the pin |
+ | `all N kaggle pool accounts are busy` | every account already has 2 running kernels. Jobs stay queued and start when a session ends. Stop stale sessions on kaggle.com |
+ | mujoco render FAIL (headless) | `export MUJOCO_GL=egl` (or `osmesa`) |
++| remote job: `run-job` segfault (-11) after export, no `job_result.json` | fixed in 0.3.1: run-job evaluates in a subprocess (EGL, then OSMesa, then no video) and always writes `job_result.json`. For an older run: `xfarm collect <id> --from runs/<exp>/<run>`, then `uv run xfarm eval runs/<exp>/<run> --suite v1.2.1` |
++| `done with warnings (eval failed)` | the policy trained and was collected but not scored. Run the printed `uv run xfarm eval runs/<exp>/<run> --suite ...` locally |
+ | `decryption failed` | wrong pool password |
+ | job stuck in `claimed` | the worker died; the job requeues after 45 min, or run `xfarm retry <id>` |
+ | Kaggle `push` 401/403 | the account key is stale: `xfarm pool add <name>` again, or `pool disable <name>` |
+diff --git a/docs/v0_3.md b/docs/v0_3.md
+index 63a6b02..e6ee56d 100644
+--- a/docs/v0_3.md
++++ b/docs/v0_3.md
+@@ -27,6 +27,16 @@ environment digests, seeds 0/1/2); only three defaults change. v1.2 stays frozen
+ - Runs trained under 0.3.0 (`x_max` 3.0, `history_init: current`) keep `vx_max` 3.0 from their `deploy.yaml`
+   when re-scored under v1.2.1; their history mode is whatever the suite is told (`--history-init`).
+ 
++### 0.3.1: crash-safe remote eval
++
++- `run-job` evaluates in a subprocess: EGL with videos, then OSMesa with videos (only after a render
++  crash), then without videos. `eval.timeout_min` (template: 120) bounds each attempt.
++- `job_result.json` is always written (`status`, `eval_status` ok/no_video/failed/skipped, `artifacts`,
++  `warnings`, `local_eval`); the bootstrap writes a stub if `run-job` dies before writing it.
++- Workers collect a trained-but-unscored run as **done with warnings**; `xfarm collect <id> --from DIR`
++  can move a `failed` job to `done` the same way. Score it with `uv run xfarm eval runs/<exp>/<run> --suite v1.2.1`.
++- `xfarm eval <run dir>` writes `<run>/eval/` and updates the run's `job_result.json`; `xfarm status` has an `eval` column.
++
+ 
+ xfarm 0.3 pins envsuite `v1.2.0` (suite **v1.2**: 21 scenarios, seeds 0/1/2). Results from
+ suites v1/v1.1 stay readable and keep their own leaderboard sections.
+diff --git a/tests/test_eval_isolation.py b/tests/test_eval_isolation.py
+new file mode 100644
+index 0000000..eee7c5e
+--- /dev/null
++++ b/tests/test_eval_isolation.py
+@@ -0,0 +1,344 @@
++"""xfarm 0.3.1: eval/video in a subprocess, job_result.json always written, policy-only collect."""
++
++import json
++import signal
++import sys
++from pathlib import Path
++
++import pytest
++
++from xfarm import cli, safe_eval
++from xfarm.config import load_config
++from xfarm.evaluate import find_policy, run_dir_of
++from xfarm.experiment import load, scaffold
++from xfarm.jobs import submit
++from xfarm.queue import QueueStore
++from xfarm.worker import finish, tick
++
++from .conftest import make_results
++
++
++# ---------------------------------------------------------------- safe_eval
++def fake_spawn(script):
++    """script: list of (returncode, log tail); writes results.json for rc 0 like the real child."""
++    calls = []
++
++    def spawn(argv, env, timeout_s=None):
++        spec = json.loads(Path(argv[-1]).read_text())
++        rc, tail = script[len(calls)]
++        calls.append({"gl": env["MUJOCO_GL"], "pyopengl": env["PYOPENGL_PLATFORM"], "video": spec["video"],
++                      "suite": spec["suite"]})
++        out = Path(spec["out_dir"])
++        if spec["video"]:
++            (out / "flat.mp4").write_bytes(b"partial")
++        if rc == 0:
++            (out / "results.json").write_text(json.dumps(make_results(42.0, suite="v1.2.1")))
++        return rc, tail
++    spawn.calls = calls
++    return spawn
++
++
++def test_gl_order(monkeypatch):
++    monkeypatch.setenv("MUJOCO_GL", "osmesa")
++    assert safe_eval.gl_order() == ["osmesa", "egl"]
++    monkeypatch.setenv("MUJOCO_GL", "glfw")
++    assert safe_eval.gl_order() == ["egl", "osmesa"]
++    monkeypatch.delenv("MUJOCO_GL")
++    assert safe_eval.gl_order() == ["egl", "osmesa"]
++    assert safe_eval.crashed(-11) and safe_eval.crashed(139) and not safe_eval.crashed(1)
++
++
++def test_egl_ok_first_try(tmp_path, monkeypatch):
++    monkeypatch.delenv("MUJOCO_GL", raising=False)
++    sp = fake_spawn([(0, "")])
++    r = safe_eval.run_isolated(tmp_path / "p.pt", tmp_path / "eval", suite="v1.2.1", spawn=sp, log=lambda *_: None)
++    assert r["eval_status"] == "ok" and r["gl"] == "egl" and r["video"] and r["results"]["aggregate"]["score"] == 42.0
++    assert sp.calls == [{"gl": "egl", "pyopengl": "egl", "video": True, "suite": "v1.2.1"}]
++    assert not list((tmp_path / "eval").glob("_eval_spec_*"))
++
++
++def test_render_segfault_falls_back_to_osmesa_then_no_video(tmp_path, monkeypatch):
++    monkeypatch.delenv("MUJOCO_GL", raising=False)
++    sp = fake_spawn([(-11, "Segmentation fault"), (1, "OSMesa: libOSMesa.so not found"), (0, "")])
++    r = safe_eval.run_isolated(tmp_path / "p.pt", tmp_path / "eval", spawn=sp, log=lambda *_: None)
++    assert [(c["gl"], c["video"]) for c in sp.calls] == [("egl", True), ("osmesa", True), ("egl", False)]
++    assert r["eval_status"] == "no_video" and not r["video"] and r["results"]["aggregate"]["score"] == 42.0
++    assert r["attempts"][0]["crashed"] and not r["attempts"][2].get("crashed")
++    assert not list((tmp_path / "eval").glob("*.mp4"))  # no partial videos left behind
++
++
++def test_osmesa_rescues_video(tmp_path, monkeypatch):
++    monkeypatch.delenv("MUJOCO_GL", raising=False)
++    sp = fake_spawn([(-11, ""), (0, "")])
++    r = safe_eval.run_isolated(tmp_path / "p.pt", tmp_path / "eval", spawn=sp, log=lambda *_: None)
++    assert r["eval_status"] == "ok" and r["gl"] == "osmesa" and r["video"]
++
++
++def test_python_error_skips_gl_retry_and_reports_failed(tmp_path, monkeypatch):
++    monkeypatch.delenv("MUJOCO_GL", raising=False)
++    sp = fake_spawn([(1, "RuntimeError: envsuite 1.2.0 has suites ['v1.2'], not the pinned v1.2.1"),
++                     (1, "RuntimeError: envsuite 1.2.0 has suites ['v1.2'], not the pinned v1.2.1")])
++    r = safe_eval.run_isolated(tmp_path / "p.pt", tmp_path / "eval", spawn=sp, log=lambda *_: None)
++    assert [(c["gl"], c["video"]) for c in sp.calls] == [("egl", True), ("egl", False)]
++    assert r["eval_status"] == "failed" and r["results"] is None and "pinned v1.2.1" in r["error"]
++
++
++def test_no_video_requested(tmp_path, monkeypatch):
++    monkeypatch.delenv("MUJOCO_GL", raising=False)
++    sp = fake_spawn([(0, "")])
++    r = safe_eval.run_isolated(tmp_path / "p.pt", tmp_path / "eval", video=False, spawn=sp, log=lambda *_: None)
++    assert r["eval_status"] == "ok" and sp.calls[0]["video"] is False
++
++
++def test_real_child_segfault_is_contained(tmp_path, monkeypatch):
++    """A real child process that segfaults when rendering, and scores fine without video."""
++    monkeypatch.delenv("MUJOCO_GL", raising=False)
++    child = ("import json,os,signal,sys,pathlib\n"
++             "s=json.load(open(sys.argv[1]))\n"
++             "print('rendering with', os.environ['MUJOCO_GL'], flush=True)\n"
++             "if s['video']: os.kill(os.getpid(), signal.SIGSEGV)\n"
++             "pathlib.Path(s['out_dir'],'results.json').write_text(json.dumps({'aggregate':{'score':7}}))\n")
++
++    def spawn(argv, env, timeout_s=None):
++        return safe_eval._spawn([sys.executable, "-c", child, argv[-1]], env, timeout_s, log=lambda *_: None)
++    r = safe_eval.run_isolated(tmp_path / "p.pt", tmp_path / "eval", spawn=spawn, log=lambda *_: None)
++    assert [a["returncode"] for a in r["attempts"]] == [-signal.SIGSEGV, -signal.SIGSEGV, 0]
++    assert "rendering with osmesa" in r["attempts"][1]["log_tail"]
++    assert r["eval_status"] == "no_video" and r["results"] == {"aggregate": {"score": 7}}
++
++
++# ---------------------------------------------------------------- run-job
++def _fake_train(cfg, exp, exp_path, out_dir, device="auto", time_limit_min=None):
++    out_dir = Path(out_dir)
++    (out_dir / "policy").mkdir(parents=True, exist_ok=True)
++    for n in ("final.pt", "policy.pt", "policy.onnx", "deploy.yaml"):
++        (out_dir / "policy" / n).write_text("x")
++    (out_dir / "train").mkdir(exist_ok=True)
++    (out_dir / "train" / "model_299.pt").write_text("x")
++    (out_dir / "train_summary.json").write_text(json.dumps({"iterations": 300}))
++    return {"iterations": 300}
++
++
++@pytest.fixture
++def job_env(repo, monkeypatch):
++    import xfarm.runjob as rj
++    import xfarm.train
++    scaffold(repo, "demo")
++    _exp, files = load(repo, "demo")
++    monkeypatch.setattr(xfarm.train, "train", _fake_train)
++    monkeypatch.setattr(rj, "_checks", lambda cfg, out: None)
++    return repo, {"id": "20261104-000000-demo-ab12", "files": files, "profile": "default"}
++
++
++@pytest.mark.parametrize("status", ["ok", "no_video", "failed"])
++def test_execute_always_writes_job_result(job_env, tmp_path, monkeypatch, status):
++    from xfarm.runjob import execute
++    cfg, job = job_env
++    out = tmp_path / "out"
++    seen = {}
++
++    def fake_isolated(policy, out_dir, **kw):
++        seen["early"] = json.loads((out / "job_result.json").read_text())  # written before eval starts
++        seen["kw"] = kw
++        res = make_results(50.0, suite="v1.2.1") if status != "failed" else None
++        return {"eval_status": status, "results": res, "video": status == "ok", "gl": "egl",
++                "attempts": [], **({"error": "eval subprocess exit -11: Segmentation fault"} if res is None else {})}
++    monkeypatch.setattr(safe_eval, "run_isolated", fake_isolated)
++    r = execute(cfg, job, out)
++    jr = json.loads((out / "job_result.json").read_text())
++    assert seen["early"]["status"] == "done" and seen["early"]["eval_status"] == "pending"
++    assert seen["kw"]["suite"] == "v1.2.1"
++    assert jr["status"] == "done" == r["status"] and jr["eval_status"] == status
++    assert (out / "DONE").read_text().strip() == "done"
++    assert jr["artifacts"]["policy"] == ["deploy.yaml", "final.pt", "policy.onnx", "policy.pt"]
++    assert jr["artifacts"]["checkpoints"] == 1 and jr["artifacts"]["train_summary"]
++    if status == "failed":
++        assert jr["aggregate"] is None if "aggregate" in jr else True
++        assert jr["local_eval"] == "uv run xfarm eval runs/demo/20261104-000000-demo-ab12 --suite v1.2.1"
++        assert any("Segmentation fault" in w for w in jr["warnings"])
++    else:
++        assert jr["aggregate"]["score"] == 50.0 and "local_eval" not in jr
++        assert bool(jr["warnings"]) == (status == "no_video")
++
++
++def test_execute_wrapper_exception_is_a_warning(job_env, tmp_path, monkeypatch):
++    from xfarm.runjob import execute
++    cfg, job = job_env
++
++    def boom(*a, **k):
++        raise OSError("no space left")
++    monkeypatch.setattr(safe_eval, "run_isolated", boom)
++    r = execute(cfg, job, tmp_path / "out")
++    assert r["status"] == "done" and r["eval_status"] == "failed" and "no space left" in r["warnings"][0]
++
++
++def test_execute_train_failure_still_writes(job_env, tmp_path, monkeypatch):
++    import xfarm.train
++    from xfarm.runjob import execute
++    cfg, job = job_env
++
++    def bad(*a, **k):
++        raise RuntimeError("CUDA out of memory")
++    monkeypatch.setattr(xfarm.train, "train", bad)
++    r = execute(cfg, job, tmp_path / "out")
++    jr = json.loads((tmp_path / "out" / "job_result.json").read_text())
++    assert r["status"] == jr["status"] == "failed" and "CUDA" in jr["error"]
++    assert (tmp_path / "out" / "DONE").read_text().strip() == "failed"
++
++
++def test_run_job_exit_code_zero_on_eval_failure(job_env, tmp_path, monkeypatch):
++    cfg, job = job_env
++    monkeypatch.setattr(safe_eval, "run_isolated", lambda *a, **k: {"eval_status": "failed", "results": None,
++                                                                     "video": False, "gl": None, "attempts": [],
++                                                                     "error": "x"})
++    jp = tmp_path / "job.json"
++    jp.write_text(json.dumps(job))
++    assert cli.main(["run-job", str(jp), "--out", str(tmp_path / "out")]) == 0
++
++
++# ---------------------------------------------------------------- worker collect
++class SegfaultedKaggle:
++    """Kaggle kernel whose run-job died after export: out/ has policy + train, no job_result.json."""
++
++    def __init__(self, write=True):
++        self.state, self.write = "running", write
++
++    def submit(self, job, dry_run=False):
++        return {"kernel": f"u/{job['id']}", "account": job["kaggle"]["account"]}
++
++    def poll(self, job):
++        return self.state
++
++    def fetch(self, job, dest):
++        from xfarm.runners.base import find_result_dir
++        if self.write:
++            _fake_train(None, None, None, dest / "out")
++            (dest / "out" / "experiment").mkdir()
++            (dest / "MUJOCO_LOG.TXT").write_text("WARNING: Attach conflict\n")
++        dest.mkdir(parents=True, exist_ok=True)
++        return find_result_dir(dest)
++
++    def used_hours(self, job):
++        return 1.5
++
++
++def _worker(repo, bare_remote, tmp_path, runner):
++    cfg = load_config(root=repo.root, env={"XFARM_PATHS__RUNS_DIR": str(tmp_path / "runs"),
++                                           "XFARM_WORKER__AUTO_PUBLISH": "false"})
++    scaffold(cfg, "demo")
++    store = QueueStore(bare_remote, workdir=tmp_path / "q")
++    j = submit(cfg, "demo", "kaggle", store=store)
++    accts = [{"name": "k1", "weekly_gpu_hours": 30}]
++    tick(cfg, store, ["kaggle"], "me", accounts=accts, runners={"kaggle": runner})
++    runner.state = "failed"  # the kernel exited non-zero
++    tick(cfg, store, ["kaggle"], "me", accounts=accts, runners={"kaggle": runner})
++    return cfg, store, j
++
++
++def test_worker_collects_policy_without_eval(repo, bare_remote, tmp_path, capsys):
++    cfg, store, j = _worker(repo, bare_remote, tmp_path, SegfaultedKaggle())
++    job = store.get(j["id"])
++    dest = cfg.runs_dir / "demo" / j["id"]
++    assert job["state"] == "done" and job["result"]["eval_status"] == "failed"
++    cmd = f"uv run xfarm eval runs/demo/{j['id']} --suite v1.2.1"  # relative to the xfarm root
++    assert job["result"]["local_eval"] == cmd and "done with warnings: eval failed" in job["history"][-1]["note"]
++    out = capsys.readouterr().out
++    assert "done with warnings (eval failed)" in out and cmd in out
++    jr = json.loads((dest / "job_result.json").read_text())
++    assert jr["status"] == "done" and jr["recovered"] and jr["train"] == {"iterations": 300}
++    assert (dest / "policy" / "final.pt").is_file()  # flattened from out/
++    assert run_dir_of(dest) == dest and find_policy(dest) == dest / "policy" / "final.pt"
++    assert not (dest / "out").exists()  # moved up, not copied: checkpoints are not duplicated
++    assert len(list((dest / "train").glob("model_*.pt"))) == 1 and (dest / "experiment").is_dir()
++
++
++def test_worker_no_policy_is_still_failed(repo, bare_remote, tmp_path):
++    cfg, store, j = _worker(repo, bare_remote, tmp_path, SegfaultedKaggle(write=False))
++    job = store.get(j["id"])
++    assert job["state"] == "failed" and "no job_result.json" in job["result"]["error"]
++
++
++def test_recollect_failed_job_from_folder(repo, bare_remote, tmp_path):
++    """A job the old worker marked failed (as with the 0.3.0 segfault) can be collected again."""
++    cfg, store, j = _worker(repo, bare_remote, tmp_path, SegfaultedKaggle(write=False))
++    assert store.get(j["id"])["state"] == "failed"
++    used = store.get(j["id"])["used_h"]
++    src = tmp_path / "download"
++    _fake_train(None, None, None, src / "out")
++    job = store.update(j["id"], "me", owner_check=False, remote={"collect_from": str(src)})
++    job = finish(cfg, store, job, "me", SegfaultedKaggle(write=False), "done")
++    assert job["state"] == "done" and job["result"]["eval_status"] == "failed" and job["used_h"] == used
++    assert (cfg.runs_dir / "demo" / j["id"] / "policy" / "policy.onnx").is_file()
++
++
++def test_recollect_in_place(repo, bare_remote, tmp_path):
++    """The real case: runs/<exp>/<id>/{MUJOCO_LOG.TXT,out/} already downloaded; collect --from that folder."""
++    cfg, store, j = _worker(repo, bare_remote, tmp_path, SegfaultedKaggle(write=False))
++    dest = cfg.runs_dir / "demo" / j["id"]
++    _fake_train(None, None, None, dest / "out")
++    (dest / "MUJOCO_LOG.TXT").write_text("WARNING: Attach conflict\n")
++    job = store.update(j["id"], "me", owner_check=False, remote={"collect_from": str(dest)})
++    job = finish(cfg, store, job, "me", SegfaultedKaggle(write=False), "done")
++    assert job["state"] == "done" and job["result"]["eval_status"] == "failed"
++    assert find_policy(dest) == dest / "policy" / "final.pt" and not (dest / "out").exists()
++    assert json.loads((dest / "job_result.json").read_text())["artifacts"]["checkpoints"] == 1
++
++
++def test_worker_done_with_no_video_warning(repo, bare_remote, tmp_path):
++    class NoVideo(SegfaultedKaggle):
++        def fetch(self, job, dest):
++            dest.mkdir(parents=True, exist_ok=True)
++            res = make_results(55.0, suite="v1.2.1")
++            (dest / "job_result.json").write_text(json.dumps(
++                {"status": "done", "eval_status": "no_video", "aggregate": res["aggregate"], "wall_s": 3600,
++                 "warnings": ["eval: video rendering failed (egl and osmesa)"]}))
++            return dest
++    cfg, store, j = _worker(repo, bare_remote, tmp_path, NoVideo())
++    job = store.get(j["id"])
++    assert job["state"] == "done" and job["result"]["eval_status"] == "no_video"
++    assert job["result"]["local_eval"] is None and job["history"][-1]["note"] == "done with warnings: eval no_video"
++    assert job["result"]["aggregate"]["score"] == 55.0
++
++
++# ---------------------------------------------------------------- local eval of a run dir
++def test_cli_eval_run_dir_records_result(repo, tmp_path, monkeypatch, capsys):
++    import xfarm.evaluate as ev
++    run = tmp_path / "runs" / "him-ppo" / "r1"
++    _fake_train(None, None, None, run)
++    (run / "job_result.json").write_text(json.dumps({"status": "done", "eval_status": "failed",
++                                                     "warnings": ["collected without eval: x", "other"],
++                                                     "local_eval": "uv run ..."}))
++    seen = {}
++
++    def fake_run_eval(cfg, policy, out_dir, **kw):
++        seen.update(policy=policy, out=Path(out_dir), **kw)
++        Path(out_dir).mkdir(parents=True, exist_ok=True)
++        res = make_results(61.0, suite=kw.get("suite"))
++        (Path(out_dir) / "results.json").write_text(json.dumps(res))
++        return res
++    monkeypatch.setattr(ev, "run_eval", fake_run_eval)
++    assert cli.main(["eval", str(run), "--suite", "v1.2.1"]) == 0
++    assert seen["out"] == run / "eval" and seen["suite"] == "v1.2.1" and seen["video"] is True
++    jr = json.loads((run / "job_result.json").read_text())
++    assert jr["eval_status"] == "ok" and jr["aggregate"]["score"] == 61.0 and jr["warnings"] == ["other"]
++    assert "local_eval" not in jr and jr["suite_version"] == "v1.2.1"
++    # a plain policy file keeps the old default (./results), and the run dir is untouched
++    monkeypatch.chdir(tmp_path)
++    assert cli.main(["eval", str(run / "policy" / "policy.pt"), "--no-video"]) == 0
++    assert seen["out"] == Path("results") and seen["video"] is False
++
++
++def test_video_timeout_goes_straight_to_no_video(tmp_path, monkeypatch):
++    """A video attempt that hangs/renders too slowly is killed; no second GL backend, eval without video."""
++    monkeypatch.delenv("MUJOCO_GL", raising=False)
++    child = ("import json,sys,time,pathlib\n"
++             "s=json.load(open(sys.argv[1]))\n"
++             "if s['video']: time.sleep(60)\n"
++             "pathlib.Path(s['out_dir'],'results.json').write_text(json.dumps({'aggregate':{'score':3}}))\n")
++
++    def spawn(argv, env, timeout_s=None):
++        return safe_eval._spawn([sys.executable, "-c", child, argv[-1]], env, 1.0, log=lambda *_: None)
++    r = safe_eval.run_isolated(tmp_path / "p.pt", tmp_path / "eval", spawn=spawn, log=lambda *_: None)
++    assert [(a["gl"], a["video"]) for a in r["attempts"]] == [("egl", True), ("egl", False)]
++    assert r["attempts"][0]["timed_out"] and not r["attempts"][0]["crashed"]
++    assert r["eval_status"] == "no_video" and r["results"] == {"aggregate": {"score": 3}}
+diff --git a/xfarm/cli.py b/xfarm/cli.py
+index 75b9db0..4fa6d38 100644
+--- a/xfarm/cli.py
++++ b/xfarm/cli.py
+@@ -52,10 +52,14 @@ def cmd_train(cfg, a):
+ 
+ 
+ def cmd_eval(cfg, a):
+-    from .evaluate import run_eval, summary_line
+-    res = run_eval(cfg, a.policy, Path(a.out), scenarios=a.scenarios.split(",") if a.scenarios else None,
++    from .evaluate import record_eval, run_dir_of, run_eval, summary_line
++    run = run_dir_of(Path(a.policy))
++    out = Path(a.out) if a.out else (run / "eval" if run else Path("results"))
++    res = run_eval(cfg, a.policy, out, scenarios=a.scenarios.split(",") if a.scenarios else None,
+                    seed=a.seed, video=not a.no_video, episodes=a.episodes, suite=a.suite)
+-    print(summary_line(res), f"-> {Path(a.out) / 'results.json'}")
++    print(summary_line(res), f"-> {out / 'results.json'}")
++    if run and out.resolve() == (run / "eval").resolve() and record_eval(run, res, video=not a.no_video):
++        print(f"updated {run / 'job_result.json'} (eval_status {'ok' if not a.no_video else 'no_video'})")
+ 
+ 
+ def cmd_run_job(cfg, a):
+@@ -92,8 +96,9 @@ def cmd_status(cfg, a):
+     rows = [{"id": j["id"], "target": j["target"], "profile": j.get("profile"), "state": j["state"],
+              "worker": j.get("claimed_by") or "", "account": (j.get("kaggle") or {}).get("account", ""),
+              "score": ((j.get("result") or {}).get("aggregate") or {}).get("score", ""),
++             "eval": (j.get("result") or {}).get("eval_status") or "",
+              "updated": j.get("updated", j["created"])} for j in jobs]
+-    print(_table(rows, ["id", "target", "profile", "state", "worker", "account", "score", "updated"]))
++    print(_table(rows, ["id", "target", "profile", "state", "worker", "account", "score", "eval", "updated"]))
+ 
+ 
+ def cmd_cancel(cfg, a):
+@@ -304,8 +309,10 @@ def build_parser() -> argparse.ArgumentParser:
+     p.add_argument("--device", default="auto"); p.add_argument("--no-eval", action="store_true")
+     p.set_defaults(fn=cmd_train)
+ 
+-    p = sp.add_parser("eval", help="evaluate any policy with envsuite")
+-    p.add_argument("policy"); p.add_argument("--out", default="results"); p.add_argument("--scenarios")
++    p = sp.add_parser("eval", help="evaluate any policy (file, policy folder or run folder) with envsuite")
++    p.add_argument("policy", help="policy file, its folder, or a run folder (runs/<exp>/<id>, <run>/out)")
++    p.add_argument("--out", help="results folder (default <run>/eval for a run folder, else ./results)")
++    p.add_argument("--scenarios")
+     p.add_argument("--seed", type=int, default=0); p.add_argument("--episodes", type=int, default=1)
+     p.add_argument("--no-video", action="store_true")
+     p.add_argument("--suite", help="suite version (default envsuite.suite_version in xfarm.yaml)")
+@@ -328,7 +335,7 @@ def build_parser() -> argparse.ArgumentParser:
+     p.add_argument("--script", help="headless commands 'sec:vx,vy,yaw;...' as -1..1 stick fractions")
+     p.add_argument("--video", help="headless: write an mp4"); p.add_argument("--seconds", type=float)
+     p.add_argument("--suite"); p.add_argument("--deploy")
+-    p.add_argument("--history-init", choices=["current", "zeros", "deploy"])
++    p.add_argument("--history-init", choices=["standing", "current", "zeros", "deploy"])
+     p.add_argument("--vx-max", type=float); p.add_argument("--vy-max", type=float); p.add_argument("--wz-max", type=float)
+     p.set_defaults(fn=cmd_teleop)
+ 
+diff --git a/xfarm/evaluate.py b/xfarm/evaluate.py
+index 38012ed..2e336b7 100644
+--- a/xfarm/evaluate.py
++++ b/xfarm/evaluate.py
+@@ -33,17 +33,49 @@ def pinned_suite(cfg: Config | None, suite: str | None = None) -> str | None:
+     return want
+ 
+ 
++def run_dir_of(path: Path) -> Path | None:
++    """``path`` if it is a run folder (``<run>/policy/...``, e.g. ``runs/<exp>/<id>`` or a job's ``out/``)."""
++    path = Path(path)
++    if path.is_dir() and not any((path / n).is_file() for n in POLICY_NAMES) and \
++            any((path / "policy" / n).is_file() for n in POLICY_NAMES):
++        return path
++    return None
++
++
++POLICY_NAMES = ("final.pt", "policy.pt", "policy.onnx", "policy.py")
++
++
+ def find_policy(path: Path) -> Path:
+-    """Accept a policy file or a dir containing policy.pt / policy.onnx / policy.py."""
++    """Accept a policy file, a dir containing final.pt / policy.pt / policy.onnx / policy.py,
++    or a run folder whose ``policy/`` holds one (``runs/<exp>/<id>``, ``.../out``)."""
+     path = Path(path)
+     if path.is_dir():
+-        for n in ("final.pt", "policy.pt", "policy.onnx", "policy.py"):
+-            if (path / n).is_file():
+-                return path / n
+-        raise FileNotFoundError(f"no final.pt/policy.pt/.onnx/.py in {path}")
++        for d in (path, path / "policy", path / "out" / "policy"):
++            for n in POLICY_NAMES:
++                if (d / n).is_file():
++                    return d / n
++        raise FileNotFoundError(f"no final.pt/policy.pt/.onnx/.py in {path} (or its policy/ folder)")
+     return path
+ 
+ 
++def record_eval(run_dir: Path, res: dict, video: bool) -> bool:
++    """After a local ``xfarm eval <run>``: put the scores into ``<run>/job_result.json`` so
++    ``xfarm results`` / ``publish`` see them. False if the run has no job_result.json."""
++    p = Path(run_dir) / "job_result.json"
++    if not p.is_file():
++        return False
++    jr = json.loads(p.read_text(encoding="utf-8"))
++    jr.update({"aggregate": res.get("aggregate"), "suite_version": res.get("suite_version"),
++               "envsuite_version": res.get("envsuite_version"), "eval_status": "ok" if video else "no_video",
++               "eval_where": "local"})
++    jr["warnings"] = [w for w in jr.get("warnings", []) if not str(w).startswith(("eval", "collected without eval"))]
++    jr.pop("local_eval", None)
++    if jr.get("status") != "done" and any((Path(run_dir) / "policy" / n).is_file() for n in POLICY_NAMES):
++        jr["status"] = "done"
++    p.write_text(json.dumps(jr, indent=2), encoding="utf-8")
++    return True
++
++
+ def run_eval(cfg: Config | None, policy: str | Path, out_dir: Path, scenarios=None, seed: int = 0,
+              video: bool = True, episodes: int = 1, suite: str | None = None) -> dict:
+     """Evaluate on the pinned suite (``envsuite.suite_version``, default v1.1)."""
+diff --git a/xfarm/queue.py b/xfarm/queue.py
+index c0e44ef..0346867 100644
+--- a/xfarm/queue.py
++++ b/xfarm/queue.py
+@@ -29,7 +29,7 @@ TRANSITIONS = {
+     "queued": {"claimed", "cancelled"},
+     "claimed": {"running", "queued", "failed", "cancelled"},
+     "running": {"done", "failed", "queued", "cancelled"},
+-    "failed": {"queued"},
++    "failed": {"queued", "done"},  # done: `xfarm collect` of a run that trained but failed in eval
+     "done": set(),
+     "cancelled": {"queued"},
+ }
+diff --git a/xfarm/runjob.py b/xfarm/runjob.py
+index 2e92c3e..379f97e 100644
+--- a/xfarm/runjob.py
++++ b/xfarm/runjob.py
+@@ -3,20 +3,53 @@
+ train -> export -> envsuite evaluate -> ``DIR/job_result.json`` (+ ``DIR/DONE``).
+ The job JSON carries the experiment files, so remote runs never depend on an
+ uncommitted working tree.
++
++The eval (and its videos) runs in a subprocess (``xfarm.safe_eval``: MUJOCO_GL=egl,
++then osmesa, then no videos), so a render crash cannot lose a trained policy.
++``job_result.json`` is written as soon as training + export finish and again at the
++end. ``status`` is about training/export; ``eval_status`` is ok / no_video / failed
++(or skipped); ``warnings`` lists what went wrong without failing the job.
+ """
+ 
+ from __future__ import annotations
+ 
+ import json
++import shlex
+ import time
+ import traceback
+ from pathlib import Path
+ 
+ from . import __version__
+ from .config import Config
+-from .evaluate import run_eval, summary_line
++from .evaluate import summary_line
+ from .experiment import apply_profile, materialize, parse
+ 
++POLICY_FILES = ("final.pt", "policy.pt", "policy.onnx", "policy.py")
++
++
++def artifacts(out_dir: Path) -> dict:
++    """What training/export left in ``out_dir`` (relative names only)."""
++    out_dir = Path(out_dir)
++    pol = out_dir / "policy"
++    train = out_dir / "train"
++    return {"policy": sorted(p.name for p in pol.iterdir() if p.is_file()) if pol.is_dir() else [],
++            "train_summary": (out_dir / "train_summary.json").is_file(),
++            "train_dir": train.is_dir(),
++            "checkpoints": len(list(train.glob("model_*.pt"))) if train.is_dir() else 0,
++            "eval_results": (out_dir / "eval" / "results.json").is_file()}
++
++
++def has_policy(out_dir: Path) -> bool:
++    return any((Path(out_dir) / "policy" / n).is_file() for n in POLICY_FILES)
++
++
++def local_eval_cmd(run_dir: str | Path, suite: str | None) -> str:
++    """The command that evaluates a collected run on a laptop (results -> <run>/eval)."""
++    cmd = ["uv", "run", "xfarm", "eval", str(run_dir).replace("\\", "/")]
++    if suite:
++        cmd += ["--suite", str(suite)]
++    return shlex.join(cmd)
++
+ 
+ def _checks(cfg: Config, out_dir: Path) -> dict | None:
+     """Deployability checks (one 16-output net, 50 Hz, CPU latency, action std); never fatal."""
+@@ -30,6 +63,37 @@ def _checks(cfg: Config, out_dir: Path) -> dict | None:
+         return None
+ 
+ 
++def _write(out_dir: Path, result: dict, t0: float, done: bool) -> None:
++    result["wall_s"] = round(time.time() - t0, 1)
++    tmp = out_dir / "job_result.json.tmp"
++    tmp.write_text(json.dumps(result, indent=2), encoding="utf-8")
++    tmp.replace(out_dir / "job_result.json")
++    if done:  # DONE tells local/colab pollers the job is over: only at the very end
++        (out_dir / "DONE").write_text(result["status"] + "\n", encoding="utf-8")
++
++
++def _eval(cfg: Config, exp: dict, out_dir: Path, result: dict) -> None:
++    from .safe_eval import run_isolated
++    ev = exp["eval"]
++    suite = cfg["envsuite"].get("suite_version")
++    r = run_isolated(out_dir / "policy" / "policy.pt", out_dir / "eval", suite=suite,
++                     scenarios=ev.get("scenarios"), seed=int(ev.get("seed", 0)), video=bool(ev.get("video", True)),
++                     episodes=int(ev.get("episodes", 1)), assets_dir=cfg.get_path("paths", "assets_dir"),
++                     timeout_min=ev.get("timeout_min", 120))  # per attempt; null = no limit
++    result["eval_status"] = r["eval_status"]
++    result["eval"] = {"gl": r["gl"], "video": r["video"], "attempts": r["attempts"]}
++    res = r["results"]
++    if res is not None:
++        result["aggregate"] = res.get("aggregate")
++        result["envsuite_version"] = res.get("envsuite_version")
++        result["suite_version"] = res.get("suite_version")
++        print(f"[xfarm] eval ({r['eval_status']}, MUJOCO_GL={r['gl']}): {summary_line(res)}")
++    if r["eval_status"] == "no_video":
++        result["warnings"].append("eval: video rendering failed (egl and osmesa); scores were computed without videos")
++    elif r["eval_status"] == "failed":
++        result["warnings"].append(f"eval failed: {r.get('error', '')}; the trained policy is kept")
++
++
+ def execute(cfg: Config, job: dict, out_dir: Path, device: str = "auto", skip_eval: bool = False) -> dict:
+     out_dir = Path(out_dir)
+     out_dir.mkdir(parents=True, exist_ok=True)
+@@ -37,27 +101,40 @@ def execute(cfg: Config, job: dict, out_dir: Path, device: str = "auto", skip_ev
+     exp_path = materialize(job["files"], out_dir / "experiment")
+     exp = apply_profile(parse(job["files"]), job.get("profile", "default"))
+     result = {"job_id": job.get("id"), "experiment": exp["name"], "profile": job.get("profile", "default"),
+-              "xfarm_version": __version__, "commit": job.get("commit"), "status": "failed"}
++              "xfarm_version": __version__, "commit": job.get("commit"), "status": "failed", "warnings": []}
+     try:
+         from .train import train
+         tl = job.get("time_limit_min") or exp["budget"].get("time_limit_min")
+         result["train"] = train(cfg, exp, exp_path, out_dir, device=device, time_limit_min=tl)
+-        result["checks"] = _checks(cfg, out_dir)
+-        if not skip_eval:
+-            ev = exp["eval"]
+-            res = run_eval(cfg, out_dir / "policy" / "policy.pt", out_dir / "eval", scenarios=ev.get("scenarios"),
+-                           seed=int(ev.get("seed", 0)), video=bool(ev.get("video", True)),
+-                           episodes=int(ev.get("episodes", 1)))
+-            result["aggregate"] = res.get("aggregate")
+-            result["envsuite_version"] = res.get("envsuite_version")
+-            result["suite_version"] = res.get("suite_version")
+-            print(f"[xfarm] eval: {summary_line(res)}")
+-        result["status"] = "done"
+     except Exception as e:  # noqa: BLE001
+         result["error"] = f"{type(e).__name__}: {e}"
+         result["traceback"] = traceback.format_exc()[-4000:]
++        result["artifacts"] = artifacts(out_dir)
+         print(result["traceback"])
+-    result["wall_s"] = round(time.time() - t0, 1)
+-    (out_dir / "job_result.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
+-    (out_dir / "DONE").write_text(result["status"] + "\n", encoding="utf-8")
++        _write(out_dir, result, t0, done=True)
++        return result
++
++    # trained + exported: from here on the job is "done"; eval problems are warnings
++    result["status"] = "done"
++    result["eval_status"] = "skipped" if skip_eval else "pending"
++    result["artifacts"] = artifacts(out_dir)
++    _write(out_dir, result, t0, done=False)  # survives a hard crash/kill in checks or eval
++    result["checks"] = _checks(cfg, out_dir)
++    if not skip_eval:
++        _write(out_dir, result, t0, done=False)
++        try:
++            _eval(cfg, exp, out_dir, result)
++        except Exception as e:  # noqa: BLE001  (the wrapper itself; child failures never raise)
++            result["eval_status"] = "failed"
++            result["warnings"].append(f"eval failed: {type(e).__name__}: {e}")
++            print(traceback.format_exc())
++    if result["eval_status"] in ("failed", "skipped"):
++        result["local_eval"] = local_eval_cmd(f"runs/{exp['name']}/{job.get('id') or out_dir.name}",
++                                              cfg["envsuite"].get("suite_version"))
++        if result["eval_status"] == "failed":
++            print(f"[xfarm][warn] no eval results; evaluate locally after collecting: {result['local_eval']}")
++    result["artifacts"] = artifacts(out_dir)
++    for w in result["warnings"]:
++        print(f"[xfarm][warn] {w}")
++    _write(out_dir, result, t0, done=True)
+     return result
+diff --git a/xfarm/safe_eval.py b/xfarm/safe_eval.py
+new file mode 100644
+index 0000000..517a8fa
+--- /dev/null
++++ b/xfarm/safe_eval.py
+@@ -0,0 +1,152 @@
++"""Eval + videos in a child process, so a MuJoCo/GL crash cannot take the job down.
++
++On a headless GPU box (Kaggle, python 3.13) rendering after training in the same
++process can segfault (exit -11) before ``job_result.json`` is written. ``run_isolated``
++runs ``envsuite.evaluate`` in ``python -m xfarm.safe_eval`` with ``MUJOCO_GL=egl``,
++then ``osmesa``; if rendering still fails it re-runs the eval without videos.
++
++``eval_status``: ``ok`` (scores + videos as asked), ``no_video`` (scores only, video
++rendering failed), ``failed`` (no scores; evaluate locally with ``xfarm eval``).
++"""
++
++from __future__ import annotations
++
++import collections
++import json
++import os
++import re
++import subprocess
++import sys
++import threading
++from pathlib import Path
++
++GL_BACKENDS = ("egl", "osmesa")
++EVAL_STATUSES = ("ok", "no_video", "failed")
++RENDER_HINT = re.compile(r"\b(egl|osmesa|opengl|pyopengl|gl context|glfw|render(er|ing)?|display|video|ffmpeg|"
++                         r"imageio|mp4)\b", re.I)
++
++
++def gl_order(env: dict | None = None) -> list[str]:
++    """``MUJOCO_GL`` from the environment first (if egl/osmesa), then the other one."""
++    first = (env if env is not None else os.environ).get("MUJOCO_GL")
++    first = first if first in GL_BACKENDS else "egl"
++    return [first] + [g for g in GL_BACKENDS if g != first]
++
++
++TIMEOUT_MARK = "[xfarm] eval subprocess killed: timeout"
++
++
++def crashed(rc: int) -> bool:
++    """Killed by a signal (-11 SIGSEGV, -6 SIGABRT, ...) or a shell-style 128+N code."""
++    return rc < 0 or rc in (134, 136, 139)
++
++
++def _spawn(argv: list[str], env: dict, timeout_s: float | None = None, log=print) -> tuple[int, str]:
++    """Run ``argv``, stream its output to our log, return (returncode, last lines)."""
++    tail: collections.deque[str] = collections.deque(maxlen=40)
++    p = subprocess.Popen(argv, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
++                         errors="replace")
++    fired = threading.Event()
++
++    def _kill() -> None:
++        fired.set()
++        p.kill()
++
++    timer = threading.Timer(timeout_s, _kill) if timeout_s else None
++    if timer:
++        timer.start()
++    try:
++        for line in p.stdout:  # type: ignore[union-attr]
++            log(line.rstrip("\n"))
++            tail.append(line)
++        rc = p.wait()
++    finally:
++        if timer:
++            timer.cancel()
++    if fired.is_set():
++        tail.append(f"{TIMEOUT_MARK} after {timeout_s:.0f}s\n")
++    return rc, "".join(tail)
++
++
++def _clean(out_dir: Path) -> None:
++    """Before each attempt: no stale results.json, no partial mp4s from a render crash."""
++    rp = out_dir / "results.json"
++    if rp.exists():
++        rp.unlink()
++    for f in out_dir.rglob("*.mp4"):
++        f.unlink()
++
++
++def run_isolated(policy: Path, out_dir: Path, *, suite: str | None = None, scenarios=None, seed: int = 0,
++                 video: bool = True, episodes: int = 1, assets_dir: str | Path | None = None,
++                 timeout_min: float | None = None, spawn=None, log=print) -> dict:
++    """Evaluate ``policy`` in child processes. Never raises for an eval/render failure.
++
++    Returns ``{"eval_status", "results" (dict | None), "video", "gl", "attempts", "error"}``.
++    """
++    spawn = spawn or _spawn
++    out_dir = Path(out_dir)
++    out_dir.mkdir(parents=True, exist_ok=True)
++    spec = {"policy": str(policy), "out_dir": str(out_dir), "suite": suite, "scenarios": scenarios,
++            "seed": int(seed), "episodes": int(episodes)}
++    attempts: list[dict] = []
++    gls = gl_order()
++
++    def attempt(gl: str, vid: bool) -> dict | None:
++        _clean(out_dir)
++        sp = out_dir / f"_eval_spec_{gl}{'_video' if vid else ''}.json"
++        sp.write_text(json.dumps({**spec, "video": vid}), encoding="utf-8")
++        env = {**os.environ, "MUJOCO_GL": gl, "PYOPENGL_PLATFORM": gl, "PYTHONUNBUFFERED": "1"}
++        if assets_dir:
++            env.setdefault("DHAV_ASSETS_DIR", str(assets_dir))
++        log(f"[xfarm] eval attempt {len(attempts) + 1}: MUJOCO_GL={gl} video={vid} (subprocess)")
++        rc, tail = spawn([sys.executable, "-m", "xfarm.safe_eval", str(sp)], env,
++                         timeout_min * 60 if timeout_min else None)
++        sp.unlink(missing_ok=True)
++        rp = out_dir / "results.json"
++        ok = rc == 0 and rp.is_file()
++        rec = {"gl": gl, "video": vid, "returncode": rc, "ok": ok}
++        if not ok:
++            rec["timed_out"] = TIMEOUT_MARK in tail
++            rec["crashed"] = crashed(rc) and not rec["timed_out"]
++            rec["log_tail"] = tail[-1500:]
++            log(f"[xfarm][warn] eval attempt failed (exit {rc}{', crashed' if crashed(rc) else ''})")
++        attempts.append(rec)
++        return json.loads(rp.read_text(encoding="utf-8")) if ok else None
++
++    res, status, used_gl, used_video = None, "failed", None, False
++    if video:
++        for gl in gls:
++            res = attempt(gl, True)
++            if res is not None:
++                status, used_gl, used_video = "ok", gl, True
++                break
++            last = attempts[-1]
++            if last["timed_out"]:
++                break  # slow rendering: another backend is no faster, go straight to no video
++            if not (last["crashed"] or RENDER_HINT.search(last["log_tail"])):
++                break  # a plain Python error: another GL backend will not help
++    if res is None:
++        res = attempt(gls[0], False)
++        if res is not None:
++            status, used_gl = ("no_video" if video else "ok"), gls[0]
++    out = {"eval_status": status, "results": res, "video": used_video, "gl": used_gl, "attempts": attempts}
++    if res is None:
++        last = attempts[-1]
++        out["error"] = f"eval subprocess exit {last['returncode']}: " + (last["log_tail"].strip().splitlines() or [""])[-1][-300:]
++    return out
++
++
++def main(argv: list[str] | None = None) -> int:
++    argv = sys.argv[1:] if argv is None else argv
++    spec = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
++    from .evaluate import run_eval, summary_line
++    res = run_eval(None, spec["policy"], Path(spec["out_dir"]), scenarios=spec.get("scenarios"),
++                   seed=spec.get("seed", 0), video=bool(spec.get("video")), episodes=spec.get("episodes", 1),
++                   suite=spec.get("suite"))
++    print(f"[xfarm] eval: {summary_line(res)}", flush=True)
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/xfarm/templates/bootstrap.py b/xfarm/templates/bootstrap.py
+index 1ff8131..98bb782 100644
+--- a/xfarm/templates/bootstrap.py
++++ b/xfarm/templates/bootstrap.py
+@@ -165,6 +165,18 @@ os.environ.setdefault("MUJOCO_GL", "egl")
+ os.environ["XFARM_ROOT"] = str(WORK)
+ (WORK / "config").mkdir(exist_ok=True); (WORK / "experiments").mkdir(exist_ok=True)
+ (WORK / "job.json").write_text(json.dumps(JOB))
+-sh(sys.executable, "-m", "xfarm", "run-job", str(WORK / "job.json"), "--out", str(OUT),
+-   "--device", SETTINGS.get("device", "auto"))
+-print(open(OUT / "job_result.json").read())
++cmd = [sys.executable, "-m", "xfarm", "run-job", str(WORK / "job.json"), "--out", str(OUT),
++       "--device", SETTINGS.get("device", "auto")]
++print("+", " ".join(cmd), flush=True)
++rc = subprocess.call(cmd)
++jr = OUT / "job_result.json"
++if not jr.is_file():  # run-job died hard (e.g. a segfault) before writing anything
++    print(f"[xfarm] run-job exit {rc} without job_result.json", flush=True)
++    jr.write_text(json.dumps({"job_id": JOB.get("id"), "status": "failed", "eval_status": "failed",
++                              "error": f"run-job exit {rc} before job_result.json",
++                              "policy_files": sorted(p.name for p in (OUT / "policy").glob("*"))
++                              if (OUT / "policy").is_dir() else []}, indent=2))
++print(jr.read_text(), flush=True)
++if json.loads(jr.read_text()).get("status") != "done":
++    raise SystemExit(rc or 1)
++# status done (maybe with eval warnings): exit 0 so the kernel completes and outputs are kept
+diff --git a/xfarm/templates/config.yaml b/xfarm/templates/config.yaml
+index ef48896..184b388 100644
+--- a/xfarm/templates/config.yaml
++++ b/xfarm/templates/config.yaml
+@@ -89,3 +89,4 @@ eval:
+   scenarios: null    # null -> all scenarios of the pinned suite (v1.1, incl. dash_100m)
+   episodes: 1
+   video: true
++  timeout_min: 120   # default; per eval subprocess attempt (run-job), null = no limit; a video attempt that times out is retried without video
+diff --git a/xfarm/worker.py b/xfarm/worker.py
+index a3dea05..528f65e 100644
+--- a/xfarm/worker.py
++++ b/xfarm/worker.py
+@@ -77,27 +77,130 @@ def _ledger_release(job: dict):
+     return fn
+ 
+ 
++def _policy_root(roots: list[Path]) -> Path | None:
++    """The shallowest dir under ``roots`` holding ``policy/<final.pt|policy.pt|...>``."""
++    from .runjob import has_policy
++    hits = []
++    for r in roots:
++        if r and Path(r).is_dir():
++            hits += [q.parent.parent for q in Path(r).rglob("policy/*") if has_policy(q.parent.parent)]
++    return min(hits, key=lambda q: len(q.parts)) if hits else None
++
++
++def _merge_move(src: Path, dst: Path) -> None:
++    """Move ``src``'s contents up into ``dst`` (an ancestor) without duplicating checkpoints on disk."""
++    import shutil
++    for c in sorted(src.iterdir()):
++        t = dst / c.name
++        if not t.exists():
++            shutil.move(str(c), str(t))
++        elif c.is_dir() and t.is_dir():
++            _merge_move(c, t)
++    if not any(src.iterdir()):
++        src.rmdir()
++
++
++def recover_policy_only(job: dict, dest: Path, roots: list[Path], why: str, prev: dict | None = None) -> dict | None:
++    """A run that trained + exported but has no (successful) job_result.json, e.g. run-job segfaulted
++    in the in-kernel eval/video stage. Collect it as done without eval; None if there is no policy."""
++    import shutil
++
++    from .runjob import artifacts
++    src = _policy_root([*roots, dest])
++    if src is None:
++        return None
++    if src.resolve() != dest.resolve():
++        if dest.resolve() in src.resolve().parents:  # e.g. dest/out from `kaggle kernels output`
++            _merge_move(src, dest)
++        else:
++            shutil.copytree(src, dest, dirs_exist_ok=True)
++    prev = prev or {}
++    res = {**{k: v for k, v in prev.items() if k not in ("traceback",)},
++           "job_id": job["id"], "experiment": job["experiment"], "profile": job.get("profile", "default"),
++           "commit": job.get("commit"), "status": "done", "eval_status": "failed", "recovered": True,
++           "warnings": [*prev.get("warnings", []), f"collected without eval: {why}"],
++           "artifacts": artifacts(dest)}
++    ts = dest / "train_summary.json"
++    if "train" not in res and ts.is_file():
++        try:
++            res["train"] = json.loads(ts.read_text(encoding="utf-8"))
++        except ValueError:
++            pass
++    for k in ("aggregate", "suite_version", "envsuite_version"):
++        res.pop(k, None)
++    (dest / "job_result.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
++    return res
++
++
++def _rel(cfg: Config, p: Path) -> str:
++    try:
++        return Path(p).resolve().relative_to(Path(cfg.root).resolve()).as_posix()
++    except ValueError:
++        return str(p)
++
++
++def eval_status_of(result: dict) -> str:
++    """ok / no_video / failed / skipped; results from xfarm < 0.3.1 have no eval_status."""
++    st = result.get("eval_status")
++    if st == "pending":  # run-job was killed during checks/eval
++        return "failed"
++    return st or ("ok" if result.get("aggregate") else "failed")
++
++
+ def finish(cfg: Config, store: QueueStore, job: dict, me: str, runner, outcome: str) -> dict:
++    """Fetch outputs into ``runs/<exp>/<id>/`` and settle the job.
++
++    ``done`` = trained + exported (``job_result.json`` status done, or a policy on disk with no
++    usable job_result: collected without eval). Eval problems are warnings, not failures; the
++    note and log then say how to evaluate locally.
++    """
++    from .runjob import local_eval_cmd
+     dest = cfg.runs_dir / job["experiment"] / job["id"]
+     result: dict = {}
++    cf = (job.get("remote") or {}).get("collect_from")
++    roots = [Path(cf)] if cf else []
+     try:
+-        cf = (job.get("remote") or {}).get("collect_from")
+         res_dir = find_result_dir(Path(cf)) if cf and job["target"] != "colab" else runner.fetch(job, dest)
+         if res_dir != dest:  # flatten into runs/<exp>/<id>/
+             import shutil
+             shutil.copytree(res_dir, dest, dirs_exist_ok=True)
+         result = json.loads((dest / "job_result.json").read_text(encoding="utf-8"))
++        if result.get("status") != "done":
++            why = f"job_result status {result.get('status')}: {result.get('error', '')}"[:300]
++            if (dest / "train_summary.json").is_file():  # training finished; something after it failed
++                result = recover_policy_only(job, dest, roots, why, prev=result) or result
+     except Exception as e:  # noqa: BLE001
+-        result = {"status": "failed", "error": f"fetch: {e}"}
+-    state = "done" if outcome == "done" and result.get("status") == "done" else "failed"
++        result = (recover_policy_only(job, dest, roots, f"no job_result.json ({e})")
++                  or {"status": "failed", "error": f"fetch: {e}"})
++    state = "done" if result.get("status") == "done" else "failed"
++    ev = eval_status_of(result) if state == "done" else None
++    warnings = list(result.get("warnings") or [])
++    note = result.get("error", "") or ""
++    local = None
++    if state == "done" and ev != "ok":
++        if ev in ("failed", "skipped"):
++            local = local_eval_cmd(_rel(cfg, dest), cfg["envsuite"].get("suite_version"))
++        note = f"done with warnings: eval {ev}" + (f"; run `{local}`" if local else "")
++    elif state == "done" and warnings:
++        note = "done with warnings: " + "; ".join(warnings)
+     used = runner.used_hours(job)
+-    if job["target"] == "kaggle" and result.get("wall_s"):
++    if job.get("state") == "failed" and job.get("used_h") is not None:
++        used = float(job["used_h"])  # re-collecting a job that was already settled
++    elif job["target"] == "kaggle" and result.get("wall_s"):
+         used = float(result["wall_s"]) / 3600 + 0.1  # + install/boot overhead
+-    job = store.update(job["id"], me, state=state, note=result.get("error", "")[:200],
++    job = store.update(job["id"], me, state=state, note=note[:200],
+                        result={"aggregate": result.get("aggregate"), "error": result.get("error"),
+-                               "wall_s": result.get("wall_s")}, used_h=round(used, 3),
++                               "wall_s": result.get("wall_s"), "eval_status": ev, "warnings": warnings[:5],
++                               "local_eval": local}, used_h=round(used, 3),
+                        ledger_fn=_ledger_settle(job, used))
+-    print(f"[worker] {job['id']}: {state} {result.get('aggregate') or result.get('error', '')}")
++    if state == "done" and ev != "ok":
++        print(f"[worker] {job['id']}: done with warnings (eval {ev}) -> {_rel(cfg, dest)}")
++        for w in warnings:
++            print(f"[worker]   {w}")
++        if ev in ("failed", "skipped"):
++            print(f"[worker]   policy collected without eval; evaluate it locally:\n[worker]   {local}")
++    else:
++        print(f"[worker] {job['id']}: {state} {result.get('aggregate') or result.get('error', '')}")
+     if state == "done" and cfg["worker"].get("auto_publish") and (result.get("aggregate") or {}).get("complete_suite"):
+         from .publish import publish
+         try:
+-- 
+2.47.3
+

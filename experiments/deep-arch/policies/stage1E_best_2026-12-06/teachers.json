@@ -1,0 +1,17 @@
+{
+ "dark_53e0e011": {
+  "policy_path": "/workspace/robot_s4/assets/teachers/dark_53e0e011/final.pt",
+  "deploy_path": "/workspace/robot_s4/assets/teachers/dark_53e0e011/deploy.yaml",
+  "scripts_dir": "/workspace/robot_s4/assets/teachers/scripts"
+ },
+ "mid_L23": {
+  "policy_path": "/workspace/robot_s4/assets/teachers/mid_L23/final.pt",
+  "deploy_path": "/workspace/robot_s4/assets/teachers/mid_L23/deploy.yaml",
+  "scripts_dir": "/workspace/robot_s4/assets/teachers/scripts"
+ },
+ "sprint_H15b": {
+  "policy_path": "/workspace/robot_s4/assets/teachers/sprint_H15b/final.pt",
+  "deploy_path": "/workspace/robot_s4/assets/teachers/sprint_H15b/deploy.yaml",
+  "scripts_dir": "/workspace/robot_s4/assets/teachers/scripts"
+ }
+}

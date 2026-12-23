@@ -1,0 +1,92 @@
+{
+  "case": {
+    "id": "om/om_pay10_vx+4",
+    "catalog": "om",
+    "backend": "drive",
+    "scorer": "om",
+    "spec": {
+      "secs": 12.0,
+      "cmd": "0:4,0",
+      "steer": false,
+      "kind": "run",
+      "v": 4.0,
+      "track": 6,
+      "payload": [
+        10.0,
+        5.0,
+        5.0,
+        10.0
+      ]
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 5,
+  "set_id": 49,
+  "set_name": "edge_all_plant",
+  "factors": {
+    "motor_strength_global": 0.8,
+    "backlash": 0.01,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "motor_strength_global": 0.8,
+      "wheel_vnl": 34.0
+    },
+    "s2r": {},
+    "rz": {
+      "backlash_rad": 0.01
+    },
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {
+    "joint_friction": "om/om_pay10_vx+4 defines its own joint_friction; the case keeps it",
+    "payload": "om/om_pay10_vx+4 defines its own payload; the case keeps it",
+    "push": "om/om_pay10_vx+4 defines its own push; the case keeps it"
+  },
+  "pinned": [
+    "backlash",
+    "joint_friction",
+    "load_sim",
+    "motor_strength_global",
+    "payload",
+    "push",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "10.42.0.2",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "7b07433f99f59b2cca7e381c625f741b710743f36549d2c6a3d0bc12a44a3c3e",
+    "deploy_sha": "137ed5b703e997c150ea5eb1acdfb213db9e2d79cda78d5261853376e31e6818",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "../../light-matter/FINAL_V3_ORIG_STAIR_V2_BUNDLE/policy/final.pt",
+  "stress": [],
+  "ideal": ""
+}

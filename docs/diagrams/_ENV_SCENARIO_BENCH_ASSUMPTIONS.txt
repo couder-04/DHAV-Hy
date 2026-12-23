@@ -1,0 +1,466 @@
+xTerra environments / scenarios / benchmarks / assumptions inventory
+generated: 2026-12-10T00:55:35Z
+source root: xTerra/
+sorted by folder name
+
+================================================================
+ASSUMPTIONS (cross-cutting)
+================================================================
+
+[ASSUMPTION] latency REAL (measured on Pi; robot has it too)
+  - policy compute on Pi
+  - Pi wake-up + I/O (sensor packet in -> reply)
+[ASSUMPTION] latency MODEL (robot hardware rig cannot measure; assumed until calibrated)
+  - CAN write (--bus-delay-ms) default 2 ms
+  - motor-controller cycle (--act-lag-ms)
+  - wait for next 5 ms motor frame
+  - profile sensor age obs_delay_ms
+  - fixed delay (--delay-from fixed)
+[ASSUMPTION] latency RIG (bench-only; never the robot)
+  - Ethernet hop Mac<->Pi (round trip - Pi time)
+  - Mac physics stalls / SD-card logging / ping
+  - wall-clock mode / held or lost replies
+[ASSUMPTION] hardware readiness gate (ops_kit/hil/physical_limits.py + hardware_filter)
+  - payload <= 10 kg
+  - box CoM horizontal +/-7 cm; height 14 cm above trunk
+  - push 250 N / 25 N.s
+  - uphill slope <= 25 deg; side slope <= 10 deg
+  - obstacle <= 10 cm; bumps <= 6 cm
+  - floor friction mu >= 0.30 (filter floor 0.35)
+  - cmd+sensor delay <= 30 ms; cmd to motor >= 20 ms
+  - jitter <= 10 ms; lost frames <= 3%
+  - leg torque >= 0.70 nominal; PD gain 0.80-1.20
+  - gyro bias <= 0.04 rad/s
+  - wheel speed gate 33-35 rad/s (r=0.086 m)
+  - robot mass 22.914 kg; fall |pitch|/|roll| >= 70 deg
+[ASSUMPTION] bench physics / mixing rules
+  - envsuite v1.2.2 wheel cap 40 rad/s (~3.44 m/s free-wheel); sweeps stop at 4.25 m/s
+  - final_opt / official_bench / Isaac / HIL use P50 plant — do not mix columns across benches
+  - actuator realism: p50 dyno torque curve binds before effort ratings
+  - if any RIG latency reached the simulated robot, the run understates the policy and must be rerun
+
+================================================================
+FOLDER: benchmarks/
+================================================================
+
+[BENCHMARK]  # frozen envsuite scores; do not mix with official_bench / final_opt / Isaac / HIL
+  - LEADERBOARD.csv / LEADERBOARD.md — envsuite v1.2.2 policy leaderboard
+  - runs/ — historical envsuite run artifacts
+  - site/ — published leaderboard site
+
+================================================================
+FOLDER: dark/
+================================================================
+
+[RUN_ENV_YAMLS]  # configs/runs/*/params/env.yaml
+  - wsA_ULTRA_MID_BT2
+  - wsA_ULTRA_MID_KXB
+  - wsD_ULTRA_HIGH_BT2
+  - wsD_ULTRA_HIGH_KEXT3
+  - wsD_ULTRA_HIGH_KEXT4
+  - wsD_ULTRA_HIGH_KEXT5_HARDEN
+  - wsD_ULTRA_HIGH_KXB
+  - wsD_ULTRA_HIGH_TERM_SC
+
+[TRAINING_ENV_CFGS]  # train/*/training_envs/.../config/robot/*env_cfg.py
+  - gait_env_cfg.py
+  - launch_env_cfg.py
+  - phase1_env_cfg.py
+  - phase1_highspeed_env_cfg.py
+
+================================================================
+FOLDER: deep/
+================================================================
+
+[SCENARIOS]  # name= string literals
+  - long_run/5_minutes
+
+[SCENARIO_BUILDERS]  # deep/deep/s4/battery/scenarios.py
+  - d77_scenarios
+  - long_run_scenario
+  - organiser_scenarios
+  - battery_scenarios
+
+[SCENARIO_SETS]  # scenario_set= values
+  - long_run
+
+================================================================
+FOLDER: deep_arch/
+================================================================
+
+[SCENARIO_BUILDERS]  # mirrors deep/
+  - d77_scenarios
+  - long_run_scenario
+  - organiser_scenarios
+  - battery_scenarios
+  - wheel_cap_scenarios
+
+================================================================
+FOLDER: environments/
+================================================================
+
+[DHAV_SCENARIOS_CATALOG]  # external_catalog.yaml
+  - flat_speed_sweep
+  - flat_tracking
+  - rough_5cm
+  - rough_10cm
+  - steps_10cm
+  - slopes_15deg
+  - push_recovery
+  - payload_shift
+  - low_friction
+  - mixed_course
+  - dash_100m
+  - dash_100m_grass
+  - dash_100m_marble
+  - stand_push_250n
+  - slopes_25deg
+  - lateral_shuffle
+  - cmd_sweep_flat
+  - terrain_sweep_flat
+  - terrain_sweep_uneven
+  - terrain_sweep_stairs
+  - top_speed_fine
+  - dash_standing
+  - dash_standing_payload
+  - turn_at_speed
+  - composite_60s
+  - stress_payload_mass
+  - stress_payload_com
+  - stress_voltage
+  - stress_kt
+  - stress_kp
+  - stress_cmd_delay
+  - stress_obs_delay
+  - stress_friction
+  - stress_push
+  - stress_rolling
+  - stress_obstacle
+  - stress_slope
+  - stress_stairs
+  - stress_drop
+
+[EXTERNAL_UPSTREAM_PROJECTS]  # analogues only, not registered DHAV tasks
+  - quadrrl
+  - robot_lab
+  - wheel_legged_lab
+  - wheel_legged_gym
+  - go2w_rl_gym
+  - wheel_quadruped_genesis
+
+[FARMS]  # envsuite/farms.py
+  - farm_base
+  - farm_real
+  - farm_speed
+
+[FARM_SCENARIOS]  # scenarios_xterra.py (+ README farm-only)
+  - cross_slope_5deg
+  - cruise
+  - hard_stop
+  - hard_stop_flat
+  - stop
+
+[REAL_COMPANIES_ENV_REPOS]  # 57 indexed upstream repos
+  - spot-rl-example
+  - quadruped-wheel-titatit-rl
+  - tita_rl
+  - titatit_rl
+  - rl_training
+  - sdk_deploy
+  - mujoco_playground
+  - mujoco_warp
+  - awesome-limx
+  - limxdynamics
+  - tron1-mujoco-sim
+  - tron1-rl-deploy-python
+  - tron1-rl-isaacgym
+  - tron1-rl-isaaclab
+  - tron2_rl_deploy_python
+  - tron2_rl_lab
+  - TRON2_YG_LAB
+  - troncamp-web-locomotion
+  - IsaacGymEnvs
+  - IsaacLab
+  - humanoid-gym
+  - unitree_rl_gym
+  - unitree_rl_lab
+  - unitree_rl_mjlab
+  - Genesis
+  - mjlab
+  - extreme-parkour
+  - ABS
+  - legged_gym
+  - perfectlyconstrained
+  - rsl_rl
+  - rsl_rl_sac
+  - sru-robot-deployment
+  - amp-rsl-rl
+  - morphosymm-rsl-rl
+  - HIMLoco
+  - constraints-as-terminations
+  - constraints-as-terminations-mjlab
+  - dribblebot
+  - rapid-locomotion-rl
+  - walk-these-ways
+  - bam
+  - parkour
+  - Wheel-Legged-Gym
+  - loco-mujoco
+  - wheel_quadruped_genesis
+  - quadruped_sim2sim
+  - rl_sar
+  - robot_lab
+  - LeggedLab
+  - go2w-roll-control-mpc
+  - DreamWaQ_Go2W
+  - HIMLoco-for-Go2W
+  - go2w-supermimic
+  - wheellegged_control
+  - LocomotionWithNP3O
+  - LocoWheeledLegged
+
+[SUITE]  # envsuite/manifest_*.json
+  - v1 (10): flat_speed_sweep, flat_tracking, low_friction, mixed_course, payload_shift, push_recovery, rough_10cm, rough_5cm, slopes_15deg, steps_10cm
+  - v1.1 (16): dash_100m, dash_100m_grass, dash_100m_marble, flat_speed_sweep, flat_tracking, lateral_shuffle, low_friction, mixed_course, payload_shift, push_recovery, rough_10cm, rough_5cm, slopes_15deg, slopes_25deg, stand_push_250n, steps_10cm
+  - v1.2 (21): cmd_sweep_flat, composite_60s, dash_standing, dash_standing_payload, stress_cmd_delay, stress_friction, stress_kp, stress_kt, stress_obs_delay, stress_obstacle, stress_payload_com, stress_payload_mass, stress_push, stress_rolling, stress_slope, stress_voltage, terrain_sweep_flat, terrain_sweep_stairs, terrain_sweep_uneven, top_speed_fine, turn_at_speed
+  - v1.2.1 (23): cmd_sweep_flat, composite_60s, dash_standing, dash_standing_payload, stress_cmd_delay, stress_drop, stress_friction, stress_kp, stress_kt, stress_obs_delay, stress_obstacle, stress_payload_com, stress_payload_mass, stress_push, stress_rolling, stress_slope, stress_stairs, stress_voltage, terrain_sweep_flat, terrain_sweep_stairs, terrain_sweep_uneven, top_speed_fine, turn_at_speed
+  - v1.2.2 (23): cmd_sweep_flat, composite_60s, dash_standing, dash_standing_payload, stress_cmd_delay, stress_drop, stress_friction, stress_kp, stress_kt, stress_obs_delay, stress_obstacle, stress_payload_com, stress_payload_mass, stress_push, stress_rolling, stress_slope, stress_stairs, stress_voltage, terrain_sweep_flat, terrain_sweep_stairs, terrain_sweep_uneven, top_speed_fine, turn_at_speed
+
+================================================================
+FOLDER: final_benchmark_bundle/
+================================================================
+
+[BENCHMARK_CANDIDATES]  # INSTRUCTIONS.md
+  - candidate_A_v30_ppo_it030
+  - candidate_B_v27_r1
+
+================================================================
+FOLDER: hil/
+================================================================
+
+[BENCHMARK_HARNESS]  # diagrams/sim2real_bench_architectures.txt
+  - sim2real-bench — envsuite CLI + real_bench (44-factor)
+  - sim2real_bench — Mac S2R
+  - sim2real_env — Mac S2R + body/onboard
+  - ops_kit/official_bench_package
+
+[BENCH_SCENARIOS]  # bench_scenarios.py
+  - flat_cruise
+  - ripples
+  - curbs
+  - push
+
+[ENVSUITE_SUITES]  # same frozen envsuite envs as environments/
+  - v1 (10): flat_speed_sweep, flat_tracking, low_friction, mixed_course, payload_shift, push_recovery, rough_10cm, rough_5cm, slopes_15deg, steps_10cm
+  - v1.1 (16): dash_100m, dash_100m_grass, dash_100m_marble, flat_speed_sweep, flat_tracking, lateral_shuffle, low_friction, mixed_course, payload_shift, push_recovery, rough_10cm, rough_5cm, slopes_15deg, slopes_25deg, stand_push_250n, steps_10cm
+  - v1.2 (21): cmd_sweep_flat, composite_60s, dash_standing, dash_standing_payload, stress_cmd_delay, stress_friction, stress_kp, stress_kt, stress_obs_delay, stress_obstacle, stress_payload_com, stress_payload_mass, stress_push, stress_rolling, stress_slope, stress_voltage, terrain_sweep_flat, terrain_sweep_stairs, terrain_sweep_uneven, top_speed_fine, turn_at_speed
+  - v1.2.1 (23): cmd_sweep_flat, composite_60s, dash_standing, dash_standing_payload, stress_cmd_delay, stress_drop, stress_friction, stress_kp, stress_kt, stress_obs_delay, stress_obstacle, stress_payload_com, stress_payload_mass, stress_push, stress_rolling, stress_slope, stress_stairs, stress_voltage, terrain_sweep_flat, terrain_sweep_stairs, terrain_sweep_uneven, top_speed_fine, turn_at_speed
+  - v1.2.2 (23): cmd_sweep_flat, composite_60s, dash_standing, dash_standing_payload, stress_cmd_delay, stress_drop, stress_friction, stress_kp, stress_kt, stress_obs_delay, stress_obstacle, stress_payload_com, stress_payload_mass, stress_push, stress_rolling, stress_slope, stress_stairs, stress_voltage, terrain_sweep_flat, terrain_sweep_stairs, terrain_sweep_uneven, top_speed_fine, turn_at_speed
+
+[SCENARIO_SETS]
+  - SCENARIOS_BENCH: (ref BENCH_SCENARIOS/ENV_IDS)
+  - SCENARIOS_CORE: rough_5cm, rough_10cm, steps_10cm, slopes_15deg
+  - SCENARIOS_DEFAULT: flat_cruise, ripples, push, rough_10cm, steps_10cm, slopes_15deg
+  - SCENARIOS_FULL: (ref BENCH_SCENARIOS/ENV_IDS)
+  - SCENARIOS_QUICK: flat_cruise, ripples
+
+================================================================
+FOLDER: isaac-policy-bench/
+================================================================
+
+[CONFIG:bench.yaml]  # configs/
+  - top_keys: environments, realistic, attribution, sweep, hardware, criteria
+
+[CONFIG:environment.yaml]  # configs/
+  - top_keys: terrain, surface, mud, air, slip_friction, battery, thermal, presets
+
+[CONFIG:field.yaml]  # configs/
+  - top_keys: geometry, dash_track, materials, presets, rolling_presets, sweeps, zones, ground_slope_deg, visual
+
+[CONFIG:rolling_reference.json]  # configs/
+  - top_keys: 
+
+[CONFIG:run.yaml]  # configs/
+  - top_keys: policy, seed, seeds_per_scenario, profiles, physics, fall, obs_delay_quantisation, standstill_s, ground_models, record, scenarios
+
+================================================================
+FOLDER: official_bench_package/
+================================================================
+
+[ASSUMPTION_RANGES]
+  - MEDIUM_RANGES keys: brake_k, bumps_m, c_r, cmd_delay_ms, drop_p, grav_bias, gyro_bias, jitter_ms, kd_scale, kp_scale, leg_gamma, leg_kt, leg_vnl, loop_rate, mu, obs_delay_ms, obs_noise_mult, obstacle_m, payload_kg, side_deg, slope_deg, softness_s, voltage, wheel_kt, wheel_vnl
+  - HARSH_RANGES: wider delays/noise/slopes/payload than MEDIUM
+  - ROBOT_MASS_KG = 22.914
+  - actuator = p50 under --realistic; hardware_filter caps official ~86-job set
+
+[EDGE_SCENARIOS_B1_B9]  # build_edge_scenarios; count=42
+  - B1_cmd_delay_20ms
+  - B1_cmd_delay_30ms
+  - B1_cmd_delay_40ms
+  - B1_cmd_delay_50ms
+  - B1_cmd_delay_60ms
+  - B1_obs20_jit15_lr0
+  - B1_obs40_jit20_lr0
+  - B1_obs20_jit40_lr0
+  - B1_obs20_jit10_lr30
+  - B2_push_com_250N_medium
+  - B2_push_com_250N_harsh
+  - B2_push_RL_hip_250N_medium
+  - B2_push_RL_hip_250N_harsh
+  - B2_push_RR_hip_250N_medium
+  - B2_push_RR_hip_250N_harsh
+  - B2_push_FL_hip_300N_medium
+  - B2_push_FL_hip_300N_harsh
+  - B2_push_brake_RL_250N_medium
+  - B2_push_brake_RL_250N_harsh
+  - B3_up10_pl7_b3_d20
+  - B3_down10_pl10_b4_d25
+  - B3_side8_pl10_obs8_d30
+  - B4_slope_down10
+  - B4_slope_side8
+  - B4_slope_down15_side8
+  - B4_slope_up25
+  - B4_slope_down25
+  - B5_stop_mu04
+  - B5_reverse_mid
+  - B5_lateral_cut
+  - B6_turn5_mu4
+  - B6_spin_mu4
+  - B6_turn5_mu8
+  - B6_spin_mu8
+  - B6_turn5_mu12
+  - B6_spin_mu12
+  - B7_roll_rough_2ms
+  - B7_regear_drop_recover
+  - B8_long_mission_90s
+  - B9_start_tilted
+  - B9_start_kicked
+  - B9_official_uneven_6cm
+
+[RANDOM_SCENARIOS]
+  - build_random_scenarios over MEDIUM_RANGES and HARSH_RANGES
+  - template tags: MC_{severity}_{prog}_{idx:03d}, MC_{severity}
+
+================================================================
+FOLDER: ops_kit/
+================================================================
+
+[BENCHMARK]
+  - ops_kit/official_bench_package (vendor copy)
+  - ops_kit/bench
+  - runs: dhav_hy_rarl bench_A / bench_B / bench_both; finalists_20261204; policy_pi_bench3
+
+================================================================
+FOLDER: policy_pi_bench2/
+================================================================
+
+[BENCHMARK]
+  - RPi policy latency/throughput bench harness + probe logs
+
+================================================================
+FOLDER: pulsar-s3off-stage1f/
+================================================================
+
+[BENCHMARK]
+  - eval/*_official_bench_realistic_REPORT.md
+
+================================================================
+FOLDER: pulsar_works/
+================================================================
+
+[BENCHMARK]
+  - MASTER_BENCHMARK_ALL.md
+  - eval_all/*_official_bench_realistic_REPORT.md
+  - scripts/aggregate_all_bench.py
+  - src/deep/s4/battery/scenarios.py (+ wheel_cap_scenarios.py)
+
+================================================================
+FOLDER: sim2real-bench/
+================================================================
+
+[BENCHMARK]
+  - sibling/clone of hil/sim2real-bench envsuite
+
+================================================================
+FOLDER: sim2real_bench/
+================================================================
+
+[DELAY_PROFILE_HINTS]  # string literals in bench_std.py
+  - s2r
+
+[SUITES]  # bench_std.py SUITES (MODEL delays on Mac)
+  - quick
+  - dash
+  - hold
+  - course
+  - roll
+  - push
+
+================================================================
+FOLDER: sim2real_env/
+================================================================
+
+[BENCHMARK]  # Mac S2R + Pi body
+  - bench_std.py
+  - body.py / onboard timing path
+
+================================================================
+FOLDER: train_bench/
+================================================================
+
+[BENCHMARK]
+  - git checkout only (.git present; no local suite files checked out)
+
+================================================================
+FOLDER: xfarm/
+================================================================
+
+[BENCHMARK_RELATED]  # diagrams/xfarm_cli_architecture.md
+  - farm CLI for envsuite farm suites
+
+================================================================
+FOLDER: xfarm-cli/
+================================================================
+
+[BENCHMARK_RELATED]
+  - CLI wrapper for farm runs
+
+================================================================
+FOLDER: xterra-dhavhy-submission/
+================================================================
+
+[TRAINING_ENV_CFGS]  # train/*/.../*env_cfg.py
+  - gait_env_cfg.py
+  - launch_env_cfg.py
+  - phase1_env_cfg.py
+  - phase1_highspeed_env_cfg.py
+
+================================================================
+OTHER TOP-LEVEL FOLDERS (name match env|bench|scenario|farm|hil|isaac|sim2real|...)
+================================================================
+  - benchmarks/
+  - dark/
+  - dark-alt/
+  - dark-horse/
+  - deep/
+  - deep_arch/
+  - deepak_HIM-PPO/
+  - environments/
+  - final_benchmark_bundle/
+  - hil/
+  - isaac-policy-bench/
+  - official_bench_package/
+  - ops_kit/
+  - policy_pi_bench2/
+  - pulsar-design/
+  - pulsar-s3off-stage1f/
+  - pulsar_works/
+  - sim2real-bench/
+  - sim2real-or-real2sim/
+  - sim2real-policy/
+  - sim2real_bench/
+  - sim2real_env/
+  - train_bench/
+  - xfarm/
+  - xfarm-cli/
+  - xfarm-v0.2.1/

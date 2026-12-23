@@ -1,0 +1,19 @@
+submitter: team
+code: release-src/test-hs-20261110-145208
+est_hours: 1.5
+est_vram_gib: 8
+gpus: 2
+gpu_mode: pair
+cpus: 12
+server: rudra
+goal: High-speed policy screen and reference score on farm_speed, shard b
+command: python -m envsuite screen --policy final.pt --deploy deploy.yaml --farm farm_speed
+  --scenarios stress_obs_delay,stress_obstacle,stress_payload_com,stress_payload_mass,stress_push,stress_rolling,stress_slope
+  --bots 1 --out $XTERRA_OUT/screen; python -m envsuite run --policy final.pt --deploy
+  deploy.yaml --farm farm_speed --scenarios stress_obs_delay,stress_obstacle,stress_payload_com,stress_payload_mass,stress_push,stress_rolling,stress_slope
+  --no-video --workers 12 --plots first --out $XTERRA_OUT/reference
+command2: python -m envsuite screen --policy final.pt --deploy deploy.yaml --farm
+  farm_speed --scenarios stress_stairs,stress_voltage,terrain_sweep_flat,terrain_sweep_stairs,terrain_sweep_uneven,top_speed_fine,turn_at_speed
+  --bots 1 --out $XTERRA_OUT/screen; python -m envsuite run --policy final.pt --deploy
+  deploy.yaml --farm farm_speed --scenarios stress_stairs,stress_voltage,terrain_sweep_flat,terrain_sweep_stairs,terrain_sweep_uneven,top_speed_fine,turn_at_speed
+  --no-video --workers 12 --plots first --out $XTERRA_OUT/reference

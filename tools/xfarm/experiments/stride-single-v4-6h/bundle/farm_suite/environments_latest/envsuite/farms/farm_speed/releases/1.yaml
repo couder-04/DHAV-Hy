@@ -1,0 +1,34 @@
+digests:
+  cmd_sweep_flat: a89b77c2f220ecdc
+  composite_60s: 5c49c24121354e29
+  course_bumps_10cm: b81f67bf876e441d
+  course_bumps_5cm: dde6899c7d3774ff
+  course_flat: 6a47f37e728f28bb
+  course_grass: 8c413359eb12f9e8
+  course_marble: feb35bff80d151bc
+  dash_standing: c9597f362a1e56f4
+  dash_standing_payload: 55434c17b1c6d210
+  stress_cmd_delay: a5e77e8e28b662ec
+  stress_drop: c50625a8c4422a8b
+  stress_friction: 43dbb4712a3c7497
+  stress_kp: 31091fe6e556a743
+  stress_kt: cef3804cea39c872
+  stress_obs_delay: 99d2280273ee7e52
+  stress_obstacle: b35eb5c39e9c4764
+  stress_payload_com: 05e4686a3ae60bbc
+  stress_payload_mass: e91841b57016e9a2
+  stress_push: 53eb3ddf2de36670
+  stress_rolling: 5cc532ee4cf0c98a
+  stress_slope: 9794b3bdbb823904
+  stress_stairs: b30469ae6a1dd0b9
+  stress_voltage: ebf60224031abada
+  terrain_sweep_flat: 5c8c4804354fbfc7
+  terrain_sweep_stairs: 5ef9563acaa46b1b
+  terrain_sweep_uneven: e32b4156e83abb0d
+  top_speed_fine: ebd6b0576b1ae2ab
+  turn_at_speed: 7abde685541d0c4d
+release: 1
+scoring: scoring_v1.md
+scoring_sha256: dca6a248d2d6bfcbd7b913e5eb0480e8e5dbf6c81a4655716658cbea5e34d8f6
+seal: d59690f5aa51bf30ef46ec1ea3163d553bdbad4fd2074ab0c33db9b8dff43c67
+suite: v1.2.2

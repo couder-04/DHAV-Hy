@@ -1,0 +1,103 @@
+% =============================================================================
+% SECTION 10: End-to-End Reproducibility & Complete Paper/Codebase License Registry
+% =============================================================================
+\section{End-to-End Reproducibility \& Public Asset / License Registry}
+\label{sec:licenses}
+
+\subsection{Deterministic Rebuild, Checksum Parity \& Repository Artifacts}
+
+In strict compliance with \textbf{Section 1.2 \& Section 4 (Rules of Engagement)} of the End-Term Submission Guidelines, \texttt{dark/sf28\_full/} provides complete end-to-end build, export, training, and verification scripts for \texttt{dark/submission/final.pt}:
+\begin{lstlisting}[style=xcode]
+# 1. Exact CPU rebuild of final.pt + final_weights.pt + parity verification (max action diff = 0.000e+00)
+cd dark/sf28_full && compose/build_final.sh
+
+# 2. Exact TorchScript + MirrorAvg component recreation from PPO checkpoints (max diff = 0.000e+00)
+training/export_gear.sh training/checkpoints/R7_299.pt  /tmp/roll_R7
+training/export_gear.sh training/checkpoints/L23_299.pt /tmp/mid_L23
+compose/check_parity.py /tmp/mid_L23/final.pt components/mid_L23/final.pt
+
+# 3. GPU PPO stage reproduction (300 iters/stage from shipped warm-start checkpoints)
+python3 training/make_teacher_src.py
+training/train_final_stages.sh R7    # -> unified_p50/runs/sf_R7/model_299.pt (from R6b_499.pt)
+training/train_final_stages.sh L22   # -> unified_p50/runs/sf_L22/model_299.pt (from L13b_kg_499.pt)
+training/train_final_stages.sh L23   # -> unified_p50/runs/sf_L23/model_299.pt (from L22_299.pt)
+
+# 4. Headless Sim2Real 21-row gate & stair verification battery
+$PY bench/gate_s2r.py ../submission/final.pt gate_s0.txt --profiles nominal --seeds 0 --workers 1
+$PY bench/battery.py  ../submission/final.pt stairs.txt  --only obst_1.5,temple_1,temple_2,temple_2.4
+\end{lstlisting}
+Running \texttt{compose/check\_parity.py} across $4\text{ episodes} \times 1500\text{ steps}$ sweeping every gear confirms **bit-identical action parity (\texttt{max diff = 0.000e+00})** and exact equality across all $255$ tensors in \texttt{final\_weights.pt} (\texttt{sha256: c0479547...}).
+
+\subsection{Complete Registry of Public Codebases, Pretrained Assets \& Licenses}
+
+Per \textbf{Section 1.3 \& Section 4}, Table~\ref{tab:code_licenses} declares every external software framework, simulator, asset bundle, and open-source repository used or inspected during development, along with its verified license (audited Nov 29, 2026 in \texttt{literature/claude\_lit.md}). **No external pretrained weights or perceptive datasets were used in the final deployed policy**; all neural weights in \texttt{final.pt} were trained from scratch in MuJoCo/Warp on the competition's DHAV-Hy model.
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\rowcolors{2}{xRowAlt}{white}
+\begin{table}[H]
+\centering
+\caption{\textbf{Declaration of All External Software Frameworks, Codebases \& Robot Assets with Licenses.}}
+\label{tab:code_licenses}
+\begin{tabularx}{\textwidth}{@{}L{3.35cm}L{3.85cm}C{2.65cm}Y@{}}
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Codebase / Asset}} & {\color{white}\textbf{Source / Repository}} & {\color{white}\textbf{License}} & {\color{white}\textbf{Role in Project \& Compliance Status}} \\
+\midrule
+\textbf{xTerra Starter Kit \& DHAV-Hy URDF/MJCF} & Organiser private competition repo (\texttt{xterra\_loco}) & \badgeinfo{Competition-Only} & Official robot description, PD actuator interface, and base evaluator; strictly non-redistributed per Section 3. \\
+\textbf{MuJoCo \& MJX / Warp} & \href{https://github.com/google-deepmind/mujoco}{google-deepmind/mujoco} & \badgepass{Apache-2.0} & Rigid-body physics integration ($0.5\text{ ms}$ RK4 eval; GPU parallel Warp/MJX rollout simulation). \\
+\textbf{mjlab} & \href{https://github.com/mujocolab/mjlab}{mujocolab/mjlab} & \badgepass{Apache-2.0} & Task manager, terrain generator, and MDP scaffolding underlying starter kit and \texttt{teacher\_overlay}. \\
+\textbf{rsl\_rl} & \href{https://github.com/leggedrobotics/rsl_rl}{leggedrobotics/rsl\_rl} & \badgepass{BSD-3-Clause} & PPO actor-critic optimizer and rollout storage (\texttt{MLPModel}, adaptive KL schedule). \\
+\textbf{PyTorch / TorchScript} & \href{https://github.com/pytorch/pytorch}{pytorch/pytorch} & \badgepass{BSD-3-Clause} & Neural network training and self-contained \texttt{torch.jit.script} deployment archive (\texttt{final.pt}). \\
+\textbf{legged\_gym / walk-these-ways / rapid-locomotion} & ETH RSL \& Improbable-AI GitHub repos & \badgepass{BSD-3 / MIT} & Curriculum, gait-conditioned reward, and velocity-tracking design patterns. \\
+\textbf{Wheel-Legged Stair Ref.} & Open-source wheel-leg stair recipe (\texttt{stair/README.md}) & \badgepass{MIT} & Conceptual reward structure adapted in clean-room \texttt{mjlab} code for blind stair climbing (\texttt{exp\_s8\_3698}). \\
+\textbf{Stable-Baselines3 \& MuJoCo Menagerie} & DLR-RM / Google DeepMind (\texttt{go1\_velocity\_rl}) & \badgepass{MIT / BSD-3} & Used only in Oct 29--31 pre-starter Go1 warm-up experiments; zero code/weights in DHAV-Hy submission. \\
+\textbf{google-research/rliable} & \href{https://github.com/google-research/rliable}{google-research/rliable} & \badgepass{Apache-2.0} & Bootstrap confidence intervals and statistical evaluation methodology in Pulsar S2/S3. \\
+\textbf{HIMLoco (Reference)} & \href{https://github.com/InternRobotics/HIMLoco}{InternRobotics/HIMLoco} & \badgewarn{CC BY-NC-SA 4.0} & Studied for early Nov 4 HIM contrastive experiments (\texttt{him-policies}); \textbf{excluded from \texttt{final.pt}} due to NC clause. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\endgroup
+
+\subsection{Declared Scientific Literature \& Methodological References}
+
+Table~\ref{tab:paper_registry} lists the published research papers whose mathematical formulations, architectural ideas, or calibration methods informed our eight policy generations and Pulsar S1--S4 design (\texttt{claude\_lit.md}).
+
+\begingroup
+\scriptsize
+\rowcolors{2}{xRowAlt}{white}
+\begin{longtable}{@{}C{0.6cm}L{5.6cm}L{2.7cm}L{7.1cm}@{}}
+\caption{\textbf{Comprehensive Registry of Cited Scientific Papers \& Methodological Contributions Used.}}
+\label{tab:paper_registry}\\
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{\#}} & {\color{white}\textbf{Authors, Title \& Venue}} & {\color{white}\textbf{Identifier / Code}} & {\color{white}\textbf{Where Applied in Our xTerra Pipeline}} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{\#}} & {\color{white}\textbf{Authors, Title \& Venue}} & {\color{white}\textbf{Identifier / Code}} & {\color{white}\textbf{Where Applied in Our xTerra Pipeline}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+1 & Rudin, Hoeller, Reist, Hutter. \emph{Learning to Walk in Minutes Using Massively Parallel Deep RL}. CoRL 2021. & \href{https://arxiv.org/abs/2109.11978}{arXiv:2109.11978} (BSD-3) & Base PPO hyperparameters, game-inspired terrain curriculum, and massively parallel GPU rollouts (\texttt{2048--16384} envs). \\
+2 & Pinto, Andrychowicz et al. \emph{Asymmetric Actor Critic for Image-Based Robot Learning}. 2017. & \href{https://arxiv.org/abs/1710.06542}{arXiv:1710.06542} & Privileged 414/433-D critic (\texttt{height\_scan}, contacts, 17 S2R params in \texttt{train\_sf.py}) paired with blind 360-D actor. \\
+3 & Kumar, Fu, Pathak, Malik. \emph{RMA: Rapid Motor Adaptation for Legged Robots}. RSS 2021. & \href{https://arxiv.org/abs/2107.04034}{arXiv:2107.04034} & Two-phase privileged encoder $\mu(\mathbf{e}_t)$ + 25-frame Conv1D adaptation module in \texttt{RMA}, \texttt{sim2real-policy}, and \texttt{auto8}/\texttt{lowb8}. \\
+4 & Lee, Bjelonic, Reske, Wellhausen, Miki, Hutter. \emph{Learning Robust Autonomous Navigation and Locomotion for Wheeled-Legged Robots}. Sci.\ Robotics 2024. & \href{https://arxiv.org/abs/2405.01792}{arXiv:2405.01792} & Hybrid rolling-to-legging mode transitions, wheel-leg coordination rewards, and obstacle traversal priors. \\
+5 & Margolis, Yang, Paigwar, Chen, Agrawal. \emph{Rapid Locomotion via RL}. RSS 2022; \& \emph{Walk These Ways}. CoRL 2022. & \href{https://arxiv.org/abs/2205.02824}{arXiv:2205.02824} (MIT) & Adaptive velocity command curriculum, gait/posture conditioning, and high-speed sprint reward scaling. \\
+6 & Bellegarda, Ijspeert. \emph{CPG-RL: Learning Central Pattern Generators for Quadruped Locomotion}. IEEE RA-L 2022; \& Iscen et al. \emph{PMTG}, CoRL 2018. & \href{https://arxiv.org/abs/2211.00458}{arXiv:2211.00458} & Stateful CPG residual oscillator in \texttt{train\_fast} (\texttt{s-f12}), \texttt{part\_train} Round-C, and \texttt{F3v7--F3v13}. \\
+7 & Ross, Gordon, Bagnell. \emph{A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning (DAgger)}. AISTATS 2011. & \href{https://arxiv.org/abs/1011.0686}{arXiv:1011.0686} & Multi-teacher student distillation in \texttt{draco-multi-teacher}, \texttt{fast\_aux}, \texttt{dark-alt}, and Pulsar S4 analysis. \\
+8 & Long, Wang, Li, Gao, Cao, Pang. \emph{Hybrid Internal Model (HIMLoco)}. ICLR 2024; \& Nahrendra et al. \emph{DreamWaQ}, ICRA 2023. & \href{https://arxiv.org/abs/2312.11460}{arXiv:2312.11460} (NC-4.0) & Contrastive SwAV latent + explicit velocity estimation explored in Gen 1 (\texttt{him-policies}) and Pulsar S2 \texttt{s2\_best\_swav}. \\
+9 & Chamorro, Klemm, Siegwart et al. \emph{RL for Blind Stair Climbing with Legged and Wheeled-Legged Robots}. 2024. & \href{https://arxiv.org/abs/2402.06143}{arXiv:2402.06143} & Tactile/proprioceptive wheel-face contact leg-lifting rewards in \texttt{thou-shall-climb} (\texttt{r10\_crawl}) and \texttt{exp\_s8\_3698}. \\
+10 & Chane-Sane, L\'eziart et al. \emph{CaT: Constraints as Terminations for Legged Locomotion}. IROS 2024; \& Kim et al., T-RO 2024. & \href{https://arxiv.org/abs/2403.18765}{arXiv:2403.18765} & Stochastic constraint terminations in \texttt{DRACO-X} and hard FK self-strike termination (\texttt{fk\_ipsilateral\_strike}) in \texttt{t27}/\texttt{sf28}. \\
+11 & Ames et al. / Grandia, Taylor, Ames, Hutter. \emph{Multi-Layered Safety for Legged Robots via Control Barrier Functions}. ICRA 2021. & CBF Theory & Discrete-time exponential \texttt{leg\_barrier} ($\dot{h}+\alpha h \ge 0$) achieving $0.000\text{ s}$ leg collision in Round-C \texttt{part\_train}. \\
+12 & Shin, Song, Ji, Park. \emph{Actuator-Constrained RL for High-Speed Quadrupedal Locomotion}. 2023; \& Hwangbo et al., Sci.\ Robotics 2019. & \href{https://arxiv.org/abs/2312.17507}{arXiv:2312.17507} & BLDC back-EMF torque--speed droop modeling, wheel pre-spin rewards, and P50 dyno-matched training (\texttt{ftmeas}, \texttt{sf28}). \\
+13 & Choi, Ji, Park, Kim, Mun, Lee, Hwangbo. \emph{Learning Quadrupedal Locomotion on Deformable Terrain}. Science Robotics 2023; \& Bekker (1969). & \href{https://doi.org/10.1126/scirobotics.ade2256}{scirobotics.ade2256} & Bekker--Wong pressure--sinkage and Mohr--Coulomb/Janosi--Hanamoto shear models in \texttt{terra.py} and \texttt{deep/s0/physics.py}. \\
+14 & Huang, Zhu, Du, Zhao. \emph{MoE-Loco}. 2025; Zhao et al. \emph{AWARE}, RA-L 2026; \& Song et al. \emph{FLORES}, RA-L 2026. & \href{https://arxiv.org/abs/2503.08564}{arXiv:2503.08564} & Multi-specialist skill decomposition and bumpless proprioceptive routing across rolling, trotting, sprinting, lateral, and stairs. \\
+15 & Lindemann et al. \emph{Safe Planning in Dynamic Environments Using Conformal Prediction}. RA-L 2023; \& Gilbert, Kolmanovsky (1999). & Conformal / Ref.\ Gov. & Split-conformal lower bounds $\hat{\mu}-k_\alpha\hat{\sigma}$ and admissible command reference governor in Pulsar Stage 3 (\texttt{deep/s3}). \\
+16 & Agarwal, Schwarzer, Castro, Courville, Bellemare. \emph{Deep RL at the Edge of the Statistical Precipice}. NeurIPS 2021. & \href{https://arxiv.org/abs/2108.13264}{arXiv:2108.13264} (Apache-2.0) & Multi-seed stratified bootstrap evaluation protocol across Round-C, \texttt{t18} forensics, and Pulsar S2/S3 ablations. \\
+\end{longtable}
+\endgroup

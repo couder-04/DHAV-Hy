@@ -1,0 +1,204 @@
+\section{Results}\label{sec:results}
+The central result is a trade-off: none of our policies is yet both fast and clean. Policies with no recorded fall or self-contact stop near 7.3~m/s; every faster policy has incidents (Figure~\ref{fig:speed-safety-frontier}). This section reports the candidates in that light, then the ablations and the timeline. Each number is quoted with its test, because the tests differ (Section~\ref{sec:transfer-validation}).
+
+\subsection{The submitted policy and its sibling candidates}\label{sec:results-submitted}
+The submitted composite was selected from the candidates packaged in the final week. All numbers below come from our runs of the organisers' MuJoCo evaluation engine with the measured leg curve and a 33--35~rad/s wheel limit. One repetition of the bench is 86 scenarios; repetitions differ only in the robot's starting heading, and repetitions 3--5 were held out until the end \cite{implementation}.
+
+\begin{table}[t]
+\centering
+\caption{Final-week candidates on the organisers' evaluation engine (86 scenarios per repetition, three repetitions; repetitions 3--5 held out). Cost of transport is the median over all bench runs.}
+\label{tab:final-candidates}
+\begin{tabularx}{\linewidth}{@{}L{0.25\linewidth}YYYL{0.15\linewidth}@{}}
+\toprule
+Candidate & Passed, reps 0--2 & Passed, held-out 3--5 & Cost of transport & 100~m at 11~m/s command \\
+\midrule
+Galloping candidate with lane fix (R10) & 224/258 & 223/258 & 1.00 & \textbf{15.8--19.6~s} \\
+Rolling only & \textbf{239/258} & -- & \textbf{0.49} & about 41.7~s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{report/submission-dash-speed.pdf}
+\caption{Galloping candidate R10 on the organisers' engine. (a) Time for 100~m from a standing start at commands of 4, 7 and 11~m/s, for wheel limits of 33, 34 and 35~rad/s, in the nominal world and in a medium randomised world. (b) Speed reached on a straight run against the command; triangles mark runs where the supervisor had handed over to the HIGH sprint expert. The green band is the rolling-only limit of 2.84--3.01~m/s (Equation~\eqref{eq:wheel-limit}).}
+\label{fig:submission-dash-speed}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{report/submission-bench-payload.pdf}
+\caption{(a) Share of bench scenarios passed, by scenario family, for R10 (repetitions 0--2 and held-out 3--5) and the rolling-only candidate. Rough ground and the 90~s mission fail for every policy on task criteria (wheel bounce and drift while standing), not on safety. (b) The engine's averaged forward speed of R10 at an 11~m/s command with a payload on top, centre of mass shifted by up to 7~cm forward, back or sideways and raised by 10 or 14~cm; the band spans all placements.}
+\label{fig:submission-bench-payload}
+\end{figure*}
+
+Table~\ref{tab:final-candidates} shows the trade-off of this report in its final form. A rolling-only policy passes 239 of 258 bench runs and spends half the energy per metre, but needs about 41.7~s for 100~m, because rolling is capped near 3~m/s (Equation~\eqref{eq:wheel-limit}). The galloping candidate covers 100~m in 15.8--19.6~s at an 11~m/s command (Figure~\ref{fig:submission-dash-speed}a). It passes 224 of 258 bench runs, and 223 on the held-out repetitions, which suggests that the selection did not overfit the bench. Both candidates pass all twelve 250~N lateral push cases. Figure~\ref{fig:submission-dash-speed}b shows where the speed comes from: up to a 6.5~m/s command the MID gallop expert runs; at 8 and 11~m/s the HIGH sprint expert has taken over, and at 11~m/s the robot reaches 7.5~m/s in the nominal world and 5.7~m/s in the randomised one. Under payloads of 3.5--12~kg, including the required 10~kg with a shifted centre of mass, R10 keeps galloping at 3.7--5.2~m/s in all 68 runs (Figure~\ref{fig:submission-bench-payload}b).
+
+The submitted \texttt{final.pt} uses the same supervisor design as R10 but newer experts from the same training chains: R10 carries the MID expert after its first stage and the HIGH expert after the self-collision termination stage, while \texttt{final.pt} carries both after two further stages (Table~\ref{tab:expert-chain}) and adds the self-collision barrier of Section~\ref{sec:submitted}. It does not carry R10's lane fix. Its own full bench run is pending, so the table reports its closest evaluated relatives.
+
+An Isaac Sim dash of the earlier Finalist (Section~\ref{sec:verified-finalists}) on marble, dry and wet ground drifted 4--10.5~m off the lane and showed a two-step wheel--wheel overlap of 5.8--38~mm. These two findings led to the lane fix in R10 and to the self-collision barrier in the submitted file (Section~\ref{sec:submitted}).
+
+\subsection{Speed against safety}\label{sec:selection}
+The 84-case comparison (Table~\ref{tab:robustness-84}) leaves three edge candidates, each with one clear strength and one known gap \cite{deepak-report}:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Combined V2}, the most reliable: a router that switches between a base network, a fast-trot network and a $25^\circ$ slope hold. It passes 75/84 cases (77/84 on safety), held 12/12 slope cases at $20^\circ$ and $25^\circ$, and had no falls in 100 runs at 20--30~ms delay. Weakness: 8 of 49 high-speed runs fell, all after 250~N hip pushes.
+  \item \textbf{Single network}, the simplest to deploy: one 3.97~MB network with no internal state. It passes 64/84 (72/84 on safety) and reaches 7.35~m/s on a clean dash. Weakness: 250~N hip pushes (0/4 survived).
+  \item \textbf{Gear composite}, the fastest: 9.40~m/s peak and 9.13~m/s mean at full throttle on flat ground without a fall. Weakness: 9 falls in 12 runs at 40--60~ms delay and 20 falls in the 84 cases.
+\end{itemize}
+The safety ranking and the speed ranking run in opposite directions. We therefore select by a fixed rule: freeze the policy, its settings file, the scenarios, physics, gains, seeds and timing; exclude any candidate with a fall or self-contact in the main replay; and only then compare clean 100~m completion, sustained speed, steering, braking and cost of transport. A saturated motor, a lane exit or a late command can all raise a reported peak speed while making the real run worse, so peak speed alone never decides \cite{guidelines,training-plan}.
+
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{speed-safety-frontier.pdf}
+\caption{Peak speed against recorded incidents for the organiser snapshots with counted incidents; marker size grows with self-contact cases. No snapshot reaches the shaded corner that is both fast and clean: the clean policies stop near 7.3~m/s.}
+\label{fig:speed-safety-frontier}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\subsection{Late finalists: self-collision termination and a knee barrier}\label{sec:verified-finalists}
+Three late policies target the incidents above: the \emph{Finalist}, \emph{Retrain-1} (a retrained variant) and \emph{SC-Term}, trained with the first of the two changes below only. Their checkpoint names and hashes are in Table~\ref{tab:verified-finalists}.
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Self-collision ends the episode.} Any contact force above 0.05~N between two parts of the robot, $F_{\text{self}}>0.05$~N, terminates the training episode, so self-contact is never rewarded.
+  \item \textbf{A knee end-stop barrier.} When the rear knee keeps hitting its mechanical stop at $-0.86$~rad, the leg loses effective stiffness and push recovery degrades. We predict where the knee will be a moment later, $q_{\text{pred}}=q_{\text{calf}}+\tau\max(\dot q_{\text{calf}},0)$ with a short look-ahead time $\tau$, and penalise $q_{\text{pred}}$ beyond the stop, first linearly and then quadratically, so the policy slows the knee before it arrives.
+\end{itemize}
+With both changes (Finalist against SC-Term), falls on an unseen held-out suite of 272 episodes fell from 26 to 12 and self-collisions from 29 to 20; the share of time the rear knee spent on its stop at 5~m/s cruise fell from 22.8\% to 0.0\%, with a 7.85~m/s peak kept (24/24 sprint passes). The Finalist passed 229 of the 272 held-out episodes (84.2\%; 35 safety failures, a 95\% upper bound of 14.5\% on the failure rate), and Retrain-1 passed 225 (82.7\%) with the best nominal diagnostic score (223 of 258 over three seeds). Both passed all 33 Raspberry Pi deployment checks (Figure~\ref{fig:finalist-progression}).
+
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{finalist_progression.pdf}
+\caption{Progression across the four finalist iterations on the unseen held-out test suite ($n=272$ episodes, left) and rear-knee mechanical end-stop ($-0.86$~rad) dwell reduction (right).}
+\label{fig:finalist-progression}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\begin{table*}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Verified finalist checkpoints across the 86-scenario nominal-plant diagnostic suite (3 seeds), 256-episode 200--250~N lateral hip-push stress test, Raspberry~Pi~4B column-major weight layout verification, and unseen held-out test suite ($n=272$).}
+\label{tab:verified-finalists}
+\begin{tabularx}{\linewidth}{@{}L{0.19\linewidth}L{0.17\linewidth}YL{0.14\linewidth}L{0.10\linewidth}Y@{}}
+\toprule
+\textbf{Finalist Policy} & \textbf{Checkpoint SHA-256 (prefix)} & \textbf{86-Scenario Diagnostic (3 seeds)} & \textbf{256-Ep.\ Hip-Push Test} & \textbf{Pi~4B Speedup Layout} & \textbf{Unseen Held-Out Suite ($n=272$)} \\
+\midrule
+Finalist\newline (\texttt{KXB\_R6\_WTX}) & \texttt{9def3b0fa5d27a1d} & 73/86, 70/86, 71/86 & 34/256 (0/64 FL, FR) & 33/33 & \textbf{229/272 (84.19\%)}, 12 falls, 20 self-collisions \\
+\addlinespace
+Retrain-1\newline (\texttt{XC50\_R6}) & \texttt{dc1129f80394d15e} & \textbf{74/86, 75/86, 74/86} & 30/256 & 33/33 & 225/272 (82.72\%), 12 falls, 19 self-collisions \\
+\addlinespace
+SC-Term\newline (\texttt{TERM\_SC\_50\_WTX}) & --- & --- & --- & 33/33 & 213/272 (78.30\%), 26 falls, 29 self-collisions \\
+\bottomrule
+\end{tabularx}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{table*}
+
+\subsection{Hybrid gait: the fastest clean policy}\label{sec:t22-frontier}
+The fast branch of P2 combines a fixed gait generator, which sets the stepping rhythm of the four legs, with a small trained network that adds corrections. Around the reference version F3v8 we varied one setting at a time: 130 variants, two runs each at a 7~m/s command (Figure~\ref{fig:t22-frontier}, left). F3v8 covered 100~m in 16.66~s at about 6.55~m/s sustained. Four changes helped: a stiffer calf (peak 7.01 to 7.26~m/s), a slight crouch with more knee bend at speed, an earlier remapping of the speed command, and more hip and wheel damping, which reduced sideways drift. A permanently stiffer calf, however, fell once in 78 standing pushes.
+
+The version kept, F3v9-vkp, keeps the deployed gain $K_p=40$ at standstill and raises the gain inside the exported network only as speed rises: from 40 to 58 for the calf and to 43 for the thigh between 4.0 and 5.2~m/s. It keeps the speed of the stiff variant and the push robustness of the soft one: 7.455~m/s peak, 6.63--6.69~m/s sustained, and no falls in 120 hidden-gate runs (60 dashes and 60 standing tests with four 250~N pushes each), which bounds its fall rate below 2.5\% at 95\% confidence. It also carried a 10~kg payload through a dash in 20.0~s with no floor contact \cite{gait-experiments,deepak-report}.
+
+
+\begin{figure*}[!t]
+  \centering
+  \includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{report/t22-frontier.pdf}
+  \caption{Left: 100~m time against sustained speed for the 130 one-change variants (two runs each, 7~$\mathrm{m\,s^{-1}}$ command); the dotted line is the reference version F3v8. Right: verified candidates, with sustained and peak speed (lines) and median dash time (bars). F3v9-kpc is fast but fails the standing-push test.}
+  \label{fig:t22-frontier}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\subsection{Single-network release candidate (Stage 1F)}\label{sec:stage1f}
+Stage 1F is one plain network (no gait generator and no switching) distilled with DAgger from five specialist teachers: low-speed robust, stairs and steep slopes, sideways, mid-speed up to 8.5~m/s, and sprint. The frozen S2 estimator sits in the same file; together they have 675,429 parameters and take 1.10~ms per call (median, one CPU thread). Against the previous stage, 1E, it removed all 13 falls of our 216-run battery and survived both five-minute runs (Table~\ref{tab:stage1f}). Its weakness is speed: it often keeps rolling at about 2.4~m/s instead of starting to gallop, and in the Isaac Sim bench it covered only 64 and 70~m of the 100~m before drifting out of the lane. A 12-case diagnostic traced both faults to the student, not the teachers: the stair teacher supplied about 39\% of the training steps, which taught the student to stay rolling, and mirror augmentation was off, which explains the steady left drift. The next stage repeats the distillation with both fixed \cite{release-1f}.
+
+
+\begin{table*}[t]
+\centering\small
+\caption{Stage 1E against Stage 1F on the team's own tests. ``SC'' is self-contact. All runs use the measured motor curve; the dash and ramp tests use a 35 and 34~rad/s wheel cap \cite{release-1f}.}\label{tab:stage1f}
+\begin{tabularx}{\linewidth}{@{}L{0.30\linewidth}YY@{}}
+\toprule
+Test & Stage 1E & Stage 1F \\
+\midrule
+216-run battery: falls & 13 (11 on $25^\circ$ ramps) & 0 \\
+216-run battery: SC ticks / leg-hit events & 591 / 296 & 76 / 24 \\
+Five-minute run (2 seeds) & Both fell (65.8 and 73.9~s) & Both survived 300~s, 2.34~m/s \\
+Payload, push, lateral, turn, launch-brake (60 runs) & No incidents & No incidents \\
+Steep ramps and stairs (5 cases) & One fall, one case with 11 SC steps & No falls, no SC \\
+Eight-cell dash, 0 and 20~ms delay & 6 of 8 passed & 8 of 8 passed \\
+Organiser list, the replay & 10 falls, 11 SC rows, 8 leg-hit rows & 6 falls, 6 SC rows, 8 leg-hit rows \\
+\bottomrule
+\end{tabularx}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{table*}
+
+\subsection{Scenario replay and deployability}\label{sec:deployability}
+On the 66-run replay of the organisers' scenarios (Figure~\ref{fig:deployability-heatmap}), steep ramps, not speed, separate the team's reference policies: every fall of Combined V2, the single network and the gear composite happened on a $25^\circ$ ramp, where Combined V2 slid back at 0.25~m/s under a zero command. Their peaks were 4.83, 4.10 and 5.42~m/s. The rolling checkpoint of the staged pipeline (update 30) had no fall and no self-contact, but its legs struck the floor in 54 runs: it avoids falls by running low, its median body height having dropped from 0.41 to 0.30~m during training. By update 90 it had 22 falls. Measured against the organisers' review checklist (Table~\ref{tab:deployability}), the open gaps are the full 250~N push, sideways and turning commands, and logs of body height and smoothness \cite{replay,training-handoff}.
+
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{deployability-heatmap.pdf}
+\caption{Rows with a fall / rows with self-contact in the replay, by scenario family; colour gives the share of rows with either. The push family uses 150~N pushes, below the organiser's 250~N. Counts are computed from the per-case replay logs \cite{replay}.}
+\label{fig:deployability-heatmap}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}
+
+\subsection{Ablations}\label{sec:ablations}
+Table~\ref{tab:ablations} collects the experiments in which we changed one factor and kept everything else fixed. Each row uses its own test, so rows are not compared with each other.
+
+The pattern is clear: the biggest effects come from the simulated robot and its interface, not from the network. Damping alone halved the mean speed of the same policy. The contact model changed the peak speed almost threefold. Adding delay turned zero falls into eight or nine out of twelve. The estimator shows the opposite risk on the learning side: a gain on the drivers it was trained with became a loss on a new driver. This is why we report every number with its simulator, damping and delay settings.
+
+\begin{table*}[t]
+\centering\small
+\caption{Single-factor ablations. ``Base'' and ``Changed'' give the measured value before and after the change, in the units of the metric.}\label{tab:ablations}
+\begin{tabularx}{\linewidth}{@{}L{0.25\linewidth}L{0.2\linewidth}YY@{}}
+\toprule
+Factor changed & Metric & Base & Changed \\
+\midrule
+Estimator network N1 $\to$ N4 (S2, Round 3) & Mean NLL change, nats/tick & seen drivers: 0 & seen: $-0.180$; held-out driver: $+0.529$ \cite{training-handoff} \\
+TorchScript wrappers flattened (F13f) & Pi deadline misses; median ms & \multicolumn{2}{l}{Table~\ref{tab:pi-latency}} \\
+Actuator damping: uploaded $\to$ starter-kit (Combined V2, 6.0~m/s command) & Mean speed, m/s & 4.61 & 2.40 \cite{gain-review} \\
+Leg actuator law: legacy $\to$ P50 envelope (V3 weights fixed) & Passes of 86 cases & 43, 42 & 48; with derated wheels 48, 49 \cite{plant-re-audit} \\
+V3 router rules PitchFast and HoldFast removed (corrected plant) & Passes of 86; median high-command peak & 48, 49 & 59, 61; about 2.2~m/s \cite{plant-re-audit} \\
+Supervisor V3 $\to$ V4 & Dash cells completed of 24 & 15 & 19 \cite{plant-re-audit} \\
+Contact model, hybrid gait at 5~m/s command & Peak speed, m/s & with rolling and twisting friction (\texttt{condim=6}): 5.90 & sliding friction only (\texttt{condim=3}): 2.26; drag torque: 2.01 \cite{adaptation-notes} \\
+Gait revision F3v7 $\to$ F3v9-vkp & Median simulated dash time, s & 17.75 & 16.23 \cite{gait-experiments} \\
+Delay profile \texttt{hard} $\to$ \texttt{delay\_x} (F7e; F13f) & Falls of 12 runs & 0; 0 & 8; 9 \cite{sprint-record,speed-notes} \\
+\bottomrule
+\end{tabularx}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{table*}
+
+\subsection{Progress timeline and organiser evaluations}\label{sec:timeline}\label{sec:history}
+Figure~\ref{fig:timeline} shows the progression from 1 November to 6 December. Adaptation and distillation set the first baselines; contact and simulator audits led to the common replay; the hybrid and sprint experiments exposed the speed--safety trade-off; and the last phase addressed the measured motor limits, Raspberry Pi execution and the staged rolling experiments \cite{design-report,local-suite,gait-experiments,training-handoff,hil-runs}.
+
+Table~\ref{tab:board} lists the organisers' own evaluations of our submissions. P1 reached 9.13~m/s with five falls and six self-contacts; P2 reached 7.28~m/s with none; P3 reached 9.18~m/s in a different evaluation, with three falls on a $25^\circ$ ramp and two under an offset 10~kg payload. The evaluator changed between snapshots (for P3, adding payload cases raised the counts from three to five falls at the same peak), so snapshots are compared with care \cite{board-selected,board-hybrid,sprint-feedback,board-history}.
+
+
+\begin{table}[htbp]
+\centering\small
+\caption{Chronological organiser snapshots. Each uses the evaluator conditions active at that point. Early yes/no fields indicate whether an incident was recorded.}\label{tab:board}
+\begin{tabularx}{\linewidth}{@{}lYrrr@{}}
+\toprule
+Snapshot & Evaluated policy & Falls & Self-contact & Peak (m/s) \\
+\midrule
+B1 & DAgger student & yes & yes & 2.98 \\
+B2 & Recurrent PPO & yes & yes & 6.05 \\
+B3 & Sprint-gait precursor & 0 & 0 & 6.54 \\
+B4 & P2, hybrid baseline & 0 & 0 & 7.28 \\
+B5 & Early sprint release & 5 & 10 & 5.41 \\
+B6 & P3, sprint baseline & 5 & 6 & 9.18 \\
+B7 & Unlisted release & 2 & 1 & 7.02 \\
+B8 & Alternate release A & 4 & 4 & 9.06 \\
+B9 & Alternate release A & 4 & 4 & 9.06 \\
+B10 & \textbf{P1, selected high-speed policy} & \textbf{5} & \textbf{6} & \textbf{9.13} \\
+B11 & Later evaluation & 2 & 2 & 6.53 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth,height=0.45\textheight,keepaspectratio]{progress-timeline-v2.pdf}
+\caption{Progress timeline, 1 November to 6 December 2026: peak forward speed of each deployed policy against its date, by policy line. Filled markers had no fall in the recorded runs; hollow markers had at least one fall on the organiser evaluator, on the board, or under delay, bumps or stress tests. Peaks come from different protocols (team simulator, organiser evaluator, organiser replay), so the figure shows the progression, not a controlled comparison. The dashed line is the wheel-only rolling limit (Equation~\ref{eq:wheel-limit}).}
+\label{fig:timeline}
+  \par\vspace{4pt}\noindent\rule{\textwidth}{0.4pt}
+\end{figure*}

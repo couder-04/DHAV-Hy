@@ -1,0 +1,13 @@
+goal: 'Evaluation sweep of the fixed F3v7 submission policy: gate (flat 100 m) then
+  12 terrains x randomised physics, CPU MuJoCo, logs falls, self-collisions, friction-cone
+  use, torque headroom'
+submitter: team
+code: release-src/train-dhav-sweep-r13w60-20261120-004153
+command: python experiments/dhav-sweep-r13w60/run_dhav.py
+est_hours: 3.0
+bots: 1
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 16
+server: a100

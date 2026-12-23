@@ -1,0 +1,12 @@
+goal: superspeed sweep PART 2 wave shard 2/3 from block 0
+submitter: team
+code: release-src/train-dhav-sweep-superspeed-20261124-062210
+command: python experiments/dhav-sweep-superspeed/run_dhav.py --part 2 --shard 2/3
+  --block 100 --block-start 0 --p2-dist stage2 --procs 16 --hours 2.8
+est_hours: 3.5
+bots: 1
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 16
+server: a100

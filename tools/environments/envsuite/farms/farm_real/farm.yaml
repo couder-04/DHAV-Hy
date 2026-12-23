@@ -1,0 +1,7 @@
+name: farm_real
+description: Sim2real environments, taken unchanged from the other farms. They cover
+  motor and gain mismatch, latency, contact, payload and surfaces, and are scored
+  half on the mean and half on the worst scenario.
+suite: v1.2.2
+release: 3
+scoring: scoring_v2.md

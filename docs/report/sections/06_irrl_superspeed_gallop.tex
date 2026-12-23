@@ -1,0 +1,76 @@
+% =============================================================================
+% SECTION 6: Hybrid Gait Evolution & 5-Stage IRRL Gallop Breakthrough (Gen 6)
+% =============================================================================
+\section{Breaking the 7.48\,m/s Plateau: \texttt{F3} Series \& 5-Stage IRRL Gallop}
+\label{sec:irrl}
+
+\subsection{The \texttt{F3v7 $\to$ F3v9 $\to$ 62d9c6a $\to$ F3v13} Progression (Nov 16 -- Nov 22)}
+
+Within \texttt{dark/hybrid\_gait}, iterative hardware-contract engineering pushed CPG-assisted MLPs from $6.5\text{ m/s}$ to $7.5\text{ m/s}$:
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{\texttt{F3v7} (Nov 16):} Wrapped a sprint MLP + CPG oscillator with PI heading hold ($k_p=1.0, k_i=0.25$), command clamping, and forward saturation at $6.5\text{ m/s}$, achieving \textbf{6.54\,m/s peak} ($17.74\text{--}17.90\text{ s}$ 100\,m dash).
+  \item \textbf{\texttt{F3v9\_vkp\_w09} (Nov 20, T22 Frontier Scan):} Because \texttt{deploy.yaml} fixes static PD stiffness at $K_p=40$, high-speed stance legs deflected excessively under $600\text{ N}$ impulses while standing pushes required compliant $K_p=40$. We embedded \textbf{virtual speed-scheduled joint stiffness} directly inside TorchScript (\texttt{kp\_eff} ramping from $40 \to 43$ on thigh and $40 \to 58$ on calf across $v_{\text{ref}} \in [4.0, 5.2]\text{ m/s}$) using \texttt{joint\_pos\_rel} in $x_t$:
+  \begin{equation}
+    a_{j,\text{out}} = \frac{K_{p,\text{eff}}}{K_{p,\text{dep}}}\,a_{j,\text{nom}} - \frac{K_{p,\text{eff}} - K_{p,\text{dep}}}{s_j\,K_{p,\text{dep}}}\,q_{\text{rel},j},
+    \label{eq:virtual_kp}
+  \end{equation}
+  while feeding exact $a_{j,\text{nom}}$ back into the actor's \texttt{last\_action} history! Combined with wheel $K_{d,w}=0.90$ and a bounded cruise lunge (briefly applying virtual $\Delta K_d = [-0.25, -0.10]$ on thigh/calf for $0.36\text{ s}$ bursts above $6.4\text{ m/s}$), peak speed jumped to \textbf{7.46\,m/s} ($16.18\text{ s}$ 100\,m).
+  \item \textbf{\texttt{F3v11\_lat\_stair\_desc} (Commit \texttt{62d9c6a}, Nov 20/21 Leaderboard Submission):} Composed \texttt{T24LungePolicy} (\texttt{F3v11}) + \texttt{LatWrap} (\texttt{auto8} RMA) + \texttt{StairWrap} inside \texttt{TerrainSwitch} ($997{,}472$ params), achieving \textbf{7.51\,m/s peak} ($15.92\text{--}16.26\text{ s}$ 100\,m, $0$ falls across 39-run battery, 78 pushes, and 30 switches; ranked 8th on leaderboard at $7.28\text{ m/s}$). On Nov 22 (\texttt{f1597e3}), 30 additional PPO iterations at $\Delta t = 1\text{ ms}$ on an infinite analytic plane (eliminating the $24\text{ m}$ tile-edge cliff) produced \textbf{\texttt{F3v13}} ($7.46\text{ m/s}$ body, $6.56\text{ m/s}$ true CoM, $0/358$ falls).
+\end{enumerate}
+
+\subsection{Why Prior Policies Plateaued at 6.56--6.83\,m/s True CoM Velocity}
+
+A 0.5\,ms RK4 MuJoCo biomechanics audit (\texttt{superspeed/policies/sprint/README.md}) of \texttt{F3v11}, \texttt{F3v13}, and pure-RL \texttt{t26\_scratch5} revealed four physical bottlenecks:
+\begin{enumerate}[leftmargin=*,itemsep=1.5pt,topsep=2pt]
+  \item \textbf{Touchdown Wheel Under-Spin Braking:} \texttt{t26\_scratch5} spun wheels to only $28.8\text{ rad/s}$ ($2.47\text{ m/s}$) in flight; touchdown slip ($+1.79\text{ m/s}$) generated \textbf{$-9.77\text{ N}$ of braking in the first $10\text{ ms}$ of stance}, destroying $72\%$ of leg push-off!
+  \item \textbf{Tall Stance \& Knee-Stop Bounce:} Running at $z = 0.483\text{--}0.515\text{ m}$ bounced repeatedly off the $-0.86\text{ rad}$ calf extension stop, restricting thigh sweep to $\Delta q_{\text{thigh}} = 0.25\text{--}0.31\text{ rad}$ and axle retraction to $v_{\text{axle,rel}} = -3.21\text{ to }-3.45\text{ m/s}$.
+  \item \textbf{Legacy Rolling/GRF Penalties Blocking Flight:} \texttt{wheel\_air\_dwell}, \texttt{ground\_reaction\_force\_moving} ($>100\text{ N}$), \texttt{soft\_landing}, and \texttt{leg\_barrier} closing-velocity costs ($-0.91$/step even at $>90\text{ mm}$ gap) actively punished the $600\text{--}800\text{ N}$ short-duty stance impulses required for $>8.5\text{ m/s}$ ballistic flight.
+  \item \textbf{Wall-Clock Phase Desynchronization:} Under a stateless 6-frame ($0.12\text{ s}$) MLP, conditioning a reference gait on episode wall-clock time $t$ drifted $180^\circ$ out of phase within 87 strides for just a $0.6\%$ frequency mismatch, collapsing \texttt{directional\_progress} to $0.016$.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_irrl_gallop_progression.pdf}
+  \caption{\textbf{5-Stage Physics-Guided IRRL Progression (\texttt{t27\_gallop\_s1..s5}) to \texttt{H15b}.} \emph{(a)} Stepwise increase in body peak and true sustained CoM velocity past the $7.48\text{ m/s}$ CPG-MLP plateau to $9.06\text{ m/s}$ (\texttt{t27\_s5}) and $9.80\text{ m/s}$ (\texttt{H15b}). \emph{(b)} Resolution of Stage-1/2 belly-crawl ($z=0.322\text{ m}$) and spider-splayed hips ($0.92\text{ rad} > 0.838\text{ rad}$ stop) via \texttt{low\_z\_floor} and \texttt{hip\_splay\_guard} in Stages 3--5.}
+  \label{fig:irrl_progression}
+\end{figure}
+
+\subsection{5-Stage Observable-$(q,\dot{q})$ Imitation-Relaxation RL (\texttt{t27\_gallop\_s1..s5})}
+
+To seed a high-stride transverse gallop without any runtime CPG state, Stage 1 (\texttt{train\_highstride.py}, $4096$ envs, infinite plane, $\Delta t=1\text{ ms}$) synthesized a $K=3$ Fourier $C^\infty$ transverse gallop (\texttt{freq=2.90 Hz}, \texttt{duty=0.19}, \texttt{stride=3.034 m}, phase offsets $[0, 0.14, 0.50, 0.64]$, $37.3\text{ mm}$ min clearance) discretized into $128$ phase bins $\{(q_k, \dot{q}_k, c_k)\}_{k=1}^{128}$. Crucially, we matched phase via \textbf{observable nearest-neighbor $(q,\dot{q})$ projection}:
+\begin{align}
+  k^* &= \arg\min_{k \in \{1,\dots,128\}} \Big(\|\mathbf{q} - \mathbf{q}_k\|_2^2 + 0.01\,\|\dot{\mathbf{q}} - \dot{\mathbf{q}}_k\|_2^2\Big), \nonumber\\
+  r_{\text{ref}} &= s_{\text{iter}}\,g(v_{\text{cmd}}; 3.5, 5.0)\!\left(0.45\,e^{-\|\mathbf{q}-\mathbf{q}_{k^*}\|^2/0.45^2} + 0.35\,e^{-\|\dot{\mathbf{q}}-\dot{\mathbf{q}}_{k^*}\|^2/4.5^2} + 0.20\big(1 - \|\mathbf{c}-\mathbf{c}_{k^*}\|_1\big)\right),
+  \label{eq:irrl_prior}
+\end{align}
+holding $s_{\text{iter}}=2.0$ for iterations $0\text{--}300$, annealing linearly $300 \to 650 \to 0.0$, and running pure RL for iterations $650\text{--}900$! Stages 2--5 warm-started both actor and critic (\texttt{--full\_warm}, freezing actor for \texttt{critic\_warmup=40} updates to prevent value-scale unfreeze collapse). Furthermore, discovering \texttt{mjlab}'s \texttt{conaffinity=0} self-collision blind spot in Stage 1, Stage 2 introduced hard FK termination \textbf{\texttt{fk\_ipsilateral\_strike}} whenever $\min(\|\mathbf{p}_{\text{FL}}-\mathbf{p}_{\text{RL}}\|_2, \|\mathbf{p}_{\text{FR}}-\mathbf{p}_{\text{RR}}\|_2) < d_{\text{term}}$ ($0.20\text{ m} \to 0.215\text{ m}$ in S5, $-750$ penalty), driving evaluator self-collisions to \textbf{0 across every run} ($17.49\text{ mm}$ min clearance).
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\rowcolors{2}{xRowAlt}{white}
+\begin{table}[H]
+\centering
+\caption{\textbf{Breakthrough Custom Reward Formulations \& Weights Across the 5-Stage IRRL Gallop Pipeline (\texttt{t27\_s1..s5}).}}
+\label{tab:irrl_rewards}
+\begin{tabularx}{\textwidth}{@{}L{3.65cm}Y C{0.68cm}C{0.68cm}C{0.68cm}C{0.68cm}C{0.78cm}@{}}
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Reward Term}} & {\color{white}\textbf{Exact Mathematical Formula ($g(v;a,b)=\operatorname{clip}((v-a)/(b-a),0,1)$)}} & {\color{white}\textbf{S1}} & {\color{white}\textbf{S2}} & {\color{white}\textbf{S3}} & {\color{white}\textbf{S4}} & {\color{white}\textbf{S5}} \\
+\midrule
+\texttt{com\_vx\_convex\_bonus} & $[\operatorname{clip}(\min(v_{\text{CoM},x}, v_{\text{cmd},x}) - 5.5,\; 0,\; 6.0)]^2$ \emph{(true CoM, blocks pitch surge)} & $+1.5$ & $+2.0$ & $+2.5$ & $+3.5$ & \textbf{$+4.5$} \\
+\texttt{wheel\_prespin\_target} & $g(v_{\text{cmd}};3.5,5.0)\frac{1}{4}\sum_{i=1}^4 [0.5\operatorname{clip}(\omega_i/40,0,1) + 0.5 e^{-(\omega_i-40)^2/8^2}]$ & $+2.0$ & $+5.0$ & $+5.0$ & $+7.5$ & \textbf{$+10.0$} \\
+\texttt{touchdown\_slip\_braking} & $g(v_{\text{cmd}};3.0,4.5)\frac{1}{4}\sum_i (\mathbb{I}_c + 2\mathbb{I}_{\text{1st}})[\operatorname{clip}(v_{\text{con},x,i}-0.15,0,4)^2 + 0.25\operatorname{clip}(-v_{\text{con},x,i}-0.35,0,4)^2]$ & $-0.8$ & $-1.8$ & $-1.8$ & $-2.8$ & \textbf{$-3.5$} \\
+\texttt{stance\_retract\_vel} & $g(v_{\text{cmd}};4.0,5.5)\frac{1}{4}\sum_i \operatorname{clip}(\dot{q}_{\text{thigh},i}/14.0,\; 0,\; 1)\,\mathbb{I}_{\text{con},i}$ & $+1.5$ & $+1.5$ & $+1.5$ & $+2.0$ & \textbf{$+2.5$} \\
+\texttt{ipsilateral\_clearance} & $\sum_{s\in\{L,R\}} [\max(0,\; d_{\text{safe}} - \|\mathbf{p}_{F,s} - \mathbf{p}_{R,s}\|_2)/\sigma_d]^2$ ($d_{\text{safe}}=0.28\text{ m}$ in S5) & $-1.0$ & $-10$ & $-10$ & $-10$ & \textbf{$-15.0$} \\
+\texttt{low\_z\_floor} & $[\max(0,\; 0.41 - z_{\text{base}})]^2$ \emph{(cures Stage-1/2 belly crawl)} & $0$ & $0$ & $-100$ & $-150$ & \textbf{$-150$} \\
+\texttt{hip\_splay\_guard} & $\sum_{i=1}^4 [\max(0,\; |q_{\text{hip},i}| - 0.25)]^2$ \emph{(pulls hips inside $\pm 0.838$ stops)} & $0$ & $0$ & $-20$ & $-45$ & \textbf{$-45.0$} \\
+\texttt{high\_z\_ceiling} & $[\max(0,\; z_{\text{base}} - 0.485)]^2$ \emph{(prevents knee-stop pogo bounce)} & $-30$ & $-30$ & $-30$ & $-30$ & $-30.0$ \\
+\texttt{wheel\_backemf\_penalty} & $\sum_{i=1}^4 [\max(0,\; \omega_i - 44.0)]^2$ \emph{($0.0\%$ steps $>45\text{ rad/s}$)} & $-0.05$ & $-0.05$ & $-0.05$ & $-0.05$ & $-0.05$ \\
+\texttt{directional\_progress} & $\operatorname{clip}(\mathbf{v}\cdot\hat{\mathbf{v}}_{\text{cmd}}, 0, v_{\text{cmd}})$ (+ Gaussian/linear $v_x$ tracking $+1.0/+2.5$) & $+4.0$ & $+4.5$ & $+4.5$ & $+5.5$ & \textbf{$+6.0$} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\endgroup
+
+\textbf{Biomechanical Verification \& \texttt{f3\_afterburner v3d} Composite:} In 0.5\,ms RK4 physics, \texttt{t27\_gallop\_s5/999} achieved \textbf{9.064\,m/s peak} and \textbf{8.567\,m/s sustained CoM speed} ($+2.01\text{ m/s}$ over \texttt{F3v13}) by combining near-optimal touchdown wheel spin ($37.4\text{ rad/s} = 3.22\text{ m/s}$), fast stance retraction ($v_{\text{axle,rel}} = -4.47\text{ m/s}$ mean, $-4.88\text{ m/s}$ p10), and $60.8\%$ ballistic flight ($2.12\text{ m}$ stride @ $4.04\text{ Hz}$, upright $z=0.402\text{ m}$). Interestingly, training a single sprint net with full 10\,kg + 250\,N DR (\texttt{t27\_gallop\_s6\_robust}) sacrificed $-1.24\text{ m/s}$ ($9.08 \to 7.84\text{ m/s}$). Keeping the sprint specialist pure and gating it inside \textbf{\texttt{f3\_afterburner v3d}} (\texttt{F3v13} + \texttt{s5/999} + \texttt{lateral} + \texttt{stair}) achieved \textbf{9.086\,m/s dash peak}, \textbf{13.87\,s median 100\,m}, and \textbf{245/245 zero-fall, zero-SC runs} ($0/78$ pushes, $0/30$ switches, $0/40$ field dashes).

@@ -1,0 +1,9 @@
+goal: Check that running out of GPU memory is reported as oom (empty MIG slice only)
+submitter: gpu-runner-check
+code: examples/gpu-oom
+command: XTERRA_ALLOW_OOM=1 python run.py
+est_hours: 0.05
+est_vram_gib: 2
+gpus: 1
+cpus: 2
+server: h100

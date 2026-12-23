@@ -1,0 +1,142 @@
+Loading pure primary_KXB teacher (worker_count=16)...
+[INFO] Reading deploy descriptor: /workspace/xterra_s4/results/dark_compare/primary_KXB_R6_WTX/deploy.yaml
+[INFO] Actuator model: DC motor torque-speed curve (deploy.yaml); per-joint JOINT-side parameters:
+         hip/thigh x8         tau_lim= 40.0 N.m  sat= 40.0  v_nl= 19.03 rad/s  v_corner= 38.06  [deploy.yaml]
+         calf x4              tau_lim= 80.0 N.m  sat= 80.0  v_nl=  9.52 rad/s  v_corner= 19.03  [deploy.yaml]
+         wheel x4             tau_lim= 14.0 N.m  sat= 14.0  v_nl= 45.00 rad/s  v_corner= 90.00  [deploy.yaml]
+[INFO] Raw action clip: ±100 (training wrapper contract)
+[INFO] primary_KXB: policy history layout: term_major_oldest_first
+/workspace/xterra_s4/assets/teachers/scripts/sim2sim_mujoco_dhav1w.py:696: UserWarning: 'torch.load' received a zip file that looks like a TorchScript archive dispatching to 'torch.jit.load' (call 'torch.jit.load' directly to silence this warning)
+  ckpt = torch.load(policy_path, map_location="cpu", weights_only=False)
+[INFO] Loaded TorchScript policy: /workspace/xterra_s4/results/dark_compare/primary_KXB_R6_WTX/final.pt
+[WARN] height minimum -0.3 m is below the trained 0 m; the lowest height commands extrapolate.
+[INFO] 6-D command policy: pose command (height, pitch, roll) = (+0.00 m from nominal → 0.44 m absolute, 0.00 rad, 0.00 rad) — held constant across the battery.
+[INFO] Reading deploy descriptor: /workspace/xterra_s4/results/dark_compare/primary_KXB_R6_WTX/deploy.yaml
+/workspace/xterra_s4/venv/lib/python3.12/site-packages/mjlab/scene/scene.py:66: UserWarning: Entity 'robot' has 3 keyframes; only the first one will be used.
+  self._add_entities()
+/workspace/xterra_s4/venv/lib/python3.12/site-packages/mjlab/scene/scene.py:66: UserWarning: Entity 'robot' has non-default <option> fields (cone, impratio, integrator, timestep) that will not be propagated by MjSpec.attach(). Use MujocoCfg instead.
+  self._add_entities()
+WARNING: Attach conflict when attaching 'dhav1w' to 'mjlab scene', policy is 'warning'
+timestep: parent has 0.002, child has 0.0005, keeping parent value
+impratio: parent has 1, child has 100, keeping parent value
+integrator: parent has 0, child has 1, keeping parent value
+cone: parent has 0, child has 1, keeping parent value
+
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.3
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 5090" (31 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /root/.cache/warp/1.19.0
+/workspace/xterra_s4/venv/lib/python3.12/site-packages/mjlab/sim/sim.py:252: UserWarning: Attach conflict when attaching 'dhav1w' to 'mjlab scene', policy is 'warning'
+timestep: parent has 0.002, child has 0.0005, keeping parent value
+impratio: parent has 1, child has 100, keeping parent value
+integrator: parent has 0, child has 1, keeping parent value
+cone: parent has 0, child has 1, keeping parent value
+  compiled = spec.compile()
+Module mujoco_warp._src.smooth e32b4e8 load on device 'cuda:0' took 1.64 ms  (cached)
+Module _nxn_broadphase__locals__kernel_8e6bae75 8e6bae7 load on device 'cuda:0' took 0.67 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_6752bd2a 6752bd2 load on device 'cuda:0' took 0.85 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_6752bd2a 14f145a load on device 'cuda:0' took 0.94 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_a485dde2 a485dde load on device 'cuda:0' took 0.75 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_a485dde2 99447a8 load on device 'cuda:0' took 0.75 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_ef71c4e4 ef71c4e load on device 'cuda:0' took 0.76 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_ef71c4e4 ab2371c load on device 'cuda:0' took 0.84 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_6b0e4297 6b0e429 load on device 'cuda:0' took 0.85 ms  (cached)
+Module ccd_kernel_builder__locals__ccd_kernel_6b0e4297 10ea361 load on device 'cuda:0' took 0.83 ms  (cached)
+Module _primitive_narrowphase__locals__primitive_narrowphase_ed1324d3 ed1324d load on device 'cuda:0' took 0.95 ms  (cached)
+Module mujoco_warp._src.constraint d81df1c load on device 'cuda:0' took 0.60 ms  (cached)
+Module _friction_dof__locals__kernel_98f73a3f 98f73a3 load on device 'cuda:0' took 0.64 ms  (cached)
+Module _limit_slide_hinge__locals__kernel_7aedeb47 7aedeb4 load on device 'cuda:0' took 0.63 ms  (cached)
+Module _efc_contact_init__locals__kernel_0c82a751 0c82a75 load on device 'cuda:0' took 0.62 ms  (cached)
+Module _efc_contact_jac_dense__locals__kernel_c022b097 af0b8f0 load on device 'cuda:0' took 0.73 ms  (cached)
+Module _efc_contact_update__locals__kernel_afcbe206 afcbe20 load on device 'cuda:0' took 0.62 ms  (cached)
+Module mujoco_warp._src.sensor 1732059 load on device 'cuda:0' took 1.06 ms  (cached)
+Module mujoco_warp._src.forward be54cd7 load on device 'cuda:0' took 0.76 ms  (cached)
+Module mujoco_warp._src.passive dc2a9f0 load on device 'cuda:0' took 0.78 ms  (cached)
+Module mujoco_warp._src.forward 1d3533c load on device 'cuda:0' took 0.78 ms  (cached)
+Module _qfrc_smooth__locals__kernel_4258d405 4258d40 load on device 'cuda:0' took 0.60 ms  (cached)
+Module mujoco_warp._src.support 9814593 load on device 'cuda:0' took 0.62 ms  (cached)
+Module _tile_cholesky_factorize_solve_block__locals__kernel_d18fb1f3 2ecf0b7 load on device 'cuda:0' took 46.01 ms  (cached)
+Module _solve_init_dof__locals__kernel_862a1917 862a191 load on device 'cuda:0' took 0.75 ms  (cached)
+Module mujoco_warp._src.solver 339c2f5 load on device 'cuda:0' took 1.05 ms  (cached)
+Module _solve_init_jaref_kernel__locals__kernel_b80bc976 b80bc97 load on device 'cuda:0' took 0.63 ms  (cached)
+Module mul_m_kernel__locals___mul_m_972d9bf0 972d9bf load on device 'cuda:0' took 0.61 ms  (cached)
+Module _update_constraint_efc__locals__kernel_98654588 9865458 load on device 'cuda:0' took 0.62 ms  (cached)
+Module _update_constraint_init_qfrc_constraint_dense__locals__kernel_cdb78c33 cdb78c3 load on device 'cuda:0' took 0.64 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_871f7ea5 871f7ea load on device 'cuda:0' took 0.61 ms  (cached)
+Module _update_gradient_grad__locals__kernel_1708178a 1708178 load on device 'cuda:0' took 0.60 ms  (cached)
+Module _update_gradient_JTDAJ_dense_tiled__locals__kernel_ee2148e5 5513745 load on device 'cuda:0' took 1.37 ms  (cached)
+Module _update_gradient_cholesky__locals__kernel_8cd0753c 4129e02 load on device 'cuda:0' took 47.63 ms  (cached)
+Module _linesearch_iterative_kernel__locals__kernel_1b2419af 2cd065c load on device 'cuda:0' took 0.90 ms  (cached)
+Module _contact_sort__locals__contact_sort_06baf439 6a2280e load on device 'cuda:0' took 0.73 ms  (cached)
+Module mujoco_warp._src.derivative 3dc8889 load on device 'cuda:0' took 0.77 ms  (cached)
+Module _next_time_builder__locals___next_time_0a0c2660 0a0c266 load on device 'cuda:0' took 0.67 ms  (cached)
+Module reset_data__locals__reset_xfrc_applied_67d781b3 67d781b load on device 'cuda:0' took 0.64 ms  (cached)
+Module reset_data__locals__reset_M_b85ae5c6 b85ae5c load on device 'cuda:0' took 0.59 ms  (cached)
+Module reset_data__locals__reset_mocap_4a02d0ee 4a02d0e load on device 'cuda:0' took 0.60 ms  (cached)
+Module reset_data__locals__reset_contact_73dd9a4c 73dd9a4 load on device 'cuda:0' took 0.61 ms  (cached)
+Module reset_data__locals__reset_sleep_6f87d6aa 6f87d6a load on device 'cuda:0' took 0.60 ms  (cached)
+Module reset_data__locals__reset_nworld_6bf0ac6b 6bf0ac6 load on device 'cuda:0' took 0.65 ms  (cached)
+Module repeat_array_kernel_64344f6c fd12cfc load on device 'cuda:0' took 0.88 ms  (cached)
+Module repeat_array_kernel_64344f6c 04f3e07 load on device 'cuda:0' took 0.64 ms  (cached)
+Module repeat_array_kernel_64344f6c 0411461 load on device 'cuda:0' took 0.64 ms  (cached)
+Module repeat_array_kernel_64344f6c 2e1a650 load on device 'cuda:0' took 0.64 ms  (cached)
+Module _nxn_broadphase__locals__kernel_05b83a79 05b83a7 load on device 'cuda:0' took 0.68 ms  (cached)
+Module mujoco_warp._src.io cb9d06d load on device 'cuda:0' took 1.12 ms  (cached)
+Module _tile_cholesky_factorize_block__locals__kernel_a34fca4b 4a2c0d3 load on device 'cuda:0' took 30.49 ms  (cached)
+Module _tile_cholesky_solve_block__locals__kernel_9b098ec9 803fcc8 load on device 'cuda:0' took 32.71 ms  (cached)
+Module deep.s4.env.mjlab_terrain 533272f load on device 'cuda:0' took 0.81 ms  (cached)
+Module mujoco_warp._src.ray 6419bdd load on device 'cuda:0' took 1.00 ms  (cached)
+Warning: EPA horizon = 24 isn't large enough.
+U11A DAGGER r0 beta=0.95 chunks+=2469 total_c=2469 dropped=106 loss=0.18640 (72.0s)
+U11A DAGGER r1 beta=0.65 chunks+=2350 total_c=4819 dropped=142 loss=0.33670 (96.0s)
+U11A DAGGER r2 beta=0.35 chunks+=2535 total_c=7354 dropped=111 loss=0.46310 (125.6s)
+U11A DAGGER r3 beta=0.10 chunks+=2646 total_c=10000 dropped=93 loss=0.54477 (192.3s)
+[u11a_dagger] Exported /workspace/xterra_s4/results/u11a_fast_gru_kxb/exported_dagger/final.pt (2,411,920 B, params=597,328)
+Starting Stage 2: U11A Recurrent Warm-Critic PPO (N=512)...
+/workspace/xterra_s4/venv/lib/python3.12/site-packages/mjlab/scene/scene.py:66: UserWarning: Entity 'robot' has 3 keyframes; only the first one will be used.
+  self._add_entities()
+/workspace/xterra_s4/venv/lib/python3.12/site-packages/mjlab/scene/scene.py:66: UserWarning: Entity 'robot' has non-default <option> fields (cone, impratio, integrator, timestep) that will not be propagated by MjSpec.attach(). Use MujocoCfg instead.
+  self._add_entities()
+WARNING: Attach conflict when attaching 'dhav1w' to 'mjlab scene', policy is 'warning'
+timestep: parent has 0.002, child has 0.0005, keeping parent value
+impratio: parent has 1, child has 100, keeping parent value
+integrator: parent has 0, child has 1, keeping parent value
+cone: parent has 0, child has 1, keeping parent value
+
+/workspace/xterra_s4/venv/lib/python3.12/site-packages/mjlab/sim/sim.py:252: UserWarning: Attach conflict when attaching 'dhav1w' to 'mjlab scene', policy is 'warning'
+timestep: parent has 0.002, child has 0.0005, keeping parent value
+impratio: parent has 1, child has 100, keeping parent value
+integrator: parent has 0, child has 1, keeping parent value
+cone: parent has 0, child has 1, keeping parent value
+  compiled = spec.compile()
+Module _nxn_broadphase__locals__kernel_88fa7b9f 88fa7b9 load on device 'cuda:0' took 1.26 ms  (cached)
+WARMUP u01: vloss=61.819 vx=0.87 falls=3 sc=13 col=26 mech=9810 (6.8s)
+WARMUP u05: vloss=89.079 vx=0.89 falls=21 sc=12 col=59 mech=10834 (5.7s)
+WARMUP u10: vloss=115.483 vx=0.99 falls=17 sc=9 col=57 mech=11433 (5.8s)
+WARMUP u15: vloss=195.850 vx=1.07 falls=14 sc=12 col=70 mech=11040 (5.5s)
+PPO u001: rew=0.225 vx=1.05 falls=15 sc=11 col=36 mech=11436 kl=0.3595 lr=2.1e-05 (5.6s)
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+PPO u005: rew=0.206 vx=1.04 falls=15 sc=7 col=109 mech=11383 kl=0.0136 lr=1.3e-05 (6.0s)
+PPO u010: rew=0.269 vx=0.98 falls=13 sc=4 col=15 mech=10054 kl=0.0145 lr=1.3e-05 (6.2s)
+PPO u020: rew=0.204 vx=1.04 falls=12 sc=4 col=126 mech=10284 kl=0.0151 lr=1.3e-05 (5.7s)
+PPO u030: rew=0.260 vx=1.04 falls=8 sc=10 col=43 mech=10148 kl=0.0143 lr=1.3e-05 (6.0s)
+[u11a_u30] Exported /workspace/xterra_s4/results/u11a_fast_gru_kxb/exported_u30/final.pt (2,411,920 B, params=597,328)
+PPO u040: rew=0.312 vx=1.06 falls=10 sc=9 col=16 mech=9688 kl=0.0159 lr=1.3e-05 (6.0s)
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.
+Warning: EPA horizon = 24 isn't large enough.

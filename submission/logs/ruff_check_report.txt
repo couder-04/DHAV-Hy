@@ -1,0 +1,36 @@
+300	D103	[ ] undocumented-public-function
+280	N806	[ ] non-lowercase-variable-in-function
+271	D102	[ ] undocumented-public-method
+167	E501	[ ] line-too-long
+153	N812	[ ] lowercase-imported-as-non-lowercase
+132	D107	[ ] undocumented-public-init
+ 77	I001	[*] unsorted-imports
+ 68	E702	[ ] multiple-statements-on-one-line-semicolon
+ 59	D205	[ ] missing-blank-line-after-summary
+ 52	D209	[*] new-line-after-last-paragraph
+ 42	D101	[ ] undocumented-public-class
+ 40	E741	[ ] ambiguous-variable-name
+ 32	E402	[ ] module-import-not-at-top-of-file
+ 23	B905	[ ] zip-without-explicit-strict
+ 16	N803	[ ] invalid-argument-name
+ 16	F821	[ ] undefined-name
+ 14	D403	[*] first-word-uncapitalized
+ 14	N801	[ ] invalid-class-name
+ 14	F401	[*] unused-import
+ 12	D104	[ ] undocumented-public-package
+ 10	E401	[*] multiple-imports-on-one-line
+  6	B007	[ ] unused-loop-control-variable
+  4	N814	[ ] camelcase-imported-as-constant
+  4	B008	[ ] function-call-in-default-argument
+  4	D105	[ ] undocumented-magic-method
+  4	D417	[ ] undocumented-param
+  3	F841	[ ] unused-variable
+  2	D412	[*] blank-lines-between-header-and-content
+  2	N811	[ ] constant-imported-as-non-constant
+  2	N816	[ ] mixed-case-variable-in-global-scope
+  2	D210	[ ] surrounding-whitespace
+  2	D100	[ ] undocumented-public-module
+  2	D106	[ ] undocumented-public-nested-class
+  1	E701	[ ] multiple-statements-on-one-line-colon
+Found 1830 errors.
+[*] 169 fixable with `--fix` (32 unsafe fixes available with `--fix --unsafe-fixes`).

@@ -1,0 +1,11 @@
+goal: Train t27-sprint
+submitter: team
+code: release-src/train-t27-s-20261122-210503
+command: python train_job.py t27-s
+est_hours: 1.55
+bots: 4096
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

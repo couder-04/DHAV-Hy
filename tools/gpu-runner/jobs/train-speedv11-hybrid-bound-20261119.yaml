@@ -1,0 +1,12 @@
+goal: "recurrent wheeled-quadruped policy speedv11 (hybrid bound): bound stride generator kept ON and shipped inside the TorchScript with its clock; the policy is a learned residual that also sees [sin phase, cos phase, blend]. Warm start speedv7b (xterra_1151 model_4599, inputs widened with zero weights), 3000 iterations, 12288 robots, grid 4 -> 7 m/s, torque rule NOT trained (XT_TORQUE_RULE=0, motor limits only), heading hold, braking to 0 and reverse, stair cap 4 m/s; sweeps 1-8 m/s and videos of policy + generator; exports final_hybrid_<n>.pt every 500 iterations"
+submitter: team
+code: release-src/train-speedv9-20261116-060104
+setup: "bash setup.sh"
+command: NENVS=12288 XT_TORQUE_RULE=0 HYBRID=1 PATTERN=bound bash run_job_gait.sh
+est_hours: 16.5
+bots: 12288
+vram_base_gib: 1.0
+vram_per_bot_mib: 2.6
+gpus: 1
+cpus: 16
+server: rudra

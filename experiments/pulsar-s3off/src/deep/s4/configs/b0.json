@@ -1,0 +1,286 @@
+{
+  "seed": 0,
+  "device": "cuda:0",
+  "updates": 5000,
+  "checkpoint_every": 250,
+  "output_dir": "<LAUNCHER>",
+  "world_pool_size": 4096,
+  "mirror": true,
+  "wheel_terrain_height": true,
+  "robot": {
+    "robot_xml_path": "<LAUNCHER>",
+    "default_joint_positions_rad": [
+      0.1,
+      0.65,
+      -1.33,
+      0.0,
+      -0.1,
+      0.65,
+      -1.33,
+      0.0,
+      0.1,
+      0.87,
+      -1.33,
+      0.0,
+      -0.1,
+      0.87,
+      -1.33,
+      0.0
+    ],
+    "leg_action_bound": 10.3476,
+    "contacts_per_robot": 64,
+    "constraints_per_robot": 256
+  },
+  "backend": {
+    "joint_reset_noise_rad": 0.05,
+    "reset_keyframe": "stand",
+    "always_delay": true,
+    "belief_include_commands": true,
+    "belief_include_physics": false,
+    "physics_calibration": {}
+  },
+  "environment": {
+    "region_top_m_s": 11.0,
+    "heading_gain_per_s": 0.5,
+    "governor_rate_deadband_m_s2": 0.5
+  },
+  "world": {
+    "base": {
+      "nominal_share": 0.2
+    },
+    "grip_split_share": 0.2,
+    "grip_split_ratio_range": [
+      0.25,
+      0.75
+    ]
+  },
+  "commands": {
+    "top_speed_m_s": 11.0,
+    "band_weights": [
+      0.1,
+      0.15,
+      0.2,
+      0.25,
+      0.15,
+      0.15
+    ],
+    "kind_shares": {
+      "forward": 0.75,
+      "reverse": 0.1,
+      "standstill": 0.15
+    },
+    "sideways_share": 0.15,
+    "turn_share": 0.2,
+    "pose_share": 0.1,
+    "pose_margin_fraction": 0.1,
+    "resample_interval_s": [
+      3.0,
+      8.0
+    ],
+    "ramp_share": 0.3,
+    "ramp_rate_m_s2": 2.5,
+    "is_capped_by_world": true
+  },
+  "stages": {
+    "belief_path": "<LAUNCHER>",
+    "limiter_path": "<LAUNCHER>",
+    "spike_values": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "rewards": {
+    "heading_sigma_rad": 0.2,
+    "pose_height_sigma_m": 0.03,
+    "pose_pitch_sigma_rad": 0.1,
+    "pose_roll_sigma_rad": 0.14
+  },
+  "costs": {
+    "torque_shaping_weight": 0.5,
+    "body_jerk_weight_s": 0.02
+  },
+  "actor": {
+    "initial_action_std": 1.0,
+    "action_std_floor": 0.05
+  },
+  "critic": {
+    "popart_statistics_step": 0.001,
+    "popart_std_floor": 0.01
+  },
+  "constraint": {
+    "method": "barrier+cat",
+    "budgets": {
+      "C1_fall": 0.0,
+      "C2_leg_hit": 0.0,
+      "C3_torque": 0.05,
+      "C4_joint_acceleration": 130.0,
+      "C5a_action_jitter": 1.0,
+      "C5b_speed_scaled_jitter": 0.25,
+      "C6_body_jerk": 1.5,
+      "C7_attitude": 0.02,
+      "C8_height_hips": 0.02,
+      "C9_wheels": 0.5,
+      "C10_stance": 0.0,
+      "C11_cost_of_transport": 1.0,
+      "C12_standstill": 0.05,
+      "C13_policy_spread": 0.3
+    },
+    "parameters": {
+      "weights": {
+        "C1_fall": 20.0,
+        "C2_leg_hit": 10.0,
+        "C3_torque": 2.5,
+        "C4_joint_acceleration": 1e-05,
+        "C5a_action_jitter": 0.01,
+        "C5b_speed_scaled_jitter": 0.02,
+        "C6_body_jerk": 0.2,
+        "C7_attitude": 2.5,
+        "C8_height_hips": 4.0,
+        "C9_wheels": 0.5,
+        "C10_stance": 2.0,
+        "C11_cost_of_transport": 0.2,
+        "C12_standstill": 1.0,
+        "C13_policy_spread": 0.5
+      },
+      "thresholds": {
+        "C1_fall": 0.0,
+        "C2_leg_hit": 0.0,
+        "C3_torque": 0.0,
+        "C4_joint_acceleration": 0.0,
+        "C5a_action_jitter": 0.0,
+        "C5b_speed_scaled_jitter": 0.0,
+        "C6_body_jerk": 0.0,
+        "C7_attitude": 0.0,
+        "C8_height_hips": 0.0,
+        "C9_wheels": 0.0,
+        "C10_stance": 0.0,
+        "C11_cost_of_transport": 0.0,
+        "C12_standstill": 0.0,
+        "C13_policy_spread": 0.0
+      },
+      "scales": {
+        "C1_fall": 1.0,
+        "C2_leg_hit": 1.0,
+        "C3_torque": 1.0,
+        "C4_joint_acceleration": 1.0,
+        "C5a_action_jitter": 1.0,
+        "C5b_speed_scaled_jitter": 1.0,
+        "C6_body_jerk": 1.0,
+        "C7_attitude": 1.0,
+        "C8_height_hips": 1.0,
+        "C9_wheels": 1.0,
+        "C10_stance": 1.0,
+        "C11_cost_of_transport": 1.0,
+        "C12_standstill": 1.0,
+        "C13_policy_spread": 1.0
+      },
+      "max_probabilities": {
+        "C1_fall": 1.0,
+        "C2_leg_hit": 1.0,
+        "C3_torque": 0.0,
+        "C4_joint_acceleration": 0.0,
+        "C5a_action_jitter": 0.0,
+        "C5b_speed_scaled_jitter": 0.0,
+        "C6_body_jerk": 0.0,
+        "C7_attitude": 0.0,
+        "C8_height_hips": 0.0,
+        "C9_wheels": 0.0,
+        "C10_stance": 0.0,
+        "C11_cost_of_transport": 0.0,
+        "C12_standstill": 0.0,
+        "C13_policy_spread": 0.0
+      }
+    }
+  },
+  "ppo": {
+    "env_count": 4096,
+    "steps_per_update": 24,
+    "epoch_count": 5,
+    "minibatch_count": 4,
+    "clip_ratio": 0.2,
+    "discount": 0.99,
+    "head_discounts": {
+      "C1_fall": 0.998,
+      "C2_leg_hit": 0.995,
+      "C3_torque": 0.995,
+      "C12_standstill": 0.995
+    },
+    "gae_lambda": 0.95,
+    "learning_rate": 0.001,
+    "desired_kl": 0.01,
+    "value_loss_weight": 1.0,
+    "value_clip": 0.2,
+    "max_grad_norm": 1.0,
+    "reward_weights": {
+      "R1_forward_0-1": 2.5,
+      "R1_forward_1-3": 2.5,
+      "R1_forward_3-5": 3.0,
+      "R1_forward_5-8": 3.0,
+      "R1_forward_8-9": 3.5,
+      "R1_forward_9+": 3.5,
+      "R2_progress": 3.0,
+      "R3_high_speed": 0.5,
+      "R4_backward": 2.0,
+      "R5_sideways": 2.0,
+      "R6_turning": 2.5,
+      "R7_heading": 1.5,
+      "R8_pose": 1.5
+    },
+    "entropy": {
+      "start_coefficient": 0.01,
+      "end_fraction": 0.8,
+      "shape": "linear"
+    },
+    "spread_caps": {
+      "leg_start_cap": 1.0,
+      "wheel_start_cap": 0.5,
+      "end_cap": 0.25,
+      "end_fraction": 0.9,
+      "shape": "linear"
+    }
+  },
+  "distillation": {
+    "dagger": {
+      "round_count": 6,
+      "ticks_per_round": 96,
+      "epochs_per_round": 5,
+      "minibatch_size": 4096,
+      "learning_rate": 0.001,
+      "beta": {
+        "start_beta": 0.5,
+        "decay_per_round": 0.12,
+        "floor_beta": 0.15
+      },
+      "max_sample_count": 2000000
+    },
+    "teacher_columns": null,
+    "teacher_updates": null,
+    "teacher_selection": "per_episode",
+    "team_teachers": [
+      {
+        "name": "dark_c787840",
+        "policy_path": "<LAUNCHER>",
+        "deploy_path": "<LAUNCHER>",
+        "scripts_dir": "<LAUNCHER>",
+        "wheel_shim": "none"
+      },
+      {
+        "name": "dark_494e3252",
+        "policy_path": "<LAUNCHER>",
+        "deploy_path": "<LAUNCHER>",
+        "scripts_dir": "<LAUNCHER>",
+        "wheel_shim": "none"
+      }
+    ]
+  }
+}

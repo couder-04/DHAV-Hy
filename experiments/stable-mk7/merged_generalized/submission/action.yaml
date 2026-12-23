@@ -1,0 +1,183 @@
+description: Action space of submission/model.pt (16 outputs per 20 ms control step).
+control_rate_hz: 50
+policy_dt_s: 0.02
+action_dim: 16
+raw_action_clip: 100.0
+mapping:
+  position: 'q_target = offset + scale * a ; PD at the joint: tau = kp * (q_target - q) - kd * dq'
+  velocity: w_target = clip(scale * a, target_clip) ; tau = kd * (w_target - w)
+  torque_limit: '|tau| <= motor torque-speed envelope (dc_motor, saturation = effort_limit, no-load speed as listed)'
+joint_order:
+- FL_hip_joint
+- FL_thigh_joint
+- FL_calf_joint
+- FL_wheel_joint
+- FR_hip_joint
+- FR_thigh_joint
+- FR_calf_joint
+- FR_wheel_joint
+- RL_hip_joint
+- RL_thigh_joint
+- RL_calf_joint
+- RL_wheel_joint
+- RR_hip_joint
+- RR_thigh_joint
+- RR_calf_joint
+- RR_wheel_joint
+joints:
+- index: 0
+  name: FL_hip_joint
+  kind: position
+  scale: 0.125
+  offset: 0.0
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 40.0
+  no_load_speed_rad_s: 19.0315
+- index: 1
+  name: FL_thigh_joint
+  kind: position
+  scale: 0.25
+  offset: 0.65
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 40.0
+  no_load_speed_rad_s: 19.0315
+- index: 2
+  name: FL_calf_joint
+  kind: position
+  scale: 0.25
+  offset: -1.44
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 80.0
+  no_load_speed_rad_s: 9.51575
+- index: 3
+  name: FL_wheel_joint
+  kind: velocity
+  scale: 5.0
+  offset: 0.0
+  kp: 0.0
+  kd: 0.5
+  effort_limit_Nm: 14.0
+  no_load_speed_rad_s: 45.0
+  target_clip:
+  - -60.0
+  - 60.0
+- index: 4
+  name: FR_hip_joint
+  kind: position
+  scale: 0.125
+  offset: 0.0
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 40.0
+  no_load_speed_rad_s: 19.0315
+- index: 5
+  name: FR_thigh_joint
+  kind: position
+  scale: 0.25
+  offset: 0.65
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 40.0
+  no_load_speed_rad_s: 19.0315
+- index: 6
+  name: FR_calf_joint
+  kind: position
+  scale: 0.25
+  offset: -1.44
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 80.0
+  no_load_speed_rad_s: 9.51575
+- index: 7
+  name: FR_wheel_joint
+  kind: velocity
+  scale: 5.0
+  offset: 0.0
+  kp: 0.0
+  kd: 0.5
+  effort_limit_Nm: 14.0
+  no_load_speed_rad_s: 45.0
+  target_clip:
+  - -60.0
+  - 60.0
+- index: 8
+  name: RL_hip_joint
+  kind: position
+  scale: 0.125
+  offset: 0.0
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 40.0
+  no_load_speed_rad_s: 19.0315
+- index: 9
+  name: RL_thigh_joint
+  kind: position
+  scale: 0.25
+  offset: 0.87
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 40.0
+  no_load_speed_rad_s: 19.0315
+- index: 10
+  name: RL_calf_joint
+  kind: position
+  scale: 0.25
+  offset: -1.37528
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 80.0
+  no_load_speed_rad_s: 9.51575
+- index: 11
+  name: RL_wheel_joint
+  kind: velocity
+  scale: 5.0
+  offset: 0.0
+  kp: 0.0
+  kd: 0.5
+  effort_limit_Nm: 14.0
+  no_load_speed_rad_s: 45.0
+  target_clip:
+  - -60.0
+  - 60.0
+- index: 12
+  name: RR_hip_joint
+  kind: position
+  scale: 0.125
+  offset: 0.0
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 40.0
+  no_load_speed_rad_s: 19.0315
+- index: 13
+  name: RR_thigh_joint
+  kind: position
+  scale: 0.25
+  offset: 0.87
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 40.0
+  no_load_speed_rad_s: 19.0315
+- index: 14
+  name: RR_calf_joint
+  kind: position
+  scale: 0.25
+  offset: -1.37528
+  kp: 40.0
+  kd: 1.0
+  effort_limit_Nm: 80.0
+  no_load_speed_rad_s: 9.51575
+- index: 15
+  name: RR_wheel_joint
+  kind: velocity
+  scale: 5.0
+  offset: 0.0
+  kp: 0.0
+  kd: 0.5
+  effort_limit_Nm: 14.0
+  no_load_speed_rad_s: 45.0
+  target_clip:
+  - -60.0
+  - 60.0

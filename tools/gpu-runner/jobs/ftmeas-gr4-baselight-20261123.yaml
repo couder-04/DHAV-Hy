@@ -1,0 +1,11 @@
+goal: Fine-tune ftb399 with the measured leg curve and a LIGHT torque-window penalty (standard gallop schedule), 1500 iterations, control arm for the speed push
+submitter: team
+code: release-src/ftmeas-gr2-fastb-20261123
+command: ARM=C_full_meas.json NENVS=2560 OVR_DARK_TQ_W=1.0 OVR_DARK_TQ_WHEEL_W=0.25 SEED=5 python train_job.py
+est_hours: 4.0
+bots: 2560
+vram_base_gib: 1.5
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

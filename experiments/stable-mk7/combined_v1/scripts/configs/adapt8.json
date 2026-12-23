@@ -1,0 +1,49 @@
+{
+ "_why": "adapt8 (payload posture), warm start adapt7 it500 (= MK9 base v2). User: with payload the rear legs spread (gate: hip side joint 0.229 rad and height 0.381 m with 10 kg). New hard hip-abduction penalty beyond 0.08 rad outside stepping (-30), payload 0-12 kg, slightly stronger base-height term. Everything else = adapt7.",
+ "CRITIC_WARMUP_ITERS": 10,
+ "INIT_STD_LEGS": 0.4,
+ "INIT_STD_WHEELS": 0.2,
+ "LR_INIT": 5e-05,
+ "RECOVERY_STEP": true,
+ "POSE_W": [
+  6.0,
+  2.0,
+  2.0,
+  0.0,
+  6.0,
+  2.0,
+  2.0,
+  0.0,
+  6.0,
+  2.0,
+  2.0,
+  0.0,
+  6.0,
+  2.0,
+  2.0,
+  0.0
+ ],
+ "REWARD_WEIGHTS": {
+  "progress": 3.0,
+  "base_height": -3.0,
+  "rear_behind": -2.0,
+  "hip_abd": -30.0
+ },
+ "HEIGHT_DROP": 0.03,
+ "HEIGHT_DEADBAND": 0.02,
+ "MODE_PROBS": [
+  0.15,
+  0.35,
+  0.15,
+  0.1,
+  0.1,
+  0.1,
+  0.05,
+  0.0
+ ],
+ "CRUISE_HI_PROB": 0.5,
+ "PAYLOAD_RANGE": [
+  0.0,
+  12.0
+ ]
+}

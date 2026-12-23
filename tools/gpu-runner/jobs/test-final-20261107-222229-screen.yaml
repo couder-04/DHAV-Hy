@@ -1,0 +1,11 @@
+goal: GPU screen on farm_speed
+submitter: team
+code: release-src/test-final-20261107-222229
+command: python -m envsuite screen --policy final.pt --deploy deploy.yaml --farm farm_speed
+  --scenarios course_flat,course_grass,course_marble,course_bumps_5cm,course_bumps_10cm
+  --bots ${XTERRA_BOTS:-auto} --out $XTERRA_OUT/screen
+est_hours: 0.3
+bots: auto
+gpus: 1
+cpus: 4
+server: a100

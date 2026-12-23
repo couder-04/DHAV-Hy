@@ -1,0 +1,59 @@
+{
+ "plan": {
+  "iterations": 500,
+  "num_envs": 4096,
+  "gpus": [
+   [
+    [
+     "C_full",
+     0
+    ],
+    [
+     "C_field",
+     0
+    ]
+   ],
+   [
+    [
+     "C_nostairs",
+     0
+    ]
+   ]
+  ]
+ },
+ "runs": {
+  "t18_C_fulls0": {
+   "gpu": 0,
+   "exit": 0,
+   "iterations": 500,
+   "s_per_it_median": 7.52,
+   "last_ckpt": "model_499.pt"
+  },
+  "t18_C_fields0": {
+   "gpu": 0,
+   "exit": 0,
+   "iterations": 500,
+   "s_per_it_median": 6.91,
+   "last_ckpt": "model_499.pt"
+  },
+  "t18_C_nostairss0": {
+   "gpu": 1,
+   "exit": 0,
+   "iterations": 500,
+   "s_per_it_median": 2.37,
+   "last_ckpt": "model_499.pt"
+  }
+ },
+ "robot_model_sha1": "0a062094e95c145040b5239b24fba33f9ae91483",
+ "versions": [
+  "mjlab 1.5.3",
+  "mujoco 3.10.0",
+  "mujoco-warp 3.10.0.3",
+  "warp-lang 1.15.0",
+  "rsl-rl-lib 5.4.0",
+  "torch 2.14.1+cu126",
+  "gpus 2 NVIDIA A100 80GB PCIe",
+  "symmetry True"
+ ],
+ "wall_s": 4139
+}

@@ -1,0 +1,18 @@
+{
+  "org_status": "ok",
+  "org_vx_max_cmd": 7.0,
+  "org_vx_max_achieved": 5.9957,
+  "org_vx_err_rms": 0.2085,
+  "org_vy_err_rms": 0.1874,
+  "org_yaw_err_rms": 0.3568,
+  "org_track_lin_exp": 0.7019,
+  "org_cot": 0.8256,
+  "org_alive_frac": 1.0,
+  "org_falls": 0,
+  "org_runs": 39,
+  "gl": "egl",
+  "vx_max_source": "orgcheck.vx_max",
+  "terrain": false,
+  "seconds": 195.0,
+  "dir": "<WORK>/runs/t19/orgcheck/F3"
+}

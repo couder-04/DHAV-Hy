@@ -1,0 +1,55 @@
+{
+ "dash": {
+  "runs": 40,
+  "falls": 2,
+  "falls_str": "2/40 (<=14.9 %)",
+  "falls_loaded": 2,
+  "terminations": {
+   "completed": 36,
+   "lane_exit": 2,
+   "tilt": 2
+  },
+  "lane_exits": 2,
+  "lane_exits_str": "2/40 (<=14.9 %)",
+  "finished": 34,
+  "t100_median": 24.37999999998621,
+  "stop_dist_median": 1.3973127119442021,
+  "failed_seeds": [
+   [
+    305,
+    "lane_exit"
+   ],
+   [
+    317,
+    "lane_exit"
+   ],
+   [
+    323,
+    "tilt"
+   ],
+   [
+    339,
+    "tilt"
+   ]
+  ]
+ },
+ "stand": {
+  "runs": 40,
+  "falls": 0,
+  "falls_str": "0/40 (<=7.2 %)",
+  "falls_loaded": 0,
+  "terminations": {
+   "timeout": 40
+  },
+  "creep_median_m": 0.09940888893828023
+ },
+ "all": {
+  "runs": 80,
+  "falls": 2,
+  "falls_str": "2/80 (<=7.7 %)"
+ },
+ "seconds": 126,
+ "policy": "<WORK>/runs/t19/arms/BTs3_hold/final.pt",
+ "full_stick_vx": 6.0,
+ "full_stick_source": "deploy.yaml"
+}

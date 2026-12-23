@@ -1,0 +1,1118 @@
+{
+  "meta": {
+    "policy": "/Users/par_04/code_playground/interiit_26/xTerra/dark/submission/final.pt",
+    "scene": "/Users/par_04/.cache/xterra_orgm/assets/dhav1w/xmls/orgm_flat.xml",
+    "cmd_vel": [
+      6.0,
+      0.0,
+      0.0
+    ],
+    "cmd_pose": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "has_pose_cmd": true,
+    "pose_nominal_height": 0.44049,
+    "pose_height_is_deviation": true,
+    "actuator_model": "auto",
+    "raw_action_clip": 100.0,
+    "body_mass": 32.91382075,
+    "robot_mass": 32.91382075,
+    "spawn": [
+      0.0,
+      0.0,
+      0.45
+    ],
+    "spawn_yaw": 0.0,
+    "payload_kg": 0.0,
+    "payload_com_z": 0.1,
+    "self_contact_pairs": {},
+    "self_clearance_pair": null
+  },
+  "duration_s": 11.999500000003174,
+  "stance": {
+    "all": {
+      "abduction_abs_mean": 0.07752554285665404,
+      "abduction_abs_max": 0.2097789430863894,
+      "abduction_signed_mean": {
+        "FL": 0.06322850621861582,
+        "FR": -0.024638376533295925,
+        "RL": 0.18554592619597932,
+        "RR": -0.028955937648447554
+      },
+      "spread_mean": 0.16410255130586968,
+      "spread_p95": 0.17839310369017197,
+      "spread_max": 0.17955590968699903,
+      "lr_skew_abs_mean": 0.09759005911642583,
+      "diag_skew_abs_mean": 0.058999929431105935,
+      "outward_mean": {
+        "FL": 0.06322850621861582,
+        "FR": 0.024638376533295925,
+        "RL": 0.18554592619597932,
+        "RR": 0.028955937648447554
+      },
+      "frac_of_run": 1.0
+    },
+    "still": {
+      "abduction_abs_mean": 0.012542368213224032,
+      "abduction_abs_max": 0.036491351358418855,
+      "abduction_signed_mean": {
+        "FL": 0.01325673015206183,
+        "FR": 0.011377840460141802,
+        "RL": 0.01455493897241882,
+        "RR": 0.010968991436801781
+      },
+      "spread_mean": 0.025932779432560626,
+      "spread_p95": 0.064559438944808,
+      "spread_max": 0.06807710631100222,
+      "lr_skew_abs_mean": 0.02507925051071212,
+      "diag_skew_abs_mean": 0.0004446798985084864,
+      "outward_mean": {
+        "FL": 0.01325673015206183,
+        "FR": -0.011377840460141802,
+        "RL": 0.01455493897241882,
+        "RR": -0.010968991436801781
+      },
+      "frac_of_run": 0.010708333333333334
+    },
+    "fwd": {
+      "abduction_abs_mean": 0.07822893652566644,
+      "abduction_abs_max": 0.2097789430863894,
+      "abduction_signed_mean": {
+        "FL": 0.06376941286264162,
+        "FR": -0.025028224815623917,
+        "RL": 0.18739677418134157,
+        "RR": -0.029388094780019348
+      },
+      "spread_mean": 0.16559813448286673,
+      "spread_p95": 0.1783980490696001,
+      "spread_max": 0.17955590968699903,
+      "lr_skew_abs_mean": 0.09837493372416994,
+      "diag_skew_abs_mean": 0.05963374567715226,
+      "outward_mean": {
+        "FL": 0.06376941286264162,
+        "FR": 0.025028224815623917,
+        "RL": 0.18739677418134157,
+        "RR": 0.029388094780019348
+      },
+      "frac_of_run": 0.9892916666666667
+    },
+    "rev": null,
+    "still_threshold_mps": 0.1,
+    "moving_spread_mean_worst": 0.16559813448286673,
+    "moving_spread_p95_worst": 0.1783980490696001
+  },
+  "per_joint": {
+    "FL_hip_joint": {
+      "tau_peak": 4.26697985134493,
+      "tau_rms": 3.920865993726028,
+      "tau_limit": 40.0,
+      "tau_peak_frac_of_limit": 0.10667449628362324,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 0.42681240000338583,
+      "no_load_speed": 19.0315,
+      "dq_peak_frac_of_no_load": 0.022426629535422106,
+      "joint_range": [
+        -0.8378,
+        0.8378
+      ],
+      "min_margin_to_stop": 0.7679069030657333,
+      "i2t": 184.47828168908634,
+      "mech_power_peak": 1.286929670520807,
+      "mech_power_mean_abs": 0.03642465787261066,
+      "dtau_dt_peak": 2927.653932854577,
+      "dtau_dt_p99": 29.302222803759665,
+      "dq_rms": 0.0355181239494968,
+      "dq_low_rms": 0.005703716585148787,
+      "dq_high_rms": 0.0031338838137041367,
+      "dq_frac_high": 0.12730911268159595,
+      "tau_high_rms": 0.013429112344027931,
+      "q_dev_from_default_mean": 0.06322850621861582
+    },
+    "FL_thigh_joint": {
+      "tau_peak": 10.04416878924532,
+      "tau_rms": 3.905882478323751,
+      "tau_limit": 40.0,
+      "tau_peak_frac_of_limit": 0.251104219731133,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 1.1472641947652307,
+      "no_load_speed": 19.0315,
+      "dq_peak_frac_of_no_load": 0.06028238419279776,
+      "joint_range": [
+        -1.7169,
+        2.5758
+      ],
+      "min_margin_to_stop": 1.8726480572776225,
+      "i2t": 183.07101521371783,
+      "mech_power_peak": 6.754829130180623,
+      "mech_power_mean_abs": 0.24920187578970168,
+      "dtau_dt_peak": 3726.820933122406,
+      "dtau_dt_p99": 72.1756465193904,
+      "dq_rms": 0.13155889270432272,
+      "dq_low_rms": 0.013420612796650125,
+      "dq_high_rms": 0.005133169475457863,
+      "dq_frac_high": 0.03832471810790987,
+      "tau_high_rms": 0.023941960322099172,
+      "q_dev_from_default_mean": 0.06793685403238024
+    },
+    "FL_calf_joint": {
+      "tau_peak": 13.842790228388642,
+      "tau_rms": 8.194584947231,
+      "tau_limit": 80.0,
+      "tau_peak_frac_of_limit": 0.17303487785485802,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 3.764177236360654,
+      "no_load_speed": 9.51575,
+      "dq_peak_frac_of_no_load": 0.3955733637769649,
+      "joint_range": [
+        -2.8,
+        -0.86
+      ],
+      "min_margin_to_stop": 0.5074186793503249,
+      "i2t": 805.8146694886188,
+      "mech_power_peak": 24.185029269679724,
+      "mech_power_mean_abs": 0.6952254285121764,
+      "dtau_dt_peak": 12691.473165231973,
+      "dtau_dt_p99": 187.85414961539752,
+      "dq_rms": 0.2172098730101444,
+      "dq_low_rms": 0.022684281206296404,
+      "dq_high_rms": 0.00732338885262442,
+      "dq_frac_high": 0.01599196162556923,
+      "tau_high_rms": 0.06394228983218113,
+      "q_dev_from_default_mean": 0.20036106838603995
+    },
+    "FL_wheel_joint": {
+      "tau_peak": 3.2267975332655325,
+      "tau_rms": 1.7351399093966862,
+      "tau_limit": 14.0,
+      "tau_peak_frac_of_limit": 0.23048553809039518,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 33.49061871222524,
+      "no_load_speed": 45.0,
+      "dq_peak_frac_of_no_load": 0.7442359713827832,
+      "joint_range": null,
+      "min_margin_to_stop": null,
+      "i2t": 36.128526062173684,
+      "mech_power_peak": 89.87400985247582,
+      "mech_power_mean_abs": 51.97409075882385,
+      "dtau_dt_peak": 2195.3872607018898,
+      "dtau_dt_p99": 105.15283372544971,
+      "dq_rms": 31.978821811390027,
+      "dq_low_rms": 0.4973504273867961,
+      "dq_high_rms": 0.010710028889686841,
+      "dq_frac_high": 5.7655132461342936e-05,
+      "tau_high_rms": 0.004587176416709668,
+      "q_dev_from_default_mean": null
+    },
+    "FR_hip_joint": {
+      "tau_peak": 3.262433919423514,
+      "tau_rms": 2.8956962392158836,
+      "tau_limit": 40.0,
+      "tau_peak_frac_of_limit": 0.08156084798558785,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 0.41512447781634404,
+      "no_load_speed": 19.0315,
+      "dq_peak_frac_of_no_load": 0.021812493908327985,
+      "joint_range": [
+        -0.8378,
+        0.8378
+      ],
+      "min_margin_to_stop": 0.8023572097650489,
+      "i2t": 100.62068051770815,
+      "mech_power_peak": 0.6215404815763569,
+      "mech_power_mean_abs": 0.023561478924671444,
+      "dtau_dt_peak": 3095.524562858947,
+      "dtau_dt_p99": 24.874694270192002,
+      "dq_rms": 0.036056370059845855,
+      "dq_low_rms": 0.0022804155597511418,
+      "dq_high_rms": 0.0040377835886545674,
+      "dq_frac_high": 0.243002795463245,
+      "tau_high_rms": 0.014525360925303835,
+      "q_dev_from_default_mean": 0.026317117195438403
+    },
+    "FR_thigh_joint": {
+      "tau_peak": 6.503134207932659,
+      "tau_rms": 3.640481802814047,
+      "tau_limit": 40.0,
+      "tau_peak_frac_of_limit": 0.16257835519831648,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 1.0529035964310995,
+      "no_load_speed": 19.0315,
+      "dq_peak_frac_of_no_load": 0.05532425696508943,
+      "joint_range": [
+        -1.7169,
+        2.5758
+      ],
+      "min_margin_to_stop": 1.881351983758463,
+      "i2t": 159.03729307944258,
+      "mech_power_peak": 3.7436818864916304,
+      "mech_power_mean_abs": 0.14822844579302696,
+      "dtau_dt_peak": 3865.554645596167,
+      "dtau_dt_p99": 86.06894676359646,
+      "dq_rms": 0.1068270117238079,
+      "dq_low_rms": 0.010203262491920558,
+      "dq_high_rms": 0.006566745563472817,
+      "dq_frac_high": 0.10842348835273544,
+      "tau_high_rms": 0.02963125381992877,
+      "q_dev_from_default_mean": 0.05424528520792531
+    },
+    "FR_calf_joint": {
+      "tau_peak": 10.357610901954864,
+      "tau_rms": 8.287681456828226,
+      "tau_limit": 80.0,
+      "tau_peak_frac_of_limit": 0.1294701362744358,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 3.7570791748412358,
+      "no_load_speed": 9.51575,
+      "dq_peak_frac_of_no_load": 0.39482743607610915,
+      "joint_range": [
+        -2.8,
+        -0.86
+      ],
+      "min_margin_to_stop": 0.5061190739696103,
+      "i2t": 824.2279671582531,
+      "mech_power_peak": 22.504645310077272,
+      "mech_power_mean_abs": 0.5787203065970421,
+      "dtau_dt_peak": 12166.511896209355,
+      "dtau_dt_p99": 181.91051664804866,
+      "dq_rms": 0.20766506587480751,
+      "dq_low_rms": 0.020657377816118844,
+      "dq_high_rms": 0.00723235600844036,
+      "dq_frac_high": 0.016600953383949218,
+      "tau_high_rms": 0.0671527248168749,
+      "q_dev_from_default_mean": 0.27253908413977956
+    },
+    "FR_wheel_joint": {
+      "tau_peak": 2.725815346758052,
+      "tau_rms": 1.7029346387510613,
+      "tau_limit": 14.0,
+      "tau_peak_frac_of_limit": 0.1947010961970037,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 33.83634551782865,
+      "no_load_speed": 45.0,
+      "dq_peak_frac_of_no_load": 0.751918789285081,
+      "joint_range": null,
+      "min_margin_to_stop": null,
+      "i2t": 34.79983660629849,
+      "mech_power_peak": 78.74284822147074,
+      "mech_power_mean_abs": 52.839026233690305,
+      "dtau_dt_peak": 1916.797434020874,
+      "dtau_dt_p99": 91.83965913308086,
+      "dq_rms": 32.18959431394277,
+      "dq_low_rms": 0.49274863838973104,
+      "dq_high_rms": 0.011881832611463769,
+      "dq_frac_high": 6.905196529338446e-05,
+      "tau_high_rms": 0.005716894549700388,
+      "q_dev_from_default_mean": null
+    },
+    "RL_hip_joint": {
+      "tau_peak": 16.307408048810206,
+      "tau_rms": 15.451378514353117,
+      "tau_limit": 40.0,
+      "tau_peak_frac_of_limit": 0.40768520122025514,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 0.4318011035131692,
+      "no_load_speed": 19.0315,
+      "dq_peak_frac_of_no_load": 0.022688758296149497,
+      "joint_range": [
+        -0.8378,
+        0.8378
+      ],
+      "min_margin_to_stop": 0.6280210569136107,
+      "i2t": 2864.9411759257578,
+      "mech_power_peak": 3.280594897415501,
+      "mech_power_mean_abs": 0.36165581233359123,
+      "dtau_dt_peak": 2536.841822548242,
+      "dtau_dt_p99": 83.38138930876937,
+      "dq_rms": 0.04945666421717529,
+      "dq_low_rms": 0.008229542403772902,
+      "dq_high_rms": 0.004290648360057584,
+      "dq_frac_high": 0.04966951057988403,
+      "tau_high_rms": 0.027228709709320544,
+      "q_dev_from_default_mean": 0.18554592619597932
+    },
+    "RL_thigh_joint": {
+      "tau_peak": 8.207773056937576,
+      "tau_rms": 5.273338131959314,
+      "tau_limit": 40.0,
+      "tau_peak_frac_of_limit": 0.2051943264234394,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 1.4386216150115614,
+      "no_load_speed": 19.0315,
+      "dq_peak_frac_of_no_load": 0.07559160418314696,
+      "joint_range": [
+        -1.7169,
+        2.5758
+      ],
+      "min_margin_to_stop": 1.5747044425374066,
+      "i2t": 333.6971406477137,
+      "mech_power_peak": 2.9315088982057467,
+      "mech_power_mean_abs": 0.23011004356682627,
+      "dtau_dt_peak": 3910.4322703679136,
+      "dtau_dt_p99": 150.6204169591722,
+      "dq_rms": 0.14319774060659082,
+      "dq_low_rms": 0.02231727066637154,
+      "dq_high_rms": 0.007524543146614474,
+      "dq_frac_high": 0.036558641039406356,
+      "tau_high_rms": 0.060498342031706315,
+      "q_dev_from_default_mean": 0.1785396016239815
+    },
+    "RL_calf_joint": {
+      "tau_peak": 26.78817463634709,
+      "tau_rms": 18.60952796773449,
+      "tau_limit": 80.0,
+      "tau_peak_frac_of_limit": 0.3348521829543386,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 3.354212688893805,
+      "no_load_speed": 9.51575,
+      "dq_peak_frac_of_no_load": 0.3524906275273946,
+      "joint_range": [
+        -2.8,
+        -0.86
+      ],
+      "min_margin_to_stop": 0.4480570776707008,
+      "i2t": 4155.774374182706,
+      "mech_power_peak": 37.047884950491905,
+      "mech_power_mean_abs": 1.8487724270206223,
+      "dtau_dt_peak": 17148.37406522826,
+      "dtau_dt_p99": 263.55457576383117,
+      "dq_rms": 0.24108985115670803,
+      "dq_low_rms": 0.026131872768620047,
+      "dq_high_rms": 0.0075492376980832,
+      "dq_frac_high": 0.007705710820702859,
+      "tau_high_rms": 0.1100351166014979,
+      "q_dev_from_default_mean": 0.19409716111875885
+    },
+    "RL_wheel_joint": {
+      "tau_peak": 5.020878715524135,
+      "tau_rms": 2.900572654053642,
+      "tau_limit": 14.0,
+      "tau_peak_frac_of_limit": 0.35863419396600965,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 34.70702743741705,
+      "no_load_speed": 45.0,
+      "dq_peak_frac_of_no_load": 0.7712672763870455,
+      "joint_range": null,
+      "min_margin_to_stop": null,
+      "i2t": 100.95986065732545,
+      "mech_power_peak": 123.98699911813883,
+      "mech_power_mean_abs": 90.24685003909345,
+      "dtau_dt_peak": 1912.6096372437719,
+      "dtau_dt_p99": 120.54449133627612,
+      "dq_rms": 32.8869832074959,
+      "dq_low_rms": 0.5138232002806916,
+      "dq_high_rms": 0.027954942917393026,
+      "dq_frac_high": 0.0002899386715532533,
+      "tau_high_rms": 0.010517890324870868,
+      "q_dev_from_default_mean": null
+    },
+    "RR_hip_joint": {
+      "tau_peak": 10.139935814445339,
+      "tau_rms": 9.602128528527418,
+      "tau_limit": 40.0,
+      "tau_peak_frac_of_limit": 0.2534983953611335,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 0.4169785184040229,
+      "no_load_speed": 19.0315,
+      "dq_peak_frac_of_no_load": 0.021909913480494068,
+      "joint_range": [
+        -0.8378,
+        0.8378
+      ],
+      "min_margin_to_stop": 0.7967303785257173,
+      "i2t": 1106.4104673403212,
+      "mech_power_peak": 1.81279482432687,
+      "mech_power_mean_abs": 0.0875023994465559,
+      "dtau_dt_peak": 2229.3389804338935,
+      "dtau_dt_p99": 40.64662135737681,
+      "dq_rms": 0.03511869872663798,
+      "dq_low_rms": 0.00395549444983907,
+      "dq_high_rms": 0.004933412020487783,
+      "dq_frac_high": 0.3102665122561061,
+      "tau_high_rms": 0.020721590238480934,
+      "q_dev_from_default_mean": 0.03501062181658258
+    },
+    "RR_thigh_joint": {
+      "tau_peak": 11.237701256811178,
+      "tau_rms": 8.408002747854974,
+      "tau_limit": 40.0,
+      "tau_peak_frac_of_limit": 0.2809425314202795,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 1.3158768638206262,
+      "no_load_speed": 19.0315,
+      "dq_peak_frac_of_no_load": 0.06914204680769388,
+      "joint_range": [
+        -1.7169,
+        2.5758
+      ],
+      "min_margin_to_stop": 1.6223413942564244,
+      "i2t": 848.3341224952417,
+      "mech_power_peak": 2.592490217280264,
+      "mech_power_mean_abs": 0.24565293926795304,
+      "dtau_dt_peak": 3651.789979666176,
+      "dtau_dt_p99": 179.23970417116516,
+      "dq_rms": 0.12264481620647383,
+      "dq_low_rms": 0.020402673873694325,
+      "dq_high_rms": 0.008753539668632626,
+      "dq_frac_high": 0.09214804942837822,
+      "tau_high_rms": 0.06778257695584242,
+      "q_dev_from_default_mean": 0.1744118103057445
+    },
+    "RR_calf_joint": {
+      "tau_peak": 25.602338036295315,
+      "tau_rms": 22.674164697093083,
+      "tau_limit": 80.0,
+      "tau_peak_frac_of_limit": 0.32002922545369145,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 3.360389172755767,
+      "no_load_speed": 9.51575,
+      "dq_peak_frac_of_no_load": 0.35313970761692637,
+      "joint_range": [
+        -2.8,
+        -0.86
+      ],
+      "min_margin_to_stop": 0.44633781767619174,
+      "i2t": 6169.412936530826,
+      "mech_power_peak": 28.632046932245107,
+      "mech_power_mean_abs": 2.0548236696989672,
+      "dtau_dt_peak": 16584.206046646566,
+      "dtau_dt_p99": 305.1106480801955,
+      "dq_rms": 0.23780101498398146,
+      "dq_low_rms": 0.01685796464552955,
+      "dq_high_rms": 0.006837524675121469,
+      "dq_frac_high": 0.006240540858085131,
+      "tau_high_rms": 0.1255047240971106,
+      "q_dev_from_default_mean": 0.38621654395161553
+    },
+    "RR_wheel_joint": {
+      "tau_peak": 4.31546343089214,
+      "tau_rms": 2.9361882744109464,
+      "tau_limit": 14.0,
+      "tau_peak_frac_of_limit": 0.30824738792086714,
+      "saturated_frac": 0.0,
+      "unmet_torque_peak": 0.0,
+      "unmet_torque_mean": 0.0,
+      "dq_peak": 34.4785104806543,
+      "no_load_speed": 45.0,
+      "dq_peak_frac_of_no_load": 0.7661891217923178,
+      "joint_range": null,
+      "min_margin_to_stop": null,
+      "i2t": 103.45441899345998,
+      "mech_power_peak": 122.66690412016195,
+      "mech_power_mean_abs": 92.8743602266253,
+      "dtau_dt_peak": 1937.1905902098642,
+      "dtau_dt_p99": 122.37403998612584,
+      "dq_rms": 32.663624154323195,
+      "dq_low_rms": 0.47513059084211334,
+      "dq_high_rms": 0.02988925074442532,
+      "dq_frac_high": 0.0003803072486678712,
+      "tau_high_rms": 0.011718509018705676,
+      "q_dev_from_default_mean": null
+    }
+  },
+  "totals": {
+    "mech_power_peak_W": 427.40058697764243,
+    "mech_power_mean_W": 294.4942067430567,
+    "energy_J": 3533.9304809166797,
+    "any_saturation": false,
+    "saturated_frac_worst_joint": 0.0
+  },
+  "realised_torque_check": {
+    "max_abs_diff": 0.0,
+    "worst_joint": "FL_hip_joint",
+    "worst_joint_max_diff": 0.0,
+    "per_joint_max_diff": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "samples_compared": 24000
+  },
+  "self_collision": {
+    "steps_frac": 0.0,
+    "max_simultaneous": 0,
+    "max_force_N": 0.0,
+    "pairs": {},
+    "min_clearance_m": 0.1,
+    "min_clearance_pair": null
+  },
+  "contact": {
+    "FL_wheel_collision": {
+      "peak_normal_N": 146.22686297167428,
+      "mean_normal_when_loaded_N": 86.995905592263,
+      "mean_normal_steady_N": 90.71163490483926,
+      "peak_normal_body_weights": 0.4528765736236739,
+      "duty_factor": 0.62125,
+      "impulse_Ns": 648.5544761903208,
+      "peak_tangential_N": 51.41655639427566,
+      "friction_utilisation_p95": 0.386089704861081,
+      "slipping_frac_of_stance": 0.0,
+      "slip_speed_mean_when_loaded": null,
+      "slip_distance_m": null,
+      "mu": 0.8
+    },
+    "FR_wheel_collision": {
+      "peak_normal_N": 133.76445667716047,
+      "mean_normal_when_loaded_N": 86.73585190937965,
+      "mean_normal_steady_N": 92.33412311111073,
+      "peak_normal_body_weights": 0.41427948040107765,
+      "duty_factor": 0.6012916666666667,
+      "impulse_Ns": 625.8425394521287,
+      "peak_tangential_N": 21.800849244222405,
+      "friction_utilisation_p95": 0.36243622490428795,
+      "slipping_frac_of_stance": 0.0,
+      "slip_speed_mean_when_loaded": null,
+      "slip_distance_m": null,
+      "mu": 0.8
+    },
+    "RL_wheel_collision": {
+      "peak_normal_N": 164.47146720865166,
+      "mean_normal_when_loaded_N": 143.0793460902646,
+      "mean_normal_steady_N": 142.2821520522121,
+      "peak_normal_body_weights": 0.5093816075555229,
+      "duty_factor": 0.748,
+      "impulse_Ns": 1284.2802105062153,
+      "peak_tangential_N": 36.59398779569106,
+      "friction_utilisation_p95": 0.2040361487763928,
+      "slipping_frac_of_stance": 0.0,
+      "slip_speed_mean_when_loaded": null,
+      "slip_distance_m": null,
+      "mu": 0.8
+    },
+    "RR_wheel_collision": {
+      "peak_normal_N": 161.54357480973482,
+      "mean_normal_when_loaded_N": 145.07321436721878,
+      "mean_normal_steady_N": 148.18554197557285,
+      "peak_normal_body_weights": 0.5003136849412142,
+      "duty_factor": 0.8105416666666667,
+      "impulse_Ns": 1411.0546195427537,
+      "peak_tangential_N": 27.811671074754777,
+      "friction_utilisation_p95": 0.23069503972702443,
+      "slipping_frac_of_stance": 0.0,
+      "slip_speed_mean_when_loaded": null,
+      "slip_distance_m": null,
+      "mu": 0.8
+    },
+    "_total": {
+      "peak_normal_N": 575.3213451743005,
+      "mean_normal_N": 330.8109871409515,
+      "body_weight_N": 322.8845815575,
+      "mean_over_body_weight": 1.024548727428287,
+      "flight_frac": 0.009625
+    }
+  },
+  "landings": {
+    "FL_wheel_collision": {
+      "n_landings": 5040,
+      "peak_landing_force_N": 146.22686297167428,
+      "mean_landing_force_N": 91.9974307923163,
+      "peak_force_rate_N_per_s": 196023.35017999896
+    },
+    "FR_wheel_collision": {
+      "n_landings": 5064,
+      "peak_landing_force_N": 133.76445667716047,
+      "mean_landing_force_N": 93.12704151697838,
+      "peak_force_rate_N_per_s": 200975.904784367
+    },
+    "RL_wheel_collision": {
+      "n_landings": 4122,
+      "peak_landing_force_N": 164.47146720865166,
+      "mean_landing_force_N": 148.95436755979554,
+      "peak_force_rate_N_per_s": 326577.871011548
+    },
+    "RR_wheel_collision": {
+      "n_landings": 3171,
+      "peak_landing_force_N": 161.54357480973482,
+      "mean_landing_force_N": 153.23590071427697,
+      "peak_force_rate_N_per_s": 318982.04406292614
+    }
+  },
+  "obs_range": {
+    "at_clip_frac_overall": 0.0,
+    "worst_index": 0,
+    "worst_name": "velocity_commands[0]",
+    "worst_at_clip_frac": 0.0,
+    "per_index_at_clip_frac": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "cost_of_transport": {
+    "distance_m": 30.518018526732938,
+    "mech_energy_J": 3533.9304809166797,
+    "mech_cot": 0.35863639678019743,
+    "specific_energy_J_per_m_per_kg": 3.5182230524137363
+  },
+  "electrical": {
+    "kt": null,
+    "resistance_ohm": null,
+    "bus_voltage_V": null,
+    "note": "kt / winding resistance unknown -- electrical and thermal-loss numbers are NOT computable and are reported as unavailable rather than guessed"
+  },
+  "spectra": {
+    "torque": {
+      "FL_hip_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.0036542406082534923
+      },
+      "FL_thigh_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.0007520986705308376
+      },
+      "FL_calf_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.013610179206005992
+      },
+      "FL_wheel_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.018281755348006037
+      },
+      "FR_hip_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.0015334408055373214
+      },
+      "FR_thigh_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.0043427293554648945
+      },
+      "FR_calf_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.023962066640550773
+      },
+      "FR_wheel_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.04725289895515964
+      },
+      "RL_hip_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.011687898222875949
+      },
+      "RL_thigh_joint": {
+        "dominant_hz": 0.16666666666666666,
+        "frac_power_above_ctrl_nyquist": 0.00915936741327659
+      },
+      "RL_calf_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.006601645433541638
+      },
+      "RL_wheel_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.013366781992195478
+      },
+      "RR_hip_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.012724833127602985
+      },
+      "RR_thigh_joint": {
+        "dominant_hz": 0.5,
+        "frac_power_above_ctrl_nyquist": 0.011202012200529576
+      },
+      "RR_calf_joint": {
+        "dominant_hz": 0.5,
+        "frac_power_above_ctrl_nyquist": 0.017137896998915013
+      },
+      "RR_wheel_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_ctrl_nyquist": 0.029322506247892875
+      }
+    },
+    "action": {
+      "FL_hip_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_half_nyquist": 0.007930251940663113
+      },
+      "FL_thigh_joint": {
+        "dominant_hz": 0.16666666666666666,
+        "frac_power_above_half_nyquist": 0.0010798384499427333
+      },
+      "FL_calf_joint": {
+        "dominant_hz": 0.25,
+        "frac_power_above_half_nyquist": 0.009289210808739724
+      },
+      "FL_wheel_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_half_nyquist": 0.010340740086278215
+      },
+      "FR_hip_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_half_nyquist": 0.006257544901273249
+      },
+      "FR_thigh_joint": {
+        "dominant_hz": 0.25,
+        "frac_power_above_half_nyquist": 0.006052580560902091
+      },
+      "FR_calf_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_half_nyquist": 0.013671911150000169
+      },
+      "FR_wheel_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_half_nyquist": 0.009735193495629704
+      },
+      "RL_hip_joint": {
+        "dominant_hz": 0.3333333333333333,
+        "frac_power_above_half_nyquist": 0.03192163433721575
+      },
+      "RL_thigh_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_half_nyquist": 0.00044775815506103886
+      },
+      "RL_calf_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_half_nyquist": 0.013298456134503802
+      },
+      "RL_wheel_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_half_nyquist": 0.008946357998149622
+      },
+      "RR_hip_joint": {
+        "dominant_hz": 0.41666666666666663,
+        "frac_power_above_half_nyquist": 0.04826272604275766
+      },
+      "RR_thigh_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_half_nyquist": 0.0017065908039721183
+      },
+      "RR_calf_joint": {
+        "dominant_hz": 0.16666666666666666,
+        "frac_power_above_half_nyquist": 0.02336067659239502
+      },
+      "RR_wheel_joint": {
+        "dominant_hz": 0.08333333333333333,
+        "frac_power_above_half_nyquist": 0.009493573667390622
+      }
+    }
+  },
+  "tracking": {
+    "cmd_vx": 6.0,
+    "achieved_vx_mean": 2.5432741803179186,
+    "cmd_vy": 0.0,
+    "achieved_vy_mean": -0.00937695347231056,
+    "cmd_wz": 0.0,
+    "achieved_wz_mean": -0.0024797211120251936,
+    "vx_error_mean": -3.4567258196820814,
+    "vy_error_mean": -0.00937695347231056,
+    "wz_error_mean": -0.0024797211120251936,
+    "vx_err_rms": 3.5005052254542344,
+    "vy_err_rms": 0.011420750019992152,
+    "wz_err_rms": 0.015138118077115566,
+    "cross_axis": {
+      "vy_mean_abs_when_uncommanded": 0.00949650528964412,
+      "wz_mean_abs_when_uncommanded": 0.010806919611222838
+    }
+  },
+  "actions": {
+    "raw_abs_max": 7.53950309753418,
+    "raw_clip": 100.0,
+    "at_clip_frac": 0.0
+  },
+  "pose_tracking": {
+    "cmd_pose": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "target_height_m": 0.44049,
+    "height_err_mean": -0.0538083043870863,
+    "height_err_rms": 0.05471328142612433,
+    "pitch_err_mean": -0.01338706382117173,
+    "pitch_err_rms": 0.014209818688412505,
+    "roll_err_mean": 0.021283422866250883,
+    "roll_err_rms": 0.028257209479285998,
+    "height_is_world_z": true
+  },
+  "base_motion": {
+    "lin": {
+      "x": {
+        "low_rms": 0.04645379926880021,
+        "high_rms": 0.0005063160516208415,
+        "frac_high": 1.2635339367863198e-05,
+        "dominant_hz": 0.25
+      },
+      "y": {
+        "low_rms": 0.002157566330754983,
+        "high_rms": 0.00043058044443881855,
+        "frac_high": 0.013110865365856105,
+        "dominant_hz": 0.25
+      },
+      "z": {
+        "low_rms": 0.006732031477945049,
+        "high_rms": 0.0007540943291806374,
+        "frac_high": 0.005568885058700011,
+        "dominant_hz": 0.25
+      }
+    },
+    "ang": {
+      "x": {
+        "low_rms": 0.003977795455044334,
+        "high_rms": 0.002971325426507147,
+        "frac_high": 0.14668426865843584,
+        "dominant_hz": 0.25
+      },
+      "y": {
+        "low_rms": 0.010237761834675181,
+        "high_rms": 0.004118287676352655,
+        "frac_high": 0.11353474311325017,
+        "dominant_hz": 0.5
+      },
+      "z": {
+        "low_rms": 0.005588458041398707,
+        "high_rms": 0.0028704111395837935,
+        "frac_high": 0.09675330558482774,
+        "dominant_hz": 0.25
+      }
+    }
+  },
+  "gait": {
+    "FL_wheel_collision": {
+      "n_liftoffs": 0,
+      "n_touchdowns": 1,
+      "liftoffs_per_s": 0.0,
+      "mean_swing_s": 0.0245,
+      "mean_stance_s": 11.9755,
+      "stance_frac": 0.9979583333333333
+    },
+    "FR_wheel_collision": {
+      "n_liftoffs": 0,
+      "n_touchdowns": 1,
+      "liftoffs_per_s": 0.0,
+      "mean_swing_s": 0.0245,
+      "mean_stance_s": 11.9755,
+      "stance_frac": 0.9979583333333333
+    },
+    "RL_wheel_collision": {
+      "n_liftoffs": 0,
+      "n_touchdowns": 1,
+      "liftoffs_per_s": 0.0,
+      "mean_swing_s": 0.026000000000000002,
+      "mean_stance_s": 11.974,
+      "stance_frac": 0.9978333333333333
+    },
+    "RR_wheel_collision": {
+      "n_liftoffs": 0,
+      "n_touchdowns": 1,
+      "liftoffs_per_s": 0.0,
+      "mean_swing_s": 0.026000000000000002,
+      "mean_stance_s": 11.974,
+      "stance_frac": 0.9978333333333333
+    },
+    "_total": {
+      "liftoffs_per_s_mean": 0.0,
+      "liftoffs_per_s_max": 0.0
+    }
+  },
+  "foot_motion": {
+    "FL_wheel_collision": {
+      "z_range_m": 0.014646600885440314,
+      "z_low_rms": 8.338289506761204e-05,
+      "z_high_rms": 1.7550694438568038e-06,
+      "z_frac_high": 6.789383118053213e-05
+    },
+    "FR_wheel_collision": {
+      "z_range_m": 0.014415335006053798,
+      "z_low_rms": 4.663582489181442e-05,
+      "z_high_rms": 1.548543014258533e-06,
+      "z_frac_high": 0.0002526006783432743
+    },
+    "RL_wheel_collision": {
+      "z_range_m": 0.014174394332605644,
+      "z_low_rms": 8.946602220272292e-05,
+      "z_high_rms": 3.881129014581277e-06,
+      "z_frac_high": 0.00019216917920904667
+    },
+    "RR_wheel_collision": {
+      "z_range_m": 0.0141529674309048,
+      "z_low_rms": 9.808460717325676e-06,
+      "z_high_rms": 6.026886520787105e-06,
+      "z_frac_high": 0.05065330560070046
+    }
+  },
+  "stability": {
+    "base_z_min": 0.38324221269267,
+    "base_z_end": 0.3836585461272285,
+    "climb_m": -0.06634145387277152,
+    "roll_abs_max": 0.038215016647532705,
+    "pitch_abs_max": 0.03419336725794556,
+    "heading_drift_rad": -0.03097294061569521,
+    "fell": false,
+    "fell_at_s": null,
+    "attitude_ref_pitch_abs_rad": 0.0,
+    "pitch_excess_over_ref_max": 0.03419336725794556,
+    "xy_displacement_m": 30.489507697042722,
+    "xy_drift_m_per_10s": 25.450340314720123
+  },
+  "energy": {
+    "robot_mass_kg": 32.91382075,
+    "fell_at_s": null,
+    "joints_legs": [
+      "FL_hip_joint",
+      "FL_thigh_joint",
+      "FL_calf_joint",
+      "FR_hip_joint",
+      "FR_thigh_joint",
+      "FR_calf_joint",
+      "RL_hip_joint",
+      "RL_thigh_joint",
+      "RL_calf_joint",
+      "RR_hip_joint",
+      "RR_thigh_joint",
+      "RR_calf_joint"
+    ],
+    "full": {
+      "window_s": 12.0,
+      "mech_energy_J": 3533.9304809166797,
+      "mech_energy_legs_J": 78.71855381788494,
+      "mech_energy_wheels_J": 3455.211927098795,
+      "path_xy_m": 30.496324466236253,
+      "tau_sq_int_legs": 17735.820124269405,
+      "tau_sq_int_hips": 4256.45060547289,
+      "tau_rms": {
+        "FL_hip_joint": 3.9208659937260317,
+        "FL_thigh_joint": 3.905882478323749,
+        "FL_calf_joint": 8.194584947231004,
+        "FL_wheel_joint": 1.735139909396691,
+        "FR_hip_joint": 2.8956962392158916,
+        "FR_thigh_joint": 3.640481802814052,
+        "FR_calf_joint": 8.287681456828198,
+        "FR_wheel_joint": 1.7029346387510629,
+        "RL_hip_joint": 15.451378514353143,
+        "RL_thigh_joint": 5.273338131959323,
+        "RL_calf_joint": 18.609527967734433,
+        "RL_wheel_joint": 2.9005726540536436,
+        "RR_hip_joint": 9.602128528527441,
+        "RR_thigh_joint": 8.40800274785499,
+        "RR_calf_joint": 22.674164697093122,
+        "RR_wheel_joint": 2.936188274410939
+      }
+    },
+    "prefall": {
+      "window_s": 12.0,
+      "mech_energy_J": 3533.9304809166797,
+      "mech_energy_legs_J": 78.71855381788494,
+      "mech_energy_wheels_J": 3455.211927098795,
+      "path_xy_m": 30.496324466236253,
+      "tau_sq_int_legs": 17735.820124269405,
+      "tau_sq_int_hips": 4256.45060547289,
+      "tau_rms": {
+        "FL_hip_joint": 3.9208659937260317,
+        "FL_thigh_joint": 3.905882478323749,
+        "FL_calf_joint": 8.194584947231004,
+        "FL_wheel_joint": 1.735139909396691,
+        "FR_hip_joint": 2.8956962392158916,
+        "FR_thigh_joint": 3.640481802814052,
+        "FR_calf_joint": 8.287681456828198,
+        "FR_wheel_joint": 1.7029346387510629,
+        "RL_hip_joint": 15.451378514353143,
+        "RL_thigh_joint": 5.273338131959323,
+        "RL_calf_joint": 18.609527967734433,
+        "RL_wheel_joint": 2.9005726540536436,
+        "RR_hip_joint": 9.602128528527441,
+        "RR_thigh_joint": 8.40800274785499,
+        "RR_calf_joint": 22.674164697093122,
+        "RR_wheel_joint": 2.936188274410939
+      }
+    }
+  }
+}

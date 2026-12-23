@@ -1,0 +1,100 @@
+% =============================================================================
+% SECTION 7: Final Submission Architecture — sf28_full / dark/submission/final.pt
+% =============================================================================
+\section{Final Deployed Controller Architecture (\texttt{sf28\_full} / \texttt{final.pt})}
+\label{sec:sf28}
+
+Following the November 23 organiser actuator update (P50 leg curve + mirrored braking) and harsh sim-to-real stress testing (\texttt{sim2real\_bench}), we engineered the final unified TorchScript submission \textbf{\texttt{dark/submission/final.pt}} (\texttt{sf28\_full}, commit \texttt{c787840}, sha256 \texttt{c81dc033...}, $255$ state tensors, zero external runtime imports). Figure~\ref{fig:sf28_arch} illustrates its complete 50\,Hz inference graph.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig5_sf28_architecture.pdf}
+  \caption{\textbf{Complete Nested TorchScript Architecture of \texttt{dark/submission/final.pt} (\texttt{sf28\_full}).} Five domain-specialized PPO networks (\texttt{R7}, \texttt{sf\_L23}, \texttt{H15b} 25-frame TCN, \texttt{lowb8}, \texttt{exp\_s8\_3698}) are coordinated by nine deterministic proprioceptive calibration, safety, roughness-governing, and bumpless gear-switching layers operating purely on the standard $360$-D observation vector.}
+  \label{fig:sf28_arch}
+\end{figure}
+
+\subsection{The Five Specialist Networks \& Multi-Stage PPO Training Pipeline}
+
+All specialists were trained in parallel MuJoCo Warp environments (\texttt{2048--4096} envs, \texttt{mjlab} + \texttt{rsl-rl} PPO, $\gamma=0.995$, $\lambda=0.95$, $\text{KL}^*=0.01$, $\epsilon_{\text{clip}}=0.2$, \texttt{[512, 256, 128]} ELU) under the P50 actuator curve with a \textbf{433-D asymmetric privileged critic} (\texttt{--priv\_critic}, appending $17$ normalized per-env S2R parameters---delays, $\mu$, mass, CoM, motor $k_t$, $K_p/K_d$, damping, payload---to the critic only), \textbf{clean anchor envs} (\texttt{--s2r\_anchor 0.2}, keeping $20\%$ of envs clean to preserve gait sharpness), \textbf{performance-gated S2R curriculum} (\texttt{--s2r\_curriculum}, promoting scale $0.7 \to 0.85 \to 1.0$ every 20 iters iff episode length $\ge 85\%$ and ipsilateral strike $<15\%$, stepping back if $<60\%$ or $>30\%$), and \textbf{exact actor symmetry loss} $\mathcal{L}_{\text{sym}} = \mathbb{E}[\|\mu_\theta(x) - P_a \mu_\theta(P_o x)\|_2^2]$ (\texttt{--sym\_loss 1.0}):
+
+\begin{enumerate}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Roll Specialist (\texttt{R1 $\to$ R5 $\to$ R6b $\to$ R7}, Mirror-Averaged):} Pure 4-wheel rolling up to $3.2\text{ m/s}$, reverse down to $-1.5\text{ m/s}$ ($25\%$ reverse targets), $50\%$ payload ($5\text{--}12\text{ kg}$), upright standstill (\texttt{still\_pose=30}, \texttt{still\_roll=400}), wheel transport delay (\texttt{SF\_WHEEL\_DELAY=1}), and bench-matched MEMS gyro walk ($2\times 10^{-5}\text{ rad/s}/\sqrt{\text{step}}$).
+  \item \textbf{Mid-Speed Specialist (\texttt{L13b $\to$ sf\_L22 $\to$ sf\_L23}, $300+300$ Fine-Tune Iters, Mirror-Averaged):} High-stability trotting across $3\text{--}8\text{ m/s}$, turning (\texttt{--wz 1.2}), hard braking (\texttt{SF\_SW\_STOP\_P=0.35}), rough/slippery terrain ($\mu_{\min}=0.3$), $100\text{--}300\text{ N}$ pushes (including $50\%$ during strafing with \texttt{SF\_YIELD\_W=3.0}), closed-loop lane-centering steering (\texttt{SF\_LANE\_DRIVER=0.5}), and $10\text{ kg}$ payload ($5.15\text{ m/s}$ @ $z=0.441\text{ m}$). \emph{Critical warm-start insight:} Warm-starting from \texttt{L13b} beat the \texttt{L15/L17} family because \texttt{L15/L17}'s harsh \texttt{flat\_orientation=-10, base\_height=-10} trapped launches in a crouched $2.5\text{--}2.6\text{ m/s}$ rolling local minimum; relaxing posture to \texttt{-3.0 / -3.0} unlocked athletic trotting.
+  \item \textbf{Sprint Specialist (\texttt{H15b}, 25-Frame TCN + MLP, Un-Mirrored):} 5-stage reference-bounding curriculum + 25-frame temporal convolutional encoder under P50 leg actuators, reaching \textbf{9.80\,m/s peak / 9.61\,m/s sustained cruise} on flat ground. Kept un-mirrored because left-right averaging an asymmetric transverse/bounding gallop costs $\sim 0.5\text{ m/s}$.
+  \item \textbf{Lateral / Spin Specialist (\texttt{lowb8}, 25-Frame RMA + Mirror-Averaged):} Low-speed strafing ($\pm 0.5\text{ m/s}$) and in-place turning below $2.5\text{ m/s}$ with $1.6\times$ spin gain ($0.99$ turn ratio, $0.12\text{ m}$ max drift).
+  \item \textbf{Stair Specialist (\texttt{exp\_s8\_3698}, Passive-Damping Compensated):} Multi-height riser and obstacle specialist routed via \texttt{StairRouter}.
+\end{enumerate}
+
+\begingroup
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\rowcolors{2}{xRowAlt}{white}
+\begin{table}[H]
+\centering
+\caption{\textbf{Exact PPO Reward Equations \& Saved Hyperparameters for \texttt{sf\_R7} and \texttt{sf\_L23} (\texttt{train\_sf.py}, \texttt{args\_sf*.txt}).}}
+\label{tab:sf_rewards}
+\begin{tabularx}{\textwidth}{@{}L{3.0cm}Y C{2.05cm}C{2.15cm}@{}}
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Reward / Mechanism}} & {\color{white}\textbf{Mathematical Formulation \& Physical Role}} & {\color{white}\textbf{Roll \texttt{R7}}} & {\color{white}\textbf{Mid \texttt{sf\_L23}}} \\
+\midrule
+Mid track + convex bonus & $w_{\text{mid}} \exp(-\|v_x - v_x^{\text{ref}}\|^2/\sigma^2) + w_{\text{bonus}}\max(0, v_x - v_0)^2\,\mathbb{I}_{\text{safe}}$, $\dot{v}_x^{\text{ref}} \le 5.0\text{ m/s}^2$ & $w_x=9.0$ & $6.0$ / $+2.5$ ($v_0\!=\!4$) \\
+Sigmoid rolling band & $g_{\text{roll}} = \sigma((V_{\text{band}} - |v_x^{\text{cmd}}|)/0.2)$; 4-wheel contact $w_{c4}\,g_{\text{roll}}\prod_{i=1}^4 c_i$ & $V\!=\!3.6, w_{c4}\!=\!0.6$ & $V\!=\!3.1, w_{c4}\!=\!0.3$ \\
+Stride-avg EMA yaw track & $\bar{\omega}_z \leftarrow \text{EMA}_{\tau=0.3\text{s}}(\omega_z)$; $w_{\text{yaw}}\exp(-(\bar{\omega}_z - \omega_z^{\text{cmd}})^2/0.15^2)$ for $|v_x^{\text{cmd}}|\ge 2.5$ & $\omega_z^{\max}=1.0$ & $w_{\text{yaw}}\!=\!5.0, \omega_z^{\max}\!=\!1.2$ \\
+True heading drift & $-w_{\text{hd}}(1 - \exp(-k_{\text{hd}}\,\Delta\psi^2))$ when $\omega_z^{\text{cmd}}=0$ and moving forward & $w\!=\!3, k\!=\!10$ & $w\!=\!3, k\!=\!10$ \\
+Lat-accel cmd clamp & $|\omega_z^{\text{cmd}}| \le a_{\text{lat,max}} / \max(|v_x^{\text{cmd}}|, 1)$ ($a_{\text{lat,max}}=4.0\text{ m/s}^2$ feasibility bound) & $4.0\text{ m/s}^2$ & $4.0\text{ m/s}^2$ \\
+Launch \& brake pitch & Nose-dive penalty on step-ups (\texttt{launch\_pitch}) and step-downs (\texttt{brake\_pitch}) & $-8.0 / -4.0$ & $-8.0 / -4.0$ \\
+Posture (\texttt{z}, \texttt{flat}, \texttt{w\_xy}) & Base height $(z-z_0)^2$, projected gravity $\|g_{xy}\|^2$, roll/pitch rate $\|\omega_{xy}\|^2$ & $-10 / -10 / -0.3$ & $\mathbf{-3 / -3 / -0.2}$ \\
+Hip splay \& low-speed vel & Speed-scheduled abduction barrier ($q \in [0.06, 0.12]\text{ rad}$) + $3\times$ low-speed $\dot{q}_{\text{hip}}^2$ & $w_{\text{sp}}\!=\!30, w_v\!=\!0.22$ & $w_{\text{sp}}\!=\!30, w_v\!=\!0.22$ \\
+Standstill lock (\texttt{still\_*}) & Pose lock \texttt{still\_pose} \& wheel lock \texttt{still\_roll} below \texttt{still\_v=2.6} at zero stick & $30 / 400$ & $30 / 400$ \\
+FK sagittal strike guard & Soft clearance penalty ($d_{\text{safe}}=0.26\text{ m}$) + hard termination at $0.205\text{ m}$ & Active & Active \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\endgroup
+
+\subsection{Exact Internal Mathematics of All Nine Outer Proprioceptive Modules}
+
+Every outer module inside \texttt{final.pt} (\texttt{dark/sf28\_full/compose/*.py}) is compiled into TorchScript and auto-resets all internal buffers whenever $\|\mathbf{a}_{t-1}\|_\infty < 10^{-6}$:
+
+\begin{mathbox}{Equations of the Nine Proprioceptive Control \& Safety Layers in \texttt{final.pt}}
+\begin{enumerate}[leftmargin=*,itemsep=2.5pt,topsep=2pt]
+  \item \textbf{\texttt{StairCleanWrap} \& \texttt{StairRouter}:} Compensates \texttt{s8}'s training damping $\mathbf{k}_{d,s}=[1,1,1,0.5]$ vs.\ deployed $\mathbf{k}_{d,f}=[1.15, 0.20, 0.05, 0.90]$:
+  \begin{equation}
+    a_{\text{leg}}' = a_{\text{leg}} - \max\!\left(0, \frac{k_{d,s}-k_{d,f}}{k_p s_{\text{leg}}}\right)\dot{q}_{\text{leg}}, \qquad
+    a_w' = \frac{1}{5}\!\left[\dot{q}_w + \frac{k_{d,s,w}}{k_{d,f,w}}\!\big(\operatorname{clip}(5a_w,-45,45)-\dot{q}_w\big)\right].
+    \label{eq:stair_shim}
+  \end{equation}
+  Triggers when FK front--rear wheel height $|d_{fr}| = |\min(z_{\text{FL}},z_{\text{FR}}) - \min(z_{\text{RL}},z_{\text{RR}})| > 0.07\text{ m}$ (10 steps), stance blockage $v_{\text{est}} < 0.25\text{ m/s}$ (60 steps), heading stall, or $0.15 \le |v_x^{\text{cmd}}| \le 2.4\text{ m/s}$ (gated by \texttt{fast\_recent = 3.5 s} so high-speed braking stays on \texttt{M\_lead}), crossfading $w_{\text{st}} \in [0,1]$ over $0.1\text{ s}$.
+  \item \textbf{\texttt{PushStep2} (Active Push Sidestepping):} High-passes lateral gravity $\Delta g_y = g_y - g_{y,\text{ema}}$ ($\tau=2.0\text{ s}$) to reject $\pm 2^\circ$ IMU mounting tilt; disarms for $t_{\text{cool}}=175$ steps ($3.5\text{ s}$) after $|v_x^{\text{cmd}}|>2.6\text{ m/s}$. Triggers at standstill ($|\omega_x|>0.60\text{ rad/s}$) or rolling $\le 2.6\text{ m/s}$ ($|\omega_x|>0.45 \land |\Delta g_y|>0.080 \land -\omega_x\Delta g_y > 0.045$, cleanly separating 250\,N pushes from 5\,cm bumps), injecting $v_y^{\text{cmd}} = -\operatorname{sign}(\omega_x)\cdot 0.50 \min(1, t_{\text{on}}/15)$ for $1.0\text{ s}$.
+  \item \textbf{\texttt{PitchFF} (Launch Pitch Levelling):} For $v_{\text{rim}} < 6.0\text{ m/s}$ and $p = \arcsin(\operatorname{clip}(g_x,-1,1))$, adds $u = \operatorname{clip}(8.0\cdot\operatorname{deadband}(p,0.05), -0.6, 0.6)$ ($\Delta a_{\text{thigh}}=\mp u, \Delta a_{\text{calf}}=\pm u$ front/rear), bounding launch nose-dive to $6.8^\circ\text{--}8.9^\circ$.
+  \item \textbf{\texttt{PayloadCap} (Proprioceptive Load Detector):} During standstill ($\ge 1.5\text{ s}$), filters calf PD sag $e_{\text{calf}} = \frac{1}{4}\sum_\ell (0.25 a_{\text{calf},\ell} - q_{\text{rel,calf},\ell}) \approx \bar{\tau}_{\text{calf}}/K_p$ ($\tau=0.4\text{ s}$). Latches $\texttt{heavy}=1$ iff $e_{\text{calf}} > 0.210\text{ rad}$ (\textbf{0/9 empty FP, 9/9 10\,kg TP} across seeds 0--8), clamping $v_x^{\text{cmd}} \le 7.0\text{ m/s}$ to block loaded sprint shifts.
+  \item \textbf{\texttt{YawKit2} v3 (Standstill IMU Calibration \& Gravity-Compensated Heading Hold):} Estimates gyro bias $\hat{\mathbf{b}}_g$ and mounting-tilt rotation $R_{\text{cal}}$ ($\le 5^\circ$) during $\ge 2.0\text{ s}$ standstill, corrects all 6 history frames, integrates $\dot{\psi}_{\text{world}} = -\frac{\boldsymbol{\omega}'\cdot\mathbf{g}'}{\max(g_y'^2+g_z'^2, 0.25)}$, and applies PI hold $\omega_z^{\text{hold}} = \operatorname{clip}(-5.0\psi - 2.0\psi_i, -2, 2)$ when $|\omega_z^{\text{cmd}}|<0.08$.
+  \item \textbf{\texttt{Guard2} (Roughness \& Immediate Braking Governor):} Peak-holds $r_t = \max(e_r, r_{t-1}e^{-0.02/1.0})$ where $e_r = \max(|g_y|/0.21, |\omega_x|/4.4, |\omega_y|/2.6, |g_x|/0.20)$, mapping $r \in [1.05, 1.50] \to v_{\text{cap}} \in [11.0, 4.5]\text{ m/s}$; slews stick releases immediately from active $g_{t-1}$ at $8.0\text{ m/s}^2$ with downshift level-holds at $7.6$ and $3.2\text{ m/s}$.
+  \item \textbf{\texttt{LateralSwitch}, \texttt{GearRough}, \texttt{GearSwitchLoad} \& \texttt{MirrorAvg}:} Routes low-speed strafe/spin ($<2.5\text{ m/s}$) to \texttt{lowb8}; upshifts to \texttt{H15b} iff $v_x^{\text{cmd}}\ge 8.0$ (3 steps) and $r_t < 0.70$ ($1.0\text{ s}$, pitch norm \texttt{wy\_n=4.2}), downshifting at $v_x^{\text{cmd}}<7.0$ or $r_t>1.10$; switches \texttt{R7} $\leftrightarrow$ \texttt{sf\_L23} at $3.2 / 2.8\text{ m/s}$ ($1.2\text{ s}$ brake hold), with exact bilateral reflection $\mathbf{a}_{\text{sym}}(x) = \frac{1}{2}(\pi(x) + P_a \pi(P_o x))$ cutting hands-off drift from $\sim 29^\circ$ to $<1^\circ$.
+\end{enumerate}
+\end{mathbox}
+
+\begingroup
+\footnotesize
+\rowcolors{2}{xRowAlt}{white}
+\begin{table}[H]
+\centering
+\caption{\textbf{Measured Verification Benchmark of \texttt{dark/submission/final.pt} (0.5\,ms MuJoCo, P50 Actuator Curve).}}
+\label{tab:sf28_results}
+\begin{tabularx}{\textwidth}{@{}L{4.8cm}Y@{}}
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Evaluation Regime}} & {\color{white}\textbf{Measured Performance Metric}} \\
+\midrule
+100\,m Flat-Out Dash (\texttt{s2r off}) & \textbf{Peak 9.80\,m/s}, sustained cruise \textbf{9.61\,m/s}, \badgepass{0 falls} \\
+Nominal Sim2Real Gate (\texttt{s0--s2}, 21 cases/seed) & \textbf{14 / 12 / 14 of 21 (40/63 PASS)}, peaks $7.29 / 8.04 / 8.53\text{ m/s}$, \badgepass{0 driven falls} \\
+Nominal Multi-Seed (\texttt{s3--s8}, \texttt{M\_lead} base) & \textbf{23/42 PASS}, \badgepass{0/9 falls on all driven rows} (2 \texttt{hands\_off\_9} lane exits only) \\
+Stairs: \texttt{temple\_1} / \texttt{temple\_2} / \texttt{obst\_1.5} ($\le 2\text{ m/s}$) & \textbf{105.15\,m / 89.17\,m / 57.74\,m}, \badgepass{0 falls}, max roll $6.8^\circ / 11.7^\circ / 9.7^\circ$ \\
+10\,kg Payload Carrying (\texttt{cmd 6 / 11}) & \textbf{5.15 / 5.13\,m/s}, moving height $0.441 / 0.434\text{ m}$, max pitch $9.1^\circ$, \badgepass{0 falls} \\
+Hard Braking Empty ($6.2\to 0$) \& 10\,kg ($5.2\to 0$) & Empty: $2.74\text{ s}$ ($11.3\text{ m}$, pitch $8.9^\circ$); 10\,kg: $2.14\text{ s}$ ($7.0\text{ m}$, pitch $6.8^\circ$), \badgepass{0 falls} \\
+250\,N Side Push (\texttt{push\_2} / \texttt{push\_5}) \& Reverse / Spin & Push roll max $5.8^\circ / 11.8^\circ$ (\badgepass{0 falls}); Reverse $-0.67\text{ m/s}$ ($2.4^\circ$ pitch); Spin ratio \textbf{0.99} ($0.12\text{ m}$ drift) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\endgroup

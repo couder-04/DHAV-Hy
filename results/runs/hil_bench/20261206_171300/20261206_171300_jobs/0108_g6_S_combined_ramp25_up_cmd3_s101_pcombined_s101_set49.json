@@ -1,0 +1,113 @@
+{
+  "case": {
+    "id": "g6/S_combined_ramp25_up_cmd3_s101",
+    "catalog": "g6",
+    "backend": "drive",
+    "scorer": "gate_s2r",
+    "spec": {
+      "track": 14,
+      "secs": 10.0,
+      "cmd": "0.00:0.000,0;0.25:0.500,0;0.50:1.000,0;0.75:1.500,0;1.00:2.000,0;1.25:2.500,0;1.50:3.000,0",
+      "steer": true,
+      "kind": "run",
+      "v": 3.0,
+      "model_fixed_delay_ms": 16.0
+    },
+    "exact": false,
+    "pin": {
+      "profile": "combined",
+      "seed": 101
+    },
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 101,
+  "profile": "combined",
+  "realism": "eval",
+  "batch": 5,
+  "set_id": 49,
+  "set_name": "edge_all_plant",
+  "factors": {
+    "motor_strength_global": 0.8,
+    "joint_friction": 0.45,
+    "backlash": 0.01,
+    "payload": [
+      10.0,
+      5.0,
+      0.0,
+      14.0
+    ],
+    "push": [
+      250.0,
+      0.1
+    ],
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "motor_strength_global": 0.8,
+      "wheel_vnl": 34.0,
+      "act_lag_ms": 0.0
+    },
+    "s2r": {
+      "leg_friction": 0.45
+    },
+    "rz": {
+      "backlash_rad": 0.01
+    },
+    "es": {},
+    "event": {
+      "payload": [
+        10.0,
+        5.0,
+        0.0,
+        14.0
+      ],
+      "push": [
+        250.0,
+        0.1
+      ]
+    },
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {},
+  "pinned": [
+    "backlash",
+    "joint_friction",
+    "load_sim",
+    "motor_strength_global",
+    "payload",
+    "push",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "fixed",
+    "fixed_delay_ms": 16.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [
+    "g6/S_combined_ramp25_up_cmd3_s101: action delay is the case's MODEL fixed 16 ms + 4 ms controller lag (a command reaches the motor no sooner than 20 ms after it is sent)"
+  ],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "5b2ce8ae5526dca9bcccaa39eeac2609d3e6decf2bbfa132a472cf5a2d5d07ae",
+    "deploy_sha": "c9e0c01b0dd06986df2165cefc74b9350273d33eeeaba604c25a8f2651f95948",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "policies/primary_KEXT5_M200_H5_100_WTX/final.pt",
+  "stress": [],
+  "ideal": ""
+}

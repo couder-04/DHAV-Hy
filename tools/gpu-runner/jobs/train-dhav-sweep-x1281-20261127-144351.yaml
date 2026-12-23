@@ -1,0 +1,13 @@
+goal: x1281 sweep PART 1 wave shard 3/5 reps 0+ factors v_cmd,vy_cmd,wz_cmd,mu,payload,effort_scale,push_lat,push_long,push_lat_steady,push_long_steady,impulse_ns,pose_h,pose_pitch,pose_roll,obs_noise,obs_lag,kp_scale,kd_scale
+submitter: team
+code: release-src/train-dhav-sweep-x1281-20261127-144351
+command: python experiments/dhav-sweep-x1281/run_dhav.py --part 1 --shard 3/5 --reps
+  30 --start-rep 0 --factors v_cmd,vy_cmd,wz_cmd,mu,payload,effort_scale,push_lat,push_long,push_lat_steady,push_long_steady,impulse_ns,pose_h,pose_pitch,pose_roll,obs_noise,obs_lag,kp_scale,kd_scale
+  --t-end 12 --procs 16 --hours 2.8
+est_hours: 3.5
+bots: 1
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 16
+server: a100

@@ -1,0 +1,93 @@
+{
+  "case": {
+    "id": "rob/push_f250_cmd1.5",
+    "catalog": "rob",
+    "backend": "drive",
+    "scorer": "om",
+    "spec": {
+      "track": 0,
+      "secs": 6.0,
+      "cmd": "0:1.5,0",
+      "steer": true,
+      "kind": "run",
+      "pushes": [
+        [
+          2.0,
+          [
+            0.0,
+            250.0,
+            0.0
+          ],
+          0.1
+        ]
+      ]
+    },
+    "exact": true,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 4,
+  "set_id": 38,
+  "set_name": "harsh_lpf_drop",
+  "factors": {
+    "action_filter": 0.35,
+    "frame_drop": 0.03,
+    "act_lag_ms": 14.0,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "act_lag_ms": 14.0,
+      "wheel_vnl": 34.0
+    },
+    "s2r": {
+      "obs_dropout": 0.03
+    },
+    "rz": {
+      "action_lpf": 0.35
+    },
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {},
+  "pinned": [
+    "act_lag_ms",
+    "action_filter",
+    "frame_drop",
+    "load_sim",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "127.0.0.1",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "43eb9758ef52a7a14a3d242c6cc713a4da81bd5a70c48c405fbc31d55adf4b31",
+    "deploy_sha": "c10f3a3879b6c0dc8a1ca4e6e50e22ca89e32da746c2f65ee5f310941eea8f53",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "../../dark/submission/final.pt",
+  "stress": [],
+  "ideal": ""
+}

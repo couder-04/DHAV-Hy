@@ -1,0 +1,13 @@
+SUM ('four', 'fb', 'empty') runs 1 falls 0 max pitch 2
+SUM ('four', 'fb', 'loaded') runs 12 falls 0 max pitch 3
+SUM ('four', 'lr', 'empty') runs 1 falls 0 max pitch 5
+SUM ('four', 'lr', 'loaded') runs 12 falls 0 max pitch 5
+SUM ('single', 'back', 'empty') runs 1 falls 0 max pitch 2
+SUM ('single', 'back', 'loaded') runs 12 falls 0 max pitch 3
+SUM ('single', 'fwd', 'empty') runs 1 falls 0 max pitch 2
+SUM ('single', 'fwd', 'loaded') runs 12 falls 0 max pitch 3
+SUM ('single', 'left', 'empty') runs 1 falls 0 max pitch 4
+SUM ('single', 'left', 'loaded') runs 12 falls 0 max pitch 4
+SUM ('single', 'right', 'empty') runs 1 falls 0 max pitch 5
+SUM ('single', 'right', 'loaded') runs 12 falls 0 max pitch 3
+TOTAL runs 78 falls 0

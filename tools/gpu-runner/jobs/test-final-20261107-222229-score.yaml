@@ -1,0 +1,11 @@
+goal: Reference score on farm_speed
+submitter: team
+code: release-src/test-final-20261107-222229
+command: python -m envsuite run --policy final.pt --deploy deploy.yaml --farm farm_speed
+  --scenarios course_flat,course_grass,course_marble,course_bumps_5cm,course_bumps_10cm
+  --no-video --workers 16 --plots first --out $XTERRA_OUT/reference
+est_hours: 0.22
+gpus: 0
+cpus: 16
+server: a100
+after: jobs/test-final-20261107-222229-screen.yaml

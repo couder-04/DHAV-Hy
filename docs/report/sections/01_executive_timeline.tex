@@ -1,0 +1,80 @@
+% =============================================================================
+% SECTION 1: Competition Problem Framing & Complete 33-Day Chronology
+% =============================================================================
+\section{Problem Framing \& Complete 33-Day Engineering Timeline}
+\label{sec:timeline}
+
+\subsection{End-Term Challenge Specification \& Scoring Structure}
+
+The Inter IIT Tech Meet 15.0 xTerra Robotics challenge tasks each team with deploying a \textbf{single, self-contained, blind (proprioception-only) reinforcement learning controller} (\texttt{final.pt}) on \textbf{DHAV-Hy}, xTerra Robotics' indigenously designed 16-DoF wheeled-legged quadruped. Evaluation weights emphasize real-world hardware execution and zero-fall reliability:
+\begin{itemize}[leftmargin=*,itemsep=2pt,topsep=2pt]
+  \item \textbf{Real-Robot 100\,m Dash (60\%):} Standing-start sprint over an open outdoor surface (e.g., natural grass football pitch) under manual RC velocity commands, with two physical attempts (best counts) and \textbf{zero re-runs if the policy causes a fall} ($>70^\circ$ pitch or roll hardware safety cutoff).
+  \item \textbf{Hidden Simulation Evaluation (25\%) \& Mandatory Safety Gate:} Evaluates forward speed, Cost of Transport (CoT), lateral/yaw tracking (including high-speed yaw), 250\,N$\times$0.1\,s lateral push recovery, $\ge 10\text{ kg}$ payload with $\pm 7\text{ cm}$ $(x,y)$ and $+14\text{ cm}$ $z$ CoM shifts, unknown surface friction, and zero self-collisions. Passing the simulation deployability gate is mandatory prior to hardware flashing.
+  \item \textbf{Technical Report (10\%) \& Novelty Presentation (5\%):} Requiring complete experimental chronology, mathematical formulations, ablations, end-to-end reproducibility, and full attribution/licensing of external papers and codebases.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_master_timeline.pdf}
+  \caption{\textbf{Master 33-Day Engineering Chronology \& Forward-Speed Frontier (Oct 29 -- Nov 30, 2026).} \emph{Top:} Stepwise progression of peak forward velocity from the $\sim 1.0\text{ m/s}$ starter smoke policy past the $3.44\text{ m/s}$ pure-rolling mechanical ceiling to $9.80\text{ m/s}$ in \texttt{sf28\_full}. \emph{Bottom:} Six concurrent engineering workstreams across infrastructure, early PPO/DAgger, CPG speed-fixes, IRRL sprinting, specialist RMA/stair controllers, and Pulsar S1--S4.}
+  \label{fig:master_timeline}
+\end{figure}
+
+\subsection{Master Chronological Log of All Policies, Suites \& Cluster Campaigns}
+
+Because different sub-teams iterated concurrently across local workstations, Kaggle TPUs/GPUs, IIT Patna's \textbf{PARAM Rudra}, and dedicated \textbf{A100/H100} nodes orchestrated via \texttt{GPU\_Runner} (302 YAML job specs) and \texttt{xfarm}, Table~\ref{tab:master_chronology} reconstructs the unified day-by-day engineering timeline directly from repository \texttt{.git} commit timestamps, cluster \texttt{job.json} logs, and experiment ledgers.
+
+\begingroup
+\footnotesize
+\rowcolors{2}{xRowAlt}{white}
+\begin{longtable}{@{}L{2.05cm}L{2.35cm}L{3.35cm}L{8.45cm}@{}}
+\caption{\textbf{Complete Chronological Progression of Infrastructure, Policies, and Experiments (Oct 29 -- Nov 30, 2026).}}
+\label{tab:master_chronology}\\
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Date (2026)}} & {\color{white}\textbf{Phase / Era}} & {\color{white}\textbf{Artifact / Policy / Job}} & {\color{white}\textbf{Technical Milestone, Method \& Quantitative Outcome}} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{xNavy}
+{\color{white}\textbf{Date (2026)}} & {\color{white}\textbf{Phase / Era}} & {\color{white}\textbf{Artifact / Policy / Job}} & {\color{white}\textbf{Technical Milestone, Method \& Quantitative Outcome}} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+
+Oct 29 -- Oct 31 & Phase 0: Prep & \texttt{go1\_velocity\_rl}, \texttt{unified\_slip\_ppo} & Problem statement analysis (\texttt{xTerra.pdf}), SB3 PPO velocity tracking on Menagerie Go1, and wheeled Go1 CTS teacher-student slip curriculum ($R = \sum_{i=1}^5 w_i R_i + w_{\text{dash}} R_{\text{dash}}$). \\
+
+Nov 01 & Phase I: Starter & \texttt{dark} (\texttt{b9a62dc}), \texttt{himloco-train} & Organiser DHAV-Hy starter kit ingested (\texttt{mjlab} + \texttt{rsl\_rl}, $360\to 16$ @ 50\,Hz); smoke \texttt{final.pt} ($\sim$1040 iters) audited in \texttt{dark\_model\_review.md} ($\pm 1.0\text{ m/s}$ envelope). \\
+
+Nov 02 -- Nov 03 & Phase I: Early RL & \texttt{Aux-PPO} v2, \texttt{DRACO-X}, \texttt{envsuite v1.0--1.2} & First blind MJX/MuJoCo policies: \texttt{Aux-PPO} 1D-CNN estimator + mirror actor; \texttt{draco} pure PPO + CaT ($42.10$ pts). Benchmark suite expanded from 10 to 21 scenarios (\texttt{xterra\_v11/v12.tgz}). \\
+
+Nov 04 & Phase I: Suite Fix & \texttt{envsuite v1.2.2} (\texttt{9280ed6}), \texttt{RMA}, \texttt{Aux-PPO} \#1 & \textbf{Critical motor-curve fix:} wheel no-load intercept corrected $40 \to 45\text{ rad/s}$, resolving false \texttt{sat80} gate fails. \texttt{Aux-PPO} (\texttt{model\_1600.pt}, $38\text{ rad/s}$ clip) hits \textbf{Rank \#1 (60.341, MRS 3.2\,m/s, Gate PASS)}. \texttt{draco-multi-teacher} reaches \textbf{64.18} (Gate PASS). \texttt{RMA} (\texttt{RMA4}) repo initialized; \texttt{dark-horse} \texttt{limc\_1700} reaches \textbf{73.24}. \\
+
+Nov 06 -- Nov 07 & Phase II: Cluster & PARAM \texttt{g4\_clock}, \texttt{ship}, \texttt{bridgeproof} & H100/PARAM \texttt{g4\_clock} achieves gate-passing $\sim 5.8\text{ m/s}$. \texttt{GPU\_Runner} launched (9 jobs on Nov 7: \texttt{test-final} screen/score, \texttt{train-bridgeproof}). \\
+
+Nov 08 -- Nov 09 & Phase II: DAgger & \texttt{fast\_aux} v5, \texttt{dark-alt}, \texttt{dhav-r5..r8} & Two-teacher Conv+GRU DAgger student (\texttt{1.55M} params) hits \textbf{6.89--6.99\,m/s} (\texttt{15.28 s} 100\,m dash on PARAM), but inherits teacher 10\,kg payload failure (5/6 falls). 32 \texttt{GPU\_Runner} jobs across \texttt{dhav-r5} (gate/scratch/speed), \texttt{r6} (\texttt{x-gate}, \texttt{s-f11}, \texttt{s-f12}), \texttt{r7-sweep}, and \texttt{r8-load}; \texttt{saipipeline1} bundles 5 policies (\texttt{a100\_it1839}: $6.07\text{ m/s}$, $17.9\text{ s}$ dash). \\
+
+Nov 10 -- Nov 11 & Phase II: Spec. & \texttt{sim2real-bench}, \texttt{sim2real-policy}, \texttt{r10-crawl} & 30-factor Halton + adversarial S2R library created; 6 blind 25-frame RMA models bundled (\texttt{r10k\_it399}: 61.3 pts). \texttt{thou-shall-not-fall} (\texttt{r7-sweep k2000}) \& \texttt{-drift} (\texttt{r8-load k100}) committed; 32.9\,h A100 stair job \texttt{xterra\_1104} (\texttt{dhav-r10-crawl}) launched. \\
+
+Nov 12 -- Nov 13 & Phase II: 1106 & \texttt{quadruped-1106}, \texttt{thou-shall-climb}, \texttt{r11} & \textbf{1106 Submission} (\texttt{iter 1250}, MJX 600-D): $\sim 5.1\text{ m/s}$ mean dash, 8/8 obstacle course, later audited for penalty dominance. Stair specialist \texttt{r10\_crawl k3900} climbs 6--10\,cm stairs blind. 35 cluster jobs (\texttt{test-1106}, \texttt{train-smooth-a}, \texttt{dhav-r11-robust}). \\
+
+Nov 14 -- Nov 16 & Phase III: CPG & \texttt{farm\_speed@3}, \texttt{train\_fast} \texttt{s-f12}, \texttt{F3v7} & \texttt{envsuite} adds \texttt{hard\_stop} \& \texttt{cross\_slope}. \texttt{train\_fast} \texttt{s-f12-b} (\texttt{16,384} Warp envs, CPG 3.7\,Hz) hits $17.60\text{ s}$ flat 100\,m ($86.08$ speed pts). \texttt{hybrid\_gait} \texttt{F3v7} (\texttt{2d8051d}) reaches $6.54\text{ m/s}$ ($17.7\text{ s}$). Cluster runs \texttt{speedv7b/v8/v9} (\texttt{xterra\_1151/1154}) and \texttt{dhav-r12/r13-rarl-dreamwaq} (36 jobs). \\
+
+Nov 17 -- Nov 19 & Phase III: RARL & \texttt{dhav-r13b/c}, \texttt{r14-master}, \texttt{speedv10/11} & 24\,h \texttt{r14-master} (\texttt{xterra\_1189}, 86,413\,s wall) and bounding gait search (\texttt{gaitsearch-v1}, \texttt{speedv10-bound}, \texttt{speedv11-hybrid-bound}). Organiser review-meet deployability criteria formalized (\texttt{XTerra Robotics Review Meet.pdf}). \\
+
+Nov 20 -- Nov 21 & Phase III: 3-Net & \texttt{dark 62d9c6a}, \texttt{auto8\_it1200}, \texttt{stage2-policy} & Lateral RMA specialist \texttt{auto8\_it1200} passes 63/63 low-speed gate. \texttt{F3v9\_vkp\_w09} introduces virtual speed-scheduled $K_p=[40,43,58]$. \textbf{Nov 20/21 Submission (\texttt{62d9c6a}):} 3-net \texttt{TerrainSwitch} (\texttt{F3v11} + lateral + stair) reaches \textbf{7.51\,m/s peak} (ranked 8th @ $7.28\text{ m/s}$). 18-target \texttt{stage2-policy} Gaussian observer reaches $R^2=0.548$ ($0.979$ on $v_x$). \\
+
+Nov 22 & Phase IV: Round-C & \texttt{part\_train} Round-C (\texttt{C\_field\_s0}, \texttt{C\_full\_s2}) & 27-policy Stage-3 + Round-C campaign (\texttt{xterra\_5016..5030}) solves the \textbf{Pre-Round-C Launch Choke} via \texttt{DARK\_LAUNCH\_FIX=1} + \texttt{DARK\_CPG\_WHEEL\_LEAD=1.2}, cutting 100\,m dash from $32.21\text{ s} \to \mathbf{17.43\text{ s}}$ ($-44.8\%$), $101/101$ zero-fall \texttt{dark} rollouts. Fast net gets 1\,ms infinite-plane fine-tune (\texttt{f1597e3}). \\
+
+Nov 23 -- Nov 25 & Phase V: IRRL \& P50 & \texttt{1f6ae92} (\texttt{t27\_s1..s5}), G22 Curve, \texttt{stable\_mk7} & \textbf{Nov 23 Organiser Leg Dyno Curve (G22)} released ($38.71\text{ N}\cdot\text{m}$ plateau), triggering 60+ \texttt{ftmeas gr1--gr8} fine-tune jobs (Nov 23--27). \textbf{5-Stage IRRL Gallop (\texttt{t27\_gallop\_s5})} + \texttt{f3\_afterburner v3d} breaks $9\text{ m/s}$ (\textbf{9.086\,m/s}, $13.5\text{--}13.87\text{ s}$ dash, $245/245$ zero-fall envelope). \texttt{stable\_mk7} uploaded Nov 25 (crosses 10\,cm stairs at full speed; \texttt{MK8/MK9} hit $300/314$ internal gate). \\
+
+Nov 26 -- Nov 28 & Phase V/VI: S2R & \texttt{s2r\_beta6}, \texttt{rma-x1..x3}, \texttt{sf\_mid/roll} & \texttt{sim2real-or-real2sim} \textbf{beta6} (\texttt{final\_fast.pt}) fixes $4.6\text{ m/s}$ handoff nosedive via $1.5\text{ s}$ blend + $2.5\text{ N}\cdot\text{m}$ brake cap (\textbf{Gate PASS 63.29}, $17.2\text{ s}$ dash). Pulsar S2 53-head design finalized; \texttt{rma-x1..x3} (\texttt{xterra\_1297}) \& \texttt{sf\_roll/sf\_mid} jobs launched. \\
+
+Nov 29 -- Nov 30 & Phase VI: Final & \textbf{\texttt{sf28\_full}} (\texttt{c787840}), Pulsar S2/S3/S4 & \textbf{Final Submission Architecture (\texttt{dark/submission/final.pt}):} 5 PPO specialists (\texttt{R7}, \texttt{sf\_L23}, \texttt{H15b} 25-f TCN, \texttt{lowb8}, \texttt{exp\_s8\_3698}) + 9 proprioceptive layers achieve \textbf{9.80\,m/s peak / 9.61\,m/s cruise}, $105.15\text{ m}$ stairs, $5.15\text{ m/s}$ w/ 10\,kg, 0 driven falls. S4-0 14-repo critical review completed; Nov 30 A100 runs (\texttt{xterra\_1316..1329}) benchmark Pulsar S2 ($\beta$-NLL/SwAV), S3 conformal CVaR ($3.21\text{ ms}$ p99), Pacejka grip, and RARL smoke. \\
+\end{longtable}
+\endgroup
+
+\begin{findingbox}{Key Evolutionary Arc: Why Eight Generations Were Necessary}
+No single monolithic MLP trained with naive velocity-tracking rewards satisfied both extremes of the xTerra rubric. Policies optimized purely for conservative deployability (\texttt{Aux-PPO}, \texttt{DRACO}, \texttt{MK8}) passed strict torque/posture gates at $3.0\text{--}3.5\text{ m/s}$ but hit the physical wheel back-EMF wall. Conversely, early unconstrained sprint policies (\texttt{1106}, \texttt{s-f12}, \texttt{dag4C}) reached $5.1\text{--}7.0\text{ m/s}$ while failing turning, braking, 10\,kg payload, or hip-splay hardware checks. Combining \textbf{first-principles actuator physics}, \textbf{domain-specialized PPO curricula}, \textbf{exact bilateral mirror symmetry}, and \textbf{deterministic proprioceptive safety/gear arbitration} inside a single TorchScript graph resolved this Pareto conflict.
+\end{findingbox}

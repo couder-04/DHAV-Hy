@@ -1,0 +1,11 @@
+goal: "X3b hedge: exact job-1297 recipe (team RMA r10j warm start, r10k stage env, stairs 15%, pushes 1.8 m/s, yaw 2 rad/s, forward to 3.2 m/s) plus ONLY the new reset-at-speed event (30% of episodes start rolling at 3-8 m/s, wheels at v/R) so the low-speed net learns to take over from the dash gait and brake. 1297 climbs 8 cm stairs but falls ~3 s after a dash release. Deadline 08:30 IST"
+submitter: team
+code: release-src/rma-x3-20261128
+command: STAGE=r10k WARM=r10j_it499.pt ITERS=900 NENVS=8192 SEED=23 R10_STAIRS=0.15 R9_WZ=2.0 X1_VX=3.2 X1_PUSH=1.8 X3_FAST_P=0.30 X3_FAST_LO=3.0 X3_FAST_HI=8.0 python train_job.py
+est_hours: 2.0
+bots: 8192
+vram_base_gib: 2.0
+vram_per_bot_mib: 2.0
+gpus: 1
+cpus: 8
+server: a100

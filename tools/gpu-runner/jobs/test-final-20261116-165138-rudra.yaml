@@ -1,0 +1,11 @@
+goal: "Test final.pt (test-final-20261116-165138) on farm_speed, all environments, on one Rudra node: reference score on CPU and the GPU screen side by side, the screen spread over both GPUs (6 processes per GPU, 1024 robots per environment); envsuite from the local environments repo (release 3, 30 environments)"
+submitter: team
+code: release-src/test-final-20261116-165138-rudra
+command: bash run_test.sh
+est_hours: 1
+bots: 1024
+est_vram_gib: 70
+gpus: 2
+gpu_mode: parallel
+cpus: 24
+server: rudra

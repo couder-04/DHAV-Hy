@@ -1,0 +1,38 @@
+# MuJoCo Playground stack — pinned after verified install
+# Python 3.12, macOS arm64 (Apple M4), JAX CPU
+# Env: _local/mujoco-venv
+#
+# Install:
+#   uv venv --python 3.12 _local/mujoco-venv
+#   source _local/mujoco-venv/bin/activate
+#   uv pip install -r requirements.txt
+# Optional: export JAX_PLATFORMS=cpu
+
+# Core stack
+playground==0.2.0
+mujoco==3.17.0
+mujoco-mjx==3.17.0
+brax==0.14.2
+
+# JAX / learning deps pulled by the stack
+jax==0.12.0.1
+jaxlib==0.12.0.1
+flax==0.12.12
+optax==0.2.8
+orbax-checkpoint==0.12.8
+warp-lang==1.18.0
+
+# Supporting runtime pins (verified with the install above)
+absl-py==2.5.1
+etils==1.14.0
+glfw==2.11.0
+jaxopt==0.8.5
+lxml==6.1.3
+mediapy==1.2.7
+ml-collections==1.1.0
+ml-dtypes==0.6.0
+numpy==2.5.4
+PyOpenGL==3.1.10
+scipy==1.18.1
+tqdm==4.70.1
+trimesh==5.2.0

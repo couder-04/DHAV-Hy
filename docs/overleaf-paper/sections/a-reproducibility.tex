@@ -1,0 +1,78 @@
+\section{Reproducibility and source register}\label{sec:reproducibility}
+
+For release, record the hashes of the exported policy and its deployment descriptor, then verify sequential inference parity across history backfill, resets and command transitions \cite{guidelines}.
+
+\subsection{Deployment descriptor}\label{sec:descriptor}
+Each checkpoint ships with a descriptor, \texttt{deploy.yaml}, which the organiser's runner uses to map observations to policy input and actions to motor targets. Table~\ref{tab:descriptor} compares the organiser's template with the 5 December package: damping gains, history length, wheel clip and forward speed range differ. The runner ignores the speed fields, so they document the trained range. State kept between calls must be declared in the descriptor and cleared by \texttt{reset()}; the runner resets only a declared estimator \cite{guidelines,organiser-rulings}.
+
+\begin{table}[!tp]
+\centering\small
+\caption{Deployment descriptor (schema~2): organiser template and the 5 December submission.}\label{tab:descriptor}
+\begin{tabularx}{\linewidth}{@{}L{0.30\linewidth}YY@{}}
+\toprule
+Field & Template & Submitted \\
+\midrule
+Nominal pose & \multicolumn{2}{l}{level stance, base at 0.44049~m} \\
+$K_p$ per leg & 40, 40, 40, 0 & 40, 40, 40, 0 \\
+$K_d$ per leg & 1, 1, 1, 0.5 & 1.15, 0.2, 0.05, 0.9 \\
+Effort limit (N\,m) & 40, 40, 80, 14 & 40, 40, 80, 14 \\
+Action scale & 0.125, 0.25, 0.25; wheel 5.0 & same \\
+Wheel clip & $\pm45$~rad/s & $\pm60$~rad/s \\
+History & 6 frames of 60 (360 inputs) & 10 frames of 60 (600 inputs) \\
+Policy / sim step & 0.02 / 0.005~s & same \\
+$v_x$ command range & $-1.0$ to 0.5~m/s & $-0.5$ to 8.0~m/s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Software verification}\label{sec:tests}
+The harnesses, plant models and infrastructure have 1,491 automated test functions outside training. Only the HIL suite (313 tests) was run in full for this report: 326 of 328 collected tests passed. The two failures stem from a 20~ms command-to-motor floor added to the plant later. The evaluation, simulator-bench and job-farm suites were collected without errors but not run. Tests pin physical constants: the P50 envelope (13.834~N\,m at 20~rad/s on the hip, 27.668~N\,m at 10~rad/s on the knee), plateaus of 38.71 and 77.42~N\,m, the 14~N\,m, 34~rad/s wheel, the 22.914~kg mass and the 0.086~m wheel radius \cite{hil-notes,harness-register}.
+
+\subsection{Experiment record}
+An experiment record needs a question, the changed factors, a baseline, code revision, effective config, seeds, model and descriptor hashes, simulator version, evaluation protocol, per-case logs and the selection outcome. Latency is reported as median and tail with defined timing boundaries.
+
+For an instrumented mechanical energy proxy use $\mathrm{CoT}_{\rm mech}=\int \sum_i |\tau_i\dot q_i|\,dt/(mg\,d)$ for path length $d>0$, stating the interval and joints included. B0's C11 cost in Table~\ref{tab:b0-costs} is its per-tick training proxy.
+
+\subsection{Assets and licences}
+\begin{table*}[!tp]
+\centering\small
+\caption{Papers, codebases, pretrained models and datasets used, with licences \cite{guidelines}.}\label{tab:licences}
+\begin{tabularx}{\linewidth}{@{}L{0.27\linewidth}Y@{}}
+\toprule
+Asset or code & Source terms and use \\
+\midrule
+DHAV-Hy description & xTerra DHAV-Hy Robot Description License: competition and non-commercial research use, redistribution restricted \cite{licences}. \\
+Starter-kit derivatives & Apache-2.0 for code outside the robot asset carve-out \cite{licences}. \\
+MuJoCo, MuJoCo Warp, Warp, mjlab & Apache-2.0; simulator and training dependencies \cite{licences}. \\
+RSL-RL & BSD-3-Clause; PPO training \cite{licences}. \\
+PyTorch, NumPy, Gymnasium & BSD-style (PyTorch, NumPy), MIT (Gymnasium) \cite{licences}. \\
+xfarm & MIT; training and evaluation infrastructure. \\
+Isaac Sim and PhysX & NVIDIA Isaac Sim terms; PhysX BSD-3-Clause. Used only for the cross-engine check in Section~\ref{sec:transfer-validation} \cite{nvidia2025isaac}. \\
+Public pretrained models and datasets & None. Every checkpoint and dataset was trained or collected by the team in simulation. \\
+Papers and thesis & Method context only; no paper figures. The thesis permits non-commercial use \cite{hybrid-planning}. \\
+Team checkpoints and synthetic data & Contributor, origin, parent checkpoint, collection simulator and permitted redistribution are to be recorded for each model or dataset in the frozen candidate. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Compliance with the challenge rules}\label{sec:compliance}
+Table~\ref{tab:compliance} maps each rule to the design choice that meets it \cite{guidelines}.
+
+\begin{table}[!tp]
+\centering\small
+\caption{Rules of engagement and how the design meets them; the checks must be confirmed for the frozen \texttt{final.pt}.}\label{tab:compliance}
+\begin{tabularx}{\linewidth}{@{}L{0.32\linewidth}Y@{}}
+\toprule
+Rule & How it is met \\
+\midrule
+One policy for the whole run, no switching & One exported network; no mode switch. \\
+No perceptive input at deployment & Inputs are joint states, IMU and velocity command only. \\
+Privileged information only in training & Simulator state enters only the asymmetric critic and estimator labels, not the exported policy. \\
+Friction not assumed fixed & Randomised in training and every transfer profile (Section~\ref{sec:transfer-validation}). \\
+Interface unchanged: 16 outputs at 50~Hz & 12 leg position and four wheel velocity targets every 20~ms, official gains. \\
+Real time on Raspberry Pi-class compute & Timed on a Raspberry Pi 4B (Table~\ref{tab:pi-latency}); the release checkpoint still needs its own run. \\
+No tuning to the hidden evaluation & Training and selection use our own replay and published organiser scenarios only. \\
+Reproducible \texttt{final.pt} & Scripts, configurations, seeds and logs are to be frozen with the release. \\
+\bottomrule
+\end{tabularx}
+\end{table}

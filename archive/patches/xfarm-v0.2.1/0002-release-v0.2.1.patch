@@ -1,0 +1,49 @@
+From 908138a7370d2c1b6b36ae59278ff9fd7d15a29e Mon Sep 17 00:00:00 2001
+From: energy-dust <noreply@energy-dust.dev>
+Date: Tue, 3 Nov 2026 22:47:46 +0530
+Subject: [PATCH 2/2] release: v0.2.1
+
+Version bump; uv.lock: only the xfarm version line changes.
+---
+ pyproject.toml    | 2 +-
+ uv.lock           | 2 +-
+ xfarm/__init__.py | 2 +-
+ 3 files changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/pyproject.toml b/pyproject.toml
+index ba7d6e6..0c6843b 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -1,6 +1,6 @@
+ [project]
+ name = "xfarm"
+-version = "0.2.0"
++version = "0.2.1"
+ description = "Decentralized PPO training + evaluation farm for the DHAV-Hy wheeled-legged quadruped."
+ readme = "README.md"
+ requires-python = ">=3.10,<3.14"
+diff --git a/uv.lock b/uv.lock
+index 548a089..3059724 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -4537,7 +4537,7 @@ wheels = [
+ 
+ [[package]]
+ name = "xfarm"
+-version = "0.2.0"
++version = "0.2.1"
+ source = { editable = "." }
+ dependencies = [
+     { name = "cryptography" },
+diff --git a/xfarm/__init__.py b/xfarm/__init__.py
+index d2d3081..89df375 100644
+--- a/xfarm/__init__.py
++++ b/xfarm/__init__.py
+@@ -1,3 +1,3 @@
+ """xfarm: decentralized PPO training + evaluation farm for the DHAV-Hy quadruped."""
+ 
+-__version__ = "0.2.0"
++__version__ = "0.2.1"
+-- 
+2.47.3
+

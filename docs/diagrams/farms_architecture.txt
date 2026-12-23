@@ -1,0 +1,130 @@
+═══════════════════════════════════════════════════════════════════════════════
+                    TEAM COMPUTE FARMS (merged)  +  vast.ai
+═══════════════════════════════════════════════════════════════════════════════
+
+Sources: xfarm/README.md, GPU_Runner/docs/ARCHITECTURE.md,
+         deep_arch/deep/jobs/vast/, ops_kit/isaac/, D09_ops_infra_writeup.md
+
+                        ┌──────────────────────────┐
+                        │     DEVELOPER LAPTOPS     │
+                        │  experiments / cards /    │
+                        │  deep.jobs.vast presets   │
+                        └────────────┬─────────────┘
+        ┌───────────────┬────────────┼────────────┬────────────────┐
+        │               │            │            │                │
+        ▼               ▼            ▼            ▼                ▼
+ ┌────────────┐  ┌────────────┐  ┌─────────┐  ┌──────────┐  ┌────────────┐
+ │   xfarm    │  │   Kaggle   │  │  PARAM  │  │ vast.ai  │  │  Colab /   │
+ │ locomotion │  │   farm     │  │  queue  │  │  Pulsar  │  │  local     │
+ │   (PPO)    │  │ Experiment │  │GPU_Run- │  │ deep S2/ │  │  (xfarm    │
+ │            │  │   -Farm    │  │  ner    │  │ S3/S4 +  │  │   smoke)   │
+ │            │  │  (T4 DL)   │  │ (A100)  │  │ Isaac    │  │            │
+ └─────┬──────┘  └─────┬──────┘  └────┬────┘  └────┬─────┘  └────────────┘
+       │               │              │            │
+       │ git queue      │ git cards    │ GitHub →   │ python -m
+       │ job JSON      │ + releases   │ Mac bridge │ deep.jobs.vast
+       │ ledger        │              │ → login    │ --preset …
+       ▼               ▼              ▼            │ --max-$/h --max-h
+ ┌────────────┐  ┌────────────┐  ┌──────────┐     │ [--execute]
+ │ xfarm      │  │ farm       │  │dispatcher│     │
+ │ worker     │  │ worker     │  │.py 60s   │     │
+ │ claim=git  │  │ (T4 pool)  │  │screen    │     │
+ └─────┬──────┘  └─────┬──────┘  └────┬─────┘     │
+       │               │              │            │
+       │               │              │            │ find → create →
+       │               │              │            │ stage secrets →
+       │               │              │            │ launch → fetch
+       ▼               ▼              ▼            ▼
+╔════════════════════════════════╗        ┌──────────────────────────────┐
+║     SHARED KAGGLE T4 POOL      ║        │  vast.ai  (pay $/h, 1 acct)  │
+║  xfarm + Experiment-Farm       ║        │  no account pool · cost guard│
+║  encrypted pool.enc · 30h/wk   ║        │  self destroy/stop on finish │
+╚══════════════╤═════════════════╝        │                              │
+       ┌───────┴───────┐                  │  presets (deep_arch):        │
+       ▼               ▼                  │   box_a  4–8×5090  S2 r4     │
+┌────────────┐  ┌────────────┐            │   box_b  1–2×5090  S4 smoke  │
+│ xfarm job  │  │ Kaggle-farm│            │   probe  1×5090    <1 h      │
+│ run-job    │  │ run.py     │            │   cpu_collect  64–128c S2    │
+│ TRAIN+EVAL │  │ fine-tune  │            │   cpu_s3       64–128c S3    │
+│ → final.pt │  │ → topk.json│            │                              │
+│ envsuite   │  │ → result.j │            │  on-instance:                │
+└─────┬──────┘  └─────┬──────┘            │   setup_instance.sh          │
+      │               │                   │   git clone (deploy key)     │
+      │               │                   │   uv sync → run_command      │
+      │               │                   │   watchdog @ max_hours       │
+      │               │                   └───────┬──────────────────────┘
+      │               │                           │
+      │               │              ┌────────────┴────────────┐
+      │               │              │                         │
+      │               │              ▼                         ▼
+      │               │     ┌────────────────┐      ┌────────────────────┐
+      │               │     │ Kaggle RELAY   │      │ ops_kit/isaac      │
+      │               │     │ (private ds)   │      │ manual Vast rent   │
+      │               │     │ pull data in   │      │ RTX 4090/L40S/     │
+      │               │     │ push ckpt/out  │      │ 6000Ada            │
+      │               │     │ every ~15 min  │      │ Isaac Sim 5.1 eval │
+      │               │     └───────┬────────┘      └────────────────────┘
+      │               │             │
+      │               │             │  also: vastai copy results → laptop
+      │               │             ▼
+      │               │     ┌────────────────┐
+      │               │     │ deep results/  │
+      │               │     │ S2/S3/S4 arts  │
+      │               │     └────────────────┘
+      │               │
+      ▼               ▼
+┌────────────┐  ┌─────────────────────────────────────────┐
+│  envsuite  │  │         SHARED SCORER  coarse-1          │
+│  0–100     │  │  (Kaggle farm ↔ PARAM only)              │
+└─────┬──────┘  └──────────────────┬──────────────────────┘
+      │                            │
+      ▼                            ▼
+┌────────────┐              ┌────────────────┐
+│ benchmarks │              │ MASTER.md      │
+│ LEADERBOARD│              │ PARAM public/  │
+└─────┬──────┘              └───────┬────────┘
+      │                             │
+      │ xfarm promote               │ farm-param promote
+      ▼                             ▼
+┌────────────┐              ┌────────────────┐        ┌────────────────┐
+│ PARAM full │              │ PARAM A100     │        │ vast.ai GPU    │
+│ loco sbatch│              │ full / confirm │        │ (parallel path │
+└─────┬──────┘              └────────────────┘        │  not promote)  │
+      │                                               └────────────────┘
+      ▼
+┌────────────────────────────────────────┐
+│ HIL / ROBOT                            │
+│ body.py ←UDP→ Pi onboard.py            │
+│ final.pt + deploy.yaml → submission/   │
+└────────────────────────────────────────┘
+
+
+ PARAM (detail)
+   bridge Mac syncs cards/releases in, redacted public/ out
+   dispatcher: smoke → approve → screen → confirm → done
+   SLURM pilot: 1 alloc/node, pack ≤5 jobs/GPU by VRAM
+
+
+ vast.ai JOB FLOW  (deep_arch / pulsar_works)
+   laptop:  find offer → create instance → copy setup+secrets
+        → ssh/onstart: setup_instance.sh
+   box:     cost guard → clone → uv sync
+        → Kaggle relay PULL data
+        → run (round4_chain / probe / s4_smoke / collection / s3)
+        → periodic Kaggle relay PUSH checkpoints
+        → PUSH results → destroy (ok) or stop (push fail)
+   laptop:  vastai copy /workspace/results → results_<label>/
+
+
+ WHERE THEY MEET
+   · Kaggle T4 pool ........ xfarm train/eval + Experiment-Farm screens
+   · Kaggle as RELAY ds .... vast.ai data in / ckpt+results out (not training)
+   · PARAM ................. promote target for xfarm + Kaggle-farm cards
+   · vast.ai ............... independent $/h path for Pulsar deep + Isaac;
+                             NOT on xfarm queue; NOT coarse-1 board
+
+
+ LIFECYCLES
+   xfarm:        new → smoke → submit → claim → train → eval → publish → promote
+   Kaggle+PARAM: push card → validate → smoke → approve → screen → confirm → done
+   vast.ai:      plan (dry) → find → create → launch → fetch  [cost-capped]

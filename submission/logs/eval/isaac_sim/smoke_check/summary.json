@@ -1,0 +1,29 @@
+{
+  "cells": [
+    {
+      "scenario": "smoke_flat_10s",
+      "profile": "ideal",
+      "label": "vx=1",
+      "material": "baseline",
+      "slope_deg": 0.0,
+      "ground_models": {},
+      "episodes": 1,
+      "success_rate": 1.0,
+      "fall_rate": 0.0,
+      "rmse_vx": 0.09701746871551534,
+      "rmse_vy": 0.0022626743673260182,
+      "rmse_wz": 0.0031497615581577453,
+      "peak_vx": 1.1216283378120269,
+      "cost_of_transport": 0.0468041655942466,
+      "energy_j": 80.29279375439795,
+      "peak_tilt_deg": 3.4987860853428194
+    }
+  ],
+  "totals": {
+    "smoke_flat_10s|ideal": {
+      "episodes": 1,
+      "falls": 0
+    }
+  },
+  "episodes": 1
+}

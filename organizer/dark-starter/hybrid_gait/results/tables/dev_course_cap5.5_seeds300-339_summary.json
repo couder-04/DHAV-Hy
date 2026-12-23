@@ -1,0 +1,55 @@
+{
+ "dash": {
+  "runs": 40,
+  "falls": 3,
+  "falls_str": "3/40 (<=18.3 %)",
+  "falls_loaded": 3,
+  "terminations": {
+   "completed": 36,
+   "tilt": 3,
+   "lane_exit": 1
+  },
+  "lane_exits": 1,
+  "lane_exits_str": "1/40 (<=11.3 %)",
+  "finished": 35,
+  "t100_median": 24.699999999985465,
+  "stop_dist_median": 1.46707424419018,
+  "failed_seeds": [
+   [
+    303,
+    "tilt"
+   ],
+   [
+    305,
+    "tilt"
+   ],
+   [
+    315,
+    "tilt"
+   ],
+   [
+    323,
+    "lane_exit"
+   ]
+  ]
+ },
+ "stand": {
+  "runs": 40,
+  "falls": 0,
+  "falls_str": "0/40 (<=7.2 %)",
+  "falls_loaded": 0,
+  "terminations": {
+   "timeout": 40
+  },
+  "creep_median_m": 0.11261347612856218
+ },
+ "all": {
+  "runs": 80,
+  "falls": 3,
+  "falls_str": "3/80 (<=9.4 %)"
+ },
+ "seconds": 148,
+ "policy": "<WORK>/runs/t19/arms/cap5.5/final.pt",
+ "full_stick_vx": 6.0,
+ "full_stick_source": "deploy.yaml"
+}

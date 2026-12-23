@@ -1,0 +1,11 @@
+goal: Train DHAV-Hy round 12 unified pure RL (from scratch)
+submitter: team
+code: release-src/train-dhav-r12-unified-20261116-044038
+command: python train_job.py dhav-r12-unified
+est_hours: 32.29
+bots: 16000
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: rudra

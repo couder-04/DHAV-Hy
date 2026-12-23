@@ -1,0 +1,9 @@
+goal: Fast vectorized S2 (ESIKF+GMO, beta-NLL, SwAV) and S3 (conformal CVaR shield + active roll banking) suite on a100
+submitter: builder
+code: release-src/pulsar-s2-s3
+command: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m pulsar_policy.a100_s2_s3_suite --require-cuda --workers 8 --train-eps 360 --val-eps 90 --ood-eps 90 --epochs 35 --out $XTERRA_OUT
+est_hours: 1.0
+est_vram_gib: 3.0
+gpus: 1
+cpus: 8
+server: a100

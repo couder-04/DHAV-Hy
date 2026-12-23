@@ -1,0 +1,157 @@
+# Reference catalog of wheel-legged projects discussed during environment
+# research. These upstream task IDs are not registered DHAV-Hy tasks: they use
+# different robots, asset licenses, simulator APIs, and often action spaces.
+# Use the `dhav_scenario` field only as a training/evaluation analogue, not as
+# proof that the upstream task has been ported.
+schema_version: 1
+robot: DHAV-Hy
+upstream_projects:
+  - id: quadrrl
+    url: https://github.com/lbnmahs/quadrrl
+    simulator: Isaac Lab / Isaac Sim
+    upstream_robot_tasks:
+      - task: Quadrrl-Velocity-Rough-Unitree-Go2W-v0
+        robot: Unitree Go2W
+        dhav_scenario: rough_10cm
+      - task: Quadrrl-Velocity-Rough-Unitree-B2W-v0
+        robot: Unitree B2W
+        dhav_scenario: rough_10cm
+      - task: Quadrrl-Velocity-Rough-Deeprobotics-M20-v0
+        robot: Deeprobotics M20
+        dhav_scenario: rough_10cm
+      - task: Quadrrl-Velocity-Rough-ZSIBot-ZSL1W-v0
+        robot: Zsibot ZSL1W
+        dhav_scenario: rough_10cm
+
+  - id: robot_lab
+    url: https://github.com/SJTU-MKH/robot_lab
+    simulator: Isaac Lab / Isaac Sim
+    upstream_robot_tasks:
+      - task: RobotLab-Isaac-Velocity-Rough-Unitree-Go2W-v0
+        robot: Unitree Go2W
+        dhav_scenario: rough_10cm
+      - task: RobotLab-Isaac-Velocity-Rough-Unitree-B2W-v0
+        robot: Unitree B2W
+        dhav_scenario: rough_10cm
+      - task: RobotLab-Isaac-Velocity-Rough-Deeprobotics-M20-v0
+        robot: Deeprobotics M20
+        dhav_scenario: rough_10cm
+      - task: RobotLab-Isaac-Velocity-Rough-DDTRobot-Tita-v0
+        robot: DDTRobot Tita
+        dhav_scenario: rough_10cm
+      - task: RobotLab-Isaac-Velocity-Rough-Zsibot-ZSL1W-v0
+        robot: Zsibot ZSL1W
+        dhav_scenario: rough_10cm
+      - task: RobotLab-Isaac-Velocity-Rough-MagicLab-Dog-W-v0
+        robot: Magiclab MagicDog-W
+        dhav_scenario: rough_10cm
+
+  - id: wheel_legged_lab
+    url: https://github.com/zyicome/Wheel-Legged-Lab
+    simulator: Isaac Lab / Isaac Sim
+    note: Two-leg, two-wheel open-chain robot; task concepts need adaptation to DHAV-Hy.
+    upstream_robot_tasks:
+      - task: Wheel-Legged-Flat-v0
+        robot: Open-chain wheel-legged robot
+        dhav_scenario: flat_tracking
+      - task: Wheel-Legged-Jump-Flat-v0
+        robot: Open-chain wheel-legged robot
+        dhav_scenario: null
+      - task: Wheel-Legged-Jump-High-Landing-Flat-v0
+        robot: Open-chain wheel-legged robot
+        dhav_scenario: null
+      - task: Wheel-Legged-Jump-Clearance-Flat-v0
+        robot: Open-chain wheel-legged robot
+        dhav_scenario: null
+      - task: Wheel-Legged-Jump-Moving-Flat-v0
+        robot: Open-chain wheel-legged robot
+        dhav_scenario: null
+      - task: Wheel-Legged-Jump-Moving-Curriculum-Flat-v0
+        robot: Open-chain wheel-legged robot
+        dhav_scenario: null
+      - task: Wheel-Legged-Jump-Target-Landing-Flat-v0
+        robot: Open-chain wheel-legged robot
+        dhav_scenario: null
+      - task: Wheel-Legged-Jump-Obstacle-Oracle-Flat-v0
+        robot: Open-chain wheel-legged robot
+        dhav_scenario: stress_obstacle
+      - task: Wheel-Legged-Jump-Obstacle-Perceptive-Flat-v0
+        robot: Open-chain wheel-legged robot
+        dhav_scenario: stress_obstacle
+
+  - id: wheel_legged_gym
+    url: https://github.com/clearlab-sustech/Wheel-Legged-Gym
+    simulator: Isaac Gym
+    upstream_robot_tasks:
+      - task: wheel_legged
+        robot: Five-bar wheel-legged robot
+        dhav_scenario: rough_10cm
+      - task: wheel_legged_vmc
+        robot: Five-bar wheel-legged robot
+        dhav_scenario: rough_10cm
+      - task: wheel_legged_vmc_flat
+        robot: Five-bar wheel-legged robot
+        dhav_scenario: flat_tracking
+
+  - id: go2w_rl_gym
+    url: https://github.com/kjzju/go2w_rl_gym
+    simulator: Isaac Gym / legged_gym
+    upstream_robot_tasks:
+      - task: go2
+        robot: Unitree Go2W
+        dhav_scenario: rough_10cm
+
+  - id: wheel_quadruped_genesis
+    url: https://github.com/EmberLuo/wheel_quadruped_genesis
+    simulator: Genesis
+    upstream_robot_tasks:
+      - task: WheelLeggedEnv
+        robot: Unitree B2W
+        dhav_scenario: rough_10cm
+      - task: WheelLeggedEnv
+        robot: Unitree Go2W
+        dhav_scenario: rough_10cm
+
+# Select one or more of these native DHAV-Hy scenarios for the MJLab adapter.
+# The adapter currently trains/evaluates one course per environment config;
+# run separate configs for multiple selected courses.
+dhav_scenarios:
+  - flat_speed_sweep
+  - flat_tracking
+  - rough_5cm
+  - rough_10cm
+  - steps_10cm
+  - slopes_15deg
+  - push_recovery
+  - payload_shift
+  - low_friction
+  - mixed_course
+  - dash_100m
+  - dash_100m_grass
+  - dash_100m_marble
+  - stand_push_250n
+  - slopes_25deg
+  - lateral_shuffle
+  - cmd_sweep_flat
+  - terrain_sweep_flat
+  - terrain_sweep_uneven
+  - terrain_sweep_stairs
+  - top_speed_fine
+  - dash_standing
+  - dash_standing_payload
+  - turn_at_speed
+  - composite_60s
+  - stress_payload_mass
+  - stress_payload_com
+  - stress_voltage
+  - stress_kt
+  - stress_kp
+  - stress_cmd_delay
+  - stress_obs_delay
+  - stress_friction
+  - stress_push
+  - stress_rolling
+  - stress_obstacle
+  - stress_slope
+  - stress_stairs
+  - stress_drop

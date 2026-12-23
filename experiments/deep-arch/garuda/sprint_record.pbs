@@ -1,0 +1,28 @@
+#!/bin/bash
+# Sprint recording for the fast-gait references (M0.13, D85, job D), written, not yet run:
+# qsub -v POLICY=dark_c787840,RUN_NAME=sprint_c787840 garuda/sprint_record.pbs
+# The policy runs at ITS OWN deploy.yaml gains; never a submission.
+#PBS -N sprint_record
+#PBS -q workq
+#PBS -l select=1:ncpus=2:mem=8gb
+#PBS -l walltime=02:00:00
+#PBS -j oe
+set -euo pipefail
+ROOT="${PULSAR_ROOT:-$HOME/robot_interIIT}"
+SOURCE="$ROOT/${S3_SOURCE:-pulsar_design}"
+POLICY="${POLICY:?set POLICY (folder under s3_policies with final.pt + deploy.yaml)}"
+OUT="s3_runs/${RUN_NAME:?set RUN_NAME}"
+[[ ! -e "$ROOT/$OUT" ]] || { echo "refusing to overwrite $ROOT/$OUT"; exit 2; }
+export UDOCKER_DIR="$ROOT/.udocker"
+"$ROOT/udocker-1.3.17/udocker/udocker" run --nobanner -v "$ROOT:/work" \
+    -e WORK_DIR="/work/${SOURCE#"$ROOT/"}" -e POLICY="$POLICY" -e OUT="$OUT" \
+    -e SPEEDS="${SPEEDS:-6,7,8,9}" -e RUNS="${RUNS:-10}" -e DURATION_S="${DURATION_S:-20}" \
+    -e OMP_NUM_THREADS=1 -e PYTHONUNBUFFERED=1 -e MUJOCO_GL=glfw s2py bash -s <<'IN'
+set -euo pipefail
+cd "$WORK_DIR"
+/work/venv312/bin/python -m deep.s4.references.sprint_recorder --scripts /work/stack/scripts \
+    --policy-dir "/work/s3_policies/$POLICY" --out "/work/$OUT/recording" \
+    --speeds "$SPEEDS" --runs "$RUNS" --duration-s "$DURATION_S"
+exec /work/venv312/bin/python -m deep.s4.references.gait_cycle "/work/$OUT/recording" \
+    "/work/$OUT/references.json"
+IN

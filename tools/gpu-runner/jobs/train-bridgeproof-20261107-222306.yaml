@@ -1,0 +1,11 @@
+goal: Train bridgeproof
+submitter: team
+code: release-src/train-bridgeproof-20261107-222306
+command: python train_job.py bridgeproof
+est_hours: 0.01
+bots: 256
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

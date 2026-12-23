@@ -1,0 +1,198 @@
+<title>Stage 2 State</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#f7f6f2;--card:#ffffff;--fg:#1e2124;--muted:#5d6268;--line:#dcd9d1;--accent:#1f5f8b;--ok:#2d6a3e;--warn:#9a5b00;--bad:#a3302a;--hl:#fff3c4;--hlfg:#3a2f00;--code:#f0eee8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181b;--card:#1d2125;--fg:#e6e4df;--muted:#a3a7ac;--line:#33383d;--accent:#7fb6dd;--ok:#7cc48f;--warn:#e0a84a;--bad:#ee8a82;--hl:#3a3218;--hlfg:#f3e2a6;--code:#24292e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181b;--card:#1d2125;--fg:#e6e4df;--muted:#a3a7ac;--line:#33383d;--accent:#7fb6dd;--ok:#7cc48f;--warn:#e0a84a;--bad:#ee8a82;--hl:#3a3218;--hlfg:#f3e2a6;--code:#24292e;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 "IBM Plex Sans",system-ui,sans-serif;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 64px}
+main{max-width:800px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:2rem}h2{font-size:1.4rem;border-top:1px solid var(--line);padding-top:24px}h3{font-size:1.1rem}
+p,ul,ol{margin:0}section{display:flex;flex-direction:column;gap:12px;min-width:0}
+ul,ol{padding-left:1.3em;display:flex;flex-direction:column;gap:4px}
+.lede{color:var(--muted)}
+code{font-family:"IBM Plex Mono",monospace;font-size:.86em;background:var(--code);border-radius:4px;padding:0 4px}
+pre{font:13px/1.5 "IBM Plex Mono",monospace;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;margin:0}
+.remember{background:var(--hl);color:var(--hlfg);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:8px}
+.remember h3{font-size:1rem;letter-spacing:.06em;text-transform:uppercase}
+.tag{font:500 .72rem "IBM Plex Mono",monospace;letter-spacing:.04em;padding:1px 6px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.9rem}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+td.n{font-family:"IBM Plex Mono",monospace;font-size:.85rem;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.src{color:var(--muted);font-size:.85rem}
+</style>
+<main>
+<header style="display:flex;flex-direction:column;gap:8px">
+<h1>Stage 2: where it stands, 21 Nov</h1>
+<p class="lede">Stage 2 ("feel the world") guesses hidden values from the frame history, each with a "how sure" spread (D17). This page covers what E13 measured, what is wrong with our own test (found by turning the Sai audit on ourselves), and what is left for you to decide. Nothing new was run; every number is from <code>results/stage2/*_E13_400.json</code> or worked out from our code.</p>
+</header>
+
+<section>
+<h2>1. The E13 setup</h2>
+<p class="src"><code>design/tools/stage2a_identify.py</code>, script md5 e1a41cac, Kaggle <code>pulsar-stage2a</code></p>
+<ul>
+<li><b>Driver:</b> dark F3v7, through the team evaluator's own <code>rollout</code> (<code>dark/scripts/eval_policy_dhav1w.py:315</code>). So PD is recomputed every physics substep, exactly as in evaluation.</li>
+<li><b>Worlds:</b> 400 episodes of 6 s each, one random world per episode (lines 113–115):
+<ul>
+<li>grip ×U(0.3, 1.2) on every geom;</li>
+<li>payload U(0, 10) kg;</li>
+<li>slope U(−10, 10)°, a real floor tilt, checked to within 0.5° (lines 119–126);</li>
+<li>motor strength U(0.8, 1.0), applied to the effort and saturation limits;</li>
+<li>a push in half the episodes: 100–200 N for 0.2 s, sideways or forward;</li>
+<li>command v<sub>x</sub> U(0, 6.5), v<sub>y</sub> and ω<sub>z</sub> U(−0.3, 0.3).</li>
+</ul></li>
+<li><b>Split by episode:</b> 80 test episodes are never seen in training (line 218). Early stopping uses a separate 20 % of the training episodes (lines 328–330). History windows never cross an episode boundary and are not padded: the first L−1 steps are dropped (line 209).</li>
+<li><b>Model:</b> MLP (inputs → 256 → 128 → 2×37), Gaussian NLL, targets z-scored on the fit set, AdamW 1e-3, up to 60 epochs, patience 8 (lines 324–356). A ridge regression on the same inputs is reported next to it, as a linear baseline.</li>
+</ul>
+</section>
+
+<section>
+<h2>2. E13 numbers (50 frames, no command input, 80 test episodes)</h2>
+<div class="tw"><table>
+<tr><th>Value</th><th>Network R²</th><th>Linear R²</th><th>RMSE</th><th>Inside ±1σ (nominal 0.683)</th></tr>
+<tr><td>v<sub>x</sub></td><td class="n">0.99</td><td class="n">0.96</td><td class="n">0.185 m/s</td><td class="n">0.61</td></tr>
+<tr><td>v<sub>y</sub></td><td class="n">0.59</td><td class="n">0.42</td><td class="n">0.168 m/s</td><td class="n">0.67</td></tr>
+<tr><td>v<sub>z</sub></td><td class="n">0.88</td><td class="n">0.83</td><td class="n">0.079 m/s</td><td class="n">0.54</td></tr>
+<tr><td>Height above floor</td><td class="n">0.97</td><td class="n">0.96</td><td class="n">0.010 m</td><td class="n">0.76</td></tr>
+<tr><td>Slips ×4 (m/s)</td><td class="n">0.92–0.95</td><td class="n">0.88–0.91</td><td class="n">0.30–0.33 m/s</td><td class="n">0.55–0.65</td></tr>
+<tr><td>Wheel contact ×4</td><td class="n">0.24–0.33</td><td class="n">0.26–0.38</td><td class="n">0.41–0.43</td><td class="n">0.64–0.67</td></tr>
+<tr><td>Torque use, 16 joints</td><td class="n">0.67–0.89</td><td class="n">0.64–0.93</td><td class="n">0.04–0.10</td><td class="n">0.50–0.63</td></tr>
+<tr><td>Grip</td><td class="n">0.56</td><td class="n">0.48</td><td class="n">0.164</td><td class="n">0.54</td></tr>
+<tr><td>Payload</td><td class="n">0.76</td><td class="n">0.53</td><td class="n">1.40 kg</td><td class="n">0.54</td></tr>
+<tr><td>Slope</td><td class="n">0.97</td><td class="n">0.94</td><td class="n">0.97°</td><td class="n">0.67</td></tr>
+<tr><td>Motor strength</td><td class="n">−0.05</td><td class="n">−0.26</td><td class="n">0.062</td><td class="n">0.49</td></tr>
+<tr><td>Push force x, y</td><td class="n">0.00</td><td class="n">−0.01 / 0.12</td><td class="n">14–16 N</td><td class="n">0.96–0.98</td></tr>
+<tr><td>Push in the last 0.5 s (0/1)</td><td class="n">0.06</td><td class="n">0.02</td><td class="n">0.244</td><td class="n">0.93</td></tr>
+</table></div>
+<p><b>Consistency checks.</b> For a value that is fixed per episode and drawn uniformly, R² ≈ 1 − (RMSE/σ<sub>prior</sub>)².</p>
+<ul>
+<li>Payload: σ<sub>prior</sub> = 10/√12 = 2.89 kg, so 1 − (1.40/2.89)² = 0.765, against a reported 0.76.</li>
+<li>Slope: σ<sub>prior</sub> = 20/√12 = 5.77°, so 1 − (0.97/5.77)² = 0.972, against 0.97.</li>
+<li>Motor strength: σ<sub>prior</sub> = 0.2/√12 = 0.058. The RMSE of 0.062 is <i>larger</i> than the prior spread, so the network does worse than always guessing 0.9.</li>
+<li>Push flag base rate: 0.5 × 0.7 s / 5 s = 7.0 % of the kept frames (the first second is dropped at L = 50). The log reports 6.8 %.</li>
+</ul>
+<p><b>Error bars (approximate).</b> For per-episode values, the true sample size is the 80 test episodes, not the windows. With SE(R²) ≈ √(4R²(1−R²)²/n) and n = 80, the 95 % ranges are: payload 0.76 ± 0.09, grip 0.56 ± 0.15, slope 0.97 ± 0.01. This formula assumes Gaussian data. The planned bootstrap over episodes replaces it.</p>
+</section>
+
+<section>
+<h2>3. Sai's failure checks, run on our own code</h2>
+<div class="tw"><table>
+<tr><th>Check</th><th>Sai</th><th>E13</th><th>Result</th></tr>
+<tr><td>Split unit</td><td>window</td><td>episode, 80 held out; early stop on other episodes</td><td><span class="tag ok">pass</span></td></tr>
+<tr><td>Episode fingerprint in the input</td><td>command + pose in input</td><td>headline run has no command; with command, height drops 0.97 → 0.79 on held-out episodes (memorising hurts there)</td><td><span class="tag ok">pass</span></td></tr>
+<tr><td>PD rate</td><td>held 20 ms</td><td>evaluator's own rollout, recomputed every substep</td><td><span class="tag ok">pass</span></td></tr>
+<tr><td>Height label</td><td>wrong normal sign</td><td>projected on the floor's own normal (line 160); floor angle checked</td><td><span class="tag ok">pass</span></td></tr>
+<tr><td>Slip label</td><td>body v<sub>x</sub> for all wheels</td><td>wheel-centre velocity along the rolling direction (lines 148–154)</td><td><span class="tag ok">pass</span>, but see 4c</td></tr>
+<tr><td>History padding</td><td>24.5 % padded</td><td>first L−1 steps dropped</td><td><span class="tag ok">pass</span></td></tr>
+<tr><td>Push label timing</td><td>one tick ahead</td><td>same: <code>on</code> is labelled on the tick the force starts (lines 156–158)</td><td><span class="tag warn">same minor issue</span></td></tr>
+<tr><td>Sensor errors and delays</td><td>none</td><td>2e: <code>RealRobot</code> class (lines 37–88)</td><td><span class="tag bad">see 4a</span></td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>4. Problems in our own test</h2>
+
+<div class="card">
+<h3>4a. Command delay cannot be seen in our 2e data <span class="tag bad">test is blind</span></h3>
+<p>The evaluator sets the frame's last-action term from whatever the policy wrapper returns (<code>eval_policy_dhav1w.py:463</code>: <code>last_action = actions.copy()</code>). In 2e our wrapper returns the <i>delayed</i> action (<code>RealRobot.action</code>, lines 86–88: it returns a<sub>t−d</sub>). So with a delay of d ticks:</p>
+<pre>motors get           a_applied(t) = a_sent(t − d)
+frame shows          last_action(t+1) = a_applied(t)        ← our sim
+real robot shows     last_action(t+1) = a_sent(t)           ← what the Pi logs</pre>
+<p>The joints respond to <code>a_applied</code>. In our data, <code>last_action</code> and the joint motion are therefore linked the same way for every d, and the lag the guesser would have to find is not in the frames. On a real robot, the lag shows up as a d-tick shift between <code>last_action</code> and the joint response. (Its cross-correlation peaks at lag d + the PD lag.) The only cue left in our sim is a change in closed-loop behaviour, which is weak. That fits E10 (command delay R² 0.16) and E13 (≈ 0).</p>
+<p><b>So "delays cannot be guessed" is not established.</b> Our test removed the cue.</p>
+<p><b>Fix:</b> <code>RealRobot.frame</code> should write the undelayed a<sub>sent</sub>(t−1) into frame columns 41–56 before building the history. This changes data collection, so it needs a new collect run.</p>
+<p>Observation delay is a different case. It shifts every channel of the frame together, so its only cue is the closed loop. A low R² there may be real.</p>
+</div>
+
+<div class="card">
+<h3>4b. The spread is too small on clean, held-out data <span class="tag warn">over-confident</span></h3>
+<p>For many values, inside ±1σ is 0.49–0.61 against 0.683: v<sub>x</sub> 0.61, v<sub>z</sub> 0.54, grip and payload 0.54, torque use 0.50–0.63. If the errors are Gaussian, a coverage of c means σ<sub>true</sub>/σ<sub>pred</sub> = 1/Φ<sup>−1</sup>((1+c)/2). For c = 0.54 that is 1/0.74 = 1.36, so the spread is about 36 % too small.</p>
+<p><b>Fix (no new data):</b> for each value k, fit one scale factor on the validation episodes:</p>
+<pre>z_i = (y_i − μ_i)/σ_i,   c_k = sqrt(mean_i z_i²),   σ'_k = c_k · σ_k</pre>
+<p>Then check coverage on the test episodes. Stage 3 reads these spreads (D17), so they need to be right before stage 3 uses them.</p>
+</div>
+
+<div class="card">
+<h3>4c. Slip is mostly speed in disguise <span class="tag warn">R² overstates it</span></h3>
+<p>Our label is slip<sub>i</sub> = ω<sub>i</sub>·r − v<sub>c,i</sub>·d̂<sub>roll</sub>. The wheel speed ω<sub>i</sub> is in the frame (columns 25–40, ×0.05), and noise-free in clean runs. So the only unknown is v<sub>c,i</sub>·d̂, which is the wheel centre's forward speed. R² 0.95 then mostly measures speed estimation, not slip detection. A fairer test is to compare against the baseline ŝ<sub>i</sub> = ω<sub>i</sub>r − v̂<sub>x</sub>, using our own v<sub>x</sub> guess. Report what the network adds on top of that, especially in frames with real slip (|s| > 0.2 m/s, say). Offline, no new data needed.</p>
+</div>
+
+<div class="card">
+<h3>4d. Motor strength: the physics says R² ≈ 0 is expected <span class="tag warn">needs one check</span></h3>
+<p>The actuator applies τ = clip(τ*, −s·τ<sub>max</sub>, +s·τ<sub>max</sub>), with s ∈ [0.8, 1.0]. If |τ*| &lt; s·τ<sub>max</sub> for a whole episode, the trajectory is identical for every s. Then p(s | history) = p(s), and no estimator can beat the prior: R² ≤ 0. Only steps where a joint is at its limit carry information about s. With F3v7 at moderate commands, that may be rare.</p>
+<p><b>Check (no new data):</b> group the test episodes by the share of steps with torque use ≥ 0.95 on any joint, and report the motor R² per group. If it rises with saturation, the result is physics, not a weak network. If it stays at 0 even when the joints saturate, the network or the input is the problem.</p>
+</div>
+
+<div class="card">
+<h3>4e. A linear model beats the network on knee torque use <span class="tag warn">training recipe</span></h3>
+<p>Calf torque use: ridge 0.90 / 0.90 / 0.93 / 0.91 against network 0.87 / 0.87 / 0.87 / 0.80. A network that includes the linear map should do at least as well, so this points to under-training (patience 8, early stop on summed NLL across 37 targets, one shared trunk). Payload is the opposite case (0.53 → 0.76), so the network does help somewhere. <b>Fix:</b> check the recipe (longer patience, a learning-rate sweep, or a linear skip connection) before comparing designs in 2c.</p>
+</div>
+
+<div class="card">
+<h3>4f. Push is still undetected <span class="tag warn">wrong tool</span></h3>
+<p>The push flag fires on 6.8 % of frames, and its R² is 0.06. A Gaussian head is the wrong tool for a rare 0/1 event. The planned fix stands: a classifier with class weights, reported as AUC and hit rate at a fixed false-alarm rate. Separately, the force label leads the observation by one tick, the same minor issue as Sai's.</p>
+</div>
+</section>
+
+<section>
+<h2>5. What Sai's audit changes for us</h2>
+<ul>
+<li><b>Nothing in E13 is overturned.</b> His motor strength 0.72 against our ≈ 0 comes from his window split. 4d gives the physical reason ours is ≈ 0.</li>
+<li><b>Worth testing:</b> his multi-scale encoder (6 raw + 10 thinned + 4 summary statistics, 293,540 parameters) against our layered input, on <i>our</i> data, with the same split.</li>
+<li><b>Not reusable as is:</b> his data and labels. They have the height and slip bugs, 50 Hz PD, no falls flagged, and v<sub>x</sub> ≤ 4.74 m/s.</li>
+<li><b>His audit led us to 4a and 4c.</b> "Is the label already in the input?" and "is the cue actually in the frames?" are the checks that found them.</li>
+</ul>
+</section>
+
+<section>
+<h2>6. The work list, by what it costs</h2>
+<p>The raw E13 data (frames, truths, episode ids) lives in the Kaggle <code>pulsar-stage2a</code> output. Only the JSON reports are local. No training on the laptop, so the "offline" items still run on Kaggle, on the saved data.</p>
+<div class="tw"><table>
+<tr><th>Item</th><th>Needs new simulation?</th><th>Answers</th></tr>
+<tr><td>Spread scale factor per value (4b)</td><td>no</td><td>Can stage 3 trust σ?</td></tr>
+<tr><td>Bootstrap error bars over episodes; save predictions</td><td>no</td><td>Real error bars instead of the formula in §2</td></tr>
+<tr><td>Motor R² by saturation share (4d)</td><td>no</td><td>Is motor strength unguessable, or is the network weak?</td></tr>
+<tr><td>Slip against the speed baseline (4c)</td><td>no</td><td>Does the guesser detect slip?</td></tr>
+<tr><td>Push classifier with AUC (4f)</td><td>no</td><td>Can pushes be detected at all?</td></tr>
+<tr><td>Recipe check: network vs linear (4e)</td><td>no</td><td>Is the 2c comparison fair?</td></tr>
+<tr><td>2b slope formula sign: −asin(g<sub>x</sub>)</td><td>no</td><td>Hand-written slope baseline</td></tr>
+<tr><td>Command delay cue in 2e (4a)</td><td><b>yes</b> (2e collect)</td><td>Can delay be guessed? Feeds O22 (D1)</td></tr>
+<tr><td>Commands up to 8 m/s</td><td><b>yes</b></td><td>Guesses in our real speed range</td></tr>
+<tr><td>Multi-scale encoder against layered</td><td>no</td><td>Which history design (D18 / 2c)</td></tr>
+</table></div>
+</section>
+
+<section>
+<h2>7. Your decisions</h2>
+<ol>
+<li><b>Which guesses to keep (O6).</b> On today's evidence:
+<ul>
+<li>Strong: v<sub>x</sub>, height, slope, torque use, and v<sub>z</sub>.</li>
+<li>Usable, with wide error bars: payload and grip.</li>
+<li>Not shown yet: motor strength (waits on 4d), push (waits on 4f), command delay (the test was blind, 4a).</li>
+<li>Weak: v<sub>y</sub> and contacts.</li>
+</ul>
+Do you want to decide now, or after the offline checks?</li>
+<li><b>Order:</b> all the offline checks in one Kaggle run on the saved E13 data first, then one new collect with the delay fix and 8 m/s commands? Or the new collect first?</li>
+<li><b>Budget:</b> E13 took about 70 min on 4 CPUs. The offline checks are small. A new 400 + 400 collect is about the same as E13.</li>
+<li><b>Payload and grip as guesses:</b> keep both, given R² 0.76 ± 0.09 and 0.56 ± 0.15, and given that slope, payload and grip mix (E13 2c)?</li>
+</ol>
+</section>
+
+<div class="remember">
+<h3>Remember</h3>
+<ul>
+<li>E13 holds up against every check that broke Sai's results: episode split, real floor tilt, evaluator PD, no padding.</li>
+<li>Our delay test was blind. The frame showed the delayed action, so the lag cue was gone. "Delay ≈ 0" is not evidence.</li>
+<li>The spreads are too small on clean data: inside ±1σ is 0.49–0.61, against 0.683. A per-value scale factor fixes this without new data.</li>
+<li>Slip R² 0.95 is mostly speed, because wheel speed is already in the input. Motor strength R² ≈ 0 may simply be physics: no saturation, no information.</li>
+<li>Most fixes need no new simulation, only a Kaggle run on the saved E13 data. The delay fix and 8 m/s commands need a new collect.</li>
+</ul>
+</div>
+</main>

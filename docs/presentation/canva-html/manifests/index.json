@@ -1,0 +1,397 @@
+[
+  {
+    "slide": 1,
+    "title": "→ Blend the targets",
+    "elements": 17
+  },
+  {
+    "slide": 2,
+    "title": "What is our Solution",
+    "elements": 4
+  },
+  {
+    "slide": 3,
+    "title": "Breaks Wheel Ceiling",
+    "elements": 10
+  },
+  {
+    "slide": 4,
+    "title": "What is our policy overall",
+    "elements": 3
+  },
+  {
+    "slide": 5,
+    "title": "Speed Estimation architechture at a Glance",
+    "elements": 7
+  },
+  {
+    "slide": 6,
+    "title": "State-dependent routing across 4 experts (ROLL, MID, HIGH, CLIMB) — routes adapt",
+    "elements": 22
+  },
+  {
+    "slide": 7,
+    "title": "Gating at a Glance",
+    "elements": 10
+  },
+  {
+    "slide": 8,
+    "title": "COT Optimisation and Latency",
+    "elements": 5
+  },
+  {
+    "slide": 9,
+    "title": "Final Results & Comparison",
+    "elements": 4
+  },
+  {
+    "slide": 10,
+    "title": "Final Reward Architecture",
+    "elements": 5
+  },
+  {
+    "slide": 11,
+    "title": "Initial 32-term reward stalled at 2.95 m/s; two penalties took 74.8% of signal.",
+    "elements": 6
+  },
+  {
+    "slide": 12,
+    "title": "Gradient-cosine audit proved opposing terms directly cancelled each other out.",
+    "elements": 10
+  },
+  {
+    "slide": 13,
+    "title": "Physical trade-offs broke single-net rewards; capping & 4 experts solved them.",
+    "elements": 13
+  },
+  {
+    "slide": 14,
+    "title": "Reward redesign cut falls 5x, cleared knee end-stop dwell & unlocked 7.5 m/s..",
+    "elements": 6
+  },
+  {
+    "slide": 15,
+    "title": "What the policy senses: delays and noise (MID and HIGH)",
+    "elements": 119
+  },
+  {
+    "slide": 16,
+    "title": "Domain Randomization: the worlds our policy trained on",
+    "elements": 77
+  },
+  {
+    "slide": 17,
+    "title": "The robot's body: what we randomized (MID and HIGH)",
+    "elements": 126
+  },
+  {
+    "slide": 18,
+    "title": "",
+    "elements": 1
+  },
+  {
+    "slide": 19,
+    "title": "Rpi BENCHMARKING",
+    "elements": 31
+  },
+  {
+    "slide": 20,
+    "title": "BENCH ARCHITECTURES 1",
+    "elements": 17
+  },
+  {
+    "slide": 21,
+    "title": "BENCH ARCHITECTURES 2",
+    "elements": 14
+  },
+  {
+    "slide": 22,
+    "title": "BENCHMARK RESULTS (final.pt)",
+    "elements": 127
+  },
+  {
+    "slide": 23,
+    "title": "Isaac Sim: Simulating the 100m dash",
+    "elements": 13
+  },
+  {
+    "slide": 24,
+    "title": "Isaac Sim: Pipeline and Modeling",
+    "elements": 29
+  },
+  {
+    "slide": 25,
+    "title": "Isaac Sim: Realistic environment parameters at a glance",
+    "elements": 35
+  },
+  {
+    "slide": 26,
+    "title": "Isaac Sim results: Final Submitted Policy (100 m dash)",
+    "elements": 65
+  },
+  {
+    "slide": 27,
+    "title": "Why was our policy so fast initially on benchmarks 9.1 vs now after extreme sim ",
+    "elements": 3
+  },
+  {
+    "slide": 28,
+    "title": "Why was our policy so fast initially on benchmarks 9.1 vs now after extreme sim ",
+    "elements": 3
+  },
+  {
+    "slide": 29,
+    "title": "Why was our policy so fast initially on benchmarks 9.1 vs now after extreme sim ",
+    "elements": 3
+  },
+  {
+    "slide": 30,
+    "title": "Training pipeline",
+    "elements": 3
+  },
+  {
+    "slide": 31,
+    "title": "Iterative Pipeline Evolution: Why No Single Architecture Was Enough",
+    "elements": 5
+  },
+  {
+    "slide": 32,
+    "title": "• 1. Self-Collision CBF Barrier (Look-Ahead): Live forward kinematics tracks sam",
+    "elements": 4
+  },
+  {
+    "slide": 33,
+    "title": "From the first submission to final.pt: 4 Nov → 6 Dec",
+    "elements": 42
+  },
+  {
+    "slide": 34,
+    "title": "Why final.pt: 7.5 m/s with 0 falls and 0 self-contact",
+    "elements": 48
+  },
+  {
+    "slide": 35,
+    "title": "Why we submitted this policy",
+    "elements": 4
+  },
+  {
+    "slide": 36,
+    "title": "Improvements",
+    "elements": 9
+  },
+  {
+    "slide": 37,
+    "title": "Conclusion",
+    "elements": 13
+  },
+  {
+    "slide": 38,
+    "title": "References",
+    "elements": 4
+  },
+  {
+    "slide": 39,
+    "title": "Appendix",
+    "elements": 87
+  },
+  {
+    "slide": 40,
+    "title": "Appendix",
+    "elements": 5
+  },
+  {
+    "slide": 41,
+    "title": "Appendix A2: Real motor curves, backlash, and mass uncertainty",
+    "elements": 8
+  },
+  {
+    "slide": 42,
+    "title": "Appendix",
+    "elements": 82
+  },
+  {
+    "slide": 43,
+    "title": "Appendix",
+    "elements": 82
+  },
+  {
+    "slide": 44,
+    "title": "Appendix",
+    "elements": 94
+  },
+  {
+    "slide": 45,
+    "title": "Appendix B4 · Isaac Sim: test cases (108 in 15 groups)",
+    "elements": 3
+  },
+  {
+    "slide": 46,
+    "title": "Appendix C1 · sim2real-bench: fixed runs (1 to 11)",
+    "elements": 3
+  },
+  {
+    "slide": 47,
+    "title": "Appendix C2 · sim2real-bench: fixed runs (12 to 23)",
+    "elements": 3
+  },
+  {
+    "slide": 48,
+    "title": "Appendix C3 · sim2real-bench: stress factors (1 to 22)",
+    "elements": 3
+  },
+  {
+    "slide": 49,
+    "title": "Appendix C4 · sim2real-bench: stress factors (23 to 33)",
+    "elements": 3
+  },
+  {
+    "slide": 50,
+    "title": "Appendix C5 · sim2real-bench: stress factors (34 to 44)",
+    "elements": 3
+  },
+  {
+    "slide": 51,
+    "title": "few Fixed Run cases",
+    "elements": 6
+  },
+  {
+    "slide": 52,
+    "title": "Tracks",
+    "elements": 3
+  },
+  {
+    "slide": 53,
+    "title": "Appendix C8 · sim2real-bench drive world: name to fill",
+    "elements": 2
+  },
+  {
+    "slide": 54,
+    "title": "Speeds",
+    "elements": 3
+  },
+  {
+    "slide": 55,
+    "title": "Gate",
+    "elements": 3
+  },
+  {
+    "slide": 56,
+    "title": "Benchmarks",
+    "elements": 3
+  },
+  {
+    "slide": 57,
+    "title": "Appendix C12 · sim2real-bench drive world: name to fill",
+    "elements": 2
+  },
+  {
+    "slide": 58,
+    "title": "Appendix C13 · sim2real-bench drive world: name to fill",
+    "elements": 2
+  },
+  {
+    "slide": 59,
+    "title": "Appendix D1 · ops/bench: 78 cases",
+    "elements": 3
+  },
+  {
+    "slide": 60,
+    "title": "Appendix E1 · official_bench_package: cases",
+    "elements": 3
+  },
+  {
+    "slide": 61,
+    "title": "Modes",
+    "elements": 3
+  },
+  {
+    "slide": 62,
+    "title": "Filter",
+    "elements": 3
+  },
+  {
+    "slide": 63,
+    "title": "Standard Cases",
+    "elements": 3
+  },
+  {
+    "slide": 64,
+    "title": "Appendix E5 · official_bench_package: name to fill",
+    "elements": 2
+  },
+  {
+    "slide": 65,
+    "title": "Condition Ranges for Monte Carlo case generation",
+    "elements": 3
+  },
+  {
+    "slide": 66,
+    "title": "Appendix E7 · official_bench_package: name to fill",
+    "elements": 3
+  },
+  {
+    "slide": 67,
+    "title": "Scenes",
+    "elements": 8
+  },
+  {
+    "slide": 68,
+    "title": "Appendix F1 · Training terrains (curriculum tile grid: 24 × 24 m, rows 0 to 19)",
+    "elements": 7
+  },
+  {
+    "slide": 69,
+    "title": "Appendix F2 · Testing and benchmark terrains (across our evaluation suites)",
+    "elements": 4
+  },
+  {
+    "slide": 70,
+    "title": "Appendix F3 · Compound scenarios",
+    "elements": 6
+  },
+  {
+    "slide": 71,
+    "title": "Launcher (FLAT)",
+    "elements": 5
+  },
+  {
+    "slide": 72,
+    "title": "Launcher (Terrain)",
+    "elements": 4
+  },
+  {
+    "slide": 73,
+    "title": "Sweep Cases",
+    "elements": 5
+  },
+  {
+    "slide": 74,
+    "title": "organizer cases",
+    "elements": 5
+  },
+  {
+    "slide": 75,
+    "title": "statement cases",
+    "elements": 5
+  },
+  {
+    "slide": 76,
+    "title": "100m dash cases",
+    "elements": 4
+  },
+  {
+    "slide": 77,
+    "title": "Stress Cases",
+    "elements": 4
+  },
+  {
+    "slide": 78,
+    "title": "Results",
+    "elements": 4
+  },
+  {
+    "slide": 79,
+    "title": "Breaks Wheel Ceiling",
+    "elements": 12
+  }
+]

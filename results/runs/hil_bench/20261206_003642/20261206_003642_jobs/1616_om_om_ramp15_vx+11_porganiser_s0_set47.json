@@ -1,0 +1,87 @@
+{
+  "case": {
+    "id": "om/om_ramp15_vx+11",
+    "catalog": "om",
+    "backend": "drive",
+    "scorer": "om",
+    "spec": {
+      "secs": 10.0,
+      "cmd": "0:11,0",
+      "steer": false,
+      "kind": "run",
+      "v": 11.0,
+      "track": 6,
+      "ramp_deg": 15.0,
+      "slope_heading": -0.0
+    },
+    "exact": false,
+    "pin": {},
+    "stress": "",
+    "unscored": ""
+  },
+  "seed": 0,
+  "profile": "organiser",
+  "realism": "eval",
+  "batch": 5,
+  "set_id": 47,
+  "set_name": "edge_tether",
+  "factors": {
+    "cable_drag": 6.0,
+    "cable_tug": 4.0,
+    "air_drag": 1.0,
+    "act_lag_ms": 15.0,
+    "load_sim": "hw",
+    "wheel_max_speed": 34.0,
+    "realism": "eval"
+  },
+  "plan": {
+    "flag": {
+      "act_lag_ms": 15.0,
+      "wheel_vnl": 34.0
+    },
+    "s2r": {},
+    "rz": {
+      "cable_drag_n": 6.0,
+      "cable_tug_std_n": 4.0,
+      "drag_coeff": 1.0
+    },
+    "es": {},
+    "event": {},
+    "pi": {
+      "load_sim": "hw"
+    }
+  },
+  "not_applied": {},
+  "pinned": [
+    "act_lag_ms",
+    "air_drag",
+    "cable_drag",
+    "cable_tug",
+    "load_sim",
+    "wheel_max_speed"
+  ],
+  "excluded": [],
+  "draw": null,
+  "link": {
+    "pi": "10.42.0.2",
+    "sensor_port": 47010,
+    "target_port": 47011,
+    "delay_from": "pi",
+    "fixed_delay_ms": 10.0,
+    "bus_delay_ms": 2.0,
+    "overrun": "late",
+    "clock": "sim",
+    "rig_mode": "subtract"
+  },
+  "notes": [],
+  "organiser_payload": false,
+  "execution": {
+    "policy_sha256": "7b07433f99f59b2cca7e381c625f741b710743f36549d2c6a3d0bc12a44a3c3e",
+    "deploy_sha": "137ed5b703e997c150ea5eb1acdfb213db9e2d79cda78d5261853376e31e6818",
+    "threads": 1,
+    "load_sim": "hw"
+  },
+  "policy": "../../light-matter/FINAL_V3_ORIG_STAIR_V2_BUNDLE/policy/final.pt",
+  "stress": [],
+  "ideal": ""
+}

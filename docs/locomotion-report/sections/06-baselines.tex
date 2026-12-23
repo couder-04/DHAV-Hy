@@ -1,0 +1,466 @@
+\graphicspath{{./}{figures/}{images/}{baseline_figures/}}
+
+\section{Baseline policies}\label{sec:baselines}
+\label{sec:reference}
+The staged controller was developed alongside several other controller families, and the team developed candidate controllers in parallel. They serve as baselines and as the source of the release candidate. Table~\ref{tab:method-families} summarises the approaches tested before the staged design, and the policies of Alpha-1 to Omega-2 below, measured against the organiser's starter, are the specific checkpoints we compare against. The selected high-speed policy P1 closes the section. The rolling bound and stance kinematics in Section~\ref{sec:problem} and Section~\ref{sec:introduction} motivate the leg-assisted branches.
+
+\begin{table}[t]
+\centering
+\caption{Controller families represented in the project records. The performance evidence is reported by protocol in the evaluation sections.}
+\label{tab:method-families}
+\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.27\linewidth}X}
+\toprule
+Family & Design and role in the investigation \\
+\midrule
+Starter and HIM-style PPO & Proprioceptive actor, simulator-side critic and shaped command tracking provided a rolling baseline. The stability-focused work developed the reward and stability diagnostics through MK7--MK9 and v25. \\
+Aux-PPO and high-speed branches & This work tested an auxiliary estimator in an actor--critic setup, then explored overdrive, hybrid control and distilled sprint policies. The speed-first line supplies candidate checkpoints for replay. \\
+Learned and explicit gait priors & This work explored single-stage history features, two-stage Rapid Motor Adaptation (RMA), then CPG and task-space residuals. Parallel experiments compared manually structured stance/swing gaits with learned policies and studied the feasible stride under actuator and contact limits. \\
+Blended and recurrent policies & The recurrent PPO baseline used a temporal estimator and blended rolling and stride components. Follow-up recurrent PPO and specialist composites studied command transitions, braking, collision modelling and latency. \\
+Staged control and distillation & The staged design separated world sampling, sensing, estimation, command limiting, and locomotion so failure modes could be evaluated separately. Expert actions were used to initialise a blind student in the DAgger branch. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The source notes describe overlapping work on several policies. The table links experiments to the team records without assigning sole authorship of shared checkpoints \cite{speed-notes,adaptation-notes,hil-notes,collision-audit,reward-audit}.
+
+\subsection{The organiser's starter baseline}\label{sec:starter}
+The reference point for everything below is the starter repository that the organiser (xTerra) published on 1 November 2026 (commit \texttt{b9a62dc}; our fork re-commits the same snapshot as \texttt{b1f047f}, and both hold the same \texttt{final.pt}, 8\,772\,085 bytes). The README of that commit states the task and the rules every later policy is judged under. The main criterion is peak forward velocity. Also judged are cost of transport, lateral and yaw tracking, no falls, no self-collisions, yaw control at speed, a payload of at least 10\,kg, and sim-to-real measures. Sensing is blind (joint states and the IMU only). Control runs at 50\,Hz with 16 outputs, 12 position-controlled leg joints and 4 velocity-controlled wheels, and a pitch or roll of 70$^\circ$ counts as a fall that ends the run. The final score weights the real-robot run at 60\,\%, the hidden simulation evaluation at 25\,\%, the technical report at 10\,\% and the novelty presentation at 5\,\%. The README also states that rolling alone tops out at about 3.44\,m/s (a wheel limit of 40\,rad/s times a radius of 0.086\,m), so higher speeds must come from the legs.
+
+The starter policy is the worked example in \texttt{submission/} (Alpha-1 in our naming). It is a six-frame (360-value) observation, term-major and oldest first, into an actor MLP of 512--256--128 units with ELU activations, trained with \texttt{rsl\_rl} PPO on flat forward-velocity tracking with a 1.0\,m/s cap. Its own model card says it is a worked example and not a baseline, that it is deliberately undertrained and that it tracks only one axis. We keep it as the zero point: 1.0\,m/s peak, 0 falls in 9 runs. The submission contract in the same README asks for \texttt{final.pt}, \texttt{deploy.yaml}, \texttt{agent.yaml} and a model card from the same run, and states that the architecture in the committed code must match the weights. A later organiser commit (\texttt{b4336ec}, 4 November) tightens this: \texttt{final.pt} must be TorchScript, because the evaluator does not import team code. Every stage below is therefore a change from this 1.0\,m/s, single-axis, 360-value baseline, and Table~\ref{tab:evolution} states each policy as a multiple of its peak.
+
+\subsection{Baseline lineage and codenames}\label{sec:baseline-lineage}
+The team's policy repository holds 19 distinct deployed checkpoints, committed between 1 November and 5 December 2026 among 85 commits in all (Section~\ref{sec:commit-log} lists every one). We give each a codename by lineage and list its commit hash in Table~\ref{tab:baselines-all-a} and Table~\ref{tab:baselines-all-b}. Alpha-1 to Alpha-7 are the starter and Aux-PPO line. Beta-1 is the job-1106 stride-generator policy. Gamma-1 to Gamma-8 are the gait-generator line. Delta-1 is the six-network module. Omega-1 and Omega-2 are the final single networks. Table~\ref{tab:baseline-families} maps each codename to a row of Table~\ref{tab:method-families}. Section~\ref{sec:baseline-stages} walks through the commits stage by stage.
+
+\begin{table}[t]
+\centering
+\caption{Codenames mapped to the families of Table~\ref{tab:method-families}. Where a policy fits two rows, the row that matches its main change is used.}
+\label{tab:baseline-families}
+\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.28\linewidth}X}
+\toprule
+Family & Codenames & Basis \\
+\midrule
+Starter and HIM-style PPO & Alpha-1 & Starter worked example, a stateless MLP trained with PPO on flat velocity tracking. The HIM-style branch commit was reverted and gave no baseline. \\
+Aux-PPO and high-speed branches & Alpha-2 to Alpha-7 & Auxiliary estimator, slope and stair fine-tunes, then the sprint router and its distilled recurrent form. \\
+Learned and explicit gait priors & Beta-1, Gamma-1 to Gamma-4 & Stride or gait generator with a learned actor. \\
+Blended and recurrent policies & Gamma-5 to Gamma-8, Delta-1 & Specialist composites with switching or blending between networks. \\
+Staged control and distillation & Omega-1, Omega-2 & Two-teacher DAgger followed by constrained PPO into one network. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Development stages}\label{sec:baseline-stages}
+The 85 commits fall into eight stages. Each stage below states the idea and why it was tried, then lists every commit in it with what it changed, and ends with the result and the reason the team moved on. Of the 85 commits, 25 are the organiser's (starter, robot model, rule and leaderboard updates) and 60 are the team's, among them 17 merge commits (16 merges of the organiser's \texttt{upstream/main} and one linking merge). Leaderboard commits are placed in the stage of their date. Our row is team 5079 (labelled 5709 in the README); Table~\ref{tab:leaderboard-history} gives every row. Counts: Stage 0, 14 commits; Stage 1, 16; Stage 2, 12; Stage 3, 6; Stage 4, 8; Stage 5, 18; Stage 6, 5; Stage 7, 6.
+
+\subsubsection*{Stage 0: setup and starter (1--2 November, Alpha-1 and infrastructure)}
+\textbf{Idea.} Before any training, the fork must hold the organiser's starter and stay in step with it. The stage ends with a working repository and the Alpha-1 reference policy of Section~\ref{sec:starter}.
+
+\textbf{Commits.} \texttt{9cd85f1} (1 Nov, 00:04) is the initial commit and holds only the license file (201 lines). \texttt{b9a62dc} (00:11, organiser) is the starter repository: README (584 lines), the research note on wheeled-legged control, the license folder, the task code and the Alpha-1 example. Five organiser README edits follow within half an hour and shorten the guidance: \texttt{11f52d9} trims the README (147 lines added, 304 removed), \texttt{55df696} says the history length is tunable and tightens the training guidance, \texttt{71def35} trims the warm-start and curriculum paragraphs, \texttt{a932fd3} drops the derived torque table, and \texttt{136dd1e} cuts section 6 to the guidance actually given. \texttt{b1f047f} (11:25, message ``initial'') is our fork's first commit: it re-commits the starter snapshot (README of 392 lines and the same \texttt{final.pt}) on a separate root, and is the commit we cite for Alpha-1. On 2 November the organiser updates the robot model: \texttt{8d386e6} syncs the URDF inertials to the MJCF masses and updates the wheel inertia, and \texttt{b206469} fixes the wheel visual offset in the URDF. \texttt{3232c0b} is a merge with no file change that links our separate root to the organiser's history. \texttt{cdd88ac} adds two GitHub workflows (sync from upstream, and checkpoint to the fork) and a \texttt{.checkpointignore} file. \texttt{cffede7} merges \texttt{upstream/main}, bringing in the two robot-model edits (URDF and XML only). \texttt{0ccd714} adds a dry-run option and single-author safety checks to the checkpoint workflow.
+
+\textbf{Result.} No policy beyond Alpha-1 yet: 1.0\,m/s, 0 falls in 9 runs. The next stage replaces the example with a trained policy that passes the organiser's gate.
+
+\subsubsection*{Stage 1: Aux-PPO gate pass (4--6 November, Alpha-2 to Alpha-5)}
+\textbf{Idea.} A plain PPO policy needs privileged information to learn well, but the robot is blind. Aux-PPO adds a supervised one-dimensional CNN that estimates base velocity and a latent from the observation history, a mirror-symmetry loss and an asymmetric critic. The observation grows to ten frames (600 values) and the command range to 3.5\,m/s. The team first tried a different idea, a HIM-style actor-critic with a velocity estimator and a prototype-assignment loss, and reverted it.
+
+\textbf{Commits.} \texttt{35b5fe6} (4 Nov, 00:46, message ``commit'', also the tip of a feature branch) adds a HIM-PPO algorithm of 369 lines with an estimation loss and a SwAV-style swap loss, and edits the task configs and runner. \texttt{b6da518} reverts it 37 minutes later to keep the shared stack at its previous state, so no HIM-style baseline came out of the work. \texttt{3b75aae} (19:54) is Alpha-2: the new \texttt{aux\_ppo/} code (constants, environment, model, PPO, export and a self-test) and a first submission of 1\,165\,526 bytes with a revised deployment stage. Its card records a gate pass and a 100\,m dash of 32.47\,s. \texttt{247c9c2} (21:49) is Alpha-3: it adds a second network, fine-tuned on slopes, and a switch at 1.8\,m/s (file 2\,333\,640 bytes, dash 31.87\,s). \texttt{b4336ec} (22:33, organiser) requires \texttt{final.pt} to be TorchScript, asks for a weights-only \texttt{final\_weights.pt} and adds \texttt{scripts/export\_final.py} (171 lines) with a \texttt{--check} option. \texttt{67f4447} is Alpha-4: it returns to a single network by fine-tuning on slopes up to 25$^\circ$ and then on straight stairs, with half of the terrain as stairs (file 1\,164\,374 bytes, dash 31.80\,s, 31.89\,s with 10\,kg). \texttt{65e9bb6} merges the organiser's TorchScript change into our main. \texttt{1af6b85} corrects the history length and run config and adds the checkpoints \texttt{ft\_a\_700.pt}, \texttt{ft\_e\_800.pt} and \texttt{model\_1600.pt} (about 5.99\,MB each) with run notes. \texttt{c910762} is Alpha-5: the stair run to iteration 1700, with a weights-only file of 1\,993\,614 bytes and a \texttt{final.pt} of 1\,152\,156 bytes (dash 31.78\,s, 31.87\,s with 10\,kg, robust speed 1.95\,m/s). \texttt{090db67} (tip of the \texttt{ready\_fix} branch) records in the run config and notes that the 600-input layout counts past frames. \texttt{09b7145} makes the deployed reverse limit match the trained $-0.5$\,m/s. \texttt{4c3400c} cuts the card and run notes to iteration 1700 only, and \texttt{1146c21} deletes the unused iteration-800 checkpoint. \texttt{346c1db} (5 Nov, organiser) adds the first leaderboard to the README (22 teams, 18 evaluated, ranked by speed reached without falling). Our row is no fall, no self-collision, 2.99\,m/s, 7th of 18 ranked rows, with the organiser's reference policy at 5.54\,m/s. \texttt{da8e642} merges it. \texttt{cf024e5} (6 Nov) makes the upstream sync manual only, moving the scheduled sync to another machine.
+
+\textbf{Result.} The policies pass the gate with no falls, but the dash improves by only 0.69\,s over four steps (32.47 to 31.78\,s), because the 3.5\,m/s command cap limits it. The stage bought terrain coverage rather than speed. Five teams and the reference policy sit above us on the 5 November board. The next stage attacks the cap directly.
+
+\subsubsection*{Stage 2: sprint router and distillation (8--10 November, Alpha-6 and Alpha-7)}
+\textbf{Idea.} Keep the safe low-speed policy of Alpha-5 and add a separate sprint network for straight, fast commands, then fold both into one recurrent network so that no switching remains.
+
+\textbf{Commits.} \texttt{11c0ccc} (8 Nov) is Alpha-6: a \texttt{sprint\_router/} folder (a convolutional-GRU policy of 303 lines, an evolution-strategies tuner of 151 lines and a router of 57 lines) and a file of 7\,372\,796 bytes. It routes to the sprint network above 4.5\,m/s on a straight command and to Alpha-5 otherwise, with the declared range raised to 7.0\,m/s. Its card records a gate score of 73.92 and 0 falls in 92 runs. \texttt{9e9c04c} (same minute) is Alpha-7: a DAgger-distilled single recurrent network of 6\,233\,780 bytes, with a gate score of 73.51. \texttt{310ab7e} adds the distillation code and README (the \texttt{distill/} folder, with a collector, a stateful truncated-backpropagation trainer and an exporter). \texttt{52dc73c} adds the measured dash at full stick to the card, 15.3\,s with no fall, and clarifies that the suite's own dash runs at 3.5\,m/s and takes 31.8\,s. \texttt{f429a8c} moves team notes out of the submission folder, \texttt{cd306c5} makes the architecture defaults match the submitted weights and adds the remaining training code, \texttt{7fae90c} (9 Nov) adds a 32-line note on open problems, and \texttt{fe9cca4} removes all team notes two hours later. \texttt{1ca76fd} (10 Nov, organiser) updates the leaderboard (22 teams, 19 evaluated): our row is unchanged at no fall, no self-collision, 2.99\,m/s, now 11th of 16 ranked rows; \texttt{31b88e6} merges it. \texttt{0184237} (10 Nov, organiser) changes the rule: the leaderboard now counts falls and self-collisions in every scenario, and a team is ranked only with none of either. Our row becomes fell, self-collided, 2.98\,m/s, so unranked (13th of 14 in that group); the reference row stays at 5.54\,m/s. \texttt{4d534db} merges it.
+
+\textbf{Result.} Alpha-6 reaches 7.00\,m/s with no falls in the team's own 92 runs, and Alpha-7 covers 100\,m in 15.3\,s, half the Stage 1 time. On the organiser board the same file fell and self-collided at 2.98\,m/s (T). The local simulator and the organiser's full-scenario count disagreed, so the team started a different branch.
+
+\subsubsection*{Stage 3: stride-generator branch (12--14 November, Beta-1)}
+\textbf{Idea.} Instead of the recurrent sprint network, train a stateless 600-input network with a stride (gait-phase) generator that feeds a reference into the actor, so that the file has no hidden state. This is job 1106; it does not descend from the Alpha line.
+
+\textbf{Commits.} \texttt{e00c647} (12 Nov) replaces the submission with the job 1106 policy: \texttt{final.pt} shrinks from 6\,233\,780 to 1\,489\,735 bytes (weights file 6\,224\,877 to 1\,475\,975), the old model card is deleted, and \texttt{deploy.yaml} drops the recurrent-state comment, changes wheel damping from 0.5 to 0.6, changes four limit values from 40 to 45 and cuts the declared \texttt{vx\_max} from 7.0 to 3.4. The message names the two deploy-time changes: wheel damping 0.6 and a stick cap of 3.4\,m/s. \texttt{91cba37} adds the new model card (39 lines). It reports a farm-speed run of 29.4\,s, a dash of about 22\,s, a peak of 4.9\,m/s, and that the suite v1.2.1 safety gate fails on joint torque at 3.0--3.5\,m/s, with one fall on stairs. \texttt{6df6b64} rewrites \texttt{agent.yaml} to describe the new network (an estimator, a stride feed-forward reference and an actor of about 364\,k parameters, trained by PPO in MJX) in place of the distilled GRU, and records a wheel damping of 0.6 at deploy against 0.5 in training. \texttt{a1e4d1b} (13 Nov, organiser) updates the leaderboard to 22 teams, 21 evaluated: our row moves from 2.98\,m/s to 6.05\,m/s, still fell and self-collided, still unranked (4th of 9 unranked). \texttt{74c1395} merges it. \texttt{1ac2fe6} (14 Nov, on the branch \texttt{highspeed-terrain-mix}, off \texttt{74c1395}) changes one training file, \texttt{phase1\_highspeed\_env\_cfg.py} (68 lines added, 13 removed). It reshapes the terrain mix of the high-speed recipe to seven columns (flat 0.20, random rough 0.30, two 25$^\circ$ slopes at 0.15 each, new 10\,cm steps and 10\,cm blocks at 0.075 each, and the 2\,m drop cut from 0.20 to 0.05) and narrows the wheel friction band from (0.04, 1.5) to (0.3, 1.0), with the aim of moving the mix toward the real dash. It was not merged and has no checkpoint.
+
+\textbf{Result.} Beta-1 is slower than Alpha-7 (4.9 against 7.00\,m/s peak) but is the first policy here that the board lists above 6\,m/s (6.05\,m/s). On the board it fell, and self-collided on stairs and in braking (T). The simulator had hidden those contacts because contact was filtered. The branch was dropped, and the team moved to a scripted gait generator.
+
+\subsubsection*{Stage 4: gait-generator line (16--23 November, Gamma-1 to Gamma-4)}
+\textbf{Idea.} A learned residual actor on top of a scripted open-loop gait generator, wrapped in a hand-written layer (heading hold, command remap, input guards), reaches speed that learned stepping alone did not. Later steps add specialist networks for sideways motion and stairs, then a dedicated sprint network.
+
+\textbf{Commits.} \texttt{2d8051d} (16 Nov) is Gamma-1: a \texttt{hybrid\_gait/} folder with two candidate files, notes and result tables, and a top-level submission of candidate F3v7 (\texttt{final.pt} 1\,542\,587 bytes) with a 6.5\,m/s forward command. Its README records a driven 100\,m in 17.74--17.90\,s with no falls and 0 falls in the organisers' 39-run battery, and states that the team's own frozen suite scores it as a gate failure (torque above 80\,\% of available for more than 0.1\,s). It also states that whether hand-written layers are permitted at all was unconfirmed. \texttt{7048175} (17 Nov, organiser) puts our row at 6.54\,m/s with no fall and no self-collision, ranked 6th of 16 rows; \texttt{6b4e11a} merges it. \texttt{62d9c6a} (20 Nov) is Gamma-2: three networks, \texttt{fast}, \texttt{lateral} and \texttt{stair}, with a hand-written switch, in one file of 4\,142\,976 bytes with a 7.5\,m/s forward range. The README gives the roles: fast for normal driving and the dash, lateral for slow strafing and turning in place, stair for steps the fast network cannot climb (at most 1.2\,m/s). \texttt{363e2d3} (21 Nov, organiser) puts our row at 7.28\,m/s, no fall, no self-collision, 8th of 21 ranked rows; \texttt{f9984ac} merges it. \texttt{f1597e3} (22 Nov) is Gamma-3: it fine-tunes only the fast network for 30 PPO iterations on flat ground at a 1\,ms physics step (the organisers' scene runs 0.5\,ms) and lets the cruise lunge fire up to 8 times instead of 4. The file stays at 4\,142\,976 bytes; the card gives 15.84--16.18\,s over 6 driven dashes and a peak of 7.52\,m/s. \texttt{1f6ae92} (23 Nov) is Gamma-4: a sprint network takes over for commands above 7.5\,m/s on clean flat ground, the declared range rises to 11\,m/s and the file grows to 5\,606\,692 bytes. Its README gives 9.09\,m/s and a 100\,m dash in 13.5--13.6\,s, and explains the 5-stage imitation-then-RL pipeline that found the gait.
+
+\textbf{Result.} Gamma-1 records a dash of 17.74--17.90\,s with no falls; Gamma-2 raises the cap to 7.5\,m/s (15.92--16.26\,s, peak 7.51\,m/s); Gamma-3 and Gamma-4 reach 15.84--16.18\,s and then 13.50--13.60\,s with a 9.09\,m/s peak, with no falls in the team's own runs. Gamma-4 is the best own-run balance of speed and stability in the whole record (Table~\ref{tab:baseline-best}). The team then pursued higher peaks with more specialists.
+
+\subsubsection*{Stage 5: specialist composites (29 November to 2 December, Gamma-5 to Gamma-8)}
+\textbf{Idea.} Keep adding specialist networks and hand-written guards (payload detector, roughness governor, gear switching, heading hold, push step) to push the peak past 9\,m/s without giving up the gate, and make the build chain reproducible. The organiser's rules also changed in this stage, which makes the leaderboard rows hard to compare.
+
+\textbf{Commits.} \texttt{8155c64} (29 Nov, organiser) changes how the README reports results: the ranked and not-ranked split is removed and the table lists the number of falls and of self-contacts over all scenarios. Our row reads 5 falls, 10 self-contacts and 5.41\,m/s, against 7.28\,m/s with no fall a week earlier. The README does not name the checkpoint evaluated; by date the head was Gamma-4 (\texttt{1f6ae92}). \texttt{26c6969} merges it. \texttt{c787840} (29 Nov) is Gamma-5: the submission grows to 13\,800\,247 bytes (255 tensors) with five specialist networks (roll, mid-speed, sprint, lateral, stair), gear switching, a payload detector that caps the forward command at 7.0\,m/s when loaded, and a roughness and braking governor. The new \texttt{sf28\_full/} folder (119 files in the commit) holds the components, the build chain, the training stages and a sim2real bench; its README states that the rebuild reproduces the submitted weights with a maximum action difference of zero. The card is the source of the 9.8\,m/s peak. \texttt{d83aedb} (30 Nov, organiser) updates the leaderboard: our row is 3 falls, 4 self-contacts, 9.18\,m/s; \texttt{8617ce2} merges it. Two more organiser commits follow the same afternoon. \texttt{c3ec62e} adds the 10\,kg payload scenarios, and our row becomes 5 falls, 6 self-contacts, 9.18\,m/s. \texttt{3e0ce80} raises the flat base-height floor to 0.30\,m; our row stays at 5, 6 and 9.18\,m/s, while the reference row goes from 2 to 4 falls. \texttt{ac48c5e} merges both. \texttt{b7c793b} (30 Nov, 23:47, message ``Add files via upload'') is Gamma-6, first placed in a new \texttt{combined\_v2/} folder (88 files: build and training scripts, run logs, a dynamometer curve file and a 16\,392\,492-byte policy). Its card describes a base network below about 3\,m/s and a high-speed trot network above it, joined by a router with an internal cap of 7.9\,m/s, and a payload estimate of 3.0 or more that keeps the robot on the base branch. \texttt{494e325} (1 Dec, 00:45) copies Gamma-6 into the top-level \texttt{submission/}: \texttt{final.pt} grows to 16\,392\,492 bytes, the weights file to 16\,314\,450 bytes, and the card and \texttt{agent.yaml} are rewritten. \texttt{02a8684} (one minute later) completes the \texttt{combined\_v2/submission/} copy: it adds \texttt{final\_weights.pt} (386 tensors), renames \texttt{action.yaml} to \texttt{agent.yaml}, and adds known limits to the card (weak turning at speed, speed overshoot at 4--6\,m/s, payload-estimate drift, brief self-contact with 20--30\,ms delay). \texttt{d4abaa1} (1 Dec, organiser) adds new policies to the evaluation: our row is 2 falls, 1 self-contact and 7.02\,m/s. \texttt{d18f3fc} merges it. \texttt{5ac16ed} (1 Dec, 23:13) is Gamma-7: a 10\,524\,361-byte file (221 tensors) with five learned networks and a learned speed estimator, a deterministic selector that cross-fades between them and a rough-ground downshift. The new \texttt{gear\_composite/} folder holds the training code, the export and wrapper chain, and a build script stated to reproduce the released weights exactly. \texttt{e16c316} adds six build scripts (766 lines) that the repository's ignore rule for \texttt{build/} had left out of the previous commit. \texttt{2ae2e90} (2 Dec, 05:57) is Gamma-8 (build F13f). It changes 21 files, renames the wrapper scripts to new versions, replaces the rough-ground rule with a high-pass lateral estimator, a latch after rough ground and a 1.5\,s downshift cap, gates braking downshifts and stair routing on estimated speed, and caps launch assist below 7\,m/s. The file is 10\,527\,865 bytes (231 tensors). The card raises the flat peak from 9.37 to 9.45\,m/s (no delay) and records 9 falls at 40--60\,ms of delay. \texttt{5af1cc9} (2 Dec, organiser, 18:16) re-evaluates, states in its message that the run is in progress, and adds a Commit column that records which commit of each team's repository was evaluated. Our row is 4 falls, 4 self-contacts, 9.06\,m/s with evaluated commit \texttt{cf3b536}. That hash is not in our commit log, so we cannot tie it to a checkpoint; by date the head was Gamma-8. \texttt{4234664} merges it.
+
+\textbf{Result.} Peaks reach 9.37--9.80\,m/s in the team's simulator, but every composite either fell or self-collided on the organiser evaluation (Gamma-5, five falls and six self-contacts (T); Gamma-6, two falls and one self-contact (T)) or fell under delay and bumps (Gamma-7, Gamma-8). The records also list 9.18\,m/s with five falls (T) against Gamma-8, but the README shows that figure on 30 November (\texttt{c3ec62e}), two days before Gamma-8 was committed, and it equals the figure attached to Gamma-5, so we do not treat it as an independent Gamma-8 run. The team moved on from the growing specialist set to a single module.
+
+\subsubsection*{Stage 6: six-network module (3 December, Delta-1)}
+\textbf{Idea.} Flatten the specialist line into one module with smooth blending between speed bands, so that the file is smaller and simpler to deploy.
+
+\textbf{Commits.} \texttt{53e0e01} (3 Dec, 03:14) is Delta-1: six networks (low, mid and high speed, lateral, stair and vest) with smoothstep blending, a 6-frame history at 50\,Hz and mirror averaging on the low and mid networks. \texttt{final.pt} shrinks from 10\,527\,865 to 7\,797\,604 bytes. The card reports a 100\,m dash in 12.4\,s (7.95\,m/s), a peak of 9.4\,m/s and no falls in 7 quick scenarios, and also that all seven exceed the 90\,\% torque-saturation gate for more than 0.1\,s, with 141 self-contact sub-steps in 3 of 7. \texttt{9f217cd} (organiser, 12:04) re-evaluates all 23 teams; our row is unchanged at 4, 4, 9.06\,m/s with \texttt{cf3b536}. \texttt{474634d} merges it. \texttt{720a30b} (17:56, organiser) re-evaluates 15 teams after a fork sync: our row is 5 falls, 6 self-contacts, 9.13\,m/s with evaluated commit \texttt{14f041e}, also absent from our log. \texttt{4bab51e} merges it.
+
+\textbf{Result.} Delta-1 has the fastest recorded dash, 12.4\,s, but the card lists a torque-gate failure in 7 of 7 scenarios, bench-scale falls were not measured, and the board row recorded five falls and six self-contacts on 3 December. The team dropped the speed-first line.
+
+\subsubsection*{Stage 7: single-network distillation (4--5 December, Omega-1 and Omega-2)}
+\textbf{Idea.} Give up peak speed to remove falls and self-contacts: distil a stability teacher and a high-speed teacher into one stateless MLP, then train it further with constrained PPO that terminates on any fall or self-contact.
+
+\textbf{Commits.} \texttt{93fb117} (4 Dec, 00:59, ``Add files via upload'') is Omega-1. \texttt{final.pt} falls from 7\,797\,604 to 3\,970\,560 bytes: a stateless MLP (600 inputs, 768--512--256--16) from two-teacher DAgger followed by 30 PPO iterations with a $-50$ termination on any fall or self-contact. The card reports 1 fall in 83 scenarios at a 33\,rad/s wheel limit (4 at 40\,rad/s), 0 self-contacts, and a peak of 6.09\,m/s. \texttt{cd51c90} adds a reproduction folder \texttt{Single\_Network/} with 10 scripts and a copy of the submission. \texttt{eca3539} (organiser, 10:16) re-evaluates everything with wheel condim 6 and a 35\,rad/s loaded wheel speed, and notes that the submission of team 9984 does not load. Our row is 2 falls, 2 self-contacts, 6.53\,m/s with evaluated commit \texttt{5548b1e}, a hash that is also absent from our log; by date, the head was Omega-1. The README does not separate the effect of the new wheel rules from that of the new checkpoint. \texttt{3da92fe} merges it. \texttt{f4859af} (5 Dec) is Omega-2: \texttt{final.pt} becomes 3\,974\,756 bytes because a 200\,ms gravity-based command-shaping guard is added around the same MLP (cap 4.8\,m/s on delay wobble, 2.5\,m/s on moderate slopes, 1.2\,m/s on steep ones). The card reports 0 falls and 0 self-contacts in 85 scenarios at all three wheel corners, 0 falls in 69 official-battery runs, and a flat peak of 4.70\,m/s. \texttt{5f3270d} adds the matching reproduction folder \texttt{Single\_Network\_R7d/} (17 files, with the router build script).
+
+\textbf{Result.} Omega-2 is the most stable policy in the record (0 falls and 0 self-contacts at every recorded corner) at 4.70\,m/s, a 4.7-fold increase over the starter's 1.0\,m/s but about half of the 9.4--9.8\,m/s that the composites reached in simulation. It is the head of the repository on 5 December; a check of the remote on 6 December found no later commit.
+
+\paragraph{The speed-then-stability arc.}
+The dash falls from 32.47\,s (Alpha-2) to 15.3\,s (Alpha-7), 13.50\,s (Gamma-4) and 12.4\,s (Delta-1). Peaks rise from 3.5\,m/s to 7.0, 7.52 and 9.09\,m/s, then to 9.4--9.8\,m/s for Gamma-5, Gamma-7, Gamma-8 and Delta-1. Stability moves the other way. Every policy up to Gamma-4 shows zero falls in the team's own runs; only Alpha-7 and Beta-1 fell, and they did so on the board (T). Every high-peak composite after Gamma-4 either fell on the organiser run (Gamma-5, Gamma-6, Gamma-8, with five, two and five falls (T)) or fell under delay and bumps (Gamma-7, Gamma-8), and Delta-1 was untested at bench scale. The last two checkpoints give up speed (6.09 and 4.70\,m/s) and recover zero self-contacts and, for Omega-2, zero falls. Figure~\ref{fig:baseline-timeline} shows the lines in time and Figure~\ref{fig:baseline-speed} shows the speed and stability arc.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{baselines_timeline.pdf}
+\caption{Timeline of the 19 baseline policies by line, 1 November to 5 December 2026 (commit dates). Marker colour and shape give stability: stable (zero falls recorded in the cited runs), unstable (a fall recorded on the organiser or board, or under delay and bumps) and untested (no run counts recorded). Omega-1 is stable on the official battery but fell in 1--4 of 83 stress-bench scenarios. Arrows point from a policy to the one built from it; Beta-1 has no parent in the Alpha line, and no source names the teachers of Omega-1. Gamma-5 to Gamma-8 and Delta-1 are the Gamma-line specialist composites and their packaged module.}
+\label{fig:baseline-timeline}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{baselines_speed_stability.pdf}
+\caption{Speed and stability against commit date. Top: peak speed from the team's own simulator (circles) and from the organiser (T) (open triangles), with recorded organiser falls. Alpha-2 to Alpha-5 share a 3.5\,m/s command cap; Alpha-6 and Alpha-7 share 7.00\,m/s. Bottom: 100\,m dash time (faster is up); bars span the recorded range. Hollow circles at 8 November are the suite dash of Alpha-6 and Alpha-7 (31.78\,s and 31.79\,s). No dash is recorded for Alpha-1, Gamma-5, Gamma-7, Gamma-8, Omega-1 or Omega-2. Colours as in Figure~\ref{fig:baseline-timeline}.}
+\label{fig:baseline-speed}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Evolution of the 19 baseline policies against the organiser's starter (Alpha-1). Peak is the largest value in the team's own runs where one exists; $\times$ peak is the peak divided by the starter's 1.0\,m/s. $\Delta$ dash is the change from the first recorded dash (Alpha-2, 32.47\,s), because the starter has no recorded dash. Part 1 of 2; full sources in Tables~\ref{tab:baselines-all-a} and~\ref{tab:baselines-all-b}.}
+\label{tab:evolution}
+\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{2pt}
+\begin{tabularx}{\linewidth}{l c l l >{\raggedright\arraybackslash}X l l >{\raggedright\arraybackslash}p{0.13\linewidth} l l}
+\toprule
+Codename & St. & Date & Commit & Change vs previous & Peak (m/s) & Dash (s) & Falls / self-coll. & $\times$ peak & $\Delta$ dash (s) \\
+\midrule
+Alpha-1 & 0 & 1 Nov & \texttt{b1f047f} & Organiser starter: 6-frame MLP, flat tracking, 1.0\,m/s cap & 1.0 & -- & 0/9; -- & 1.0 & -- \\
+Alpha-2 & 1 & 4 Nov & \texttt{3b75aae} & Aux-PPO with CNN estimator and mirror loss; 10 frames; cap 3.5\,m/s & 3.5 (cmd) & 32.47 & 0 (3 seeds); 0\,s & 3.5 & 0 \\
+Alpha-3 & 1 & 4 Nov & \texttt{247c9c2} & Slope network added; switch at 1.8\,m/s & 3.5 (cmd) & 31.87 & 0; 0\,s & 3.5 & $-0.6$ \\
+Alpha-4 & 1 & 4 Nov & \texttt{67f4447} & Single network; slope then stair fine-tune & 3.5 (cmd) & 31.80 & 0; -- & 3.5 & $-0.7$ \\
+Alpha-5 & 1 & 4 Nov & \texttt{c910762} & Stair run to iteration 1700; weights-only file & 3.5 (cmd) & 31.78 & 0; -- & 3.5 & $-0.7$ \\
+Alpha-6 & 2 & 8 Nov & \texttt{11c0ccc} & Sprint network above 4.5\,m/s; cap 7.0\,m/s & 7.00 & 31.78 (suite) & 0/92; 0 & 7.0 & $-0.7$ \\
+Alpha-7 & 2 & 8 Nov & \texttt{9e9c04c} & Router distilled into one recurrent network & 7.00 & 15.3 & 0/92 own; fell on board (T); 0 own & 7.0 & $-17.2$ \\
+Beta-1 & 3 & 12 Nov & \texttt{e00c647} & Stateless MLP with stride generator; stick cap 3.4\,m/s & 4.9 & $\approx$22 & 0 own; fell on board (T); stairs, braking (T) & 4.9 & $\approx -10.5$ \\
+Gamma-1 & 4 & 16 Nov & \texttt{2d8051d} & Gait generator with 6-frame MLP; 6.5\,m/s & 6.5 & 17.74--17.90 & 0/39; -- & 6.5 & $-14.6$ to $-14.7$ \\
+Gamma-2 & 4 & 20 Nov & \texttt{62d9c6a} & Fast, lateral and stair networks with a switch; 7.5\,m/s & 7.51 & 15.92--16.26 & 0 in 6 dashes; -- & 7.5 & $-16.2$ to $-16.6$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Evolution of the baseline policies, part 2 of 2. Columns as in Table~\ref{tab:evolution}.}
+\label{tab:evolution-b}
+\scriptsize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{2pt}
+\begin{tabularx}{\linewidth}{l c l l >{\raggedright\arraybackslash}X l l >{\raggedright\arraybackslash}p{0.13\linewidth} l l}
+\toprule
+Codename & St. & Date & Commit & Change vs previous & Peak (m/s) & Dash (s) & Falls / self-coll. & $\times$ peak & $\Delta$ dash (s) \\
+\midrule
+Gamma-3 & 4 & 22 Nov & \texttt{f1597e3} & Fast network fine-tuned at 1\,ms physics & 7.52 & 15.84--16.18 & 0; 2/100 dashes left lane; -- & 7.5 & $-16.3$ to $-16.6$ \\
+Gamma-4 & 4 & 23 Nov & \texttt{1f6ae92} & Sprint network above 7.5\,m/s; command to 11\,m/s & 9.09 & 13.50--13.60 & 0/6 dash, 0/47 battery; -- & 9.1 & $-18.9$ to $-19.0$ \\
+Gamma-5 & 5 & 29 Nov & \texttt{c787840} & Five specialists, payload detector, roughness governor & 9.80 (ideal physics) & -- & 0 own; 5 (T); 6 (T) & 9.8 & -- \\
+Gamma-6 & 5 & 30 Nov & \texttt{b7c793b} & Falls-removal composite with stall fallback & 7.23 & 19.8 (org\_p50) & 0/100 in-spec; 2 (T); 1 (T) & 7.2 & $-12.7$ \\
+Gamma-7 & 5 & 1 Dec & \texttt{5ac16ed} & New composite, 221 tensors & 9.37 & -- & 0/30; 1 on bumps; 9 at 40--60\,ms; 40 and 242 steps on ramps & 9.4 & -- \\
+Gamma-8 & 5 & 2 Dec & \texttt{2ae2e90} & Gait-switching and launch-lean fixes & 9.45 & -- & 0/30; 1 on bumps; 9 at 40--60\,ms; 5 (T); 0 on flat, 33 steps on low friction & 9.45 & -- \\
+Delta-1 & 6 & 3 Dec & \texttt{53e0e01} & Six networks, 50\,Hz, smoothstep blending & 9.4 & 12.4 & 0 on listed runs; 141 sub-steps in 3/7 (T) & 9.4 & $-20.1$ \\
+Omega-1 & 7 & 4 Dec & \texttt{93fb117} & Single MLP; two-teacher DAgger then 30 PPO iterations & 6.09 (stress); 5.50 (clean) & -- & 1--4 of 83 (stress); 0/69 official; 0/83 & 6.1 & -- \\
+Omega-2 & 7 & 5 Dec & \texttt{f4859af} & Same network; 200\,ms gravity command-shaping guard & 4.70 & -- & 0/85 at three corners; 0/69 official; 0/85 & 4.7 & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Our leaderboard entry (team 5079; the README labels it 5709) at every README leaderboard commit from 5 November to 5 December. Falls and self-contacts are yes/no before 29 November and counts over all scenarios after it. Position is given only while the README sorted its tables; it counts the reference row where that row is in the table. Evaluated commit is the Commit column added on 2 December; none of the three hashes is in our commit log.}
+\label{tab:leaderboard-history}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{l l >{\raggedright\arraybackslash}X l l l >{\raggedright\arraybackslash}p{0.17\linewidth}}
+\toprule
+Commit & Date & Rule or format change & Falls & Self-cont. & Max vx (m/s) & Position; evaluated commit \\
+\midrule
+\texttt{346c1db} & 5 Nov & first leaderboard; ranked by speed reached without falling (22 teams, 18 evaluated) & no & no & 2.99 & ranked, 7th of 18 \\
+\texttt{1ca76fd} & 10 Nov & none (19 evaluated) & no & no & 2.99 & ranked, 11th of 16 \\
+\texttt{0184237} & 10 Nov & falls and self-collisions counted in every scenario; ranked only with none & yes & yes & 2.98 & unranked, 13th of 14 \\
+\texttt{a1e4d1b} & 13 Nov & none (22 teams, 21 evaluated) & yes & yes & 6.05 & unranked, 4th of 9 \\
+\texttt{7048175} & 17 Nov & none (all 22 evaluated) & no & no & 6.54 & ranked, 6th of 16 \\
+\texttt{363e2d3} & 21 Nov & none (23 teams) & no & no & 7.28 & ranked, 8th of 21 \\
+\texttt{8155c64} & 29 Nov & ranked/not-ranked split dropped; counts over all scenarios & 5 & 10 & 5.41 & -- \\
+\texttt{d83aedb} & 30 Nov & none (re-run) & 3 & 4 & 9.18 & -- \\
+\texttt{c3ec62e} & 30 Nov & 10\,kg payload scenarios added & 5 & 6 & 9.18 & -- \\
+\texttt{3e0ce80} & 30 Nov & flat base-height floor raised to 0.30\,m & 5 & 6 & 9.18 & -- \\
+\texttt{d4abaa1} & 1 Dec & new policies evaluated & 2 & 1 & 7.02 & -- \\
+\texttt{5af1cc9} & 2 Dec & Commit column added; re-evaluation in progress & 4 & 4 & 9.06 & -- ; \texttt{cf3b536} \\
+\texttt{9f217cd} & 3 Dec & all 23 teams re-evaluated & 4 & 4 & 9.06 & -- ; \texttt{cf3b536} \\
+\texttt{720a30b} & 3 Dec & 15 teams re-evaluated after fork sync & 5 & 6 & 9.13 & -- ; \texttt{14f041e} \\
+\texttt{eca3539} & 4 Dec & wheel condim 6; 35\,rad/s loaded wheel speed; 22 evaluated & 2 & 2 & 6.53 & -- ; \texttt{5548b1e} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Tables~\ref{tab:baselines-all-a} and~\ref{tab:baselines-all-b} give the full record. The note under Table~\ref{tab:baselines-all-a} defines the columns and the (T) mark.
+
+\begin{table}[t]
+\centering
+\caption{Baseline policies, Alpha and Beta lines. Dash is the 100\,m time. Commit is the team's policy repository hash.}
+\label{tab:baselines-all-a}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.08\linewidth}>{\raggedright\arraybackslash}p{0.07\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}X>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.10\linewidth}>{\raggedright\arraybackslash}p{0.11\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.08\linewidth}}
+\toprule
+Codename & Date & Commit & What changed & Dash (s) & Peak (m/s) & Falls & Self-coll. & Stability \\
+\midrule
+Alpha-1 & 1 Nov & \texttt{b1f047f} & Starter example (identical file first in upstream \texttt{b9a62dc}): 6-frame MLP, flat velocity tracking, 1.0\,m/s cap & -- & 1.0 & 0/9 & -- & stable \\
+Alpha-2 & 4 Nov & \texttt{3b75aae} & Aux-PPO with CNN estimator, mirror loss, 10-frame observation; command to 3.5\,m/s & 32.47 & 3.5 (cmd) & 0 (3 seeds) & 0\,s & stable \\
+Alpha-3 & 4 Nov & \texttt{247c9c2} & Adds slope fine-tune network; switch at 1.8\,m/s & 31.87 & 3.5 (cmd) & 0 & 0\,s & stable \\
+Alpha-4 & 4 Nov & \texttt{67f4447} & Single network again; slope then stair fine-tune & 31.80 & 3.5 (cmd) & 0 & -- & stable \\
+Alpha-5 & 4 Nov & \texttt{c910762} & Stair run to iteration 1700; weights-only file added & 31.78 & 3.5 (cmd) & 0 & -- & stable \\
+Alpha-6 & 8 Nov & \texttt{11c0ccc} & Sprint network routed above 4.5\,m/s; cap 7.0\,m/s & 31.78 (suite) & 7.00 & 0/92 & 0 & stable \\
+Alpha-7 & 8 Nov & \texttt{9e9c04c} & Router distilled into one recurrent network, no switching & 15.3 & 7.00; 2.98 (T) & 0/92 own; fell on board (T) & 0 own & unstable (T) \\
+Beta-1 & 12 Nov & \texttt{e00c647} & Stateless MLP with stride generator; wheel damping 0.6; stick cap 3.4\,m/s & $\approx$22 & 4.9; 6.05 (T) & 0 own; fell on board (T) & stairs, braking (T) & unstable (T) \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize
+\emph{Note.} ``Own'' values come from the team's own simulator runs and model cards. ``Organiser'' values come from the organiser's evaluation or board and are given after a semicolon in the Peak column. (T) marks values reported by a teammate and not re-derived here. ``(cmd)'' is the command cap, not a measured speed. ``(suite)'' is the suite dash, not full stick. Self-collision units are as written in the source (seconds, steps or counts). The cards for Alpha-4 and Alpha-5 list self-collision only above 3.5\,m/s command, up to 4.25\,m/s. Stability: stable means zero falls in the cited runs; unstable means a fall on the organiser or board, or under delay and bumps; untested means no run counts were recorded. The organiser peak of 9.18\,m/s for Gamma-5 and Gamma-8 is one figure from the records, not two runs.
+\end{minipage}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Baseline policies, Gamma, Delta and Omega lines. Columns and marks as in Table~\ref{tab:baselines-all-a}.}
+\label{tab:baselines-all-b}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.08\linewidth}>{\raggedright\arraybackslash}p{0.07\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}X>{\raggedright\arraybackslash}p{0.10\linewidth}>{\raggedright\arraybackslash}p{0.10\linewidth}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.08\linewidth}}
+\toprule
+Codename & Date & Commit & What changed & Dash (s) & Peak (m/s) & Falls & Self-coll. & Stability \\
+\midrule
+Gamma-1 & 16 Nov & \texttt{2d8051d} & Gait generator with 6-frame MLP; forward 6.5\,m/s & 17.74--17.90 & 6.5; 6.54 (T) & 0/39 battery & -- & stable \\
+Gamma-2 & 20 Nov & \texttt{62d9c6a} & Three networks with switch; lateral and stair nets; cap to 7.5\,m/s & 15.92--16.26 & 7.51; 7.28 (T) & 0 in 6 dashes, 39 battery & -- & stable \\
+Gamma-3 & 22 Nov & \texttt{f1597e3} & Fast network fine-tuned at 1\,ms physics & 15.84--16.18 & 7.52 & 0; 2/100 dashes left lane & -- & stable \\
+Gamma-4 & 23 Nov & \texttt{1f6ae92} & Sprint network above 7.5\,m/s with gear switching; command to 11\,m/s & 13.50--13.60 & 9.09 & 0/6 dash, 0/47 battery & -- & stable \\
+Gamma-5 & 29 Nov & \texttt{c787840} & Five specialists, payload detector, roughness governor & -- & 9.80 (ideal physics); 9.18 (T) & 0 own; 5 (T) & 6 (T) & unstable (T) \\
+Gamma-6 & 30 Nov & \texttt{b7c793b} & Falls-removal composite with stall fallback; promoted 1 Dec (\texttt{494e325}); weights file \texttt{02a8684} & 19.8 (org\_p50) & 7.23; 7.02 (T) & 0/100 in-spec; 2 (T) & 1 (T) & unstable (T) \\
+Gamma-7 & 1 Dec & \texttt{5ac16ed} & New composite, 221 tensors, deterministic action & -- & 9.37 & 0/30 scenarios; 1 on bumps; 9 at 40--60\,ms delay & 40 and 242 steps on ramps & unstable \\
+Gamma-8 & 2 Dec & \texttt{2ae2e90} & Gait-switching and launch-lean fixes & -- & 9.45; 9.18 (T) & 0/30; 1 on bumps; 9 at 40--60\,ms delay; 5 (T) & 0 on flat; 33 steps on low friction & unstable \\
+Delta-1 & 3 Dec & \texttt{53e0e01} & Six networks, 50\,Hz, smoothstep blending & 12.4 & 9.4 & 0 on listed runs; not measured at bench scale & 141 sub-steps in 3/7 (T) & untested \\
+Omega-1 & 4 Dec & \texttt{93fb117} & Single MLP 600--768--512--256--16; two-teacher DAgger then 30 PPO iterations; copy in \texttt{Single\_Network/} (\texttt{cd51c90}) & -- & 6.09 (stress); 5.50 (clean) & 1--4 of 83 (stress); 0/69 official & 0/83 & stable \\
+Omega-2 & 5 Dec & \texttt{f4859af} & Same network; mirror 0.07; 200\,ms gravity command-shaping guard; copy in \texttt{Single\_Network\_R7d/} (\texttt{5f3270d}) & -- & 4.70 & 0/85 at all three corners; 0/69 official & 0/85 & stable \\
+\bottomrule
+\end{tabularx}
+\par\smallskip
+\begin{minipage}{\linewidth}
+\footnotesize
+\emph{Note.} Omega-1 is classed stable on the official battery; it fell in 1--4 of 83 scenarios on the team's stress bench, whose scenarios are the team's own and not the organiser's suite. For Gamma-8, 5 falls and 9.18\,m/s are the organiser figures (T) that the records also attach to Gamma-5.
+\end{minipage}
+\end{table}
+
+\subsection{Complete commit log}\label{sec:commit-log}
+Tables~\ref{tab:commit-log-1} to~\ref{tab:commit-log-3} list every commit in the policy repository on every branch, from 1 November to 5 December 2026 (author dates). The repository has $N=85$ commits. A fetch of all branches and tags on 6 December 2026 found no commit dated after 5 December, and the GitHub branch heads match the local remote-tracking heads. There are four branches: \texttt{main} (84 commits), \texttt{ready\_fix} (tip \texttt{090db67}, already in \texttt{main}), a feature branch (tip \texttt{35b5fe6}, in \texttt{main} and reverted there) and \texttt{highspeed-terrain-mix} (one unique commit, \texttt{1ac2fe6}). GitHub lists one pull request, number 1, from the terrain-mix branch, marked merged on 14 November. By type the log holds 19 new checkpoints, 5 re-commits of an existing checkpoint, 6 policy-code commits, 3 training-configuration commits, 15 evaluation or leaderboard commits, 11 documentation commits, 17 merges of the organiser's upstream, 1 revert and 8 infrastructure or other commits. The 19 new-checkpoint commits are the 19 distinct checkpoint hashes (SHA-256) behind the codenames of Tables~\ref{tab:baselines-all-a} and~\ref{tab:baselines-all-b}; no commit after 12 November changed the deployed policy without appearing there. ``New ckpt'' marks the first commit of a distinct checkpoint, and ``Re-commit'' marks a later commit that holds the same checkpoint again (a promoted folder, a copy or a weights file). The Alpha-1 checkpoint first appears in the organiser's starter commit \texttt{b9a62dc} and is copied into the team's repository by \texttt{b1f047f}. Subjects are shortened and author names are omitted.
+
+\begin{table}[!htbp]
+\centering
+\caption{Complete commit log of the policy repository, oldest first (part 1 of 3).}
+\label{tab:commit-log-1}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{r l l >{\raggedright\arraybackslash}p{0.13\linewidth} l X >{\raggedright\arraybackslash}p{0.14\linewidth}}
+\toprule
+\# & Date & Hash & Branch & Type & Summary & Codename \\
+\midrule
+1 & 2026-11-01 & \texttt{9cd85f1} & main & Infra & Initial commit &  \\
+2 & 2026-11-01 & \texttt{b9a62dc} & main & New ckpt & Starter repository (upstream history) & Alpha-1 (upstream copy) \\
+3 & 2026-11-01 & \texttt{11f52d9} & main & Docs & Trim the README &  \\
+4 & 2026-11-01 & \texttt{55df696} & main & Docs & README: history length is tunable, tighten training guidance &  \\
+5 & 2026-11-01 & \texttt{71def35} & main & Docs & README: trim the warm-start and curriculum paragraphs &  \\
+6 & 2026-11-01 & \texttt{a932fd3} & main & Docs & README: drop the derived torque table &  \\
+7 & 2026-11-01 & \texttt{136dd1e} & main & Docs & README: cut section 6 to the guidance actually given &  \\
+8 & 2026-11-01 & \texttt{b1f047f} & main & Re-commit & initial & Alpha-1 \\
+9 & 2026-11-02 & \texttt{8d386e6} & main & Infra & Updated robot model &  \\
+10 & 2026-11-02 & \texttt{b206469} & main & Infra & Fix the wheel visual offset in the URDF &  \\
+11 & 2026-11-02 & \texttt{3232c0b} & main & Merge & Link upstream history (136dd1e) &  \\
+12 & 2026-11-02 & \texttt{cdd88ac} & main & Infra & Add upstream sync and fork checkpoint workflows &  \\
+13 & 2026-11-02 & \texttt{cffede7} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+14 & 2026-11-02 & \texttt{0ccd714} & main & Infra & Checkpoint workflow: dry run option and single-author safety checks &  \\
+15 & 2026-11-04 & \texttt{35b5fe6} & main, feature-branch tip & Policy code & HIM actor-critic and estimator networks (subject: commit) &  \\
+16 & 2026-11-04 & \texttt{b6da518} & main & Revert & Revert of 35b5fe6: keep shared stack unchanged &  \\
+17 & 2026-11-04 & \texttt{3b75aae} & main & New ckpt & Submission: gate-pass policy with revised deployment stage & Alpha-2 \\
+18 & 2026-11-04 & \texttt{247c9c2} & main & New ckpt & Submission: two-network gate-pass policy & Alpha-3 \\
+19 & 2026-11-04 & \texttt{b4336ec} & main & Infra & Require TorchScript for final.pt, add the exporter &  \\
+20 & 2026-11-04 & \texttt{67f4447} & main & New ckpt & Submission: single policy, fine-tuned on slopes and stairs & Alpha-4 \\
+21 & 2026-11-04 & \texttt{65e9bb6} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+22 & 2026-11-04 & \texttt{1af6b85} & main & Policy code & Submission: correct history length, run config, checkpoints and run notes &  \\
+23 & 2026-11-04 & \texttt{c910762} & main & New ckpt & Submission: iteration 1700 policy, weights-only file & Alpha-5 \\
+24 & 2026-11-04 & \texttt{090db67} & main, ready\_fix tip & Policy code & Run config and notes: 600-input layout, history\_length is past frames &  \\
+25 & 2026-11-04 & \texttt{09b7145} & main & Train config & Deploy: reverse command limit matches the trained -0.5 m/s &  \\
+26 & 2026-11-04 & \texttt{4c3400c} & main & Docs & Card and run notes: iteration 1700 only &  \\
+27 & 2026-11-04 & \texttt{1146c21} & main & Infra & Remove the unused iteration 800 checkpoint &  \\
+28 & 2026-11-05 & \texttt{346c1db} & main & Eval/bench & README: add the leaderboard &  \\
+29 & 2026-11-06 & \texttt{da8e642} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Complete commit log of the policy repository, oldest first (part 2 of 3).}
+\label{tab:commit-log-2}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{r l l >{\raggedright\arraybackslash}p{0.13\linewidth} l X >{\raggedright\arraybackslash}p{0.14\linewidth}}
+\toprule
+\# & Date & Hash & Branch & Type & Summary & Codename \\
+\midrule
+30 & 2026-11-06 & \texttt{cf024e5} & main & Infra & Sync upstream: manual only, scheduled sync moved to the lab server &  \\
+31 & 2026-11-08 & \texttt{11c0ccc} & main & New ckpt & Submission: sprint router (7 m/s), gate pass with vx\_max 7.0 & Alpha-6 \\
+32 & 2026-11-08 & \texttt{9e9c04c} & main & New ckpt & Submission: single distilled network, gate pass with vx\_max 7.0 & Alpha-7 \\
+33 & 2026-11-08 & \texttt{310ab7e} & main & Policy code & Submission docs, known issues, training code &  \\
+34 & 2026-11-08 & \texttt{52dc73c} & main & Docs & Model card: measured 100 m dash at full stick &  \\
+35 & 2026-11-08 & \texttt{f429a8c} & main & Docs & Keep team notes out of the submission folder &  \\
+36 & 2026-11-08 & \texttt{cd306c5} & main & Policy code & Architecture defaults match the submitted weights; complete training code &  \\
+37 & 2026-11-09 & \texttt{7fae90c} & main & Docs & Team notes: open problems &  \\
+38 & 2026-11-09 & \texttt{fe9cca4} & main & Docs & Remove team notes &  \\
+39 & 2026-11-10 & \texttt{1ca76fd} & main & Eval/bench & README: update the leaderboard (2026-11-10 run) &  \\
+40 & 2026-11-10 & \texttt{31b88e6} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+41 & 2026-11-10 & \texttt{0184237} & main & Eval/bench & README: leaderboard counts falls and self-collisions in every scenario &  \\
+42 & 2026-11-10 & \texttt{4d534db} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+43 & 2026-11-12 & \texttt{e00c647} & main & New ckpt & submission: 1106 policy, wheel damping 0.6, stick cap 3.4 & Beta-1 \\
+44 & 2026-11-12 & \texttt{91cba37} & main & Docs & submission: model card for the 1106 policy &  \\
+45 & 2026-11-12 & \texttt{6df6b64} & main & Train config & submission: agent.yaml for the 1106 policy &  \\
+46 & 2026-11-13 & \texttt{a1e4d1b} & main & Eval/bench & README: update the leaderboard (2026-11-13 run) &  \\
+47 & 2026-11-13 & \texttt{74c1395} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+48 & 2026-11-14 & \texttt{1ac2fe6} & highspeed-terrain-mix & Train config & highspeed: shrink the terrain mix toward the real dash &  \\
+49 & 2026-11-16 & \texttt{2d8051d} & main & New ckpt & Submission: sprint gait policy, forward speed 6.5 & Gamma-1 \\
+50 & 2026-11-17 & \texttt{7048175} & main & Eval/bench & README: update the leaderboard (2026-11-17 run) &  \\
+51 & 2026-11-17 & \texttt{6b4e11a} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+52 & 2026-11-20 & \texttt{62d9c6a} & main & New ckpt & Submission: combined policy, forward speed 7.5 & Gamma-2 \\
+53 & 2026-11-21 & \texttt{363e2d3} & main & Eval/bench & README: update the leaderboard (2026-11-21 run) &  \\
+54 & 2026-11-21 & \texttt{f9984ac} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+55 & 2026-11-22 & \texttt{f1597e3} & main & New ckpt & Submission: fast network fine-tuned at 1 ms physics step & Gamma-3 \\
+56 & 2026-11-23 & \texttt{1f6ae92} & main & New ckpt & Submission: superspeed policy, 100 m in 13.5 s & Gamma-4 \\
+57 & 2026-11-29 & \texttt{8155c64} & main & Eval/bench & README: update the leaderboard (2026-11-29 run) &  \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Complete commit log of the policy repository, oldest first (part 3 of 3).}
+\label{tab:commit-log-3}
+\scriptsize
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabularx}{\linewidth}{r l l >{\raggedright\arraybackslash}p{0.13\linewidth} l X >{\raggedright\arraybackslash}p{0.14\linewidth}}
+\toprule
+\# & Date & Hash & Branch & Type & Summary & Codename \\
+\midrule
+58 & 2026-11-29 & \texttt{26c6969} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+59 & 2026-11-29 & \texttt{c787840} & main & New ckpt & Submission: full-speed policy, 9.8 m/s peak; sf28\_full components & Gamma-5 \\
+60 & 2026-11-30 & \texttt{d83aedb} & main & Eval/bench & README: update the leaderboard (2026-11-30 run) &  \\
+61 & 2026-11-30 & \texttt{8617ce2} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+62 & 2026-11-30 & \texttt{c3ec62e} & main & Eval/bench & README: update the leaderboard (adds the 10 kg payload scenarios) &  \\
+63 & 2026-11-30 & \texttt{3e0ce80} & main & Eval/bench & README: update the leaderboard (flat base-height floor raised to 0.30 m) &  \\
+64 & 2026-11-30 & \texttt{ac48c5e} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+65 & 2026-11-30 & \texttt{b7c793b} & main & New ckpt & Add files via upload & Gamma-6 \\
+66 & 2026-12-01 & \texttt{494e325} & main & Re-commit & Add files via upload & Gamma-6 (promoted) \\
+67 & 2026-12-01 & \texttt{02a8684} & main & Re-commit & Add files via upload & Gamma-6 (weights) \\
+68 & 2026-12-01 & \texttt{d4abaa1} & main & Eval/bench & README: update the leaderboard (2026-12-01 run, new policies) &  \\
+69 & 2026-12-01 & \texttt{d18f3fc} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+70 & 2026-12-01 & \texttt{5ac16ed} & main & New ckpt & Gear-composite release: submission, card, rebuild recipe & Gamma-7 \\
+71 & 2026-12-01 & \texttt{e16c316} & main & Policy code & gear\_composite: add build scripts (were excluded by the build/ ignore rule) &  \\
+72 & 2026-12-02 & \texttt{2ae2e90} & main & New ckpt & Composite submission to F13f (gait switching, launch lean) & Gamma-8 \\
+73 & 2026-12-02 & \texttt{5af1cc9} & main & Eval/bench & README leaderboard: 2 Dec re-evaluation, Commit column &  \\
+74 & 2026-12-02 & \texttt{4234664} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+75 & 2026-12-03 & \texttt{53e0e01} & main & New ckpt & Submission: six-network single module, 50 Hz & Delta-1 \\
+76 & 2026-12-03 & \texttt{9f217cd} & main & Eval/bench & README: update the leaderboard table (all 23 teams re-evaluated, 2026-12-03) &  \\
+77 & 2026-12-03 & \texttt{474634d} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+78 & 2026-12-03 & \texttt{720a30b} & main & Eval/bench & README leaderboard: 15 teams re-evaluated &  \\
+79 & 2026-12-03 & \texttt{4bab51e} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+80 & 2026-12-04 & \texttt{93fb117} & main & New ckpt & Add files via upload & Omega-1 \\
+81 & 2026-12-04 & \texttt{cd51c90} & main & Re-commit & Add files via upload & Omega-1 (copy) \\
+82 & 2026-12-04 & \texttt{eca3539} & main & Eval/bench & README leaderboard: full re-evaluation, wheel condim 6 &  \\
+83 & 2026-12-04 & \texttt{3da92fe} & main & Merge & Merge remote-tracking branch 'upstream/main' &  \\
+84 & 2026-12-05 & \texttt{f4859af} & main & New ckpt & Add files via upload & Omega-2 \\
+85 & 2026-12-05 & \texttt{5f3270d} & main & Re-commit & Add files via upload & Omega-2 (copy) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Best policies by criterion}\label{sec:baseline-best}
+We pick one policy per criterion and define each criterion before naming the pick. Table~\ref{tab:baseline-best} lists the picks. All numbers are from Tables~\ref{tab:baselines-all-a} and~\ref{tab:baselines-all-b}. A ranking from own runs and a ranking from organiser runs can differ, because the harness and the fall criterion differ, and the records warn against comparing the two directly.
+
+\begin{table}[t]
+\centering
+\caption{Best baseline policy by criterion.}
+\label{tab:baseline-best}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.10\linewidth}X}
+\toprule
+Criterion & Definition & Pick & Evidence and caveat \\
+\midrule
+Highest peak, own simulator & Largest peak speed in the team's own runs & Gamma-5 & 9.80\,m/s in ideal physics, 0 own falls. The organiser run of the same checkpoint gave 9.18\,m/s with 5 falls (T), so this is not a deployable speed. Next: Gamma-8 at 9.45 and Delta-1 at 9.4. \\
+Highest peak, organiser & Largest organiser peak (T) & Gamma-5 (tie: Gamma-8) & 9.18\,m/s (T), 5 falls and 6 self-contacts (T) for Gamma-5. The same figure is attached to Gamma-8, so the tie is one record. The other organiser peaks are 7.28 (Gamma-2), 7.02 (Gamma-6) and 6.54 (Gamma-1), all (T). \\
+Fastest 100\,m dash & Smallest dash time & Delta-1 & 12.4\,s (7.95\,m/s), 12.7\,s with 20\,ms delay. Not tested at bench scale, torque gate failed 7/7 (T). Fastest with a clean own record: Gamma-4, 13.50--13.60\,s. \\
+Most stable & Fewest falls and self-collisions on the largest recorded test set & Omega-2 & 0 falls in 85 scenarios at each of three corners, 0 self-collisions in 85, and 0/69 on the official battery. Peak is only 4.70\,m/s. Omega-1 has 0/69 and 0 in 297 runs for self-collision, but 1--4 falls of 83 on the stress bench. \\
+Best balance & Highest peak and shortest dash among policies with 0 falls in own runs and no organiser falls recorded & Gamma-4 & 9.09\,m/s, 13.50--13.60\,s, 0/6 dash, 0/47 battery, and 97.2\,\% success (11\,313 of 11\,638) in a farm sweep. No organiser run is recorded for it, so the claim is limited to own runs; later composites with higher peaks fell on the organiser or under delay. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two caveats apply across the table. The stability counts are not comparable across rows, because the benches range from 6 dash runs to 100 in-spec runs and the Omega benches are the team's own stress benches rather than the organiser's suite. The speed picks also rest on incomplete records: Delta-1 has no bench-scale falls, and the organiser falls of Gamma-5 are (T).
+
+\paragraph{From baselines to the current policy.}
+Omega-2 is the head of the repository on 5 December. It came from a retreat rather than a refinement. The composites of Gamma-5 to Gamma-8 and the module of Delta-1 reached 9.4--9.8\,m/s in simulation, but each failed on falls, self-contacts, delay or the torque gate. Omega-1 distils a stability teacher and a high-speed teacher into one stateless network and then trains it with 30 constrained PPO iterations. It removes self-contacts (0 in 297 runs) but still falls in 1--4 of 83 stress scenarios. Omega-2 adds the 200\,ms gravity command-shaping guard and raises the mirror weight from 0.06 to 0.07, and falls drop to 0 of 85 at all three corners.
+
+\subsection{Selected high-speed policy}\label{sec:selected}
+Policy \textbf{P1} is the selected candidate. The organiser recorded a peak of \textbf{9.13\,m/s}, five falls and six self-contact cases in snapshot B10 \cite{board-selected}. The exact executable, deployment descriptor, architecture and per-scenario logs are unavailable in the checked sources. Findings from the comparison policies above are scoped to those policies.
+
+After testing every baseline of Table~\ref{tab:evolution} and Table~\ref{tab:evolution-b}, P1 is the policy we submit as our high-speed candidate. Among the policies with a recorded organiser peak, it is the fastest that we select: 9.13\,m/s, against 7.28\,m/s for Gamma-2 (T) and 6.54\,m/s for Gamma-1 (T), and close to the 9.18\,m/s of the Gamma-5 organiser record (T). It is also the least clean: the baseline that has no falls and no self-contacts in every recorded test set is Omega-2, at a peak of 4.70\,m/s on the official battery, 0 falls and 0 self-contacts. The two figures come from different protocols and should not be read as a like-for-like ratio. The comparison is a trade-off, stated with the numbers as recorded: 9.13\,m/s with five falls and six self-contacts for P1, against 4.70\,m/s with zero falls and zero self-contacts for Omega-2.
+
+We do not claim that P1 equals any codename, and no commit's files tie P1 to a checkpoint. One source does carry the same three numbers. Our row in the README of commit \texttt{720a30b} (3 December, 15 teams re-evaluated after a fork sync) is 5 falls, 6 self-contacts and 9.13\,m/s, with evaluated commit \texttt{14f041e}. That hash is not in our commit log of 85 commits, the README does not use the labels P1 or B10, and by date the head of our repository was then Delta-1 (\texttt{53e0e01}), whose own card gives a peak of 9.4\,m/s and no organiser row. The nearest other figures do not support a match: the organiser record of Gamma-5 shows five falls and six self-contacts but a peak of 9.18\,m/s, and the card of Gamma-7 gives a mean of 9.13\,m/s once at speed, which is a different statistic. The labels P1--P4 come from the evaluation protocol and are not mapped to codenames here.
+
+
+\subsection{Comparison policies P2--P4}
+The earlier hybrid baseline P2 reached 7.28~m/s with zero recorded falls or self-contact in snapshot B4. Its model card records six driven 100~m simulation runs at 15.92--16.26~s and zero falls \cite{board-hybrid,hybrid-evaluation,hybrid-card}.
+
+\begin{figure}[htbp]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}L{0.22\linewidth}cYcL{0.19\linewidth}@{}}
+\toprule
+\textbf{Input at 50 Hz} & & \textbf{Inside the TorchScript policy} & & \textbf{Output} \\
+\midrule
+6 frames $\times$ 60 features & $\to$ & Command conditioning and stateful selector $\to$ fast, lateral or stair PPO branch & $\to$ & 16 normalized joint actions \\
+& & Fast branch combines a gait generator and learned residual. The stair branch uses a proprioceptive forward-kinematics trigger. & & Deployment descriptor maps to leg positions and wheel velocities. \\
+\bottomrule
+\end{tabularx}
+\caption{Data flow of the hybrid baseline P2.}\label{fig:selected-pipeline}
+\end{figure}
+
+In the fast branch, the gait generator provides phase-dependent actions and an ELU MLP with hidden widths 512, 256 and 128 supplies learned corrections. With nominal combined action $a_{\rm nom}=a_{\rm gait}+a_{\rm actor}$ before the gain correction, the gait-development records document how a speed-scheduled stiffness is implemented through the output target while the external proportional gain is fixed at $K_p$:
+\begin{equation}
+ a_{\rm out}=\frac{K_{p,\rm eff}}{K_p}a_{\rm nom}
+ -\frac{K_{p,\rm eff}-K_p}{s K_p}(q-q^0).
+ \label{eq:virtual-kp}
+\end{equation}
+Substituting Equation~\ref{eq:virtual-kp} into the position control law gives $K_{p,\rm eff}(s a_{\rm nom}-(q-q^0))$ for the proportional term. The schedule reaches 43 for the thigh and 58 for the calf, with the deployed $K_p=40$. The effect of this compensation and the documented nondefault damping must be checked under the current evaluator. The end-term rule requires one policy throughout the run. This artifact uses an internal specialist selector, so its eligibility also depends on the organisers' assessment of the exact export \cite{guidelines}. The card also records under-turning, prolonged torque use above 80\% of the stated limit, and falls on high-speed impacts with steps of at least 10~cm \cite{hybrid-card,gait-experiments}.
+
+Sprint baseline P3 uses rolling, mid-speed, sprint, lateral and stair specialists. The exported interface is $360\to16$. The sprint branch uses a 25-frame temporal convolutional encoder. Its handover uses hysteresis on command and proprioceptive roughness, with a separate standstill load detector. During quiet stance that detector estimates mean calf tracking error from $\frac14\sum_{\ell}(0.25a_{\ell,\rm calf}-q_{\ell,\rm calf}^{\rm rel})$ and caps the forward command at 7.0~m/s on detection. Selected branches use left--right mirror averaging, $[\pi(x)+P_a\pi(P_o x)]/2$, where $P_o$ and $P_a$ map observation and action reflections. The main evidence for retaining this line is the 9.18~m/s organiser peak and the availability of component, export and simulator-bench sources. The same re-evaluation establishes its steep-slope and payload failures \cite{sprint-record,sprint-feedback}.
+
+Compact baseline P4 is a separate export. Its model card specifies a $600\to768\to512\to256\to16$ ELU network, with a gravity-based command guard and 10-frame history. Its build record documents stable and fast teachers, mirror-regularised DAgger, safety PPO, and a final exact-physics corner battery. The card reports 74/85, 72/85 and 71/85 task passes with zero falls and zero self-contact in each of three local wheel-corner tests, alongside 1/12 falls on a separate steep-ramp battery. Snapshot B11 records 6.53~m/s, two falls and two self-contact cases for a separate evaluated release \cite{compact-card,board-late}.

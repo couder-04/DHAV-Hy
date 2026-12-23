@@ -1,0 +1,36 @@
+# environments / build
+.venv*/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# outputs
+results/
+runs/
+out/
+videos/
+*.mp4
+checkpoints/
+*.pt
+*.pth
+*.jit
+*.onnx
+MUJOCO_LOG.TXT
+
+# local config and secrets: never commit
+config.yaml
+.env
+.env.*
+kaggle.json
+*.key
+*.pem
+
+# robot assets are not redistributed
+dhav1w/
+meshes/

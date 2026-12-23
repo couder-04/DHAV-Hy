@@ -1,0 +1,10 @@
+run,fell,max_tilt_deg,distance_m,mean_speed_mps,lateral_m,peak_speed_mps
+stairs_6cm_cmd0.8,no,21,9.9,0.40,-0.25,0.92
+stairs_10cm_cmd0.8,no,38,5.6,0.22,-0.76,
+flat_cmd1,no,2,23.4,0.94,-0.13,
+flat_cmd2,no,6,46.3,1.85,0.53,
+flat_cmd3,no,12,65.8,2.63,-7.39,2.8
+flat_cmd5,yes (1.22 s),174,41.8,,0.96,2.75
+flat_cmd7,yes (1.74 s),180,4.8,0.18,-1.07,3.36
+sim2sim_cmd0.25_from_t0,no,,1.29,0.22,-0.01,
+sim2sim_cmd1.0_from_t0,no,,5.81,0.97,-0.03,

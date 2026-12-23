@@ -1,0 +1,99 @@
+{
+ "_why": "MK9 sprint seed by distillation (mk9/distill.py). Commands span what the teacher can do (rolling 1-3, sprint 3-7 m/s, some standing); moderate hardware randomisation so the teacher's labels stay good (it collapses at 60 % legs or 40 ms delay, superspeed_review); the full MK9 ranges come back in the RL stages. Damping thigh 0.5 / knee 0.3, hip and wheels official: the teacher keeps its speed with it (kd_mk9 test: 3.88 / 5.13 / 6.15 / 8.63 m/s at commands 4 / 5 / 6 / 11).",
+ "MODE_PROBS": [
+  0.05,
+  0.2,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.75
+ ],
+ "SPRINT_VX": [
+  3.0,
+  7.0
+ ],
+ "SPRINT_VY": 0.05,
+ "SPRINT_WZ": 0.1,
+ "VX_MAX": 7.0,
+ "GOV_VX_CAP": 7.0,
+ "CMD_STEP_PROB": 0.5,
+ "KD": [
+  1.0,
+  0.5,
+  0.3,
+  0.5,
+  1.0,
+  0.5,
+  0.3,
+  0.5,
+  1.0,
+  0.5,
+  0.3,
+  0.5,
+  1.0,
+  0.5,
+  0.3,
+  0.5
+ ],
+ "LEG_STRENGTH_RANGE": [
+  0.85,
+  1.0
+ ],
+ "LEG_SPEED_RANGE": [
+  0.95,
+  1.05
+ ],
+ "LEG_GAMMA_RANGE": [
+  0.9,
+  1.1
+ ],
+ "WHEEL_GAMMA_RANGE": [
+  0.95,
+  1.05
+ ],
+ "SUPPLY_VOLTAGE_RANGE": [
+  0.95,
+  1.02
+ ],
+ "WHEEL_NOLOAD_RANGE": [
+  42.0,
+  50.0
+ ],
+ "LAG_PROBS": [
+  0.7,
+  0.3,
+  0.0,
+  0.0
+ ],
+ "SUBLAG_PROBS": [
+  0.6,
+  0.4,
+  0.0,
+  0.0
+ ],
+ "PAYLOAD_RANGE": [
+  0.0,
+  0.0
+ ],
+ "PUSH_MODE_PROBS": [
+  1.0,
+  0.0,
+  0.0
+ ],
+ "FRICTION_RANGE": [
+  0.6,
+  1.0
+ ],
+ "TYPE_PROBS": [
+  0.3,
+  0.0,
+  0.0,
+  0.0,
+  0.7,
+  0.0
+ ],
+ "RSI_PROB": 0.0,
+ "MIRROR_AVG": false
+}

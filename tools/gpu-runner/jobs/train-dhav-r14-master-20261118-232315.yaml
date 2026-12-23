@@ -1,0 +1,12 @@
+goal: 'Train DHAV-Hy round 14 master: warm RARL from r13w-60 k500, control-group budget,
+  NaN guard (4096 envs)'
+submitter: team
+code: release-src/train-dhav-r14-master-20261118-232315
+command: python train_job.py dhav-r14-master
+est_hours: 10.33
+bots: 4096
+vram_base_gib: 1.04
+vram_per_bot_mib: 1.22
+gpus: 1
+cpus: 8
+server: a100

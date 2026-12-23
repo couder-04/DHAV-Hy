@@ -1,0 +1,245 @@
+$ ruff check deep tests --statistics
+2107	E501   	[ ] line-too-long
+1745	ANN001 	[ ] missing-type-function-argument
+ 454	ANN201 	[ ] missing-return-type-undocumented-public-function
+ 244	N806   	[ ] non-lowercase-variable-in-function
+ 226	ANN202 	[ ] missing-return-type-private-function
+ 149	N812   	[ ] lowercase-imported-as-non-lowercase
+ 138	PLC0415	[ ] import-outside-top-level
+ 101	SIM115 	[ ] open-file-with-context-handler
+  98	D205   	[ ] missing-blank-line-after-summary
+  98	D209   	[*] new-line-after-last-paragraph
+  98	D102   	[ ] undocumented-public-method
+  91	D103   	[ ] undocumented-public-function
+  90	RUF100 	[*] unused-noqa
+  85	N803   	[ ] invalid-argument-name
+  72	ICN002 	[ ] banned-import-alias
+  66	B905   	[ ] zip-without-explicit-strict
+  54	I001   	[*] unsorted-imports
+  53	PLR0913	[ ] too-many-arguments
+  53	PLR0917	[ ] too-many-positional-arguments
+  51	ANN204 	[ ] missing-return-type-special-method
+  50	D401   	[ ] non-imperative-mood
+  22	D403   	[*] first-word-uncapitalized
+  17	E741   	[ ] ambiguous-variable-name
+  17	PLR0915	[ ] too-many-statements
+  14	D101   	[ ] undocumented-public-class
+  14	B007   	[ ] unused-loop-control-variable
+  13	E702   	[ ] multiple-statements-on-one-line-semicolon
+  13	PLW2901	[ ] redefined-loop-name
+  12	ANN003 	[ ] missing-type-kwargs
+  11	PLR0912	[ ] too-many-branches
+   9	B023   	[ ] function-uses-loop-variable
+   9	E731   	[ ] lambda-assignment
+   7	ANN002 	[ ] missing-type-args
+   6	PLW1510	[ ] subprocess-run-without-check
+   5	N802   	[ ] invalid-function-name
+   4	PLC0206	[ ] dict-index-missing-items
+   4	SIM105 	[ ] suppressible-exception
+   3	N818   	[ ] error-suffix-on-exception-name
+   3	D204   	[*] incorrect-blank-line-after-class
+   3	PLR0402	[*] manual-from-import
+   3	PLR0911	[ ] too-many-return-statements
+   3	F401   	[*] unused-import
+   3	F841   	[ ] unused-variable
+   2	PLR0124	[ ] comparison-with-itself
+   2	PLW0603	[ ] global-statement
+   2	ANN205 	[ ] missing-return-type-static-method
+   2	D400   	[ ] missing-trailing-period
+   2	D105   	[ ] undocumented-magic-method
+   2	SIM300 	[*] yoda-conditions
+   1	ANN206 	[ ] missing-return-type-class-method
+   1	PLR1704	[ ] redefined-argument-from-local
+   1	D104   	[ ] undocumented-public-package
+   1	PLC3002	[ ] unnecessary-direct-lambda-call
+Found 6334 errors.
+[*] 275 fixable with `--fix` (223 unsafe fixes available with `--fix --unsafe-fixes`).
+Ruff exit code 1
+
+$ black --check deep tests
+Invoked Black separately for each file.
+would reformat deep/data/analysis.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/data/clean.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/data/collect.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/data/dataset.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/data/falls_summary.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/data/pack.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/data/split.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/data/validate.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s0/worlds.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s1/sense.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/baselines.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/evaluate.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/fades.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/features.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/guesser.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/importance.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/metrics.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/nets.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/plots.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/rivals.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/s2/targets.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/experiments.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/job/dry.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/job/gpu_worker.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/job/report.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/job/run.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/job/scheduler.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/job/screen.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/job/tasks.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/job/telemetry.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/train.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat deep/training/trainer.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/data/test_dataset_p1.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/data/test_s2data.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/e2e_dry.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/run_all.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/run_tests.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/s2/test_compare.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/s2/test_features.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/s2/test_guesser_p1.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/s2/test_nets.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/test_fix_p1.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/test_mutations.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/training/test_s2job.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/training/test_train_p1.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+would reformat tests/training/test_trainer.py
+
+Oh no! 💥 💔 💥
+1 file would be reformatted.
+Black totals: 46 would reformat, 11 unchanged.
