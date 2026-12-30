@@ -45,7 +45,7 @@ Supervisor features:
 ## Quick start (inference)
 
 ```bash
-pip install torch numpy pyyaml
+pip install "torch<2.16" numpy pyyaml  # 2.16 removed torch.jit.load
 python runners/run_policy.py --policy final.pt --ticks 500
 ```
 

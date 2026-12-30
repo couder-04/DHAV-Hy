@@ -66,7 +66,7 @@ Python 3.10 or newer is required. To run the policy on its own:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install torch numpy pyyaml
+pip install "torch<2.16" numpy pyyaml  # 2.16 removed torch.jit.load
 ```
 
 For closed-loop simulation, also install the MuJoCo stack in [`requirements.txt`](requirements.txt).

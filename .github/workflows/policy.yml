@@ -1,0 +1,30 @@
+name: policy
+
+on:
+  push:
+    paths: ["submission/**", ".github/workflows/policy.yml"]
+  pull_request:
+    paths: ["submission/**", ".github/workflows/policy.yml"]
+  workflow_dispatch:
+
+jobs:
+  run-policy:
+    runs-on: ubuntu-latest
+    steps:
+      # The full repository is over 500 MB, so fetch only the policy package
+      - uses: actions/checkout@v5
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            /submission/final.pt
+            /submission/deploy.yaml
+            /submission/pyproject.toml
+            /submission/runners/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install "torch<2.16" numpy pyyaml --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple
+      - name: Run the shipped policy for 500 control ticks
+        working-directory: submission
+        run: python runners/run_policy.py --policy final.pt --ticks 500 --cmd_vx 2.0
