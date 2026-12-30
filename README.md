@@ -1,3 +1,5 @@
+<p align="center"><img src=".github/banner.svg" width="100%" alt="DHAV-Hy: A robot dog on wheels that gallops blind" /></p>
+
 # DHAV-Hy Locomotion
 
 **A blind, high-speed locomotion controller for the DHAV-Hy wheeled quadruped.**
